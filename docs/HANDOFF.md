@@ -15,6 +15,25 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": fur placed fibre by fibre (round 2), launch-style music (round 1): 1 December 2026
+
+**What shipped**
+- Nothing on the site. Meow on the first Blender still (1 Dec): "it's getting there, about 40% ... finer, fluffier". On the two cosy beds: "still not great, i think it needs to have a 'launch video' vibe", closest to the Claude Design film.
+- `showcase/film/blender/cavy_still.py` rewritten: the fur is no longer Blender particle hair (it only grows straight out) but about 1.4 million fibres a cavy placed in code, flowing away from the nose, in clumps, with patch colours by fibre, a crest, and fuzz on ears and paws. About 40 s a still. Sheets for Meow: `Cavies Studio/output/showcase-2026-12/cavies-blender-r2-vs-concept.jpg` and `cavies-blender-r2-close-vs-concept.jpg` (goal 3, round 2 of 3).
+- `sound/moods.json`: two launch moods (104 bpm G major, 120 bpm D major), written from the measured Claude Design soundtrack. `sound.mjs --launch` mixes a beat-led bed. Films for his ear: `one-press-r6-launch-104.mp4`, `one-press-r6-launch-120.mp4` (goal 4, round 1 of 3).
+
+**Open**
+- Meow's verdict on the still and his pick of the bed. A yes to the still starts the composited shot (plan in studio-os `growth/showcase/SEAT.md`).
+- Proposed, not done: move the cut to a 120 bpm grid (0.2 s or less a shot) at the re-render; split the showcase into the film, an interactive film on the site and short clips.
+- Draft PR #53 stays a draft. No provenance rows yet: nothing is picked or shipped; prompts and seeds are in `sound/moods.json`.
+
+**How to verify**
+- `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P showcase/film/blender/cavy_still.py -- --out <file.png> [--only teal --camx -1.75 --dist 4.4]`.
+
+**Disk:** removed the raw takes and stems of the two rejected cosy moods (about 0.75 GB), the test renders and the downloaded reference videos. Left: `C:/Users/Meow/ai/outputs/cavies-film/music` 0.96 GB (four launch takes, until Meow picks), `output/showcase-2026-12/` 214 MB, worktree `node_modules` about 150 MB. Models: Fable 5.2 directed and built; ACE-Step 1.5 made the beds. Not verified: any sound heard by a person; the film watched at speed.
+
+---
+
 ## "One press": real-hair cavies in Blender (first still), two new music beds; the seat handed over: 1 December 2026
 
 **What shipped**
