@@ -1,7 +1,7 @@
 """Joins the Blender cavies with the browser film, frame by frame, then encodes the shot.
 
   uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/munch
-      [--exposure 1.0 | --calib] [--frames 333,400] [--mp4 out/munch.mp4] [--check]
+      [--exposure 1.0 | --calib] [--cavy-blur 0.3] [--frames 333,400] [--comp <dir>] [--mp4 out/munch.mp4] [--check]
 
 For each frame NNNN in <dir>/state.json it reads plate/, overlay/, depth/ (passes.mjs), blender/NNNN.exr and
 contact/NNNN.exr (cavy_film.py) and writes comp/NNNN.png:
@@ -9,7 +9,11 @@ contact/NNNN.exr (cavy_film.py) and writes comp/NNNN.png:
   2. a cavy pixel shows where the cavy is nearer than the browser's props: compared at the browser depth's own
      size (twice the frame) and averaged down, so a fur edge over a prop is soft, not stepped; a prop has to be
      at least 0.03 units in front of the fur to hide it (cards lying under a foot do not cut the foot);
-  3. the film's own finishing on the cavy layer: its tilt-shift blur outside the middle band and its vignette;
+  3. the film's own finishing on the cavy layer: its vignette, and a share of its tilt-shift blur outside the middle
+     band (--cavy-blur, 0 to 1, default 0.3: the share of the plate's blur radius the cavies receive; the plate, with
+     the cavies' shadows, already has the full blur, so the cavies keep their fine fibres). The part of the cavy that
+     a prop hides is cut with a matte that has the plate's full blur, so a cavy never shows sharp over a blurred
+     card edge. --cavy-blur 1 is the earlier join: the whole layer, cut and all, blurred at full strength;
   4. over the plate (both display linear), then the captions over that (sRGB, as the browser draws them).
 The Blender frame also carries the soft contact shadow under each cavy (its own view layer). It darkens the plate
 at --contact strength before the cavies go on, and is hidden only by props well above the floor (--lift).
@@ -29,9 +33,11 @@ ap.add_argument('--mp4', default=None); ap.add_argument('--check', action='store
 ap.add_argument('--near', type=float, default=0.03, help='how far in front of the fur a prop must be to hide it')
 ap.add_argument('--lift', type=float, default=0.6, help='how far above the floor a prop must be to hide the contact shadow')
 ap.add_argument('--contact', type=float, default=1.0, help='strength of the contact shadow')
+ap.add_argument('--comp', default=None, help='where the joined frames go (default <dir>/comp)')
+ap.add_argument('--cavy-blur', type=float, default=0.3, help="share (0 to 1) of the plate's tilt-shift blur radius the cavies receive")
 A = ap.parse_args()
 D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
-os.makedirs(f'{D}/comp', exist_ok=True)
+COMP = A.comp or f'{D}/comp'; os.makedirs(COMP, exist_ok=True)
 
 # ---------------- colour ----------------
 def srgb_to_lin(c): return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -52,9 +58,10 @@ BAND = (yv >= -0.28) & (yv < 0.28)                                              
 BLURW = 1 - (sstep(-0.78, -0.28, yv) - sstep(0.28, 0.78, yv))                     # how far the blur taps spread, per row
 uu, vv = np.meshgrid((np.arange(W) + 0.5) / W, (np.arange(H) + 0.5) / H)
 VIG = sstep(0.8, 0.32 * 0.799, np.hypot(uu - 0.5, vv - 0.5) * (0.38 + 0.32))[..., None]   # offset 0.32, darkness 0.38
-def tilt(layer):
-    """Half size, two 4-tap Kawase passes whose spread follows BLURW, back to full size; kept only outside the band."""
-    h = layer.reshape(H // 2, 2, W // 2, 2, -1).mean((1, 3)); w = BLURW[::2][:, None, None]
+def tilt(layer, share=1.0):
+    """Half size, two 4-tap Kawase passes whose spread follows BLURW (times share), back to full size; kept only outside the band."""
+    if share <= 0: return layer
+    h = layer.reshape(H // 2, 2, W // 2, 2, -1).mean((1, 3)); w = BLURW[::2][:, None, None] * share
     for _ in range(2):
         for ax in (0, 1):
             p = np.pad(h, [(1, 1) if a == ax else (0, 0) for a in range(3)], mode='edge')
@@ -110,8 +117,10 @@ def cavy_layer(n, expo):
         z2 = up(z); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 + tol) / tol, 0, 1))
         return v.reshape(H, SS, W, SS).mean((1, 3))
     vis = shown(zcav, A.near)[..., None]
-    layer = np.concatenate([col, a], -1) * vis
-    layer = tilt(layer); layer[..., :3] *= VIG
+    layer = np.concatenate([col, a], -1)
+    if A.cavy_blur >= 1: layer = tilt(layer * vis)                                  # the earlier join: everything at full blur
+    else: layer = tilt(layer, A.cavy_blur) * tilt(vis, 1.0)                         # soft fur; the cut at a prop's edge as soft as the plate's
+    layer[..., :3] *= VIG
     # the contact shadow lies on the floor: hidden only under props well above the floor (A.lift), so it still
     # darkens the cards lying on the floor round the cavy
     shade = sh * A.contact * shown(np.where(sh > 0, floor_depth(FRAME[n]), np.inf), A.lift)
@@ -125,7 +134,7 @@ def composite(n, expo):
     ov = rgba(f'{D}/overlay/{n:04d}.png'); oa = ov[..., 3:4]
     out = ov[..., :3] * oa + out * (1 - oa)
     img = (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
-    Image.fromarray(img).save(f'{D}/comp/{n:04d}.png', compress_level=1)
+    Image.fromarray(img).save(f'{COMP}/{n:04d}.png', compress_level=1)
     return img, layer, a, idx, vis
 
 # ---------------- exposure from the floor ----------------
@@ -190,6 +199,6 @@ if A.check: json.dump({'exposure': expo, 'frames': checks}, open(f'{D}/checks.js
 
 if A.mp4:
     n0 = frames[0]
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(st['fps']), '-start_number', str(n0), '-i', f'{D}/comp/%04d.png',
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(st['fps']), '-start_number', str(n0), '-i', f'{COMP}/%04d.png',
                     '-frames:v', str(len(frames)), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', A.mp4], check=True)
     print('wrote', A.mp4)
