@@ -40,13 +40,13 @@ browser film by depth, one shot at a time. Four steps, all from this folder:
 ```
 # 1. browser: the set without the cavies, its depth, the captions, a mask of the browser cavies, the state
 python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --shot munch --only plate,overlay,depth,mask,state,film
-# 2. Blender: the cavies alone, one EXR a frame (under the GPU lock; keep each call under about 20 minutes)
-python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender --from 333 --to 399 --samples 256
+# 2. Blender: the cavies alone, one EXR a frame, 128 samples by default (under the GPU lock; keep each call under about 20 minutes)
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender --from 333 --to 399
 #    then the contact shadows (smooth, so half size and 16 samples, in a run of their own):
 ...  blender.exe -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/contact --layer contact
 #    optional: --calib (the floor seen by the Blender camera, to measure exposure); --nofur (bare bodies, for alignment)
 # 3. join and encode (in the job slots: about 2 s a frame)
-uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/munch --check --mp4 out/munch.mp4
+uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/munch --check --mp4 out/munch.mp4    # --cavy-blur 0.3 is the default
 # 4. review pictures and checks
 uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/sheets.py --dir out/munch --frames 340,360,380,400,430,460 --compare out/compare.jpg --align out/align.jpg --align-numbers --verify --mp4 out/munch.mp4
 ```
@@ -59,13 +59,22 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
   cavy once and moves it per frame (the fibres are fixed to the body; hop, squash and the chewing wobble are the
   root's transform). Its header lists which parts of the state it honours.
 - `blender/join.py`: cavy over set where the cavy is nearer (compared at twice the size, then averaged, so fur
-  edges over a prop stay soft), the film's tone mapping, tilt-shift and vignette applied to the cavy layer, then
-  the captions on top.
+  edges over a prop stay soft), the film's tone mapping and vignette applied to the cavy layer, a share of its
+  tilt-shift (below), then the captions on top.
+- `--cavy-blur` (0 to 1, default 0.3): the share of the plate's tilt-shift blur radius that the cavies receive.
+  The plate (the set with the cavies' shadows) is blurred at full strength by the browser. The cavies sit above the
+  sharp band, so at full strength they lose the fine fibres. At 0.3 the fur keeps its fibres and still sits in the
+  scene. The cut where a prop hides a cavy uses a matte blurred at the plate's full strength, so a cavy is never
+  sharp over a blurred card edge and there is no halo. `--cavy-blur 1` is the first join (the whole cavy layer,
+  cut and all, blurred at full strength); `0` leaves the cavies unblurred. `--comp <dir>` writes the joined frames
+  somewhere else, to compare settings. `sheets.py --strip` cuts the same full-size box from several pictures.
 - Coats: film cavy 0 (teal and lilac) takes the accepted teal coat, cavy 1 (ginger) the accepted ginger, cavy 2
   (lilac and cream) the accepted lavender (lavender on both sides, as accepted; the film's cream side goes).
 - What the Blender cavy takes from `film.state()`: place, heading, hop, the pop jump, squash and breathing, the
   chewing wobble (scale and roll), the face (open, happy arcs while eating, hopping or blinking, sleeping arcs) and
-  eating (front paws lift, eased over about six frames, while it eats; on the floor otherwise). It ignores the
+  eating (front paws lift, eased over about six frames, while it eats, to a nibbling pose close together under the
+  mouth, `cavy_lib.EAT`, or `--eat x,y,z` for the left paw; on the floor otherwise). The still keeps its own
+  holding pose, `cavy_lib.PAW`. It ignores the
   film's coat colours, the browser cavy's six legs, ear and tuft shapes, and the night lighting (`night` is in the
   state but the Blender light does not change yet).
 - Light: the still's soft rig (sun 1.75 with a 26 degree disc, fill and rim area lights, warm sky), with the sun
@@ -75,6 +84,9 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
 - Shadows: the sun's shadow is the browser's (in the plate). The soft contact shadow under each cavy is Blender's,
   from a catcher floor the sun does not light, so nothing is drawn twice.
 - The film's tilt-shift blurs everything outside the middle band of the frame (from 36 to 64 percent of its height
-  is sharp), so the fur above that line is softer than in the still. That is the film's look, not the join.
-- Measured on munch (3 cavies about 230 px tall, RTX 4090): browser passes 1.2 s a frame, Blender cavies 10.4 s at
-  256 samples (7.5 s at 128, 4.4 s at 64, with no difference you can see at this size), contact 1.6 s, join 2.2 s.
+  is sharp). The cavies take only a share of it (`--cavy-blur`, above), so their fur stays near the still's.
+- Measured on munch (3 cavies about 230 px tall, RTX 4090, 132 frames): browser passes 1.05 s a frame, Blender cavies
+  6.4 s a frame at 128 samples (5.8 s in one run, 7.1 s in the other, the second had more fur in view; 10.4 s at 256
+  earlier, with no difference you can see at this size), contact 1.7 s, join 2.7 s with `--check` (about 2 s without).
+  The 128 sample default was set on 2 Dec 2026.
+- `--cavies <dir>` (join.py) reads the Blender frames from somewhere else: used to try a paw pose on one frame.

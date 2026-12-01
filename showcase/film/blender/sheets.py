@@ -7,7 +7,7 @@
 --align: crops round the cavies: the Blender cavy (green) over the browser cavy's outline (magenta), with each
 centroid (white cross: browser, black cross: Blender). Numbers are in checks.json (join.py --check).
 --crops: the joined frame cropped round each cavy at full size, to check by eye which way round cavy and props are.
---strip <file.jpg> --strip-files a.png,b.png,... --strip-labels "one,two,..." --strip-box x0,y0,x1,y1: the same box cut from each
+--strip <file.jpg> --strip-files a.png,b.png,... --strip-labels "one|two|..." --strip-box x0,y0,x1,y1: the same box cut from each
 picture at full size (no scaling), side by side and labelled (for fur at different blurs, or paws before and after).
 --verify [--mp4 file]: every frame of the shot is there, the captions match the film, and the clip's frame count and rate.
 """
@@ -86,7 +86,7 @@ for k in ('--strip', '--strip-files', '--strip-labels', '--strip-box'): ap4.add_
 S, _ = ap4.parse_known_args()
 if S.strip:
     x0, y0, x1, y1 = [int(v) for v in S.strip_box.split(',')]
-    files = S.strip_files.split(','); labels = S.strip_labels.split(',')
+    files = S.strip_files.split(','); labels = S.strip_labels.split('|')
     sheet = Image.new('RGB', ((x1 - x0) * len(files) + 4 * (len(files) - 1), y1 - y0), (20, 20, 20))
     for i, (f_, l_) in enumerate(zip(files, labels)):
         im = Image.open(f_).convert('RGB').crop((x0, y0, x1, y1)); label(im, l_); sheet.paste(im, (i * (x1 - x0 + 4), 0))

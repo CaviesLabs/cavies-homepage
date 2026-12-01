@@ -1,7 +1,7 @@
 """Joins the Blender cavies with the browser film, frame by frame, then encodes the shot.
 
   uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/munch
-      [--exposure 1.0 | --calib] [--cavy-blur 0.3] [--frames 333,400] [--comp <dir>] [--mp4 out/munch.mp4] [--check]
+      [--exposure 1.0 | --calib] [--cavy-blur 0.3] [--frames 333,400] [--cavies <dir>] [--comp <dir>] [--mp4 out/munch.mp4] [--check]
 
 For each frame NNNN in <dir>/state.json it reads plate/, overlay/, depth/ (passes.mjs), blender/NNNN.exr and
 contact/NNNN.exr (cavy_film.py) and writes comp/NNNN.png:
@@ -33,11 +33,12 @@ ap.add_argument('--mp4', default=None); ap.add_argument('--check', action='store
 ap.add_argument('--near', type=float, default=0.03, help='how far in front of the fur a prop must be to hide it')
 ap.add_argument('--lift', type=float, default=0.6, help='how far above the floor a prop must be to hide the contact shadow')
 ap.add_argument('--contact', type=float, default=1.0, help='strength of the contact shadow')
+ap.add_argument('--cavies', default=None, help='where the Blender frames are (default <dir>/blender)')
 ap.add_argument('--comp', default=None, help='where the joined frames go (default <dir>/comp)')
 ap.add_argument('--cavy-blur', type=float, default=0.3, help="share (0 to 1) of the plate's tilt-shift blur radius the cavies receive")
 A = ap.parse_args()
 D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
-COMP = A.comp or f'{D}/comp'; os.makedirs(COMP, exist_ok=True)
+CAV = A.cavies or f'{D}/blender'; COMP = A.comp or f'{D}/comp'; os.makedirs(COMP, exist_ok=True)
 
 # ---------------- colour ----------------
 def srgb_to_lin(c): return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -96,7 +97,7 @@ def floor_depth(f):
 FRAME = {f['frame']: f for f in st['frames']}
 
 def cavy_layer(n, expo):
-    c, zc, idx, sh = read_exr(f'{D}/blender/{n:04d}.exr'); a = c[..., 3:4]
+    c, zc, idx, sh = read_exr(f'{CAV}/{n:04d}.exr'); a = c[..., 3:4]
     cp = f'{D}/contact/{n:04d}.exr'
     if os.path.exists(cp):                                                           # the contact shadow, rendered at half size
         with OpenEXR.File(cp, separate_channels=True) as f_:
@@ -166,7 +167,7 @@ def calibrate():
 expo = calibrate() if A.calib else A.exposure
 print('exposure', round(expo, 4))
 frames = [int(x) for x in A.frames.split(',')] if A.frames else [f['frame'] for f in st['frames']]
-missing = [n for n in frames if not os.path.exists(f'{D}/blender/{n:04d}.exr')]
+missing = [n for n in frames if not os.path.exists(f'{CAV}/{n:04d}.exr')]
 if missing: sys.exit(f'missing Blender frames: {missing[:10]} ({len(missing)})')
 
 checks = []; t0 = time.time()
