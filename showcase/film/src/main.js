@@ -1,5 +1,6 @@
 // "One press" - the Cavies automation film. A deterministic timeline: film.render(t) draws second t.
 // Cut like a launch film: short shots, hard cuts, a slow push inside each shot, type cards between them.
+// The cavies do the work by eating it: paper goes in, finished work comes out.
 import '@fontsource/dm-serif-display/400.css';
 import '@fontsource/dm-serif-display/400-italic.css';
 import '@fontsource-variable/manrope/wght.css';
@@ -14,6 +15,7 @@ import { N8AOPostPass } from 'n8ao';
 import { C, E, clamp, lerp, seg, tw, bump, rng, mat, shadowed, card, cursor, folder, mug, plant, lamp, box } from './kit.js';
 import { makeCavies } from './cavy.js';
 import * as T from './tex.js';
+import * as T2 from './tex2.js';
 import { buildOverlay } from './overlay.js';
 import { SHOTS, DURATION, shotAt } from './shots.js';
 
@@ -22,6 +24,7 @@ const W = 1920, H = 1080;
 const params = new URLSearchParams(location.search);
 const CAPTURE = params.has('capture');
 const SS = Number(params.get('ss') || (CAPTURE ? 2 : 1));
+const HALF = Math.PI / 2;
 
 async function boot() {
   await Promise.all([
@@ -49,8 +52,26 @@ async function boot() {
   scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight('#ffffff', '#dcdcd6', 0.8); scene.add(hemi);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), mat(C.ground, { roughness: 1 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat(C.ground, { roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  // One group per station. A station is drawn only in its own shots and in the closing wide shot.
+  const G = {}; for (const k of 'ABCDEFGH') { G[k] = new THREE.Group(); scene.add(G[k]); }
+  const SHOWN = { pile: 'A', press: 'A', munch: 'A', enquiry: 'A', board: 'B', draft: 'B', send: 'B', job: 'C', night: 'D', inbox: 'E', report: 'F', sheet: 'G', money: 'H', wide: 'ABCDEFGH', end: '' };
+  const P = (x, y, z) => new THREE.Vector3(x, y, z);
+  const stand = (group, tex, w, h, at, scale = 1.25, yaw = 0.08) => {
+    const g = new THREE.Group(); g.position.copy(at); g.rotation.y = yaw; g.scale.setScalar(scale); group.add(g);
+    const c = card(w, h, { d: 0.04, r: 0.05, tex }); c.position.set(0, h / 2 + 0.14, 0); c.rotation.x = -0.2; g.add(c);
+    const base = new THREE.Mesh(box(w + 0.28, 0.14, 0.7, 0.05), mat(C.wine)); base.position.set(0, 0.07, -0.1); g.add(base);
+    return shadowed(g);
+  };
+  const makeLock = () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(box(0.46, 0.38, 0.16, 0.07), mat(C.lime, { roughness: 0.4 })));
+    const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 14, 28, Math.PI), mat('#f2f0ea', { roughness: 0.3, metalness: 0.6 })); shackle.position.y = 0.19; g.add(shackle);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 20), mat(C.ink)); hole.rotation.x = HALF; hole.position.z = 0.085; g.add(hole);
+    g.userData.shackle = shackle; return shadowed(g);
+  };
 
   // ================= station A: the desk before =================
   const R = rng(11);
@@ -61,84 +82,70 @@ async function boot() {
     const isNote = i % 4 === 3;
     const c = isNote ? card(0.62, 0.62, { d: 0.02, r: 0.03, tex: T.noteTex(noteCols[Math.floor(i / 4) % 4]) }) : card(1.0, 1.4, { d: 0.02, r: 0.03, tex: T.docTex(docNames[i % 8], i + 1) });
     const a = R() * Math.PI * 2, rad = Math.sqrt(R());
-    c.userData.from = { x: 0.5 + Math.cos(a) * rad * 3.1, z: -0.7 + Math.sin(a) * rad * 1.6, yaw: (R() - 0.5) * 2.4, y: 0.012 + i * 0.022 };
-    c.userData.to = isNote ? { x: -1.1 + (i % 3) * 0.1, z: -1.0, yaw: 0.05, y: 0.012 + Math.floor(i / 4) * 0.022 } : { x: -2.5, z: -1.2, yaw: (i % 2 ? 0.03 : -0.03), y: 0.012 + i * 0.022 };
-    c.rotation.x = -Math.PI / 2; scene.add(c); clutter.push(c);
+    c.userData.from = P(0.5 + Math.cos(a) * rad * 3.1, 0.012 + i * 0.022, -0.7 + Math.sin(a) * rad * 1.6);
+    c.userData.yaw = (R() - 0.5) * 2.4; c.userData.len = isNote ? 0.62 : 1.4;
+    G.A.add(c); clutter.push(c);
   }
-  const mugA = mug(); mugA.position.set(-3.9, 0, -1.6); mugA.rotation.y = 0.6; scene.add(mugA);
+  const mugA = mug(); mugA.position.set(-3.9, 0, -1.6); mugA.rotation.y = 0.6; G.A.add(mugA);
+  const email = card(3.0, 2.0, { d: 0.05, r: 0.12, tex: T.emailTex() }); G.A.add(email);
 
-  const email = card(3.0, 2.0, { d: 0.05, r: 0.12, tex: T.emailTex() }); scene.add(email);
-
-  const BTN = new THREE.Vector3(3.3, 0, 1.6);
-  const button = new THREE.Group(); button.position.copy(BTN); scene.add(button);
+  const BTN = P(3.3, 0, 1.6);
+  const button = new THREE.Group(); button.position.copy(BTN); G.A.add(button);
   const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.04, 0.22, 64), mat(C.white)); bBase.position.y = 0.11; button.add(bBase);
   const bCap = new THREE.Group(); button.add(bCap);
   const capM = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.34, 64), mat(C.wine, { roughness: 0.45 })); capM.position.y = 0.17; bCap.add(capM);
   const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.74, 64), mat('#ffffff', { map: T.buttonTex('New\nproposal', C.wine, '#ffffff'), roughness: 0.45 }));
-  capTop.rotation.x = -Math.PI / 2; capTop.position.y = 0.343; capTop.userData.noCast = true; bCap.add(capTop);
+  capTop.rotation.x = -HALF; capTop.position.y = 0.343; capTop.userData.noCast = true; bCap.add(capTop);
   shadowed(button);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 96), new THREE.MeshBasicMaterial({ color: C.limeDeep, transparent: true, opacity: 0, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(BTN.x, 0.02, BTN.z); scene.add(ring);
-
+  ring.rotation.x = -HALF; ring.position.set(BTN.x, 0.02, BTN.z); G.A.add(ring);
   const pointer = cursor(); scene.add(pointer);
 
-  // ================= station B: numbered, filed, logged, drafted, sent =================
-  const FOLDER = new THREE.Vector3(7.4, 0, 0.2);
+  const FOLDER = P(3.0, 0, -3.4);
   const leadFolder = folder(2.5, 1.8, { frontTex: T.folderLabelTex('P-0412', '14 Harbour Lane'), tabX: -0.62, d: 0.1 });
-  leadFolder.position.copy(FOLDER); leadFolder.rotation.y = 0.22; scene.add(leadFolder);
-  const attach = [0, 1].map((i) => { const a = card(0.7, 0.98, { d: 0.02, r: 0.03, tex: T.docTex(i ? 'Brief' : 'Plans', 3 + i) }); scene.add(a); return a; });
+  leadFolder.position.copy(FOLDER); leadFolder.rotation.y = 0.1; G.A.add(leadFolder);
+  const attach = [0, 1].map((i) => { const a = card(0.7, 0.98, { d: 0.02, r: 0.03, tex: T.docTex(i ? 'Brief' : 'Plans', 3 + i) }); G.A.add(a); return a; });
 
-  const board = new THREE.Group(); board.position.set(13.7, 0, -2.0); board.rotation.x = -0.08; scene.add(board);
+  // ================= station B: logged, drafted, sent =================
+  const board = new THREE.Group(); board.position.set(13.7, 0, -2.0); board.rotation.x = -0.08; G.B.add(board);
   const panel = card(6.2, 3.6, { d: 0.14, r: 0.16, tex: T.boardTex() }); panel.position.y = 2.45; board.add(panel);
   for (const sx of [-2.4, 2.4]) { const leg = new THREE.Mesh(box(0.16, 0.9, 0.16, 0.05), mat(C.wine)); leg.position.set(sx, 0.4, 0.02); board.add(leg); }
   const colX = [-1.98, 0, 1.98], rowY = (r) => 2.45 + 0.52 - r * 0.74;
   for (const [c, r] of [[0, 0], [0, 1], [1, 0], [2, 0]]) { const p = card(1.72, 0.62, { d: 0.05, r: 0.08, tex: T.tileTex('', '') }); p.position.set(colX[c], rowY(r), 0.15); board.add(p); }
   const tile = card(1.72, 0.62, { d: 0.06, r: 0.08, tex: T.tileTex('P-0412', 'Harbour Lane', C.lime) }); board.add(tile);
   shadowed(board);
-
   const propTex = T.proposalTex();
-  const proposal = new THREE.Group(); proposal.position.set(10.1, 0, 1.0); proposal.rotation.y = 0.1; scene.add(proposal);
-  const propCard = card(1.62, 2.26, { d: 0.04, r: 0.05, tex: propTex }); propCard.position.set(0, 1.27, 0); propCard.rotation.x = -0.2; proposal.add(propCard);
-  const propBase = new THREE.Mesh(box(1.9, 0.14, 0.7, 0.05), mat(C.wine)); propBase.position.set(0, 0.07, -0.1); proposal.add(propBase);
-  shadowed(proposal);
-
+  const proposal = stand(G.B, propTex, 1.62, 2.26, P(10.1, 0, 1.0), 1.4, 0.1);
   const sendTex = T.confirmTex('Send P-0412 to Dana?', 'Fee proposal · 14 Harbour Lane', 'Send', 'Sent');
-  const sendCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: sendTex }); scene.add(sendCard);
-
+  const sendCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: sendTex }); G.B.add(sendCard);
   const planeG = new THREE.BufferGeometry();
   planeG.setAttribute('position', new THREE.Float32BufferAttribute([0.6, 0, 0, -0.5, 0.06, 0.42, -0.5, 0.02, 0, 0.6, 0, 0, -0.5, 0.02, 0, -0.5, 0.06, -0.42, 0.6, 0, 0, -0.5, 0.02, 0, -0.5, -0.2, 0], 3));
   planeG.computeVertexNormals();
-  const paperPlane = new THREE.Mesh(planeG, mat(C.white, { side: THREE.DoubleSide })); paperPlane.castShadow = true; scene.add(paperPlane);
+  const paperPlane = new THREE.Mesh(planeG, mat(C.white, { side: THREE.DoubleSide })); paperPlane.castShadow = true; G.B.add(paperPlane);
 
   // ================= station C: the job sets itself up =================
-  const tray = new THREE.Group(); tray.position.set(21.6, 0, 0); tray.rotation.y = 0.2; scene.add(tray);
+  const tray = new THREE.Group(); tray.position.set(21.6, 0, 0); tray.rotation.y = 0.2; G.C.add(tray);
   const wm = mat(C.white, { roughness: 0.7 });
-  const trayParts = [[2.9, 0.12, 2.3, 0, 0.06, 0], [2.9, 0.6, 0.12, 0, 0.3, 1.09], [2.9, 0.6, 0.12, 0, 0.3, -1.09], [0.12, 0.6, 2.3, 1.39, 0.3, 0], [0.12, 0.6, 2.3, -1.39, 0.3, 0]];
   const trayBox = new THREE.Group(); tray.add(trayBox);
-  for (const [w, h, d, x, y, z] of trayParts) { const m = new THREE.Mesh(box(w, h, d, 0.05), wm); m.position.set(x, y, z); trayBox.add(m); }
-  const plate = card(2.2, 0.38, { d: 0.02, r: 0.06, tex: T.plateTex('J-0188 · 14 Harbour Lane') });
-  plate.position.set(0, 0.31, 1.16); trayBox.add(plate);
-  const names = ['Drawings', 'Reports', 'Calcs', 'Letters', 'Fees'];
-  const jobFolders = names.map((n, i) => {
+  for (const [w, h, d, x, y, z] of [[2.9, 0.12, 2.3, 0, 0.06, 0], [2.9, 0.6, 0.12, 0, 0.3, 1.09], [2.9, 0.6, 0.12, 0, 0.3, -1.09], [0.12, 0.6, 2.3, 1.39, 0.3, 0], [0.12, 0.6, 2.3, -1.39, 0.3, 0]]) { const m = new THREE.Mesh(box(w, h, d, 0.05), wm); m.position.set(x, y, z); trayBox.add(m); }
+  const plate = card(2.2, 0.38, { d: 0.02, r: 0.06, tex: T.plateTex('J-0188 · 14 Harbour Lane') }); plate.position.set(0, 0.31, 1.16); trayBox.add(plate);
+  const jobFolders = ['Drawings', 'Reports', 'Calcs', 'Letters', 'Fees'].map((n, i) => {
     const fees = i === 4;
     const f = folder(2.4, 1.3, { color: fees ? '#8a4a5a' : [C.manila, '#f3e3b8', C.manila, '#f3e3b8'][i], tabX: -0.86 + i * 0.43, tabW: 0.66, tabTex: T.tabTex(n, fees ? C.wine : C.white, fees ? '#ffffff' : C.ink) });
     f.userData.home = { z: -0.78 + i * 0.36, y: 0.12 + (4 - i) * 0.13 };
     tray.add(f); return f;
   });
   const templates = ['Report', 'Calcs', 'Letter', 'Drawing list'].map((n, i) => { const s = card(0.86, 1.2, { d: 0.02, r: 0.03, tex: T.docTex(n, i + 2) }); tray.add(s); return s; });
-  const lock = new THREE.Group(); tray.add(lock);
-  const lockBody = new THREE.Mesh(box(0.46, 0.38, 0.16, 0.07), mat(C.lime, { roughness: 0.4 })); lock.add(lockBody);
-  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 14, 28, Math.PI), mat('#f2f0ea', { roughness: 0.3, metalness: 0.6 })); lock.add(shackle);
-  const keyhole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 20), mat(C.ink)); keyhole.rotation.x = Math.PI / 2; keyhole.position.z = 0.085; lock.add(keyhole);
+  const lock = makeLock(); tray.add(lock);
   shadowed(tray);
-  const plantC = plant(); plantC.position.set(25.0, 0, -1.7); scene.add(plantC);
+  const plantC = plant(); plantC.position.set(25.0, 0, -1.7); G.C.add(plantC);
 
   // ================= station D: the night shift =================
-  const lampD = lamp(); lampD.position.set(29.6, 0, -1.3); lampD.rotation.y = -0.5; scene.add(lampD);
-  const lampLight = new THREE.PointLight('#ffcf8a', 0, 16, 1.7); lampLight.position.set(30.7, 2.6, -0.6); scene.add(lampLight);
+  const lampD = lamp(); lampD.position.set(28.7, 0, 2.9); lampD.rotation.y = -0.5; G.D.add(lampD);
+  const lampLight = new THREE.PointLight('#ffcf8a', 0, 16, 1.7); lampLight.position.set(29.8, 2.6, 3.3); scene.add(lampLight);
   const glow = new THREE.PointLight(C.lime, 0, 12, 1.8); glow.position.set(37.4, 1.8, 2.2); scene.add(glow);
   const towers = [33.2, 35.2].map((x) => {
-    const g = new THREE.Group(); g.position.set(x, 0, -1.0); scene.add(g);
+    const g = new THREE.Group(); g.position.set(x, 0, -1.0); G.D.add(g);
     const body = new THREE.Mesh(box(1.35, 2.8, 2.0, 0.12, 6), mat(C.tower, { roughness: 0.5 })); body.position.y = 1.4; g.add(body);
     const leds = [];
     for (let i = 0; i < 9; i++) {
@@ -149,7 +156,7 @@ async function boot() {
     shadowed(g); g.userData.leds = leds; return g;
   });
   const statTex = T.statusTex();
-  const monitor = new THREE.Group(); monitor.position.set(37.9, 0, -0.6); monitor.rotation.y = -0.38; scene.add(monitor);
+  const monitor = new THREE.Group(); monitor.position.set(37.9, 0, -0.6); monitor.rotation.y = -0.38; G.D.add(monitor);
   const screen = card(3.2, 1.7, { d: 0.1, r: 0.12, tex: statTex, back: C.tower }); screen.position.y = 1.55; screen.rotation.x = -0.1; monitor.add(screen);
   screen.userData.face.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: statTex, emissive: '#ffffff', emissiveMap: statTex, emissiveIntensity: 0.3, roughness: 0.4 });
   const mStem = new THREE.Mesh(box(0.2, 0.8, 0.14, 0.05), mat(C.tower)); mStem.position.set(0, 0.4, -0.02); monitor.add(mStem);
@@ -160,51 +167,115 @@ async function boot() {
     const s = card(1.3, 1.82, { d: 0.02, r: 0.04, tex: T.resultTex(n) });
     const st = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), new THREE.MeshStandardMaterial({ map: stampT, transparent: true, roughness: 0.6, emissive: C.lime, emissiveMap: stampT, emissiveIntensity: 0.25 }));
     st.position.set(0.2, -0.42, 0.03); st.rotation.z = -0.2; s.add(st); s.userData.stamp = st;
-    scene.add(s); return s;
+    G.D.add(s); return s;
   });
   const zT = T.zTex();
   const zs = [0, 1, 2].map(() => { const z = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: zT, transparent: true, depthWrite: false })); scene.add(z); return z; });
 
+  // ================= the everyday work: a second row of stations =================
+  const Z2 = -11;
+  // E: documents come in
+  const OE = P(5, 0, Z2);
+  const recv = folder(2.3, 1.6, { frontTex: T.folderLabelTex('Received', 'J-0188 · today'), tabX: -0.55, d: 0.1 }); recv.position.set(OE.x - 2.5, 0, OE.z - 0.8); recv.rotation.y = 0.2; G.E.add(recv);
+  const waitTex = T2.waitingTex();
+  const waitCard = card(3.0, 1.74, { d: 0.05, r: 0.12, tex: waitTex }); G.E.add(waitCard);
+  const mails = [['Kit Arden', 'Drawings, rev C', 'KA', C.teal], ['Noor Vale', 'Survey report', 'NV', C.lime]].map((m) => { const c = card(1.5, 1.0, { d: 0.03, r: 0.07, tex: T2.mailTex(...m) }); G.E.add(c); return c; });
+  const recvDocs = [0, 1].map((i) => { const a = card(0.7, 0.98, { d: 0.02, r: 0.03, tex: T.docTex(i ? 'Survey' : 'Drawings', 5 + i) }); G.E.add(a); return a; });
+  // F: reports
+  const OF = P(14, 0, Z2);
+  const repTex = T2.reportTex();
+  stand(G.F, repTex, 1.9, 2.64, P(OF.x + 0.4, 0, OF.z - 0.5), 1.25, 0.06);
+  const tplBox = new THREE.Group(); tplBox.position.set(OF.x - 3.0, 0, OF.z + 0.2); tplBox.rotation.y = 0.25; G.F.add(tplBox);
+  const tb = new THREE.Mesh(box(2.3, 0.6, 0.9, 0.06), mat(C.white, { roughness: 0.7 })); tb.position.y = 0.3; tplBox.add(tb);
+  const tplPlate = card(2.0, 0.36, { d: 0.02, r: 0.06, tex: T.plateTex('Templates') }); tplPlate.position.set(0, 0.3, 0.46); tplBox.add(tplPlate);
+  ['Report', 'Letter', 'Memo'].forEach((n, i) => { const s = card(0.9, 1.26, { d: 0.02, r: 0.03, tex: T.docTex(n, i + 2) }); s.position.set(-0.6 + i * 0.6, 1.05, -0.15 + i * 0.12); s.rotation.x = -0.18; tplBox.add(s); });
+  shadowed(tplBox);
+  const tplFly = card(0.9, 1.26, { d: 0.02, r: 0.03, tex: T.docTex('Report', 2) }); G.F.add(tplFly);
+  const notes = [0, 1, 2].map((i) => { const c = card(0.62, 0.62, { d: 0.02, r: 0.03, tex: T2.scribbleTex([C.lime, C.lilac, C.teal][i], i + 1) }); c.userData.from = P(OF.x + 3.6 + i * 0.75, 0.02, OF.z + 2.7 + (i % 2) * 0.3); c.userData.yaw = (i - 1) * 0.4; G.F.add(c); return c; });
+  // G: spreadsheets
+  const OG = P(23, 0, Z2);
+  const gridTex = T2.gridTex();
+  stand(G.G, gridTex, 3.3, 2.2, P(OG.x - 0.4, 0, OG.z - 0.5), 1.15, 0.06);
+  const tapeTex = T2.tapeTex(); tapeTex.wrapT = THREE.ClampToEdgeWrapping;
+  const TAPE = 3.2; const tape = card(0.45, TAPE, { d: 0.02, r: 0.03, tex: tapeTex }); G.G.add(tape);
+  // H: invoices and figures
+  const OH = P(32, 0, Z2);
+  const invTex = T2.invoiceTex();
+  stand(G.H, invTex, 1.8, 2.18, P(OH.x - 0.2, 0, OH.z - 0.5), 1.3, 0.06);
+  const invFolder = folder(2.2, 1.5, { color: '#8a4a5a', tabX: -0.5, tabW: 0.95, tabTex: T.tabTex('Invoices', C.wine, '#ffffff'), d: 0.1 }); invFolder.position.set(OH.x - 3.3, 0, OH.z - 0.2); invFolder.rotation.y = 0.25; G.H.add(invFolder);
+  const invLock = makeLock(); invLock.position.set(0.3, 0.7, 0.2); invFolder.add(invLock);
+  const invCopy = card(0.8, 1.0, { d: 0.02, r: 0.03, tex: T.docTex('Invoice', 4) }); G.H.add(invCopy);
+  const figTex = T2.figuresTex();
+  const figCard = card(3.0, 1.74, { d: 0.05, r: 0.12, tex: figTex }); G.H.add(figCard);
+  const receipts = [0, 1, 2].map((i) => { const c = card(0.5, 0.7, { d: 0.02, r: 0.03, tex: T2.receiptTex(i + 1) }); c.userData.from = P(OH.x + 3.0 + i * 0.62, 0.02 + i * 0.01, OH.z + 3.0 + (i % 2) * 0.25); c.userData.yaw = (i - 1) * 0.5; G.H.add(c); return c; });
+
   // ================= the cavies =================
-  // Where each of the three is in each shot. p: stands there. p0 -> p1: scoots there (t1 ends the move). f: faces.
-  const HALF = Math.PI / 2, FIN = -0.62;
+  // Where each of the three is in each shot. p: stands there. p0 -> p1: scoots there by t1 (seconds into the
+  // shot). f: the way it faces. pop: when it hops (seconds into the shot).
+  const FIN = -0.62;
   const POSE = {
-    run: [{ p0: [-0.2, 3.3], p1: [6.4, 2.6] }, { p0: [-2.4, 4.3], p1: [4.2, 3.6] }, { p0: [-3.6, 2.9], p1: [3.0, 2.4] }],
-    folder: [{ p0: [4.4, 1.9], p1: [5.6, 1.5], t1: 10.45, f: -0.45 }, null, null],
-    board: [null, { p: [16.3, -0.7], f: -2.0 }, null],
-    draft: [null, null, { p: [11.9, 1.5], f: -2.5 }],
-    send: [null, { p: [17.3, 1.3], f: -2.5 }, { p: [17.6, 2.9], f: -2.7 }],
-    job: [{ p: [19.4, 0.7], f: -0.5 }, { p: [24.3, 0.5], f: -1.9 }, { p: [24.0, -1.1], f: -2.1 }],
+    munch: [{ p0: [9, -6.5], p1: [0.5, -3.4], t1: 1.0, f: -HALF }, { p0: [7, -6.7], p1: [-1.8, -3.0], t1: 1.1, f: -HALF + 0.25 }, { p0: [11, -6.3], p1: [2.8, -3.0], t1: 1.2, f: -HALF - 0.25 }],
+    enquiry: [{ p: [0.5, -3.4], f: -HALF, pop: [1.3] }, { p: [-1.8, -3.0], f: -HALF + 0.25 }, null],
+    board: [null, { p: [16.3, -0.7], f: -2.0, pop: [0.75] }, null],
+    draft: [null, null, { p: [7.9, 1.7], f: -0.3, pop: [3.05] }],
+    send: [null, { p: [17.3, 1.3], f: -2.5, pop: [1.5] }, { p: [17.6, 2.9], f: -2.7, pop: [1.62] }],
+    job: [{ p: [19.4, 0.7], f: -0.5, pop: [3.35] }, { p: [24.3, 0.5], f: -1.9, pop: [3.45] }, { p: [24.0, -1.1], f: -2.1, pop: [3.55] }],
+    inbox: [null, { p: [OE.x + 0.4, OE.z + 0.6], f: -1.05, pop: [3.45] }, null],
+    report: [null, null, { p: [OF.x + 2.9, OF.z + 0.9], f: -1.05, pop: [3.5] }],
+    sheet: [{ p: [OG.x + 2.9, OG.z + 0.6], f: -0.95, pop: [3.3] }, null, null],
+    money: [null, { p: [OH.x + 2.3, OH.z + 1.3], f: -1.05, pop: [3.45] }, null],
     night: [{ p: [30.9, 1.3], f: -0.5 }, { p: [32.1, 2.0], f: -0.9 }, { p: [32.3, 0.5], f: -0.2 }],
-    wide: [{ p: [25.6, 5.2], f: FIN }, { p: [27.1, 5.9], f: FIN }, { p: [28.5, 5.0], f: FIN }],
-    end: [{ p: [68.4, 0], f: -HALF + 0.25 }, { p: [70.3, 0.5], f: -HALF }, { p: [72.2, 0], f: -HALF - 0.25 }],
+    wide: [{ p: [15.5, 6.5], f: FIN, pop: [0.9, 2.3] }, { p: [17.1, 7.3], f: FIN, pop: [1.02, 2.42] }, { p: [18.6, 6.2], f: FIN, pop: [1.14, 2.54] }],
+    end: [{ p: [68.4, 30], f: -HALF + 0.25, pop: [0.7, 2.6, 4.2] }, { p: [70.3, 30.5], f: -HALF, pop: [0.85, 2.75, 4.35] }, { p: [72.2, 30], f: -HALF - 0.25, pop: [1.0, 2.9, 4.5] }],
   };
-  const POPS = [[23.25, 28.7, 29.9, 31.7, 33.5, 34.9], [12.4, 17.4, 23.35, 28.82, 30.02, 31.85, 33.65, 35.05], [15.95, 17.52, 23.45, 28.94, 30.14, 32.0, 33.8, 35.2]];
   const cavies = makeCavies(); cavies.forEach((c) => scene.add(c));
-  function cavyState(i, t, shot) {
+  const base = [null, null, null], nom = [0, 0, 0];
+  function cavyBase(i, t, shot) {
     const sp = POSE[shot.name] && POSE[shot.name][i];
     if (!sp) return null;
-    if (sp.p) return { x: sp.p[0], z: sp.p[1], heading: sp.f, hop: 0, sq: 1 };
-    const t1 = sp.t1 ?? shot.b, k = sp.t1 ? E.out(seg(t, shot.a, t1)) : seg(t, shot.a, t1);
+    const lt = t - shot.a; let pop = 0;
+    for (const p of sp.pop || []) { const k = seg(lt, p, p + 0.5); if (k > 0 && k < 1) pop = k; }
+    if (sp.p) return { x: sp.p[0], z: sp.p[1], heading: sp.f, hop: 0, sq: 1, pop };
+    const k = E.out(seg(lt, 0, sp.t1));
     const dx = sp.p1[0] - sp.p0[0], dz = sp.p1[1] - sp.p0[1], L = Math.hypot(dx, dz);
-    const moving = k < 0.995, ph = (L * k) / 0.95 + i * 0.37;
-    const travel = Math.atan2(-dz, dx);
-    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, heading: sp.f === undefined ? travel : lerp(travel, sp.f, tw(t, t1 - 0.25, t1 + 0.1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.22 : 0, sq: moving ? 1 + 0.1 * Math.cos(ph * Math.PI * 2) : 1 };
+    const moving = k < 0.995, ph = (L * k) / 0.95 + i * 0.37, travel = Math.atan2(-dz, dx);
+    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
+  }
+  // A cavy eats a flat thing: it lifts to the mouth, then slides in and is gone.
+  function feed(item, t, a, dur, ci, from, o = {}) {
+    const { s0 = 1, s1 = 0.5, len = 1.4, yaw0 = 0 } = o;
+    const k = seg(t, a, a + dur); const c = base[ci];
+    if (k <= 0 || !c) { item.visible = k <= 0; item.position.copy(from); item.rotation.set(-HALF, yaw0, 0, 'YXZ'); item.scale.setScalar(s0); return; }
+    if (k >= 1) { item.visible = false; return; }
+    item.visible = true;
+    const fx = Math.cos(c.heading), fz = -Math.sin(c.heading);
+    const ka = E.io(seg(k, 0, 0.45)), kb = seg(k, 0.45, 1), L = len * s1;
+    const mx = c.x + fx * 0.66, mz = c.z + fz * 0.66, my = 0.42 + c.hop;
+    const sx = mx + fx * (L / 2 + 0.06), sz = mz + fz * (L / 2 + 0.06);
+    item.position.set(lerp(from.x, sx, ka) - fx * L * kb, lerp(from.y, my, ka) + Math.sin(ka * Math.PI) * 0.45, lerp(from.z, sz, ka) - fz * L * kb);
+    let yawT = Math.atan2(-fx, -fz); while (yawT - yaw0 > Math.PI) yawT -= Math.PI * 2; while (yawT - yaw0 < -Math.PI) yawT += Math.PI * 2;
+    item.rotation.set(-HALF + 0.06 * ka, lerp(yaw0, yawT, ka), 0, 'YXZ');
+    item.scale.setScalar(lerp(s0, s1, ka) * (1 - 0.3 * kb));
+    if (kb > 0) nom[ci] = 1;
   }
 
   // ================= camera: one slow push per shot =================
   const CAM = {
     pile: [[0.6, 0.9, 0.1, 14.6, 0.32, 0.62], [0.7, 0.9, 0.1, 13.5, 0.3, 0.62]],
     press: [[3.0, 0.5, 1.5, 9.6, 0.28, 0.6], [3.1, 0.5, 1.5, 8.8, 0.26, 0.6]],
-    run: [[-1.4, 0.5, 3.0, 15.5, 0.16, 0.44], [5.2, 0.5, 2.6, 15.5, 0.16, 0.44]],
-    folder: [[6.7, 0.7, 0.6, 11.4, 0.26, 0.5], [6.8, 0.7, 0.6, 10.6, 0.24, 0.5]],
+    munch: [[0.5, 0.4, -1.9, 15.6, 0.1, 0.5], [0.5, 0.4, -2.2, 14.2, 0.08, 0.5]],
+    enquiry: [[1.6, 0.8, -3.2, 11.4, 0.14, 0.42], [1.7, 0.8, -3.2, 10.6, 0.12, 0.42]],
     board: [[13.6, 1.9, -1.6, 14.4, 0.14, 0.44], [13.7, 1.9, -1.6, 13.6, 0.12, 0.44]],
     draft: [[9.4, 1.55, 1.0, 12.4, 0.2, 0.38], [9.4, 1.55, 1.0, 11.6, 0.18, 0.38]],
     send: [[14.4, 0.9, 2.2, 11.6, 0.03, 0.4], [14.5, 0.9, 2.2, 10.9, 0.0, 0.4]],
     job: [[21.9, 1.0, 0.1, 13.6, 0.24, 0.6], [22.0, 1.0, 0.1, 12.7, 0.2, 0.6]],
-    night: [[34.7, 1.25, 0.4, 21.5, 0.3, 0.56], [34.9, 1.25, 0.4, 20.0, 0.25, 0.56]],
-    wide: [[26.0, 0.6, -1.8, 40, 0.98, 0.4], [25.7, 0.6, -1.8, 42.5, 1.03, 0.4]],
-    end: [[70.3, 2.5, 0, 15.5, 0, 0.3], [70.3, 2.5, 0, 14.6, 0, 0.3]],
+    inbox: [[OE.x + 0.8, 0.7, OE.z + 0.6, 14.4, 0.12, 0.44], [OE.x + 0.9, 0.7, OE.z + 0.6, 13.5, 0.1, 0.44]],
+    report: [[OF.x + 0.2, 1.5, OF.z + 0.2, 14.2, 0.12, 0.42], [OF.x + 0.3, 1.5, OF.z + 0.2, 13.3, 0.1, 0.42]],
+    sheet: [[OG.x + 0.9, 0.8, OG.z + 0.6, 14.4, 0.12, 0.44], [OG.x + 1.0, 0.8, OG.z + 0.6, 13.5, 0.1, 0.44]],
+    money: [[OH.x + 0.6, 0.6, OH.z + 0.6, 15.4, 0.12, 0.44], [OH.x + 0.7, 0.6, OH.z + 0.6, 14.5, 0.1, 0.44]],
+    night: [[34.5, 2.1, 0.4, 22.0, 0.3, 0.56], [34.7, 2.1, 0.4, 20.6, 0.25, 0.56]],
+    wide: [[20, 0.6, -5.5, 60, 0.9, 0.46], [19.6, 0.6, -5.5, 63, 0.95, 0.46]],
+    end: [[70.3, 2.5, 30, 15.5, 0, 0.3], [70.3, 2.5, 30, 14.6, 0, 0.3]],
   };
   const camT = new THREE.Vector3();
   function setCamera(t, shot) {
@@ -215,7 +286,7 @@ async function boot() {
     camera.position.set(camT.x + d * Math.sin(az) * Math.cos(el), camT.y + d * Math.sin(el), camT.z + d * Math.cos(az) * Math.cos(el));
     camera.lookAt(camT); camera.updateMatrixWorld();
     const S = Math.max(12, d * 0.5);
-    const sc = sun.shadow.camera; sc.left = -S * 1.4; sc.right = S * 1.4; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix();
+    const sc = sun.shadow.camera; sc.left = -S * 1.4; sc.right = S * 1.4; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 260; sc.updateProjectionMatrix();
     const texel = (S * 2.8) / 4096; const sx = Math.round(camT.x / texel) * texel, sz = Math.round(camT.z / texel) * texel;
     sun.target.position.set(sx, 0, sz); sun.position.set(sx - 38, 80, sz + 46); sun.target.updateMatrixWorld();
   }
@@ -238,120 +309,97 @@ async function boot() {
 
   // ================= the timeline =================
   const v3 = new THREE.Vector3(), q = new THREE.Quaternion();
+  const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-HALF, 0, 0, 'YXZ'));
   const hoverQ = (yaw = 0, pitch = 0) => q.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0)));
   const arc = (from, to, k, lift) => v3.set(lerp(from.x, to.x, k), lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * lift, lerp(from.z, to.z, k));
-  const P = (x, y, z) => new THREE.Vector3(x, y, z);
   const pop = (o, t, a, dur = 0.35, s = 1) => { const k = seg(t, a, a + dur); o.visible = k > 0; o.scale.setScalar(Math.max(0.0001, E.back(k) * s)); return k; };
+  const hover = (o, at, t, a, yaw = -0.14) => { const kin = seg(t, a, a + 0.35); o.visible = kin > 0; o.position.set(at.x, at.y + Math.sin(t * 1.7) * 0.05, at.z); o.quaternion.copy(hoverQ(yaw, 0)); o.scale.setScalar(Math.max(0.0001, E.back(kin))); };
+  const fly = (o, from, to, t, a, dur, lift = 1.4, s0 = 0.9, s1 = 0.35) => { const k = tw(t, a, a + dur, E.io); o.visible = k > 0 && k < 1; o.position.copy(arc(from, to, k, lift)); o.rotation.set(lerp(-1.3, 0, k), 0.2, (1 - k) * 0.7); o.scale.setScalar(lerp(s0, s1, k)); };
   const nightCol = new THREE.Color('#8fa0ff'), dayCol = new THREE.Color('#fffaf3');
   const S = SHOTS;
 
   function update(t) {
     t = clamp(t, 0, DURATION - 0.001);
-    const shot = shotAt(t);
+    const shot = shotAt(t), view = shot.cam || shot.name;
     setCamera(t, shot);
+    for (const k of 'ABCDEFGH') G[k].visible = (SHOWN[view] || '').includes(k);
     const night = shot.name === 'night' ? 1 : 0;
     sun.intensity = lerp(2.05, 0.42, night); sun.color.copy(dayCol).lerp(nightCol, night);
     hemi.intensity = lerp(0.8, 0.16, night); scene.environmentIntensity = lerp(0.3, 0.05, night);
     lampLight.intensity = night * 13; glow.intensity = night * 10; lampD.userData.bulb.material.emissiveIntensity = night * 4;
     bloom.intensity = night * 0.75;
+    for (let i = 0; i < 3; i++) { base[i] = cavyBase(i, t, shot); nom[i] = 0; }
 
-    // --- cavies ---
-    cavies.forEach((o, i) => {
-      const s = cavyState(i, t, shot);
-      o.visible = !!s; if (!s) return;
-      let y = s.hop, sq = s.sq, spin = 0;
-      for (const p of POPS[i]) { const k = seg(t, p, p + 0.46); if (k > 0 && k < 1) { y += Math.sin(k * Math.PI) * 0.7; sq *= 1 + 0.14 * Math.sin(k * Math.PI * 2); spin = Math.sin(k * Math.PI) * 0.35; } }
-      const breathe = 1 + Math.sin(t * (night ? 1.6 : 3.2) + i * 1.7) * (night ? 0.035 : 0.015);
-      o.position.set(s.x, y, s.z); o.rotation.set(0, s.heading + spin, 0);
-      o.userData.b.scale.set(1 / Math.sqrt(sq), sq * breathe * (night ? 0.92 : 1), 1 / Math.sqrt(sq));
-      const bl = Math.sin(t * 1.3 + i * 2.1) > 0.985 ? 0.15 : 1;
-      o.userData.eyes.forEach((e) => e.scale.set(0.8, 1.08 * (night ? 0.12 : bl), 0.9));
-    });
-    const c1 = cavies[0];
-
-    // --- clutter tidies itself once the cavies are in ---
+    // --- A: the pile is eaten, sheet by sheet ---
     clutter.forEach((c, i) => {
-      const a = S.run.a + 0.05 + i * 0.04, k = tw(t, a, a + 0.7, E.io); const f = c.userData.from, to = c.userData.to;
-      c.position.set(lerp(f.x, to.x, k), lerp(f.y, to.y, k) + Math.sin(k * Math.PI) * (0.5 + (i % 5) * 0.12), lerp(f.z, to.z, k));
-      c.rotation.set(-Math.PI / 2, 0, lerp(f.yaw, to.yaw, k));
+      const a = S.munch.a + 1.15 + Math.floor(i / 3) * 0.27 + (i % 3) * 0.06;
+      feed(c, t, a, 0.52, i % 3, c.userData.from, { len: c.userData.len, yaw0: c.userData.yaw, s1: 0.5 });
     });
-
-    // --- the email: lands, rides a cavy, goes into the folder ---
-    const EA = P(-0.2, 2.0, 0.3), IN = S.pile.a + 0.35, DROP = S.folder.a + 0.5;
-    email.visible = t > IN && t < DROP + 0.5;
-    const qCarry = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.12, 0, 0.06));
-    if (t < S.run.a) {
-      const k = tw(t, IN, IN + 0.75, E.out5);
+    // --- A: the email lands, waits, and is eaten last ---
+    const EA = P(-0.2, 2.0, 0.3), REST = P(0.5, 0.05, -1.3), IN = S.pile.a + 0.45;
+    if (t < S.munch.a) {
+      const k = tw(t, IN, IN + 0.8, E.out5); email.visible = t > IN;
       email.position.set(EA.x - (1 - k) * 9, EA.y + (1 - k) * 2.5 + Math.sin(t * 1.6) * 0.06, EA.z);
-      email.quaternion.copy(hoverQ(0.1 - (1 - k) * 0.9, -0.03)); email.scale.setScalar(lerp(0.7, 1, k) * (1 + bump(t, IN + 0.75, IN + 1.1) * 0.05));
-    } else if (t < DROP) {
-      email.position.set(c1.position.x - 0.05, c1.position.y + 1.1, c1.position.z); email.quaternion.copy(qCarry); email.scale.setScalar(0.46);
-    } else {
-      const k = tw(t, DROP, DROP + 0.5, E.io);
-      email.position.copy(arc(P(c1.position.x - 0.05, 1.1, c1.position.z), P(FOLDER.x, 1.4, FOLDER.z + 0.15), k, 1.5)); email.scale.setScalar(lerp(0.46, 0.2, k));
-      email.quaternion.setFromEuler(new THREE.Euler(lerp(-Math.PI / 2 + 0.12, 0, k), 0.22 * k, 0));
-    }
-    attach.forEach((a, i) => {
-      const a0 = DROP + 0.35 + i * 0.2, k = tw(t, a0, a0 + 0.5, E.io); a.visible = k > 0 && k < 1;
-      a.position.copy(arc(P(c1.position.x, 1.0, c1.position.z), P(FOLDER.x, 1.4, FOLDER.z + 0.15), k, 1.8 - i * 0.4)); a.rotation.set(lerp(-1.3, 0, k), 0.22, (i ? -1 : 1) * (1 - k) * 0.8); a.scale.setScalar(lerp(0.9, 0.35, k));
-    });
-
-    // --- the button, the press, the ripple ---
-    const HIT1 = S.press.a + 0.7;
+      email.quaternion.copy(hoverQ(0.1 - (1 - k) * 0.9, -0.03)); email.scale.setScalar(lerp(0.7, 1, k) * (1 + bump(t, IN + 0.8, IN + 1.15) * 0.05));
+    } else if (t < S.enquiry.a) {
+      const k = tw(t, S.munch.a, S.munch.a + 0.9, E.io); email.visible = true;
+      email.position.lerpVectors(EA, REST, k); email.quaternion.copy(hoverQ(0.1, -0.03)).slerp(qFlat, k); email.scale.setScalar(lerp(1, 0.6, k));
+    } else feed(email, t, S.enquiry.a + 0.25, 1.0, 0, REST, { s0: 0.6, s1: 0.3, len: 2.0 });
+    // --- A: out comes a numbered folder ---
+    { const a = S.enquiry.a + 1.25; const k = pop(leadFolder, t, a, 0.4);
+      leadFolder.scale.set(1, Math.max(0.0001, E.back(k)) * (1 + bump(t, a + 1.1, a + 1.35) * 0.06 + bump(t, a + 1.35, a + 1.6) * 0.05), 1);
+      const l = leadFolder.userData.label; const lk = seg(t, a + 0.3, a + 0.62); l.visible = lk > 0; l.scale.setScalar(Math.max(0.0001, E.back(lk)));
+      attach.forEach((s, i) => fly(s, P(0.5, 1.2, -3.4), P(FOLDER.x, 1.5, FOLDER.z + 0.15), t, a + 0.65 + i * 0.25, 0.5, 1.5)); }
+    // --- A: the button, the press, the ripple ---
+    const HIT1 = S.press.a + 1.2;
     bCap.position.y = 0.2 - bump(t, HIT1 - 0.02, HIT1 + 0.3) * 0.15;
-    { const k = seg(t, HIT1 + 0.05, HIT1 + 1.0); ring.visible = k > 0 && k < 1; ring.scale.setScalar(1 + E.out(k) * 5); ring.material.opacity = (1 - k) * 0.6; }
+    { const k = seg(t, HIT1 + 0.05, HIT1 + 1.2); ring.visible = k > 0 && k < 1; ring.scale.setScalar(1 + E.out(k) * 5); ring.material.opacity = (1 - k) * 0.6; }
 
-    // --- station B ---
-    { const a = S.folder.a; const k = pop(leadFolder, t, a, 0.35);
-      leadFolder.scale.set(1, Math.max(0.0001, E.back(k)) * (1 + bump(t, DROP + 0.45, DROP + 0.7) * 0.06 + bump(t, DROP + 0.8, DROP + 1.05) * 0.05), 1);
-      const l = leadFolder.userData.label; const lk = seg(t, a + 0.3, a + 0.6); l.visible = lk > 0; l.scale.setScalar(Math.max(0.0001, E.back(lk))); }
-    const LOG = S.board.a + 0.4, HIT2 = S.send.a + 0.8;
-    { const kp = seg(t, LOG, LOG + 0.35); tile.visible = kp > 0;
-      const k1 = tw(t, HIT2 + 0.05, HIT2 + 0.6), k2 = tw(t, S.cardC.a, S.cardC.a + 0.5);
-      const x = lerp(lerp(colX[0], colX[1], k1), colX[2], k2), y = lerp(lerp(rowY(2), rowY(1), k1), rowY(1), k2);
-      tile.position.set(x, y, 0.16 + (Math.sin(k1 * Math.PI) + Math.sin(k2 * Math.PI)) * 0.7);
+    // --- B ---
+    const LOG = S.board.a + 0.6, HIT2 = S.send.a + 1.3;
+    { const kp = seg(t, LOG, LOG + 0.4); tile.visible = kp > 0;
+      const k1 = tw(t, HIT2 + 0.05, HIT2 + 0.7), k2 = tw(t, S.cardC.a, S.cardC.a + 0.6);
+      tile.position.set(lerp(lerp(colX[0], colX[1], k1), colX[2], k2), lerp(rowY(2), rowY(1), k1), 0.16 + (Math.sin(k1 * Math.PI) + Math.sin(k2 * Math.PI)) * 0.7);
       tile.scale.setScalar(Math.max(0.0001, E.back(kp))); }
-    { const a = S.draft.a; pop(proposal, t, a, 0.3, 1.4); propTex.set(Math.round(tw(t, a + 0.25, a + 2.4, E.lin) * 200) / 200); }
-    { const a = S.send.a; const kin = seg(t, a, a + 0.3); sendCard.visible = kin > 0 && t < S.send.b;
-      sendCard.position.set(15.3, 1.7 + Math.sin(t * 1.7) * 0.05, 2.4); sendCard.quaternion.copy(hoverQ(-0.14, 0));
-      sendCard.scale.setScalar(Math.max(0.0001, E.back(kin) * (1 - bump(t, HIT2 - 0.04, HIT2 + 0.2) * 0.05))); sendTex.set(t >= HIT2 + 0.05 ? 1 : 0); }
-    { // the proposal leaves as a paper plane
-      const k = seg(t, HIT2 + 0.15, S.send.b); paperPlane.visible = k > 0 && k < 1;
+    { const a = S.draft.a; pop(proposal, t, a, 0.35, 1.4); propTex.set(Math.round(tw(t, a + 0.4, a + 2.9, E.lin) * 200) / 200); }
+    hover(sendCard, P(15.3, 1.7, 2.4), t, S.send.a);
+    sendCard.scale.multiplyScalar(1 - bump(t, HIT2 - 0.04, HIT2 + 0.2) * 0.05); sendTex.set(t >= HIT2 + 0.05 ? 1 : 0);
+    { const k = seg(t, HIT2 + 0.15, S.send.b); paperPlane.visible = k > 0 && k < 1;
       const pos = (kk) => { const e = E.io(kk); return P(lerp(11.6, 20.5, e), 2.2 + Math.sin(e * Math.PI * 0.55) * 3.4 + Math.sin(e * 9) * 0.12, lerp(2.6, 0.5, e)); };
       const a = pos(k), b = pos(Math.min(1, k + 0.01)); paperPlane.position.copy(a);
-      paperPlane.lookAt(b); paperPlane.rotateY(-Math.PI / 2); paperPlane.rotateX(Math.sin(k * 12) * 0.2);
+      paperPlane.lookAt(b); paperPlane.rotateY(-HALF); paperPlane.rotateX(Math.sin(k * 12) * 0.2);
       paperPlane.scale.setScalar(Math.max(0.0001, E.back(seg(k, 0, 0.12)) * 1.6)); }
 
     // --- the pointer: two presses ---
     sendCard.updateMatrixWorld(true);
     const acts = [
-      { in: S.press.a + 0.1, hit: HIT1, out: S.press.b, at: P(BTN.x + 0.2, 0.58, BTN.z + 0.35), dip: P(0, -0.15, 0) },
-      { in: S.send.a + 0.2, hit: HIT2, out: HIT2 + 1.1, at: sendCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
+      { in: S.press.a + 0.3, hit: HIT1, out: S.press.b, at: P(BTN.x + 0.2, 0.58, BTN.z + 0.35), dip: P(0, -0.15, 0) },
+      { in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
     ];
     pointer.visible = false;
     for (const a of acts) {
       if (t < a.in || t > a.out) continue;
       pointer.visible = true;
-      const kin = tw(t, a.in, a.hit - 0.1, E.io), kout = tw(t, a.hit + 0.45, a.out, E.in);
-      const right = P(1, 0, 0).applyQuaternion(camera.quaternion), up = P(0, 1, 0).applyQuaternion(camera.quaternion);
-      const off = (1 - kin) + kout; const toCam = P(0, 0, 1).applyQuaternion(camera.quaternion);
+      const kin = tw(t, a.in, a.hit - 0.1, E.io), kout = tw(t, a.hit + 0.5, a.out, E.in);
+      const right = P(1, 0, 0).applyQuaternion(camera.quaternion), up = P(0, 1, 0).applyQuaternion(camera.quaternion), toCam = P(0, 0, 1).applyQuaternion(camera.quaternion);
+      const off = (1 - kin) + kout;
       pointer.position.copy(a.at).addScaledVector(toCam, 0.7).addScaledVector(right, off * 2.4).addScaledVector(up, -off * 1.5).addScaledVector(a.dip, bump(t, a.hit - 0.04, a.hit + 0.3));
       pointer.quaternion.copy(camera.quaternion);
       const s = 0.05 * camera.position.distanceTo(a.at) * (1 - bump(t, a.hit - 0.06, a.hit + 0.24) * 0.16) * clamp(Math.min(seg(t, a.in, a.in + 0.2), 1 - seg(t, a.out - 0.2, a.out)) * 1.2);
       pointer.scale.setScalar(Math.max(0.0001, s));
     }
 
-    // --- station C ---
+    // --- C ---
     { const a = S.job.a; pop(trayBox, t, a, 0.3);
-      jobFolders.forEach((f, i) => { const a0 = a + 0.25 + i * 0.2, k = seg(t, a0, a0 + 0.42); f.visible = k > 0; const h = f.userData.home;
+      jobFolders.forEach((f, i) => { const a0 = a + 0.3 + i * 0.24, k = seg(t, a0, a0 + 0.45); f.visible = k > 0; const h = f.userData.home;
         f.position.set(0, h.y + (1 - E.out(k)) * 2.2, h.z); f.scale.set(1, Math.max(0.0001, E.back(k)), 1); });
-      templates.forEach((s, i) => { const a0 = a + 1.3 + i * 0.2, k = seg(t, a0, a0 + 0.55); s.visible = k > 0 && k < 1; const h = jobFolders[i].userData.home;
+      templates.forEach((s, i) => { const a0 = a + 1.6 + i * 0.24, k = seg(t, a0, a0 + 0.6); s.visible = k > 0 && k < 1; const h = jobFolders[i].userData.home;
         s.position.set(-0.5 + i * 0.34, lerp(5.0, 1.0, E.in(k)), h.z + 0.14); s.rotation.set(0, 0, (1 - k) * (i % 2 ? 0.5 : -0.5)); s.scale.setScalar(k > 0.86 ? Math.max(0.0001, 1 - (k - 0.86) / 0.14) : 1); });
-      const lk = seg(t, a + 2.3, a + 2.6); lock.visible = lk > 0; lock.position.set(0.45, 0.82, 0.86); lock.scale.setScalar(Math.max(0.0001, E.back(lk)) * 1.15);
-      shackle.position.y = 0.19 + (1 - tw(t, a + 2.6, a + 2.75, E.in)) * 0.12; }
+      const lk = seg(t, a + 2.8, a + 3.1); lock.visible = lk > 0; lock.position.set(0.45, 0.82, 0.86); lock.scale.setScalar(Math.max(0.0001, E.back(lk)) * 1.15);
+      lock.userData.shackle.position.y = 0.19 + (1 - tw(t, a + 3.1, a + 3.25, E.in)) * 0.12; }
 
-    // --- station D ---
-    { const a = S.night.a; const runK = t < a ? 0.42 : lerp(0.42, 1.0, seg(t, a + 0.1, a + 2.7)); statTex.set(Math.round(runK * 250) / 250);
+    // --- D ---
+    { const a = S.night.a; const runK = t < a ? 0.42 : lerp(0.42, 1.0, seg(t, a + 0.1, a + 3.3)); statTex.set(Math.round(runK * 250) / 250);
       screen.userData.face.material.emissiveIntensity = 0.3 + night * 0.75;
       towers.forEach((g, ti) => g.userData.leds.forEach((l, i) => {
         const fill = ti === 0 ? clamp(runK * 5 - 2) : clamp(runK * 5 - 3);
@@ -359,17 +407,64 @@ async function boot() {
         l.material.emissiveIntensity = (i / 9 < fill ? 2.2 : chase) * (night ? 1 : 0.4);
       }));
       results.forEach((s, i) => {
-        const a0 = a + 0.7 + i * 0.7, k = tw(t, a0, a0 + 0.6, E.io); s.visible = k > 0;
-        const from = P(35.2, 0.38, 0.1), to = P(36.3 + i * 1.2, 0.02 + i * 0.03, 1.7 + (i % 2) * 0.3);
-        s.position.copy(arc(from, to, k, 0.6)); s.rotation.set(-Math.PI / 2, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.75, 1, k));
-        const sk = seg(t, a0 + 0.65, a0 + 0.9); s.userData.stamp.visible = sk > 0; s.userData.stamp.scale.setScalar(Math.max(0.0001, lerp(2.2, 1, E.out5(sk))));
-        s.userData.stamp.material.opacity = sk;
+        const a0 = a + 0.9 + i * 0.85, k = tw(t, a0, a0 + 0.65, E.io); s.visible = k > 0;
+        s.position.copy(arc(P(35.2, 0.38, 0.1), P(36.3 + i * 1.2, 0.02 + i * 0.03, 1.7 + (i % 2) * 0.3), k, 0.6)); s.rotation.set(-HALF, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.75, 1, k));
+        const sk = seg(t, a0 + 0.7, a0 + 0.98); s.userData.stamp.visible = sk > 0; s.userData.stamp.scale.setScalar(Math.max(0.0001, lerp(2.2, 1, E.out5(sk)))); s.userData.stamp.material.opacity = sk;
       });
       zs.forEach((z, i) => {
         const k = ((t * 0.55 + i / 3) % 1); z.visible = !!night;
-        z.position.set(c1.position.x + 0.5 + k * 0.7 + Math.sin(k * 6) * 0.1, 1.3 + k * 1.6, c1.position.z); z.quaternion.copy(camera.quaternion);
+        z.position.set(31.4 + k * 0.7 + Math.sin(k * 6) * 0.1, 1.4 + k * 1.6, 1.3); z.quaternion.copy(camera.quaternion);
         z.scale.setScalar(0.5 + k * 0.9); z.material.opacity = Math.sin(k * Math.PI) * 0.9;
       }); }
+
+    // --- E: documents come in; each is eaten, filed and ticked off; the missing one is chased ---
+    { const a = S.inbox.a; hover(waitCard, P(OE.x + 3.4, 2.3, OE.z - 0.2), t, a, -0.16);
+      const LAND = P(OE.x + 1.9, 0.05, OE.z + 2.4);
+      mails.forEach((m, i) => {
+        const a0 = a + 0.3 + i * 1.25;
+        if (t < a0 + 0.6) { const k = tw(t, a0, a0 + 0.6, E.out); m.visible = k > 0; m.position.copy(arc(P(OE.x + 10, 3.5, OE.z + 1.5), LAND, k, 0.8)); m.rotation.set(-HALF, 0.3 * (1 - k), 0, 'YXZ'); m.scale.setScalar(1); }
+        else feed(m, t, a0 + 0.6, 0.62, 1, LAND, { s0: 1, s1: 0.45, len: 1.0 });
+        fly(recvDocs[i], P(OE.x + 0.4, 1.3, OE.z + 0.6), P(OE.x - 2.5, 1.4, OE.z - 0.65), t, a0 + 1.22, 0.55, 1.5);
+      });
+      const n = (t > a + 1.52 ? 1 : 0) + (t > a + 2.77 ? 1 : 0) + (t > a + 3.3 ? 1 : 0); waitTex.set(n / 3);
+      waitCard.scale.multiplyScalar(1 + (bump(t, a + 1.52, a + 1.8) + bump(t, a + 2.77, a + 3.05) + bump(t, a + 3.3, a + 3.6)) * 0.05);
+      recv.scale.set(1, 1 + (bump(t, a + 2.0, a + 2.25) + bump(t, a + 3.25, a + 3.5)) * 0.06, 1); }
+
+    // --- F: a report from the firm's own template, eaten notes in, checked sections out ---
+    { const a = S.report.a; repTex.set(tw(t, a + 0.7, a + 3.4, E.lin));
+      fly(tplFly, P(OF.x - 3.0, 1.3, OF.z + 0.2), P(OF.x + 0.4, 2.0, OF.z - 0.3), t, a + 0.1, 0.6, 1.4, 1, 0.9);
+      notes.forEach((c, i) => feed(c, t, a + 0.7 + i * 0.85, 0.62, 2, c.userData.from, { len: 0.62, yaw0: c.userData.yaw, s1: 0.7 })); }
+
+    // --- G: a calculation sheet fills and checks itself while a tape of numbers is eaten ---
+    { const a = S.sheet.a; gridTex.set(tw(t, a + 0.4, a + 3.2, E.lin));
+      const c = base[0] || { x: OG.x + 2.9, z: OG.z + 0.6, heading: -0.95, hop: 0 };
+      const k = seg(t, a + 0.5, a + 3.1), left = 1 - k; tape.visible = left > 0.001;
+      const fx = Math.cos(c.heading), fz = -Math.sin(c.heading), L = TAPE * Math.max(0.001, left);
+      tape.position.set(c.x + fx * (0.64 + L / 2), 0.42 + c.hop + Math.sin(t * 40) * 0.006, c.z + fz * (0.72 + L / 2));
+      tape.rotation.set(-HALF + 0.05, Math.atan2(-fx, -fz), 0, 'YXZ'); tape.scale.set(1, Math.max(0.001, left), 1);
+      tapeTex.repeat.set(1, Math.max(0.001, left)); tapeTex.offset.set(0, k);
+      if (k > 0 && k < 1 && base[0]) nom[0] = 1; }
+
+    // --- H: an invoice writes itself, is filed away, and joins the month's figures ---
+    { const a = S.money.a; invTex.set(tw(t, a + 0.3, a + 1.9, E.lin));
+      fly(invCopy, P(OH.x - 0.2, 2.0, OH.z - 0.3), P(OH.x - 3.3, 1.3, OH.z - 0.05), t, a + 2.0, 0.6, 1.3, 1, 0.5);
+      invFolder.scale.set(1, 1 + bump(t, a + 2.55, a + 2.85) * 0.07, 1);
+      hover(figCard, P(OH.x + 3.4, 2.3, OH.z + 0.2), t, a, -0.16); figTex.set(tw(t, a + 2.7, a + 3.4, E.out));
+      receipts.forEach((c, i) => feed(c, t, a + 0.5 + i * 0.62, 0.58, 1, c.userData.from, { len: 0.7, yaw0: c.userData.yaw, s1: 0.75 })); }
+
+    // --- the cavies: place them, wobble while they eat, pick a face ---
+    cavies.forEach((o, i) => {
+      const s = base[i]; o.visible = !!s; if (!s) return;
+      const pk = s.pop; const eating = nom[i] > 0;
+      const wob = eating ? Math.sin(t * Math.PI * 2 * 6.5 + i) : 0;
+      const sq = s.sq * (pk ? 1 + 0.14 * Math.sin(pk * Math.PI * 2) : 1);
+      const breathe = 1 + Math.sin(t * (night ? 1.6 : 3.2) + i * 1.7) * (night ? 0.035 : 0.015);
+      o.position.set(s.x, s.hop + (pk ? Math.sin(pk * Math.PI) * 0.7 : 0), s.z);
+      o.rotation.set(0, s.heading + (pk ? Math.sin(pk * Math.PI) * 0.35 : 0), eating ? -0.05 + 0.035 * wob : 0);
+      o.userData.b.scale.set((1 / Math.sqrt(sq)) * (1 + 0.03 * wob), sq * breathe * (night ? 0.92 : 1) * (1 - 0.03 * wob), 1 / Math.sqrt(sq));
+      const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
+      o.userData.setFace(night ? 'sleep' : eating || pk || blink || shot.name === 'end' && t - shot.a > 2.4 ? 'happy' : 'open');
+    });
 
     overlay.update(t, night, shot);
     composer.render(1 / FPS);

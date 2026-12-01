@@ -13,6 +13,7 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .cap .head { font-family: "DM Serif Display", Georgia, serif; font-size: 92px; line-height: 1.04; letter-spacing: -0.01em; }
 .cap.tr { left: auto; bottom: auto; right: 104px; top: 92px; text-align: right; }
 .cap.tl { bottom: auto; top: 92px; }
+.scrim.tl { bottom: auto; top: 0; background: radial-gradient(ellipse 100% 100% at 0% 0%, var(--scrim) 0%, var(--scrim) 34%, transparent 70%); }
 
 .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .card .head { font-family: "DM Serif Display", Georgia, serif; font-size: 138px; line-height: 1.03; letter-spacing: -0.015em; }
@@ -21,6 +22,8 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .card.wine { background: #69313e; color: #f7f7f2; }
 .card.wine .head { font-size: 176px; font-style: italic; }
 .card.lime { background: #dcf59b; color: #39292d; }
+.card.ink { background: #39292d; color: #f7f7f2; }
+.card.ink .head { font-size: 160px; }
 .card.lime .head { font-size: 160px; }
 
 .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; color: #39292d; background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 50%, rgba(247, 247, 242, 0) 72%); }

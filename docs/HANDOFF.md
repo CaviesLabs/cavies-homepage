@@ -15,6 +15,26 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press", goal 2 round 1: fur, eating, everyday work; waiting for Meow: 1 December 2026
+
+**What shipped**
+- Nothing on the site. Meow on round 2 (1 Dec): slightly too fast now; make the cavies fluffy and happy; they should eat the work ("nom nom"); show everyday work too (documents and emails, reports, spreadsheets, invoices). The target changed, so the round log starts goal 2.
+- In `showcase/film/`: fur as shells (`src/cavy.js`), happy arch eyes, a `feed()` that slides paper into a cavy's mouth (`src/main.js`), four new stations in a second row (`src/tex2.js` holds their textures), stations drawn only in their own shots and the closing wide shot, 19 shots (`src/shots.js`), 66.9 seconds. Picture only.
+- Four concept pictures from ChatGPT's image tool for Meow's pick of the fur (plush, long fluffy, felt, smooth toy): `Cavies Studio/output/showcase-2026-12/concepts/`, each with its brief and sidecar. The film's fur is short plush as a stand-in until he picks.
+- Output: `output/showcase-2026-12/one-press-r3-draft.mp4`, `cavies-r3-wip.png`. Round log and target: studio repo `growth/showcase/`.
+
+**Open**
+- Meow's pick of the concept (A to D), his verdict on the draft, and his pick of the one-line pitch. Then sound, the page and the short cuts.
+- Known in the draft: the two cavies in the send shot are cut by the right edge.
+- Draft PR #53 stays a draft until a round is accepted.
+
+**How to verify**
+- `cd showcase/film && pnpm install && bash sheet.sh 13.6 39.5 44.4 47.6` (the eating and three everyday beats); `PAGE=char.html bash sheet.sh 0` (the cavies alone).
+
+**Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs 66 MB in `output/showcase-2026-12/` (three films, sheets, four concepts at 2 MB each). Models: Fable 5.2 directed and built; ChatGPT's image tool made the four concepts (provenance in their sidecars). Not verified: the film watched at speed by a person; any sound; a phone.
+
+---
+
 ## "One press", round 2: new cavies and a faster cut, waiting for Meow: 1 December 2026
 
 **What shipped**
