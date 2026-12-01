@@ -313,7 +313,7 @@ def cavy(name, coatA, coatB, earA, earB, heading, x, z=0.0, happy=False, seed=1,
 # where the front paws sit when lifted, and the front feet on the floor (film coordinates, left side)
 PAW = (0.8, 0.3, 0.46); FOOT = (0.46, 0.05, 0.3)
 # where the film's front paws go while the cavy eats: close together under the mouth, nibbling (the still keeps PAW)
-EAT = (0.9, 0.4, 0.15)
+EAT = (0.88, 0.33, 0.16)
 
 # coats nearer the concept than round 1: a deeper ginger, a lilac that is not grey, lavender on both sides of the third
 COATS = (('teal', '#35c9bd', '#d79ae6', '#2dbdb1', '#cf8fe0', -math.pi / 2 + 0.22, -1.75, False),

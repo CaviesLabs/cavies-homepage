@@ -1,7 +1,7 @@
 """The Blender cavies for the film: renders the cavies alone, frame by frame, at the film's own camera.
 
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender
-      [--from 333 --to 465] [--samples 128] [--eat 0.9,0.4,0.15] [--density 1] [--noborder] [--calib] [--nofur]
+      [--from 333 --to 465] [--samples 128] [--eat 0.88,0.33,0.16] [--density 1] [--noborder] [--calib] [--nofur]
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/contact --layer contact
       [--samples 16] [--res 0.5]
 
