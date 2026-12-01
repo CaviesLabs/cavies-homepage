@@ -15,6 +15,25 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press", round 2: new cavies and a faster cut, waiting for Meow: 1 December 2026
+
+**What shipped**
+- Nothing on the site. Round 1 was rejected by Meow (1 Dec): the cavies "look like rats", the film "feels a bit slow", and no dizzy moves. He liked the idea.
+- Round 2 in `showcase/film/`: the cavy rebuilt as a guinea pig (`src/cavy.js`: a chubby loaf, blunt face, low petal ears, the mark's teal and lilac split; two more coats) and the film recut like a launch film (`src/shots.js`: 14 shots, hard cuts, one slow push per shot, three type cards, words arriving one at a time). 36 seconds, down from 57. Picture only.
+- Output: `Cavies Studio/output/showcase-2026-12/one-press-r2.mp4`, `one-press-r2-sheet.jpg`, `cavies-r2.png`. Round log: studio repo `growth/showcase/ROUNDS.md` (2 of 3).
+- Decisions, mine as director: cuts in place of the long tracking take; captions move to the top left where the action needs the bottom; the "Won" press became a card line ("You press Won.").
+
+**Open**
+- Meow's verdict on round 2 and his pick of the one-line pitch. Then sound, the cavies.studio page and the short cuts.
+- Draft PR #53 stays a draft until a round is accepted.
+
+**How to verify**
+- `cd showcase/film && pnpm install && bash sheet.sh 1.6 8.9 15.6 23.6 33` writes `out/sheet-1.jpg`, `sheet-2.jpg`; `PAGE=char.html bash sheet.sh 0` draws the cavies alone.
+
+**Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); four reference videos (14 MB) in the session scratchpad only; outputs 29 MB in `output/showcase-2026-12/`. Models: Fable 5.2 directed and built. Not verified: the film watched at speed by a person; any sound; playback on a phone.
+
+---
+
 ## "One press", the automation film: round 1 made, waiting for Meow: 1 December 2026
 
 **What shipped**

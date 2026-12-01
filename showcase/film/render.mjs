@@ -18,7 +18,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true, args:
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.error('console:', m.text()); });
-await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=${ss}`);
+await page.goto(`http://127.0.0.1:${port}/${arg('page', '')}?capture=1&ss=${ss}${arg('q', '')}`);
 await page.waitForFunction(() => window.film && window.film.ready, null, { timeout: 60000 });
 const info = await page.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); const e = gl.getExtension('WEBGL_debug_renderer_info'); return { gpu: e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?', duration: window.film.duration, fps: window.film.fps }; });
 console.log('GPU:', info.gpu);
@@ -26,10 +26,11 @@ const clip = { x: 0, y: 0, width: 1920, height: 1080 };
 const draw = (t) => page.evaluate((tt) => new Promise((res) => { window.film.render(tt); requestAnimationFrame(() => requestAnimationFrame(res)); }), t);
 
 if (stills) {
-  for (const s of stills.split(',')) {
-    const t = Number(s); await draw(t);
-    await page.screenshot({ path: `out/still-${String(t).padStart(5, '0')}.png`, clip });
-    console.log('still', t);
+  const list = stills.split(',');
+  for (let i = 0; i < list.length; i++) {
+    const t = Number(list[i]); await draw(t);
+    await page.screenshot({ path: `out/still-${String(i + 1).padStart(2, '0')}.png`, clip });
+    console.log('still', i + 1, 'at', t);
   }
 } else {
   const from = Number(arg('from', 0)), to = Number(arg('to', info.duration)), out = arg('out', 'out/one-press.mp4');

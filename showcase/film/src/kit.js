@@ -110,50 +110,6 @@ export function card(w, h, o = {}) {
   return shadowed(g);
 }
 
-// ---------- cavy ----------
-// A blob guinea pig, nose toward +X, standing on y = 0. Two coat colours and a cream blaze, like the studio mark.
-export function cavy(coatA, coatB, o = {}) {
-  const g = new THREE.Group(); const b = new THREE.Group(); g.add(b);
-  const R = { x: 0.66, y: 0.47, z: 0.5 };
-  const coat = canvasTex(1024, 512, (ctx, w, h) => {
-    ctx.fillStyle = coatA; ctx.fillRect(0, 0, w, h);
-    // rear patch (u near 0 and 1 is the rump), with a soft wavy edge
-    ctx.fillStyle = coatB;
-    for (const [x0, dir] of [[0, 1], [w, -1]]) {
-      ctx.beginPath(); ctx.moveTo(x0, 0);
-      for (let y = 0; y <= h; y += 8) ctx.lineTo(x0 + dir * (w * 0.27 + Math.sin(y * 0.021 + (dir > 0 ? 0 : 2)) * w * 0.035), y);
-      ctx.lineTo(x0, h); ctx.closePath(); ctx.fill();
-    }
-    // cream blaze down the face and around the muzzle (u = 0.5 is the nose)
-    ctx.fillStyle = C.cream;
-    ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.3, w * 0.03, h * 0.26, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.6, w * 0.075, h * 0.17, 0, 0, Math.PI * 2); ctx.fill();
-    // belly
-    ctx.fillRect(0, h * 0.86, w, h * 0.14);
-  });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), mat('#ffffff', { map: coat, roughness: 0.95 }));
-  body.scale.set(R.x, R.y, R.z); body.position.y = R.y; b.add(body);
-  const on = (dx, dy, dz, push = 1) => { const v = new THREE.Vector3(dx, dy, dz).normalize(); return new THREE.Vector3(v.x * R.x * push, R.y + v.y * R.y * push, v.z * R.z * push); };
-  const eyes = [];
-  for (const s of [1, -1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.062, 20, 16), mat('#1c1416', { roughness: 0.25 }));
-    eye.position.copy(on(0.82, 0.3, 0.5 * s, 0.97)); b.add(eye); eyes.push(eye);
-    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-    hl.position.set(0.035, 0.03, 0.02 * s); eye.add(hl);
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), mat(o.ear || C.pink, { roughness: 0.9 }));
-    ear.scale.set(0.42, 0.78, 1); ear.position.copy(on(0.36, 0.86, 0.6 * s, 1.0)); ear.rotation.set(0.5 * s, 0, -0.5); b.add(ear);
-    for (const fx of [0.36, -0.34]) {
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), mat(C.cream)); foot.scale.set(1.25, 0.6, 1);
-      foot.position.set(fx, 0.05, 0.27 * s); g.add(foot);
-    }
-  }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), mat(C.pink, { roughness: 0.5 }));
-  nose.scale.set(0.7, 0.7, 1.25); nose.position.copy(on(1, -0.08, 0, 1.0)); b.add(nose);
-  shadowed(g);
-  g.userData = { b, eyes };
-  return g;
-}
-
 // ---------- cursor ----------
 export function cursor() {
   const g = new THREE.Group();
