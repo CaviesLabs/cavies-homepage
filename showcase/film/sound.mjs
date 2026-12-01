@@ -65,7 +65,8 @@ const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(
 if (missing.length) { console.error('missing effect files:\n' + missing.join('\n')); process.exit(2); }
 
 // ---- the mix: the bed under everything, quieter at night; effects on top; one loudness pass at the end ----
-const bedFile = `${LIB}/music/${bed}/preview.wav`;
+// --bedfile takes a bed made for this film (sound/moods.json), outside the house library
+const bedFile = arg('bedfile', `${LIB}/music/${bed}/preview.wav`);
 if (!existsSync(bedFile)) { console.error('no such bed: ' + bedFile); process.exit(2); }
 const inputs = ['-stream_loop', '-1', '-i', bedFile]; cues.forEach((c) => inputs.push('-i', c.file));
 const nightDuck = `volume='if(between(t,${S.night.a},${S.night.b}),0.5,1)':eval=frame`;
@@ -78,5 +79,5 @@ let r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-/filter_co
 if (r.status) process.exit(r.status);
 r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);
-writeFileSync(out.replace(/\.mp4$/, '.cues.json'), JSON.stringify({ bed, duration: DURATION, cues: cues.map((c) => ({ t: +c.t.toFixed(2), effect: c.name, file: c.file.replace(LIB + '/', ''), db: c.db })) }, null, 1));
-console.log(`wrote ${out} (${cues.length} cues, bed ${bed})`);
+writeFileSync(out.replace(/\.mp4$/, '.cues.json'), JSON.stringify({ bed: arg('bedfile', bed), duration: DURATION, cues: cues.map((c) => ({ t: +c.t.toFixed(2), effect: c.name, file: c.file.replace(LIB + '/', ''), db: c.db })) }, null, 1));
+console.log(`wrote ${out} (${cues.length} cues, bed ${arg('bedfile', bed)})`);

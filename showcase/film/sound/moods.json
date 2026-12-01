@@ -1,0 +1,18 @@
+{
+  "moods": {
+    "film-cosy-88": {
+      "mood": "cosy", "bpm": 88, "key": "F major", "seed": 52000, "takes": 2,
+      "tags": ["cosy", "warm", "acoustic", "film"],
+      "bed": "Cosy, warm, clean instrumental acoustic bed: a fingerpicked nylon string guitar playing gentle arpeggios on simple major chords, a soft plucked upright bass on the roots, a few light felt piano notes. Every note is plucked or struck and then dies away. No pads, no strings, no organ, no synthesizer, no held notes, no drone, no hum, no tape noise, no vinyl crackle. No drums, no percussion, no lead melody: only the guitar, the bass and the piano, like the intro of a track before the beat comes in. A warm kitchen on a Sunday morning, friendly, small and close.",
+      "pulse": "Very light, soft percussion for a cosy acoustic guitar track, playing continuously from start to end: a quiet shaker, soft finger snaps on two and four, a muted kick on the first beat, low in the mix, steady, no fills, no cymbals.",
+      "melody": {"track": "keyboard", "caption": "A warm, gentle felt piano lead melody for a cosy acoustic track: short, simple, singable phrases with rests between them, soft and quiet, every note dies away."}
+    },
+    "film-cosy-80": {
+      "mood": "cosy", "bpm": 80, "key": "C major", "seed": 52100, "takes": 2,
+      "tags": ["cosy", "warm", "music box", "film"],
+      "bed": "Cosy, warm, clean instrumental bed like a wooden music box: a soft marimba and a kalimba playing gentle broken chords on simple major harmony, a round plucked double bass on the roots, a ukulele strummed lightly. Every note is struck or plucked and then dies away. No pads, no strings, no organ, no synthesizer, no held notes, no drone, no hum, no tape noise. No drums, no percussion, no lead melody: only the mallets, the bass and the ukulele, like the intro of a track before the beat comes in. A toy shop in the afternoon, kind, small and close.",
+      "pulse": "Very light, soft percussion for a cosy music box track, playing continuously from start to end: a quiet shaker, a soft woodblock, a muted kick on the first beat, low in the mix, steady, no fills, no cymbals.",
+      "melody": {"track": "keyboard", "caption": "A sweet, gentle celesta lead melody for a cosy music box track: short, simple, singable phrases with rests between them, soft and quiet, every note dies away."}
+    }
+  }
+}

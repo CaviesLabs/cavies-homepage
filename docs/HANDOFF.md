@@ -15,6 +15,26 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": real-hair cavies in Blender (first still), two new music beds; the seat handed over: 1 December 2026
+
+**What shipped**
+- Nothing on the site. Meow (1 Dec): "agree with 1. for real hair in blender go ahead"; "let's try to replace the music bed itself, the humming is quite painful still".
+- `showcase/film/blender/cavy_still.py`: the film's cavy shape with real particle hair in Blender 5.2 (Cycles), coat patches as separate hair systems, plush ears, a tuft, modelled eyes, nose, mouth and paws. One still, `Cavies Studio/output/showcase-2026-12/cavies-blender-r1.png`, to judge against `concepts/a-plush.png` (goal 3, round 1).
+- Two beds made for the film with ACE-Step 1.5 (MIT), prompts and seeds in `showcase/film/sound/moods.json`, written to have no held notes; cut to 77 and 87 s and laid under the picture with `sound.mjs --bedfile`: `one-press-r5-guitar.mp4` and `one-press-r5-musicbox.mp4`. Measured: their steadiest tones are 4 to 13 dB below the old bed's hum.
+- The seat moved to a fresh thread with `growth/showcase/SEAT.md` (studio repo) as its brief.
+
+**Open**
+- Meow's verdict on the Blender still and his pick of the bed. If the still is a yes: the film's cavies re-rendered in Blender and joined to the browser frames by depth (plan in `SEAT.md`).
+- His link to someone else's artifact could not be opened here; he was asked for a description or screenshots.
+- Draft PR #53 stays a draft.
+
+**How to verify**
+- `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P showcase/film/blender/cavy_still.py -- --out <file.png> --quick`.
+
+**Disk:** worktree `cavies-homepage-wt-film` kept (`node_modules` about 150 MB); `C:\Users\Meow\ai\outputs\cavies-film\music` about 0.5 GB (raw takes and stems of four takes; kept until Meow picks a bed); outputs about 175 MB in `output/showcase-2026-12/`. Models: Fable 5.2 directed and built; ACE-Step 1.5 made the beds. Not verified: any sound heard by a person; the film watched at speed.
+
+---
+
 ## "One press": the fur stopped after three rounds; the hum taken out of the mix: 1 December 2026
 
 **What shipped**
