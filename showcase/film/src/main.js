@@ -57,7 +57,7 @@ async function boot() {
 
   // One group per station. A station is drawn only in its own shots and in the closing wide shot.
   const G = {}; for (const k of 'ABCDEFGH') { G[k] = new THREE.Group(); scene.add(G[k]); }
-  const SHOWN = { pile: 'A', press: 'A', munch: 'A', enquiry: 'A', board: 'B', draft: 'B', send: 'B', job: 'C', night: 'D', inbox: 'E', report: 'F', sheet: 'G', money: 'H', wide: 'ABCDEFGH', end: '' };
+  const SHOWN = { pile: 'A', press: 'A', munch: 'A', enquiry: 'A', board: 'B', draft: 'B', send: 'B', won: 'B', job: 'C', night: 'D', inbox: 'E', report: 'F', sheet: 'G', money: 'H', wide: 'ABCDEFGH', end: '' };
   const P = (x, y, z) => new THREE.Vector3(x, y, z);
   const stand = (group, tex, w, h, at, scale = 1.25, yaw = 0.08) => {
     const g = new THREE.Group(); g.position.copy(at); g.rotation.y = yaw; g.scale.setScalar(scale); group.add(g);
@@ -118,6 +118,16 @@ async function boot() {
   const proposal = stand(G.B, propTex, 1.62, 2.26, P(10.1, 0, 1.0), 1.4, 0.1);
   const sendTex = T.confirmTex('Send P-0412 to Dana?', 'Fee proposal · 14 Harbour Lane', 'Send', 'Sent');
   const sendCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: sendTex }); G.B.add(sendCard);
+  const wonTex = T.confirmTex('Dana said yes.', 'Open the job for P-0412?', 'Won', 'Job J-0188 open', 'P-0412 · 14 Harbour Lane');
+  const wonCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: wonTex }); G.B.add(wonCard);
+  const reply = card(2.4, 1.6, { d: 0.05, r: 0.1, tex: T2.mailTex('Dana Whitlock', 'Yes please, go ahead.', 'DW', C.lilac) }); G.B.add(reply);
+  // a small burst of paper confetti when the job is won
+  const CR = rng(5), confCols = [C.lime, C.lilac, C.teal, C.wine, C.cream, C.pink];
+  const confetti = Array.from({ length: 46 }, (_, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), mat(confCols[i % 6], { side: THREE.DoubleSide, roughness: 0.8 })); m.castShadow = true;
+    const a = CR() * Math.PI * 2, sp = 1.6 + CR() * 3.2; m.userData.v = P(Math.cos(a) * sp, 3.2 + CR() * 3.4, Math.sin(a) * sp * 0.6 + 0.6); m.userData.spin = P(CR() * 9, CR() * 9, CR() * 9);
+    G.B.add(m); return m;
+  });
   const planeG = new THREE.BufferGeometry();
   planeG.setAttribute('position', new THREE.Float32BufferAttribute([0.6, 0, 0, -0.5, 0.06, 0.42, -0.5, 0.02, 0, 0.6, 0, 0, -0.5, 0.02, 0, -0.5, 0.06, -0.42, 0.6, 0, 0, -0.5, 0.02, 0, -0.5, -0.2, 0], 3));
   planeG.computeVertexNormals();
@@ -185,12 +195,14 @@ async function boot() {
   const OF = P(14, 0, Z2);
   const repTex = T2.reportTex();
   stand(G.F, repTex, 1.9, 2.64, P(OF.x + 0.4, 0, OF.z - 0.5), 1.25, 0.06);
-  const tplBox = new THREE.Group(); tplBox.position.set(OF.x - 3.0, 0, OF.z + 0.2); tplBox.rotation.y = 0.25; G.F.add(tplBox);
+  const tplBox = new THREE.Group(); tplBox.position.set(OF.x - 3.3, 0, OF.z - 1.3); tplBox.rotation.y = 0.25; G.F.add(tplBox);
   const tb = new THREE.Mesh(box(2.3, 0.6, 0.9, 0.06), mat(C.white, { roughness: 0.7 })); tb.position.y = 0.3; tplBox.add(tb);
   const tplPlate = card(2.0, 0.36, { d: 0.02, r: 0.06, tex: T.plateTex('Templates') }); tplPlate.position.set(0, 0.3, 0.46); tplBox.add(tplPlate);
   ['Report', 'Letter', 'Memo'].forEach((n, i) => { const s = card(0.9, 1.26, { d: 0.02, r: 0.03, tex: T.docTex(n, i + 2) }); s.position.set(-0.6 + i * 0.6, 1.05, -0.15 + i * 0.12); s.rotation.x = -0.18; tplBox.add(s); });
   shadowed(tplBox);
   const tplFly = card(0.9, 1.26, { d: 0.02, r: 0.03, tex: T.docTex('Report', 2) }); G.F.add(tplFly);
+  const signTex = T.confirmTex('Report ready.', 'All four sections checked', 'Sign off', 'Signed off', 'Your name goes on it');
+  const signCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: signTex }); G.F.add(signCard);
   const notes = [0, 1, 2].map((i) => { const c = card(0.62, 0.62, { d: 0.02, r: 0.03, tex: T2.scribbleTex([C.lime, C.lilac, C.teal][i], i + 1) }); c.userData.from = P(OF.x + 3.6 + i * 0.75, 0.02, OF.z + 2.7 + (i % 2) * 0.3); c.userData.yaw = (i - 1) * 0.4; G.F.add(c); return c; });
   // G: spreadsheets
   const OG = P(23, 0, Z2);
@@ -218,10 +230,11 @@ async function boot() {
     enquiry: [{ p: [0.5, -3.4], f: -HALF, pop: [1.3] }, { p: [-1.8, -3.0], f: -HALF + 0.25 }, null],
     board: [null, { p: [16.3, -0.7], f: -2.0, pop: [0.75] }, null],
     draft: [null, null, { p: [7.9, 1.7], f: -0.3, pop: [3.05] }],
-    send: [null, { p: [17.3, 1.3], f: -2.5, pop: [1.5] }, { p: [17.6, 2.9], f: -2.7, pop: [1.62] }],
-    job: [{ p: [19.4, 0.7], f: -0.5, pop: [3.35] }, { p: [24.3, 0.5], f: -1.9, pop: [3.45] }, { p: [24.0, -1.1], f: -2.1, pop: [3.55] }],
+    send: [null, { p: [17.5, 0.6], f: -2.4, pop: [1.5] }, { p: [18.0, 2.2], f: -2.6, pop: [1.62] }],
+    won: [null, { p: [17.3, 0.1], f: -2.2, pop: [2.45, 3.4] }, { p: [18.3, 1.2], f: -2.5, pop: [2.55, 3.5] }],
+    job: [{ p: [19.4, 0.7], f: -0.5, pop: [3.65] }, { p: [24.3, 0.5], f: -1.9, pop: [3.75] }, { p: [24.0, -1.1], f: -2.1, pop: [3.85] }],
     inbox: [null, { p: [OE.x + 0.4, OE.z + 0.6], f: -1.05, pop: [3.45] }, null],
-    report: [null, null, { p: [OF.x + 2.9, OF.z + 0.9], f: -1.05, pop: [3.5] }],
+    report: [null, null, { p: [OF.x + 2.6, OF.z + 1.0], f: -1.05, pop: [4.0] }],
     sheet: [{ p: [OG.x + 2.9, OG.z + 0.6], f: -0.95, pop: [3.3] }, null, null],
     money: [null, { p: [OH.x + 2.3, OH.z + 1.3], f: -1.05, pop: [3.45] }, null],
     night: [{ p: [30.9, 1.3], f: -0.5 }, { p: [32.1, 2.0], f: -0.9 }, { p: [32.3, 0.5], f: -0.2 }],
@@ -267,10 +280,11 @@ async function boot() {
     enquiry: [[1.6, 0.8, -3.2, 11.4, 0.14, 0.42], [1.7, 0.8, -3.2, 10.6, 0.12, 0.42]],
     board: [[13.6, 1.9, -1.6, 14.4, 0.14, 0.44], [13.7, 1.9, -1.6, 13.6, 0.12, 0.44]],
     draft: [[9.4, 1.55, 1.0, 12.4, 0.2, 0.38], [9.4, 1.55, 1.0, 11.6, 0.18, 0.38]],
-    send: [[14.4, 0.9, 2.2, 11.6, 0.03, 0.4], [14.5, 0.9, 2.2, 10.9, 0.0, 0.4]],
+    send: [[15.0, 0.9, 2.2, 12.0, 0.03, 0.4], [15.1, 0.9, 2.2, 11.3, 0.0, 0.4]],
+    won: [[14.0, 1.3, 0.4, 17.0, 0.06, 0.42], [14.1, 1.3, 0.4, 16.0, 0.04, 0.42]],
     job: [[21.9, 1.0, 0.1, 13.6, 0.24, 0.6], [22.0, 1.0, 0.1, 12.7, 0.2, 0.6]],
     inbox: [[OE.x + 0.8, 0.7, OE.z + 0.6, 14.4, 0.12, 0.44], [OE.x + 0.9, 0.7, OE.z + 0.6, 13.5, 0.1, 0.44]],
-    report: [[OF.x + 0.2, 1.5, OF.z + 0.2, 14.2, 0.12, 0.42], [OF.x + 0.3, 1.5, OF.z + 0.2, 13.3, 0.1, 0.42]],
+    report: [[OF.x + 0.5, 0.75, OF.z + 0.3, 16.2, 0.1, 0.42], [OF.x + 0.6, 0.75, OF.z + 0.3, 15.2, 0.08, 0.42]],
     sheet: [[OG.x + 0.9, 0.8, OG.z + 0.6, 14.4, 0.12, 0.44], [OG.x + 1.0, 0.8, OG.z + 0.6, 13.5, 0.1, 0.44]],
     money: [[OH.x + 0.6, 0.6, OH.z + 0.6, 15.4, 0.12, 0.44], [OH.x + 0.7, 0.6, OH.z + 0.6, 14.5, 0.1, 0.44]],
     night: [[34.5, 2.1, 0.4, 22.0, 0.3, 0.56], [34.7, 2.1, 0.4, 20.6, 0.25, 0.56]],
@@ -356,14 +370,22 @@ async function boot() {
     { const k = seg(t, HIT1 + 0.05, HIT1 + 1.2); ring.visible = k > 0 && k < 1; ring.scale.setScalar(1 + E.out(k) * 5); ring.material.opacity = (1 - k) * 0.6; }
 
     // --- B ---
-    const LOG = S.board.a + 0.6, HIT2 = S.send.a + 1.3;
+    const LOG = S.board.a + 0.6, HIT2 = S.send.a + 1.3, HIT3 = S.won.a + 2.2;
     { const kp = seg(t, LOG, LOG + 0.4); tile.visible = kp > 0;
-      const k1 = tw(t, HIT2 + 0.05, HIT2 + 0.7), k2 = tw(t, S.cardC.a, S.cardC.a + 0.6);
+      const k1 = tw(t, HIT2 + 0.05, HIT2 + 0.7), k2 = tw(t, HIT3 + 0.1, HIT3 + 0.85);
       tile.position.set(lerp(lerp(colX[0], colX[1], k1), colX[2], k2), lerp(rowY(2), rowY(1), k1), 0.16 + (Math.sin(k1 * Math.PI) + Math.sin(k2 * Math.PI)) * 0.7);
       tile.scale.setScalar(Math.max(0.0001, E.back(kp))); }
     { const a = S.draft.a; pop(proposal, t, a, 0.35, 1.4); propTex.set(Math.round(tw(t, a + 0.4, a + 2.9, E.lin) * 200) / 200); }
     hover(sendCard, P(15.3, 1.7, 2.4), t, S.send.a);
     sendCard.scale.multiplyScalar(1 - bump(t, HIT2 - 0.04, HIT2 + 0.2) * 0.05); sendTex.set(t >= HIT2 + 0.05 ? 1 : 0);
+    if (t >= S.send.b) sendCard.visible = false;
+    // the reply comes in; the Won card asks; one press opens the job
+    { const a = S.won.a; const k = tw(t, a + 0.15, a + 0.85, E.out5); reply.visible = t > a + 0.15;
+      reply.position.set(12.3 - (1 - k) * 8, 3.3 + (1 - k) * 2 + Math.sin(t * 1.5) * 0.05, 2.2); reply.quaternion.copy(hoverQ(0.12 - (1 - k) * 0.7, 0)); reply.scale.setScalar(lerp(0.7, 1, k) * (1 + bump(t, a + 0.85, a + 1.15) * 0.05));
+      hover(wonCard, P(15.4, 1.7, 2.6), t, a + 1.0); wonCard.scale.multiplyScalar(1 - bump(t, HIT3 - 0.04, HIT3 + 0.2) * 0.05); wonTex.set(t >= HIT3 + 0.05 ? 1 : 0);
+      const tau = t - HIT3 - 0.05;
+      confetti.forEach((m, i) => { const live = tau > 0 && tau < 1.9; m.visible = live; if (!live) return; const v = m.userData.v, sp = m.userData.spin;
+        m.position.set(15.4 + v.x * tau, Math.max(0.03, 1.9 + v.y * tau - 4.6 * tau * tau), 2.6 + v.z * tau); m.rotation.set(sp.x * tau, sp.y * tau, sp.z * tau); m.scale.setScalar(Math.min(1, tau * 8) * (1 - seg(tau, 1.5, 1.9))); }); }
     { const k = seg(t, HIT2 + 0.15, S.send.b); paperPlane.visible = k > 0 && k < 1;
       const pos = (kk) => { const e = E.io(kk); return P(lerp(11.6, 20.5, e), 2.2 + Math.sin(e * Math.PI * 0.55) * 3.4 + Math.sin(e * 9) * 0.12, lerp(2.6, 0.5, e)); };
       const a = pos(k), b = pos(Math.min(1, k + 0.01)); paperPlane.position.copy(a);
@@ -371,10 +393,12 @@ async function boot() {
       paperPlane.scale.setScalar(Math.max(0.0001, E.back(seg(k, 0, 0.12)) * 1.6)); }
 
     // --- the pointer: two presses ---
-    sendCard.updateMatrixWorld(true);
+    sendCard.updateMatrixWorld(true); wonCard.updateMatrixWorld(true); signCard.updateMatrixWorld(true);
     const acts = [
       { in: S.press.a + 0.3, hit: HIT1, out: S.press.b, at: P(BTN.x + 0.2, 0.58, BTN.z + 0.35), dip: P(0, -0.15, 0) },
       { in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
+      { in: S.won.a + 1.3, hit: HIT3, out: HIT3 + 1.3, at: wonCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
+      { in: S.report.a + 3.0, hit: S.report.a + 3.8, out: S.report.a + 4.9, at: signCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
     ];
     pointer.visible = false;
     for (const a of acts) {
@@ -395,8 +419,8 @@ async function boot() {
         f.position.set(0, h.y + (1 - E.out(k)) * 2.2, h.z); f.scale.set(1, Math.max(0.0001, E.back(k)), 1); });
       templates.forEach((s, i) => { const a0 = a + 1.6 + i * 0.24, k = seg(t, a0, a0 + 0.6); s.visible = k > 0 && k < 1; const h = jobFolders[i].userData.home;
         s.position.set(-0.5 + i * 0.34, lerp(5.0, 1.0, E.in(k)), h.z + 0.14); s.rotation.set(0, 0, (1 - k) * (i % 2 ? 0.5 : -0.5)); s.scale.setScalar(k > 0.86 ? Math.max(0.0001, 1 - (k - 0.86) / 0.14) : 1); });
-      const lk = seg(t, a + 2.8, a + 3.1); lock.visible = lk > 0; lock.position.set(0.45, 0.82, 0.86); lock.scale.setScalar(Math.max(0.0001, E.back(lk)) * 1.15);
-      lock.userData.shackle.position.y = 0.19 + (1 - tw(t, a + 3.1, a + 3.25, E.in)) * 0.12; }
+      const lk = seg(t, a + 3.1, a + 3.4); lock.visible = lk > 0; lock.position.set(0.45, 0.82, 0.86); lock.scale.setScalar(Math.max(0.0001, E.back(lk)) * 1.15);
+      lock.userData.shackle.position.y = 0.19 + (1 - tw(t, a + 3.4, a + 3.55, E.in)) * 0.12; }
 
     // --- D ---
     { const a = S.night.a; const runK = t < a ? 0.42 : lerp(0.42, 1.0, seg(t, a + 0.1, a + 3.3)); statTex.set(Math.round(runK * 250) / 250);
@@ -431,9 +455,10 @@ async function boot() {
       recv.scale.set(1, 1 + (bump(t, a + 2.0, a + 2.25) + bump(t, a + 3.25, a + 3.5)) * 0.06, 1); }
 
     // --- F: a report from the firm's own template, eaten notes in, checked sections out ---
-    { const a = S.report.a; repTex.set(tw(t, a + 0.7, a + 3.4, E.lin));
-      fly(tplFly, P(OF.x - 3.0, 1.3, OF.z + 0.2), P(OF.x + 0.4, 2.0, OF.z - 0.3), t, a + 0.1, 0.6, 1.4, 1, 0.9);
-      notes.forEach((c, i) => feed(c, t, a + 0.7 + i * 0.85, 0.62, 2, c.userData.from, { len: 0.62, yaw0: c.userData.yaw, s1: 0.7 })); }
+    { const a = S.report.a; repTex.set(tw(t, a + 0.6, a + 2.9, E.lin), tw(t, a + 3.85, a + 4.5, E.io));
+      hover(signCard, P(OF.x + 3.7, 2.7, OF.z + 0.2), t, a + 2.9, -0.16); signCard.scale.multiplyScalar(1 - bump(t, a + 3.76, a + 4.0) * 0.05); signTex.set(t >= a + 3.85 ? 1 : 0);
+      fly(tplFly, P(OF.x - 3.3, 1.3, OF.z - 1.3), P(OF.x + 0.4, 2.0, OF.z - 0.3), t, a + 0.1, 0.6, 1.4, 1, 0.9);
+      notes.forEach((c, i) => feed(c, t, a + 0.6 + i * 0.72, 0.6, 2, c.userData.from, { len: 0.62, yaw0: c.userData.yaw, s1: 0.7 })); }
 
     // --- G: a calculation sheet fills and checks itself while a tape of numbers is eaten ---
     { const a = S.sheet.a; gridTex.set(tw(t, a + 0.4, a + 3.2, E.lin));

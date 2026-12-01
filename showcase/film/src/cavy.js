@@ -111,11 +111,18 @@ export function cavy(coatA, coatB, o = {}) {
     const arc = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.024, 10, 22, Math.PI), mat('#1a1114', { roughness: 0.4 })); arc.position.y = -0.03; holder.add(arc);
     holder.visible = false; b.add(holder); arcs.push(holder); holder.userData.arc = arc;
     // ear: a soft petal, low on the side of the head, held out rather than drooping
-    const earG = new THREE.SphereGeometry(1, 28, 18); earG.scale(0.17, 0.07, 0.2); earG.translate(0, 0, 0.13 * s);
+    const earG = new THREE.SphereGeometry(1, 28, 18); earG.scale(0.2, 0.075, 0.27); earG.translate(0, 0, 0.2 * s);
     const ear = new THREE.Mesh(earG, mat((s > 0 ? o.earA : o.earB) || C.pink, { roughness: 0.9 }));
-    ear.position.copy(on(0.52, 0.62, 0.7 * s, 1.03)); ear.rotation.set(0.75 * s, 0.3 * s, 0); b.add(ear);
+    ear.position.copy(on(0.42, 0.72, 0.62 * s, 1.0)); ear.rotation.set(1.0 * s, 0.28 * s, 0); b.add(ear);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), mat('#f5b3bf')); paw.scale.set(1, 0.8, 0.9); paw.position.copy(on(0.95, -0.5, 0.36 * s, 1.07)); b.add(paw);
     for (const fx of [0.4, -0.34]) { const foot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), mat('#f5b3bf')); foot.scale.set(1.3, 0.6, 1); foot.position.set(fx + 0.06, 0.05, 0.3 * s); g.add(foot); }
   }
+  // the tuft on the forehead
+  const tuftM = mat(C.cream, { roughness: 1 });
+  [[-0.1, 0, 0.8], [0.04, -0.08, 1.0], [0.04, 0.08, 1.0], [0.17, 0, 0.85], [0.28, -0.06, 0.6], [0.28, 0.06, 0.6]].forEach(([dx, zz, hgt]) => {
+    const lock = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), tuftM); lock.scale.set(1, 1.7 * hgt, 0.9);
+    lock.position.copy(on(0.3 + dx, 1, zz, 1.0)); lock.position.y += 0.06 * hgt; lock.rotation.set(zz * 4, 0, -0.55 - dx * 1.4); b.add(lock);
+  });
   shadowed(g);
   // face: 'open', 'happy' (arches) or 'sleep' (arches turned over)
   const setFace = (mode) => {

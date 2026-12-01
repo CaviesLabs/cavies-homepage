@@ -15,6 +15,26 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press", goal 2 round 2: plush cavies, the Won sequence, a sign-off, first sound: 1 December 2026
+
+**What shipped**
+- Nothing on the site. Meow on the round 3 draft (1 Dec): fur concept A (plush); the pace "looks good"; show the "client says yes, you press Won" moment in more detail; the end line should say "boring"; the report beat should read as consulting work with a sign-off.
+- In `showcase/film/`: plush details from concept A (tuft, bigger ears, pink paws); a `won` shot (the reply lands, a Won card, the press, confetti, the tile moves to Won) and chips that tick in the job shot; the report is an assessment report that the person signs off; the end card reads "We build the systems that do the boring work. You make the calls."; 20 shots, 72.6 s.
+- First sound: `sound.mjs` lays a house-library bed and 138 effect cues under a rendered picture, timed from `src/shots.js`, at -16 LUFS. Two versions for Meow's ear: `one-press-r3-playful.mp4` (bed `playful-104/take0`) and `one-press-r3-cosy.mp4` (bed `cosy-92/take0`); the cue list is `one-press-r3-playful.cues.json`. All in `Cavies Studio/output/showcase-2026-12/`.
+- Sound provenance: beds by ACE-Step 1.5 (MIT), effects by Stable Audio 3 small-SFX (Stability Community License), all from `studio-os/design/library`, picked or kept by Meow on 8 and 9 Nov 2026. The mix is accepted by nobody yet: no agent can hear it, and the music is Meow's to accept.
+
+**Open**
+- Meow's verdict on the picture, his pick of the bed, and whether the effects sit right. Then the cavies.studio page and the short cuts.
+- A sound-model check of 1 Dec found nothing to switch to; MMAudio (sound that follows a silent video) is worth a trial once its licence is settled. The pitch wording and the words dropped are in the studio repo, `growth/showcase/PITCH.md`.
+- Draft PR #53 stays a draft until a round is accepted.
+
+**How to verify**
+- `cd showcase/film && pnpm install && bash sheet.sh 33.4 38.9 50.6 70.6`; `node sound.mjs --video <picture.mp4> --bed cosy-92/take0 --out out/x.mp4`.
+
+**Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs about 135 MB in `output/showcase-2026-12/` (rounds 1 to 3, two sound versions, four concepts); the draft and work-in-progress files of round 3 removed. Models: Fable 5.2 directed and built; a Haiku 5.5 reader did the sound-model check; ChatGPT's image tool made the four concepts. Not verified: the film or its sound heard or watched at speed by a person; a phone.
+
+---
+
 ## "One press", goal 2 round 1: fur, eating, everyday work; waiting for Meow: 1 December 2026
 
 **What shipped**

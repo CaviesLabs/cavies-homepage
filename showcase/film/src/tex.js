@@ -74,7 +74,7 @@ export function proposalTex() {
   return t;
 }
 
-export function confirmTex(title, sub, btn, done) {
+export function confirmTex(title, sub, btn, done, doneSub = sub) {
   const draw = (state) => (ctx, w, h) => {
     ctx.fillStyle = C.white; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = state ? C.lime : C.wine; ctx.fillRect(0, 0, 22, h);
@@ -89,7 +89,7 @@ export function confirmTex(title, sub, btn, done) {
       ctx.fillStyle = C.lime; ctx.beginPath(); ctx.arc(150, 240, 84, 0, 7); ctx.fill();
       tick(ctx, 150, 240, 84, C.ink, 18);
       txt(ctx, done, 280, 232, f(400, 82, SERIF), C.ink);
-      txt(ctx, sub, 282, 296, f(550, 40), C.muted);
+      txt(ctx, doneSub, 282, 296, f(550, 40), C.muted);
     }
   };
   const t = canvasTex(1000, 480, draw(0));

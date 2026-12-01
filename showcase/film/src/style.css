@@ -15,6 +15,12 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .cap.tl { bottom: auto; top: 92px; }
 .scrim.tl { bottom: auto; top: 0; background: radial-gradient(ellipse 100% 100% at 0% 0%, var(--scrim) 0%, var(--scrim) 34%, transparent 70%); }
 
+.checks { position: absolute; right: 104px; top: 92px; display: flex; flex-direction: column; gap: 14px; }
+.check { display: flex; align-items: center; gap: 16px; font-weight: 700; font-size: 32px; background: rgba(255, 253, 248, 0.94); border-radius: 999px; padding: 10px 28px 10px 10px; box-shadow: 0 6px 22px rgba(57, 41, 45, 0.1); color: #39292d; --on: 0; }
+.check .dot { width: 46px; height: 46px; border-radius: 50%; background: #e9e7de; display: grid; place-items: center; position: relative; }
+.check .dot::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #dcf59b; transform: scale(var(--on)); }
+.check .dot svg { width: 29px; height: 29px; position: relative; transform: scale(var(--on)); }
+
 .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .card .head { font-family: "DM Serif Display", Georgia, serif; font-size: 138px; line-height: 1.03; letter-spacing: -0.015em; }
 .card .small { margin-top: 44px; font-weight: 750; font-size: 34px; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -27,11 +33,12 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .card.lime .head { font-size: 160px; }
 
 .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; color: #39292d; background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 50%, rgba(247, 247, 242, 0) 72%); }
-.end .brand { margin-top: 74px; display: flex; align-items: center; gap: 18px; }
+.end .brand { margin-top: 56px; display: flex; align-items: center; gap: 18px; }
 .end .mark { width: 92px; height: 92px; border-radius: 20px; }
 .end .word { font-size: 44px; letter-spacing: -0.01em; font-weight: 500; color: #68615f; }
 .end .word b { font-weight: 800; color: #39292d; }
-.end .pitch { font-family: "DM Serif Display", Georgia, serif; font-size: 124px; line-height: 1.03; text-align: center; margin-top: 42px; letter-spacing: -0.015em; }
+.end .pitch { font-family: "DM Serif Display", Georgia, serif; font-size: 118px; line-height: 1.03; text-align: center; margin-top: 30px; letter-spacing: -0.015em; }
 .end .pitch span { display: inline-block; }
 .end .pitch .em { color: #69313e; }
-.end .url { margin-top: 40px; font-weight: 750; font-size: 34px; letter-spacing: 0.04em; background: #dcf59b; padding: 14px 34px; border-radius: 999px; }
+.end .calls { margin-top: 26px; font-weight: 700; font-size: 44px; letter-spacing: -0.005em; color: #39292d; }
+.end .url { margin-top: 28px; font-weight: 750; font-size: 34px; letter-spacing: 0.04em; background: #dcf59b; padding: 14px 34px; border-radius: 999px; }

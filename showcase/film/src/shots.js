@@ -10,11 +10,12 @@ const list = [
   ['board', 2.6],            // logged
   ['draft', 3.8],            // the proposal drafts itself
   ['send', 3.6],             // nothing goes out until you say so
-  ['cardC', 1.9, 'job'],     // "The client says yes."
-  ['job', 4.2],              // the whole job sets itself up
+  ['cardC', 1.6, 'won'],     // "The client says yes."
+  ['won', 4.4],              // the reply comes in; you press Won
+  ['job', 4.6],              // the whole job sets itself up
   ['cardD', 1.7, 'inbox'],   // "Then the everyday work."
   ['inbox', 4.2],            // documents come in: filed, ticked off, chased
-  ['report', 4.0],           // reports drafted, then checked
+  ['report', 5.2],           // a report drafted and checked; you sign it off
   ['sheet', 3.8],            // calculations run and check themselves
   ['money', 4.0],            // invoices numbered, filed, tallied
   ['night', 4.4],            // long runs overnight, results checked

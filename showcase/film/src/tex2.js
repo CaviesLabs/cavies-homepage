@@ -40,21 +40,32 @@ export function waitingTex() {
 
 // A report filling in, section by section; each section is ticked when it has been checked.
 export function reportTex() {
-  const secs = ['1  Scope', '2  Assessment', '3  Results', '4  Conclusion'];
-  const draw = (k) => (ctx, w, h) => {
+  const secs = ['1  Brief', '2  Analysis', '3  Findings', '4  Advice'];
+  const draw = (k, sig = 0) => (ctx, w, h) => {
     ctx.fillStyle = C.white; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = C.wine; ctx.fillRect(60, 56, 60, 60); txt(ctx, 'Fernhill & Co', 138, 100, f(750, 34), C.ink);
-    txt(ctx, 'Report', 60, 216, f(400, 96, SERIF), C.ink); txt(ctx, 'J-0188 · 14 Harbour Lane', 60, 268, f(600, 32), C.muted);
+    txt(ctx, 'Assessment report', 60, 206, f(400, 78, SERIF), C.ink); txt(ctx, 'J-0188 · 14 Harbour Lane', 60, 262, f(600, 32), C.muted);
     secs.forEach((s, i) => {
-      const y = 320 + i * 196; const p = clamp(k * 4.6 - i);
-      if (p <= 0) { ctx.strokeStyle = '#e3e2d9'; ctx.lineWidth = 4; ctx.setLineDash([14, 12]); rr(ctx, 60, y, w - 120, 168, 18); ctx.stroke(); ctx.setLineDash([]); return; }
-      ctx.fillStyle = C.paper; rr(ctx, 60, y, w - 120, 168, 18); ctx.fill();
-      txt(ctx, s, 88, y + 54, f(750, 36), C.ink);
-      [0.92, 0.8, 0.56].forEach((len, j) => { const q = clamp(p * 3.4 - j); if (q > 0) bar(ctx, 88, y + 80 + j * 28, (w - 300) * len * q, 15, LINE); });
+      const y = 300 + i * 168; const p = clamp(k * 4.6 - i);
+      if (p <= 0) { ctx.strokeStyle = '#e3e2d9'; ctx.lineWidth = 4; ctx.setLineDash([14, 12]); rr(ctx, 60, y, w - 120, 146, 18); ctx.stroke(); ctx.setLineDash([]); return; }
+      ctx.fillStyle = C.paper; rr(ctx, 60, y, w - 120, 146, 18); ctx.fill();
+      txt(ctx, s, 88, y + 52, f(750, 36), C.ink);
+      [0.92, 0.72].forEach((len, j) => { const q = clamp(p * 2.6 - j); if (q > 0) bar(ctx, 88, y + 78 + j * 28, (w - 300) * len * q, 15, LINE); });
       if (p >= 1) { ctx.fillStyle = C.lime; ctx.beginPath(); ctx.arc(w - 118, y + 50, 30, 0, 7); ctx.fill(); tick(ctx, w - 118, y + 50, 32, C.ink, 8); }
     });
+    // the sign-off: a line, and a signature drawn by the person's press
+    const sy = 1040; txt(ctx, 'Signed off by', 60, sy - 40, f(600, 30), C.muted);
+    ctx.strokeStyle = '#cfcec4'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(60, sy + 40); ctx.lineTo(520, sy + 40); ctx.stroke();
+    if (sig > 0) {
+      ctx.save(); ctx.strokeStyle = C.wine; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([900 * sig, 2000]);
+      ctx.beginPath(); ctx.moveTo(80, sy + 20); ctx.bezierCurveTo(110, sy - 70, 150, sy - 60, 140, sy + 10); ctx.bezierCurveTo(130, sy + 60, 190, sy - 40, 220, sy - 10);
+      ctx.bezierCurveTo(250, sy + 20, 260, sy - 50, 300, sy - 20); ctx.bezierCurveTo(340, sy + 10, 360, sy - 30, 400, sy - 6); ctx.bezierCurveTo(430, sy + 10, 460, sy - 10, 500, sy - 26); ctx.stroke(); ctx.restore();
+      if (sig >= 1) { ctx.fillStyle = C.lime; rr(ctx, w - 300, sy - 30, 240, 70, 35); ctx.fill(); txt(ctx, 'Signed off', w - 180, sy + 18, f(800, 34), C.ink, 'center'); }
+    }
   };
-  return stepped(canvasTex(820, 1140, draw(0)), draw, 120);
+  const tex = canvasTex(820, 1140, draw(0)); let cur = '';
+  tex.set = (k, sig = 0) => { const a = Math.round(clamp(k) * 120), b = Math.round(clamp(sig) * 24); const key = a + ':' + b; if (key !== cur) { cur = key; tex.redraw(draw(a / 120, b / 24)); } };
+  return tex;
 }
 
 // A calculation sheet: the cells fill row by row, and each row's check turns green.
