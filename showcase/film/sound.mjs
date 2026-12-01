@@ -13,6 +13,7 @@ const bed = arg('bed', 'playful-104/take0');
 const video = arg('video', 'out/one-press.mp4');
 const out = arg('out', 'out/one-press-sound.mp4');
 const cosy = process.argv.includes('--cosy');   // warmer bed, softer clicks
+const notch = (arg('notch', '') || '').split(',').filter(Boolean).map(Number);   // steady pad notes to take out of the bed, in Hz
 mkdirSync('out', { recursive: true });
 
 // which take of each effect is used; superseded takes (-v1..-v3 of the five redone families) are never used
@@ -68,7 +69,7 @@ const bedFile = `${LIB}/music/${bed}/preview.wav`;
 if (!existsSync(bedFile)) { console.error('no such bed: ' + bedFile); process.exit(2); }
 const inputs = ['-stream_loop', '-1', '-i', bedFile]; cues.forEach((c) => inputs.push('-i', c.file));
 const nightDuck = `volume='if(between(t,${S.night.a},${S.night.b}),0.5,1)':eval=frame`;
-const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? 'highshelf=f=5500:g=-3.5,lowshelf=f=220:g=2,volume=-7dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - 1.6).toFixed(2)}:d=1.6[bed]`];
+const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? `highpass=f=70,${notch.map((f) => `equalizer=f=${f}:t=q:w=5:g=-9`).join(',')}${notch.length ? ',' : ''}equalizer=f=220:t=q:w=0.9:g=-4,highshelf=f=6000:g=-2,volume=-10dB` : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - 1.6).toFixed(2)}:d=1.6[bed]`];
 cues.forEach((c, i) => lines.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${c.db}dB,adelay=${Math.round(c.t * 1000)}:all=1[c${i}]`));
 lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[mix]`);
 writeFileSync('out/sound-graph.txt', lines.join(';\n'));

@@ -15,6 +15,24 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the fur stopped after three rounds; the hum taken out of the mix: 1 December 2026
+
+**What shipped**
+- Nothing on the site. Meow on round 3 of goal 2 (1 Dec): "i like warm version"; "the background huum/humm(?) is quite hurtful to the ears"; "the fur is still not great. Cant we achieve what's shown in a-plush.png concept?"
+- The hum, measured: the bed `cosy-92/take0` holds a pad note at about 196 Hz and 250 Hz for 90% of its length, and the first warm mix lifted the low end under it. `sound.mjs --cosy --notch 196,250` takes those two notes out of the bed, drops the low lift and turns the bed down 3 dB. In the new mix the 120 to 250 Hz band is 7.7 dB lower and those notes are no longer among its steady tones. Output: `Cavies Studio/output/showcase-2026-12/one-press-r4-warm.mp4` (replaced).
+- The fur: three rounds on goal 2 with no accept, so the work on it has stopped (Art rounds) and Meow has the choices in the thread: real hair rendered in Blender and composited in (recommended, starting with one still against `concepts/a-plush.png`), picture-tool cut-outs as sprites, the camera kept further back, or the smooth toy of concept D.
+
+**Open**
+- Meow's choice for the fur. Everything else in the picture is accepted in his words ("rest looks good to me", 1 Dec); the warm mix needs his ear on the hum.
+- Then the cavies.studio page and the short cuts. Draft PR #53 stays a draft.
+
+**How to verify**
+- `cd showcase/film && node sound.mjs --video <picture.mp4> --bed cosy-92/take0 --cosy --notch 196,250 --out out/x.mp4`.
+
+**Disk:** worktree `cavies-homepage-wt-film` kept (`node_modules` about 150 MB); outputs about 105 MB in `output/showcase-2026-12/`; the slower-bed version and scratch wavs removed. Models: Fable 5.2. Not verified: the mix heard by a person; the film watched at speed.
+
+---
+
 ## "One press", goal 2 round 3: velvet-pile cavies and a warmer mix, waiting for Meow: 1 December 2026
 
 **What shipped**
