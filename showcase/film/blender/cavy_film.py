@@ -1,7 +1,7 @@
 """The Blender cavies for the film: renders the cavies alone, frame by frame, at the film's own camera.
 
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender
-      [--from 333 --to 465] [--samples 256] [--density 1] [--noborder] [--calib] [--nofur]
+      [--from 333 --to 465] [--samples 128] [--eat 0.9,0.4,0.15] [--density 1] [--noborder] [--calib] [--nofur]
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/contact --layer contact
       [--samples 16] [--res 0.5]
 
@@ -17,7 +17,8 @@ The fur is fixed to the body: a hop, a squash or a chewing wobble is the root's 
 What the Blender cavy takes from the state, and what it leaves:
   - honoured: place, heading, hop, the pop jump, squash and breathing (the body scale), the chewing wobble
     (scale and roll), the face (open eyes, happy arcs for eating, hopping and blinking, sleeping arcs), and
-    eating: the front paws lift while it eats (eased over a few frames) and are on the floor otherwise.
+    eating: the front paws lift while it eats (eased over a few frames), to a nibbling pose close together under
+    the mouth (cavy_lib.EAT, or --eat x,y,z in film coordinates for the left paw), and are on the floor otherwise.
   - ignored: the coat colours (each film cavy takes the nearest accepted coat), the browser cavy's six legs (the
     Blender one has four), its ear and tuft shapes (the accepted ones are used), and the night lighting.
 --calib renders the first frame with the floor seen by the camera, so the join can match exposure to the set.
@@ -31,8 +32,9 @@ import cavy_lib
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(name, default):
     return argv[argv.index('--' + name) + 1] if ('--' + name) in argv else default
-STATE = arg('state', 'out/munch/state.json'); OUT = arg('out', 'out/munch/blender'); SAMPLES = int(arg('samples', 256))
+STATE = arg('state', 'out/munch/state.json'); OUT = arg('out', 'out/munch/blender'); SAMPLES = int(arg('samples', 128))
 CALIB = '--calib' in argv; BORDER = '--noborder' not in argv; NOFUR = '--nofur' in argv
+EATP = Vector(tuple(float(x) for x in arg('eat', ','.join(str(v) for v in cavy_lib.EAT)).split(',')))   # the nibbling pose, left paw, film axes
 LAYER = arg('layer', 'cavies')                                                       # cavies, or contact (the shadow)
 if LAYER == 'contact': SAMPLES = int(arg('samples', 16))
 cavy_lib.configure(density=arg('density', 1.0), fine=arg('fine', 1.0))
@@ -153,11 +155,12 @@ def pose(f):
         k = LIFT[i].get(f['frame'], 0.0); e = k * k * (3 - 2 * k)
         for side, sg in (('L', 1), ('R', -1)):
             feet, paws = G['feet_' + side], G['paws_' + side]
+            eat_at = to_bl(Vector((EATP.x, EATP.y, EATP.z * sg)))                  # the group's pivot is the part's middle
             if k >= 0.999:
-                paws.location = home['paws_' + side]; feet.location = home['feet_' + side] + FAR; feet.scale = (1, 1, 1)
+                paws.location = eat_at; feet.location = home['feet_' + side] + FAR; feet.scale = (1, 1, 1)
             else:
                 paws.location = home['paws_' + side] + FAR
-                feet.location = home['feet_' + side].lerp(home['paws_' + side], e)
+                feet.location = home['feet_' + side].lerp(eat_at, e)
                 fs = Vector((0.08 / 0.143, 0.085 / 0.066, 0.075 / 0.11))         # foot size -> paw size, film axes
                 sc = Vector((1, 1, 1)).lerp(fs, e); feet.scale = (sc.x, sc.z, sc.y)
     bpy.context.view_layer.update()
