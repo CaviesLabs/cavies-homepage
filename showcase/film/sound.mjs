@@ -12,6 +12,7 @@ const LIB = arg('lib', 'C:/Users/Meow/Documents/ChatGPT/Cavies Studio/studio-os/
 const bed = arg('bed', 'playful-104/take0');
 const video = arg('video', 'out/one-press.mp4');
 const out = arg('out', 'out/one-press-sound.mp4');
+const cosy = process.argv.includes('--cosy');   // warmer bed, softer clicks
 mkdirSync('out', { recursive: true });
 
 // which take of each effect is used; superseded takes (-v1..-v3 of the five redone families) are never used
@@ -26,7 +27,8 @@ const FX = {
   soft: ['impacts/soft-v1', 'impacts/soft-v2'], wood: ['impacts/wood-v1', 'impacts/wood-v2'], metal: ['impacts/metal-v1'],
 };
 const cues = []; const turn = {};
-const cue = (t, name, db = 0) => { const list = FX[name]; turn[name] = (turn[name] || 0) + 1; cues.push({ t, file: `${LIB}/sfx/${list[turn[name] % list.length]}.wav`, db, name }); };
+const TRIM = cosy ? { tap: -5, confirm: -4, page: -3, pop: -3, metal: -3, wood: -2, swish: -2, light: -2, wheek: 1 } : {};
+const cue = (t, name, db = 0) => { const list = FX[name]; db += TRIM[name] || 0; turn[name] = (turn[name] || 0) + 1; cues.push({ t, file: `${LIB}/sfx/${list[turn[name] % list.length]}.wav`, db, name }); };
 const each = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 
 // ---- the cue sheet: [shot].a + seconds into the shot, the same numbers the picture uses ----
@@ -66,7 +68,7 @@ const bedFile = `${LIB}/music/${bed}/preview.wav`;
 if (!existsSync(bedFile)) { console.error('no such bed: ' + bedFile); process.exit(2); }
 const inputs = ['-stream_loop', '-1', '-i', bedFile]; cues.forEach((c) => inputs.push('-i', c.file));
 const nightDuck = `volume='if(between(t,${S.night.a},${S.night.b}),0.5,1)':eval=frame`;
-const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,volume=-9dB,${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - 1.6).toFixed(2)}:d=1.6[bed]`];
+const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? 'highshelf=f=5500:g=-3.5,lowshelf=f=220:g=2,volume=-7dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - 1.6).toFixed(2)}:d=1.6[bed]`];
 cues.forEach((c, i) => lines.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${c.db}dB,adelay=${Math.round(c.t * 1000)}:all=1[c${i}]`));
 lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[mix]`);
 writeFileSync('out/sound-graph.txt', lines.join(';\n'));
