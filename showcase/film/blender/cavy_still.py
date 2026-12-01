@@ -200,16 +200,22 @@ def blob(name, scale, pos, rot=(0, 0, 0), offset=(0, 0, 0), seg=48, rings=32, ma
     bpy.ops.object.shade_smooth(); o.data.update()
     if mat: o.data.materials.append(mat)
     return o
-def tube(name, pts, radius, mat):
+def tube(name, pts, radius, mat, taper=None):
     cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = radius; cu.bevel_resolution = 6; cu.use_fill_caps = True
     sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
-    for p, q in zip(sp.points, pts): b = to_bl(q); p.co = (b.x, b.y, b.z, 1)
+    for i, (p, q) in enumerate(zip(sp.points, pts)):
+        b = to_bl(q); p.co = (b.x, b.y, b.z, 1)
+        if taper: p.radius = taper[i]
     o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o); o.data.materials.append(mat); return o
+def stuck(q, out):
+    """The point of the body under q, lifted `out` off the skin: for marks that must lie on the fur, not float over it."""
+    d = (q - Vector((0, CY, 0))).normalized(); v = shape(d.x, d.y, d.z); n = (v - Vector((0.2, CY, 0))).normalized()
+    return v + n * out
 def frame_at(p, out=0.04):
     n = (p - Vector((0.2, CY, 0))).normalized(); r = Vector((0, 1, 0)).cross(n).normalized(); u = n.cross(r).normalized()
     return p + n * out, r, u, n
 
-def cavy(name, coatA, coatB, earA, earB, heading, x, z=0.0, happy=False, seed=1):
+def cavy(name, coatA, coatB, earA, earB, heading, x, z=0.0, happy=False, seed=1, holding=False):
     parts = []; rng = np.random.default_rng(seed); fur = []
     # ---- body: the film's shape, skin coloured like the coat above it ----
     bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=100, radius=1)
@@ -233,24 +239,28 @@ def cavy(name, coatA, coatB, earA, earB, heading, x, z=0.0, happy=False, seed=1)
     body.data.materials.append(skin); parts.append(body)
     fur.append(body_fur(coatA, coatB, happy, rng)); fur.append(tuft_fur(rng))
 
-    dark = mat_plain(name + '-eye', '#1a1114', 0.06); white = mat_plain(name + '-hl', '#ffffff', 0.3, emit=3.0)
+    dark = mat_plain(name + '-eye', '#20120f', 0.07); white = mat_plain(name + '-hl', '#ffffff', 0.3, emit=3.0)
+    stitch = mat_plain(name + '-stitch', '#2b1a17', 0.5)      # closed eyes are a soft dark seam in the fur, not shiny plastic
     lip = mat_plain(name + '-lip', '#5a3b40', 0.6); pink = mat_plain(name + '-pink', '#f5a9b8', 0.85)
     for s in (1, -1):
-        ep = on(0.76, 0.17, 0.62 * s, 1.02)
+        ep = on(0.76, 0.17, 0.62 * s, 1.0)
         if not happy:
-            parts.append(blob(name + '-eye', (0.118 * 0.8, 0.118 * 1.06, 0.118 * 0.9), ep, mat=dark))
-            parts.append(blob(name + '-hl', (0.04,) * 3, ep + Vector((0.085, 0.055, 0.03 * s)), seg=16, rings=10, mat=white))
-            parts.append(blob(name + '-hl2', (0.017,) * 3, ep + Vector((0.1, -0.04, -0.035 * s)), seg=12, rings=8, mat=white))
+            parts.append(blob(name + '-eye', (0.108 * 0.8, 0.108 * 1.08, 0.108 * 0.9), ep, mat=dark))
+            parts.append(blob(name + '-hl', (0.024,) * 3, ep + Vector((0.074, 0.05, 0.03)), seg=16, rings=10, mat=white))
+            parts.append(blob(name + '-hl2', (0.01,) * 3, ep + Vector((0.083, -0.03, -0.028)), seg=12, rings=8, mat=white))
         else:
-            c, r, u, n = frame_at(on(0.76, 0.15, 0.62 * s, 1.0), 0.075)
-            parts.append(tube(name + '-arc', [c + r * 0.085 * math.cos(a) + u * (0.085 * math.sin(a) - 0.03) for a in [math.pi * i / 16 for i in range(17)]], 0.024, dark))
+            c, r, u, n = frame_at(on(0.76, 0.15, 0.62 * s, 1.0), 0.0)
+            arc = [math.pi * (0.06 + 0.88 * i / 20) for i in range(21)]
+            parts.append(tube(name + '-arc', [stuck(c + r * 0.09 * math.cos(a) + u * (0.085 * math.sin(a) - 0.035), 0.015) for a in arc], 0.021, stitch,
+                              taper=[0.35 + 0.65 * math.sin(math.pi * i / 20) ** 0.7 for i in range(21)]))
         # ear: a soft flap with its own fur
         earcol = earA if s > 0 else earB
         ear = blob(name + '-ear', (0.19, 0.06, 0.26), on(0.42, 0.72, 0.62 * s, 0.98), rot=(1.0 * s, 0.28 * s, 0), offset=(0, 0, 0.19 * s), seg=64, rings=40, mat=mat_plain(name + '-earskin', earcol, 1.0))
         fur.append(mesh_fur(ear, earcol, rng, 44, 0.075, 0.012, flow=(0.0, -0.8, 0.6 * s)))
         parts.append(ear)
-        soft = [blob(name + '-paw', (0.085, 0.068, 0.077), on(0.95, -0.5, 0.36 * s, 1.14), seg=32, rings=20, mat=pink)]
-        for fx in (0.46, -0.28): soft.append(blob(name + '-foot', (0.143, 0.066, 0.11), Vector((fx, 0.05, 0.3 * s)), seg=32, rings=20, mat=pink))
+        if holding: soft = [blob(name + '-paw', (0.08, 0.085, 0.075), Vector((0.8, 0.3, 0.46 * s)), seg=32, rings=20, mat=pink)]      # front paws hold the paper
+        else: soft = [blob(name + '-foot', (0.143, 0.066, 0.11), Vector((0.46, 0.05, 0.3 * s)), seg=32, rings=20, mat=pink)]             # front feet on the floor
+        soft.append(blob(name + '-hind', (0.143, 0.066, 0.11), Vector((-0.28, 0.05, 0.34 * s)), seg=32, rings=20, mat=pink))
         for q in soft: fur.append(mesh_fur(q, '#f7a3b6', rng, 60, 0.02, 0.006, lean=(40, 14), frizz=0.2))    # felt
         parts += soft
     c, r, u, n = frame_at(on(1, -0.04, 0, 1.0), 0.05)
@@ -272,7 +282,7 @@ COATS = (('teal', '#35c9bd', '#d79ae6', '#2dbdb1', '#cf8fe0', -math.pi / 2 + 0.2
          ('ginger', '#ee9448', '#834a34', '#e88a40', '#74402c', -math.pi / 2, 0.0, True),
          ('lav', '#b9a4ec', '#c4aef0', '#ad97e6', '#b8a2ea', -math.pi / 2 - 0.22, 1.75, False))
 for k, (nm, a_, b_, ea, eb, hd, cx, hp) in enumerate(COATS):
-    if not ONLY or nm in ONLY.split(','): cavy(nm, a_, b_, ea, eb, hd, cx, happy=hp, seed=11 + k)
+    if not ONLY or nm in ONLY.split(','): cavy(nm, a_, b_, ea, eb, hd, cx, happy=hp, seed=11 + k, holding=hp)
 
 # a sheet of paper for the middle one to nibble
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=12, y_subdivisions=12, size=1)

@@ -15,16 +15,17 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
-## "One press": fur placed fibre by fibre (round 2), launch-style music (round 1): 1 December 2026
+## "One press": fur placed fibre by fibre and accepted; legs and eyes fixed (round 3); music search: 1 December 2026
 
 **What shipped**
 - Nothing on the site. Meow on the first Blender still (1 Dec): "it's getting there, about 40% ... finer, fluffier". On the two cosy beds: "still not great, i think it needs to have a 'launch video' vibe", closest to the Claude Design film.
 - `showcase/film/blender/cavy_still.py` rewritten: the fur is no longer Blender particle hair (it only grows straight out) but about 1.4 million fibres a cavy placed in code, flowing away from the nose, in clumps, with patch colours by fibre, a crest, and fuzz on ears and paws. About 40 s a still. Sheets for Meow: `Cavies Studio/output/showcase-2026-12/cavies-blender-r2-vs-concept.jpg` and `cavies-blender-r2-close-vs-concept.jpg` (goal 3, round 2 of 3).
-- `sound/moods.json`: two launch moods (104 bpm G major, 120 bpm D major), written from the measured Claude Design soundtrack. `sound.mjs --launch` mixes a beat-led bed. Films for his ear: `one-press-r6-launch-104.mp4`, `one-press-r6-launch-120.mp4` (goal 4, round 1 of 3).
+- Meow on round 2: "yep the fur looks decent now"; the smiling eyes "look unattached"; each cavy had six legs. Round 3 (same file): four legs (front feet on the floor, or lifted to hold the paper; hind feet behind), closed eyes as a soft seam lying in the fur, smaller open eyes. Sheets: `cavies-blender-r3-vs-concept.jpg`, `cavies-blender-r3-close.jpg`.
+- `sound/moods.json`: two launch moods (104 bpm G major, 120 bpm D major), written from the measured Claude Design soundtrack. `sound.mjs --launch` mixes a beat-led bed. Films for his ear: `one-press-r6-launch-104.mp4`, `one-press-r6-launch-120.mp4` (goal 4, round 1 of 3). Meow: "both aren't super great"; he asked for open-licence recorded tracks instead. A Sonnet agent searched and measured; its shortlist is in `output/showcase-2026-12/music-candidates/`.
 
 **Open**
-- Meow's verdict on the still and his pick of the bed. A yes to the still starts the composited shot (plan in studio-os `growth/showcase/SEAT.md`).
-- Proposed, not done: move the cut to a 120 bpm grid (0.2 s or less a shot) at the re-render; split the showcase into the film, an interactive film on the site and short clips.
+- Meow's verdict on round 3 (the last round of goal 3) and his pick of a track. A yes to the still starts the composited shot (plan in studio-os `growth/showcase/SEAT.md`). The browser cavy in `src/cavy.js` still has six legs.
+- Agreed by Meow, not done: move the cut to the picked track's beat grid at the re-render; the interactive film on the site and the short clips (draft targets in studio-os `growth/showcase/page/` and `clips/`, waiting for his yes).
 - Draft PR #53 stays a draft. No provenance rows yet: nothing is picked or shipped; prompts and seeds are in `sound/moods.json`.
 
 **How to verify**
