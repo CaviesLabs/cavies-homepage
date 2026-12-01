@@ -19,6 +19,7 @@ if (!shot) throw new Error('no such shot');
 const dir = arg('dir', `out/${shot.name}`);
 const ss = arg('ss', '2');
 const only = new Set(arg('only', 'plate,overlay,depth,mask,state').split(','));
+mkdirSync(dir, { recursive: true });
 for (const k of ['plate', 'overlay', 'depth', 'mask', 'film']) if (only.has(k)) mkdirSync(`${dir}/${k}`, { recursive: true });
 
 const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });

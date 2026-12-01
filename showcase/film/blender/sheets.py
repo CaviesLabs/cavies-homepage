@@ -1,0 +1,78 @@
+"""Review pictures for a joined shot.
+
+  uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/sheets.py --dir out/munch
+      --frames 340,360,380,400,430,460 --compare <file.jpg> --align <file.jpg> [--crops <file.jpg> --crop-frames 400,430]
+
+--compare: the six moments, the film as it is now (film/) above, the joined frame (comp/) below.
+--align: crops round the cavies: the Blender cavy (green) over the browser cavy's outline (magenta), with each
+centroid (white cross: browser, black cross: Blender). Numbers are in checks.json (join.py --check).
+--crops: the joined frame cropped round each cavy at full size, to check by eye which way round cavy and props are.
+"""
+import argparse, json
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage
+import OpenEXR
+
+ap = argparse.ArgumentParser(); ap.add_argument('--dir', default='out/munch'); ap.add_argument('--frames', required=True)
+ap.add_argument('--compare'); ap.add_argument('--align'); ap.add_argument('--crops'); ap.add_argument('--crop-frames')
+A = ap.parse_args(); D = A.dir; frames = [int(x) for x in A.frames.split(',')]
+W, H = 1920, 1080
+
+def exr(n):
+    with OpenEXR.File(f'{D}/blender/{n:04d}.exr', separate_channels=True) as f:
+        ch = {k: v.pixels for p in f.parts for k, v in p.channels.items()}
+    return ch['cavies.Combined.A'], ch['cavies.Object Index.X']
+def mask(n): return np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3] > 127
+def label(n, t):
+    d = ImageDraw.Draw(n); d.rectangle((0, 0, 9 + 8 * len(t), 18), fill=(0, 0, 0)); d.text((5, 3), t, fill=(255, 255, 255))
+
+if A.compare:
+    w, h = 640, 360; sheet = Image.new('RGB', (w * len(frames), h * 2), (20, 20, 20))
+    for i, n in enumerate(frames):
+        for r, sub in enumerate(('film', 'comp')):
+            im = Image.open(f'{D}/{sub}/{n:04d}.png').convert('RGB').resize((w, h), Image.LANCZOS)
+            label(im, f'{"now" if r == 0 else "Blender cavies"}  frame {n}'); sheet.paste(im, (i * w, r * h))
+    if len(frames) > 3:                                                              # two rows of three pairs read better
+        half = (len(frames) + 1) // 2; top = sheet.crop((0, 0, w * half, h * 2)); bot = sheet.crop((w * half, 0, w * len(frames), h * 2))
+        sheet = Image.new('RGB', (w * half, h * 4), (20, 20, 20)); sheet.paste(top, (0, 0)); sheet.paste(bot, (0, h * 2))
+    sheet.save(A.compare, quality=88); print('wrote', A.compare)
+
+if A.align:
+    tiles = []
+    for n in frames:
+        a, idx = exr(n); m = mask(n); plate = np.asarray(Image.open(f'{D}/plate/{n:04d}.png').convert('L'), np.float32) / 255
+        ys, xs = np.nonzero(m.any(-1) | (a > 0.05)); y0, y1, x0, x1 = max(0, ys.min() - 30), min(H, ys.max() + 30), max(0, xs.min() - 30), min(W, xs.max() + 30)
+        base = np.repeat((0.35 + 0.5 * plate)[..., None], 3, -1)
+        g = np.array([0.15, 0.75, 0.3]); base = base * (1 - 0.65 * a[..., None]) + g * 0.65 * a[..., None]
+        edge = np.zeros((H, W), bool)
+        for i in range(3): edge |= m[..., i] & ~ndimage.binary_erosion(m[..., i], iterations=2)
+        base[edge] = [0.95, 0.1, 0.75]
+        im = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+        lab = np.rint(idx).astype(int)
+        for i in range(3):
+            bm = m[..., i]; ba = a * (lab == i + 1)
+            if bm.sum() < 50 or ba.sum() < 50: continue
+            yy, xx = np.mgrid[0:H, 0:W]
+            for (cy, cx), col in (((yy[bm].mean(), xx[bm].mean()), (255, 255, 255)), (((yy * ba).sum() / ba.sum(), (xx * ba).sum() / ba.sum()), (0, 0, 0))):
+                d.line((cx - 9, cy, cx + 9, cy), fill=col, width=3); d.line((cx, cy - 9, cx, cy + 9), fill=col, width=3)
+        im = im.crop((x0, y0, x1, y1)); label(im, f'frame {n}'); tiles.append(im)
+    tw = 900; tiles = [t.resize((tw, int(t.height * tw / t.width)), Image.LANCZOS) for t in tiles]
+    cols = 2; rows = (len(tiles) + 1) // cols; th = max(t.height for t in tiles)
+    sheet = Image.new('RGB', (tw * cols, th * rows), (20, 20, 20))
+    for i, t in enumerate(tiles): sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
+    sheet.save(A.align, quality=88); print('wrote', A.align)
+
+if A.crops:
+    tiles = []
+    for n in [int(x) for x in A.crop_frames.split(',')]:
+        m = mask(n); comp = Image.open(f'{D}/comp/{n:04d}.png').convert('RGB'); film = Image.open(f'{D}/film/{n:04d}.png').convert('RGB')
+        for i in range(3):
+            if m[..., i].sum() < 50: continue
+            ys, xs = np.nonzero(m[..., i]); cy, cx = int(ys.mean()), int(xs.mean()); box = (max(0, cx - 170), max(0, cy - 150), min(W, cx + 170), min(H, cy + 150))
+            pair = Image.new('RGB', ((box[2] - box[0]) * 2, box[3] - box[1]))
+            pair.paste(film.crop(box), (0, 0)); pair.paste(comp.crop(box), (box[2] - box[0], 0)); label(pair, f'frame {n} cavy {i}: now | joined'); tiles.append(pair)
+    tw = max(t.width for t in tiles); th = max(t.height for t in tiles); cols = 2; rows = (len(tiles) + 1) // cols
+    sheet = Image.new('RGB', (tw * cols, th * rows), (20, 20, 20))
+    for i, t in enumerate(tiles): sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
+    sheet.save(A.crops, quality=90); print('wrote', A.crops)

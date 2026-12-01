@@ -1,0 +1,191 @@
+"""Joins the Blender cavies with the browser film, frame by frame, then encodes the shot.
+
+  uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/munch
+      [--exposure 1.0 | --calib] [--frames 333,400] [--mp4 out/munch.mp4] [--check]
+
+For each frame NNNN in <dir>/state.json it reads plate/, overlay/, depth/ (passes.mjs), blender/NNNN.exr and
+contact/NNNN.exr (cavy_film.py) and writes comp/NNNN.png:
+  1. the cavies (scene linear) times the exposure, through the same tone mapping as the film (Khronos PBR Neutral);
+  2. a cavy pixel shows where the cavy is nearer than the browser's props: compared at the browser depth's own
+     size (twice the frame) and averaged down, so a fur edge over a prop is soft, not stepped; a prop has to be
+     at least 0.03 units in front of the fur to hide it (cards lying under a foot do not cut the foot);
+  3. the film's own finishing on the cavy layer: its tilt-shift blur outside the middle band and its vignette;
+  4. over the plate (both display linear), then the captions over that (sRGB, as the browser draws them).
+The Blender frame also carries the soft contact shadow under each cavy (its own view layer). It darkens the plate
+at --contact strength before the cavies go on, and is hidden only by props well above the floor (--lift).
+--calib reads blender/calib.exr (the floor seen by the Blender camera) and finds the exposure at which the Blender
+floor matches the browser floor in the plate. --check measures alignment and writes the pictures for the report.
+"""
+import argparse, json, os, subprocess, sys, time
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+import OpenEXR
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--dir', default='out/munch'); ap.add_argument('--exposure', type=float, default=1.0)
+ap.add_argument('--calib', action='store_true'); ap.add_argument('--frames', default=None)
+ap.add_argument('--mp4', default=None); ap.add_argument('--check', action='store_true')
+ap.add_argument('--near', type=float, default=0.03, help='how far in front of the fur a prop must be to hide it')
+ap.add_argument('--lift', type=float, default=0.6, help='how far above the floor a prop must be to hide the contact shadow')
+ap.add_argument('--contact', type=float, default=1.0, help='strength of the contact shadow')
+A = ap.parse_args()
+D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
+os.makedirs(f'{D}/comp', exist_ok=True)
+
+# ---------------- colour ----------------
+def srgb_to_lin(c): return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+def lin_to_srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+def neutral(c):
+    """Khronos PBR Neutral, as three.js and postprocessing run it."""
+    start = 0.8 - 0.04; des = 0.15
+    x = c.min(-1, keepdims=True); off = np.where(x < 0.08, x - 6.25 * x * x, 0.04); c = c - off
+    peak = c.max(-1, keepdims=True); d = 1 - start
+    newp = 1 - d * d / (peak + d - start); comp = c * (newp / np.maximum(peak, 1e-9))
+    g = 1 - 1 / (des * (peak - newp) + 1); comp = comp * (1 - g) + newp * g
+    return np.where(peak < start, c, comp)
+
+# ---------------- the film's finishing (src/main.js: TiltShiftEffect and VignetteEffect) ----------------
+yv = ((H - 0.5 - np.arange(H)) / H - 0.5) * 2                                      # vUv2.y per row
+def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+BAND = (yv >= -0.28) & (yv < 0.28)                                                 # focusArea 0.78, feather 0.5: sharp here
+BLURW = 1 - (sstep(-0.78, -0.28, yv) - sstep(0.28, 0.78, yv))                     # how far the blur taps spread, per row
+uu, vv = np.meshgrid((np.arange(W) + 0.5) / W, (np.arange(H) + 0.5) / H)
+VIG = sstep(0.8, 0.32 * 0.799, np.hypot(uu - 0.5, vv - 0.5) * (0.38 + 0.32))[..., None]   # offset 0.32, darkness 0.38
+def tilt(layer):
+    """Half size, two 4-tap Kawase passes whose spread follows BLURW, back to full size; kept only outside the band."""
+    h = layer.reshape(H // 2, 2, W // 2, 2, -1).mean((1, 3)); w = BLURW[::2][:, None, None]
+    for _ in range(2):
+        for ax in (0, 1):
+            p = np.pad(h, [(1, 1) if a == ax else (0, 0) for a in range(3)], mode='edge')
+            lo = p[:-2] if ax == 0 else p[:, :-2]; hi = p[2:] if ax == 0 else p[:, 2:]
+            h = h * (1 - w / 2) + (lo + hi) * (w / 4)
+    up = ndimage.zoom(h, (2, 2, 1), order=1, mode='nearest')
+    return np.where(BAND[:, None, None], layer, up)
+
+# ---------------- reading ----------------
+def read_exr(path):
+    """The cavy layer (colour, depth, object index) and the contact shadow's alpha (zero if the file has none)."""
+    with OpenEXR.File(path, separate_channels=True) as f:                    # Blender writes one part per pass
+        ch = {k: v.pixels for part in f.parts for k, v in part.channels.items()}
+    get = lambda name: next(v for k, v in ch.items() if k.split('.', 1)[-1] == name and not k.startswith('contact.'))
+    rgba = np.stack([get('Combined.' + c) for c in 'RGBA'], -1).astype(np.float32)
+    contact = ch.get('contact.Combined.A', np.zeros(rgba.shape[:2], np.float32)).astype(np.float32)
+    return rgba, get('Depth.Z').astype(np.float32), get('Object Index.X').astype(np.float32), contact
+def browser_depth(n):
+    z = np.fromfile(f'{D}/depth/{n:04d}.f32', np.float32).reshape(H * SS, W * SS)[::-1]
+    return np.where(np.isnan(z), np.inf, z)
+def browser_mask(n):
+    return np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3] > 127
+def rgb(p): return np.asarray(Image.open(p).convert('RGB'), np.float32) / 255
+def rgba(p): return np.asarray(Image.open(p).convert('RGBA'), np.float32) / 255
+
+def floor_depth(f):
+    """Camera-axis distance to the floor (y = 0) through every pixel centre, from the camera in the state."""
+    c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; th = np.tan(np.radians(c['fov']) / 2)
+    x = ((np.arange(W) + 0.5) / W * 2 - 1) * th * c['aspect']; y = (1 - (np.arange(H) + 0.5) / H * 2) * th
+    wy = M[1, 0] * x[None, :] + M[1, 1] * y[:, None] - M[1, 2]                       # world y of the ray (x, y, -1)
+    return np.where(wy < 0, -M[1, 3] / np.minimum(wy, -1e-9), np.inf)
+FRAME = {f['frame']: f for f in st['frames']}
+
+def cavy_layer(n, expo):
+    c, zc, idx, sh = read_exr(f'{D}/blender/{n:04d}.exr'); a = c[..., 3:4]
+    cp = f'{D}/contact/{n:04d}.exr'
+    if os.path.exists(cp):                                                           # the contact shadow, rendered at half size
+        with OpenEXR.File(cp, separate_channels=True) as f_:
+            sh = next(v.pixels for part in f_.parts for k, v in part.channels.items() if k.endswith('Combined.A')).astype(np.float32)
+        sh = ndimage.zoom(sh, (H / sh.shape[0], W / sh.shape[1]), order=1, mode='nearest')
+    # tone map the straight colour, then premultiply again
+    straight = c[..., :3] * expo / np.maximum(a, 1e-6)
+    col = neutral(straight) * a
+    # the cavy's depth at every pixel it touches: Cycles takes depth from one sample, so a fur edge pixel can read
+    # "nothing" (1e10); those take the nearest fur depth round them
+    zcav = np.where((zc > 1e5) | (a[..., 0] <= 0), np.inf, zc)
+    hole = (a[..., 0] > 0) & ~np.isfinite(zcav)
+    if hole.any():
+        near = ndimage.minimum_filter(np.where(np.isfinite(zcav), zcav, 1e9), size=7)
+        zcav = np.where(hole, near, zcav)
+    zb = browser_depth(n); up = lambda z: np.repeat(np.repeat(z, SS, 0), SS, 1)
+    def shown(z, tol):
+        z2 = up(z); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 + tol) / tol, 0, 1))
+        return v.reshape(H, SS, W, SS).mean((1, 3))
+    vis = shown(zcav, A.near)[..., None]
+    layer = np.concatenate([col, a], -1) * vis
+    layer = tilt(layer); layer[..., :3] *= VIG
+    # the contact shadow lies on the floor: hidden only under props well above the floor (A.lift), so it still
+    # darkens the cards lying on the floor round the cavy
+    shade = sh * A.contact * shown(np.where(sh > 0, floor_depth(FRAME[n]), np.inf), A.lift)
+    shade = tilt(shade[..., None])[..., 0]
+    return layer, a[..., 0], idx, vis[..., 0], shade
+
+def composite(n, expo):
+    layer, a, idx, vis, shade = cavy_layer(n, expo)
+    plate = srgb_to_lin(rgb(f'{D}/plate/{n:04d}.png')) * (1 - shade[..., None])
+    out = lin_to_srgb(layer[..., :3] + plate * (1 - layer[..., 3:4]))
+    ov = rgba(f'{D}/overlay/{n:04d}.png'); oa = ov[..., 3:4]
+    out = ov[..., :3] * oa + out * (1 - oa)
+    img = (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(img).save(f'{D}/comp/{n:04d}.png', compress_level=1)
+    return img, layer, a, idx, vis
+
+# ---------------- exposure from the floor ----------------
+CALIB_AT = (-3.2, 0.0, -3.6)
+def project(f, p):
+    c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; v = np.linalg.inv(M) @ np.array([*p, 1.0])
+    th = np.tan(np.radians(c['fov']) / 2); x = v[0] / -v[2] / (th * c['aspect']); y = v[1] / -v[2] / th
+    return int((1 - y) / 2 * H), int((x + 1) / 2 * W)
+def calibrate():
+    c = read_exr(f'{D}/blender/calib.exr')[0]; n = st['frames'][0]['frame']
+    plate = rgb(f'{D}/plate/{n:04d}.png')
+    # bare, sunlit floor just left of where the cavies stop (no prop, no shadow there in the first frame)
+    py, px = project(st['frames'][0], CALIB_AT); ys, xs = slice(py - 20, py + 20), slice(px - 30, px + 30)
+    target = plate[ys, xs].reshape(-1, 3).mean(0)
+    print(f'CALIB patch at pixel ({px}, {py}), plate spread {np.round(plate[ys, xs].reshape(-1, 3).std(0) * 255, 2)} (small: bare floor)')
+    vig = VIG[ys, xs].mean()
+    floor = c[ys, xs, :3].reshape(-1, 3).mean(0)
+    lo, hi = 0.05, 20.0
+    for _ in range(60):
+        e = (lo * hi) ** 0.5
+        got = lin_to_srgb(neutral((floor * e)[None])[0] * vig)
+        lo, hi = (e, hi) if got.mean() < target.mean() else (lo, e)
+    got = lin_to_srgb(neutral((floor * e)[None])[0] * vig)
+    print(f'CALIB floor in plate (sRGB) {np.round(target * 255, 1)}, Blender floor at exposure {e:.3f} {np.round(got * 255, 1)}')
+    return e
+
+# Exposure 1.0 keeps the accepted coats. --calib reports (and uses) the exposure at which the Blender floor would
+# match the browser floor; for munch that is about 1.5, which washes the coats out (see the README).
+expo = calibrate() if A.calib else A.exposure
+print('exposure', round(expo, 4))
+frames = [int(x) for x in A.frames.split(',')] if A.frames else [f['frame'] for f in st['frames']]
+missing = [n for n in frames if not os.path.exists(f'{D}/blender/{n:04d}.exr')]
+if missing: sys.exit(f'missing Blender frames: {missing[:10]} ({len(missing)})')
+
+checks = []; t0 = time.time()
+for k, n in enumerate(frames):
+    img, layer, a, idx, vis = composite(n, expo)
+    if A.check:
+        m = browser_mask(n); row = {'frame': n}
+        lab = np.rint(idx).astype(int)
+        # the index is one sample a pixel: fur edge pixels that read 0 take the nearest cavy's number
+        if ((a > 0) & (lab == 0)).any():
+            _, (iy, ix) = ndimage.distance_transform_edt(lab == 0, return_indices=True); lab = np.where(lab == 0, lab[iy, ix], lab)
+        for i in range(3):
+            bm = m[..., i]; ba = a * (lab == i + 1)
+            if bm.sum() < 50 or ba.sum() < 50: continue
+            yy, xx = np.mgrid[0:H, 0:W]
+            cb = np.array([(yy * bm).sum() / bm.sum(), (xx * bm).sum() / bm.sum()])
+            cbl = np.array([(yy * ba).sum() / ba.sum(), (xx * ba).sum() / ba.sum()])
+            solid = ba > 0.5
+            row[f'cavy{i}'] = dict(offset_px=round(float(np.hypot(*(cbl - cb))), 2), dx=round(float(cbl[1] - cb[1]), 2), dy=round(float(cbl[0] - cb[0]), 2),
+                                   iou=round(float((solid & bm).sum() / (solid | bm).sum()), 3), mask_covered=round(float((solid & bm).sum() / bm.sum()), 3),
+                                   area_ratio=round(float(solid.sum() / bm.sum()), 3), hidden_by_props=round(float(1 - (vis * ba).sum() / max(ba.sum(), 1e-6)), 3))
+        checks.append(row)
+    if k % 20 == 0: print(f'frame {k + 1}/{len(frames)}  {time.time() - t0:.0f}s', flush=True)
+print(f'JOIN {len(frames)} frames in {time.time() - t0:.1f}s ({(time.time() - t0) / len(frames):.2f}s a frame)')
+if A.check: json.dump({'exposure': expo, 'frames': checks}, open(f'{D}/checks.json', 'w'), indent=1)
+
+if A.mp4:
+    n0 = frames[0]
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(st['fps']), '-start_number', str(n0), '-i', f'{D}/comp/%04d.png',
+                    '-frames:v', str(len(frames)), '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', A.mp4], check=True)
+    print('wrote', A.mp4)
