@@ -15,6 +15,25 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the Blender cavies joined into one shot ('munch'), put to Meow: 2 December 2026
+
+**What shipped**
+- Nothing on the site. Meow accepted the cavy still (goal 3, round 3, 2 Dec: "yep, looks good now").
+- The pipeline that puts those cavies in the film, proved on the 'munch' shot (132 frames, 4.4 s): `showcase/film/passes.mjs` and `src/passes.js` (the set without cavies, depth, captions, mask, state), `blender/cavy_lib.py` and `blender/cavy_film.py` (the cavies alone with depth, 128 samples), `blender/join.py` (join by depth, tone mapping, a 0.3 share of the tilt-shift for the cavies, captions, encode), `blender/sheets.py` (sheets and checks). Commands: `showcase/film/README.md`, "The Blender cavies in the film".
+- For Meow, in `Cavies Studio/output/showcase-2026-12/`: `one-press-munch-blender.mp4`, `one-press-munch-compare.jpg`, `one-press-munch-fur.jpg`, `one-press-munch-align.jpg` (goal 5, round 1 of 3; target and log in studio-os `growth/showcase/`).
+
+**Open**
+- Meow's verdict on the shot, and his pick of a music track. Known weak point: the eating paws sit under the mouth and do not grip the paper.
+- After his yes: the whole film in Blender (about 3 to 4 hours of GPU at 128 samples, extrapolated from 6.4 s a frame over 1,746 frames), the night shot's light, the wide and end shots, the cut moved to the beat. The browser cavy in `src/cavy.js` still has six legs (it is only a mask now).
+- Draft PR #53 stays a draft. No provenance rows yet: nothing is picked or shipped.
+
+**How to verify**
+- The four steps in `showcase/film/README.md`; `sheets.py --verify` prints the alignment numbers (with fur: centroid offset mean 7.2 px, max 9.6 px over 385 cavy-frames; captions within 2 of 255 of the film's).
+
+**Disk:** the worker removed its 7.2 GB of passes and EXRs from `showcase/film/out/` (a change to the shot means rendering it again, about 25 minutes). Left: `output/showcase-2026-12/` about 220 MB, `C:/Users/Meow/ai/outputs/cavies-film/music` 0.96 GB (until Meow picks), worktree `node_modules` about 150 MB. Models: Fable 5.2 directed (two seats); Opus 5.5 built the pipeline; Sonnet 5.5 made the sharper join and the eating pose. Simulated or waited: nothing waited on. Not verified: the clip watched at speed by anyone (checks were 30 stills, the sheets, and two frame pairs measured for flicker); any sound heard by a person. The still was rendered again after `cavy_lib.py` changed and matches the accepted one (mean difference 0.03 of 255).
+
+---
+
 ## "One press": fur placed fibre by fibre and accepted; legs and eyes fixed (round 3); music search: 1 December 2026
 
 **What shipped**
