@@ -135,7 +135,7 @@ export function cavy(coatA, coatB, o = {}) {
     eyes.forEach((e) => { e.visible = mode === 'open'; });
     arcs.forEach((h) => { h.visible = mode !== 'open'; h.userData.arc.rotation.z = mode === 'sleep' ? Math.PI : 0; h.userData.arc.position.y = mode === 'sleep' ? 0.03 : -0.03; });
   };
-  g.userData = { b, eyes, setFace, mouth: new THREE.Vector3(0.66, 0.42, 0) };
+  g.userData = { b, eyes, setFace, mouth: new THREE.Vector3(0.66, 0.42, 0), coat: { coatA, coatB, earA: o.earA, earB: o.earB } };
   return g;
 }
 

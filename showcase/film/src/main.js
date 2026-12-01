@@ -18,6 +18,7 @@ import * as T from './tex.js';
 import * as T2 from './tex2.js';
 import { buildOverlay } from './overlay.js';
 import { SHOTS, DURATION, shotAt } from './shots.js';
+import { makePasses } from './passes.js';
 
 export const FPS = 30;
 const W = 1920, H = 1080;
@@ -292,11 +293,13 @@ async function boot() {
     end: [[70.3, 2.5, 30, 15.5, 0, 0.3], [70.3, 2.5, 30, 14.6, 0, 0.3]],
   };
   const camT = new THREE.Vector3();
+  let camRig = null;
   function setCamera(t, shot) {
     const c = CAM[shot.cam || shot.name]; const k = seg(t, shot.a, shot.b);
     const v = c[0].map((x, j) => lerp(x, c[1][j], k));
     camT.set(v[0], v[1], v[2]);
     const d = v[3], az = v[4], el = v[5];
+    camRig = { target: [v[0], v[1], v[2]], dist: d, az, el };
     camera.position.set(camT.x + d * Math.sin(az) * Math.cos(el), camT.y + d * Math.sin(el), camT.z + d * Math.cos(az) * Math.cos(el));
     camera.lookAt(camT); camera.updateMatrixWorld();
     const S = Math.max(12, d * 0.5);
@@ -332,7 +335,8 @@ async function boot() {
   const nightCol = new THREE.Color('#8fa0ff'), dayCol = new THREE.Color('#fffaf3');
   const S = SHOTS;
 
-  function update(t) {
+  // pose(t) sets every object for second t; update(t) poses and draws.
+  function pose(t) {
     t = clamp(t, 0, DURATION - 0.001);
     const shot = shotAt(t), view = shot.cam || shot.name;
     setCamera(t, shot);
@@ -488,14 +492,21 @@ async function boot() {
       o.rotation.set(0, s.heading + (pk ? Math.sin(pk * Math.PI) * 0.35 : 0), eating ? -0.05 + 0.035 * wob : 0);
       o.userData.b.scale.set((1 / Math.sqrt(sq)) * (1 + 0.03 * wob), sq * breathe * (night ? 0.92 : 1) * (1 - 0.03 * wob), 1 / Math.sqrt(sq));
       const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
-      o.userData.setFace(night ? 'sleep' : eating || pk || blink || shot.name === 'end' && t - shot.a > 2.4 ? 'happy' : 'open');
+      const face = night ? 'sleep' : eating || pk || blink || shot.name === 'end' && t - shot.a > 2.4 ? 'happy' : 'open';
+      o.userData.setFace(face);
+      o.userData.state = { x: s.x, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night };
     });
 
     overlay.update(t, night, shot);
-    composer.render(1 / FPS);
+    poseInfo = { t, shot: shot.name, view };
   }
+  let poseInfo = null;
+  function update(t) { pose(t); composer.render(1 / FPS); }
 
-  const film = { duration: DURATION, fps: FPS, render: update, ready: true };
+  // ================= passes for the Blender cavies (blender/README in showcase/film/README.md) =================
+  const passes = makePasses({ renderer, scene, camera, composer, cavies, ground, sun, hemi, camT, getCam: () => camRig, W, H, SS, FPS, pose, info: () => poseInfo });
+
+  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state };
   window.film = film;
 
   if (CAPTURE) { update(0); return; }
