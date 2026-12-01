@@ -165,6 +165,10 @@ for k, n in enumerate(frames):
     img, layer, a, idx, vis = composite(n, expo)
     if A.check:
         m = browser_mask(n); row = {'frame': n}
+        # occlusion: a prop drawn over the cavy (prop in front) and the cavy drawn over a prop (prop behind)
+        zb1 = browser_depth(n).reshape(H, SS, W, SS).min((1, 3))
+        row['prop_in_front_px'] = int(((a > 0.5) & (vis < 0.5)).sum())
+        row['prop_behind_px'] = int(((a > 0.5) & (vis > 0.99) & np.isfinite(zb1)).sum())
         lab = np.rint(idx).astype(int)
         # the index is one sample a pixel: fur edge pixels that read 0 take the nearest cavy's number
         if ((a > 0) & (lab == 0)).any():

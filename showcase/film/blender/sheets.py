@@ -7,6 +7,7 @@
 --align: crops round the cavies: the Blender cavy (green) over the browser cavy's outline (magenta), with each
 centroid (white cross: browser, black cross: Blender). Numbers are in checks.json (join.py --check).
 --crops: the joined frame cropped round each cavy at full size, to check by eye which way round cavy and props are.
+--verify [--mp4 file]: every frame of the shot is there, the captions match the film, and the clip's frame count and rate.
 """
 import argparse, json
 import numpy as np
@@ -14,13 +15,13 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 import OpenEXR
 
-ap = argparse.ArgumentParser(); ap.add_argument('--dir', default='out/munch'); ap.add_argument('--frames', required=True)
+ap = argparse.ArgumentParser(allow_abbrev=False); ap.add_argument('--dir', default='out/munch'); ap.add_argument('--frames', default='')
 ap.add_argument('--compare'); ap.add_argument('--align'); ap.add_argument('--crops'); ap.add_argument('--crop-frames')
-A = ap.parse_args(); D = A.dir; frames = [int(x) for x in A.frames.split(',')]
+A, _ = ap.parse_known_args(); D = A.dir; frames = [int(x) for x in A.frames.split(',') if x]
 W, H = 1920, 1080
 
-def exr(n):
-    with OpenEXR.File(f'{D}/blender/{n:04d}.exr', separate_channels=True) as f:
+def exr(n, src='blender'):
+    with OpenEXR.File(f'{D}/{src}/{n:04d}.exr', separate_channels=True) as f:
         ch = {k: v.pixels for p in f.parts for k, v in p.channels.items()}
     return ch['cavies.Combined.A'], ch['cavies.Object Index.X']
 def mask(n): return np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3] > 127
@@ -76,3 +77,46 @@ if A.crops:
     sheet = Image.new('RGB', (tw * cols, th * rows), (20, 20, 20))
     for i, t in enumerate(tiles): sheet.paste(t, ((i % cols) * tw, (i // cols) * th))
     sheet.save(A.crops, quality=90); print('wrote', A.crops)
+
+# ---------------- frames and captions: the joined shot against the film as it is ----------------
+ap2 = argparse.ArgumentParser(add_help=False, allow_abbrev=False); ap2.add_argument('--verify', action='store_true'); ap2.add_argument('--mp4')
+V, _ = ap2.parse_known_args()
+if V.verify:
+    import glob, os, subprocess
+    st = json.load(open(f'{D}/state.json')); want = [f['frame'] for f in st['frames']]
+    got = sorted(int(os.path.basename(p)[:4]) for p in glob.glob(f'{D}/comp/*.png'))
+    film = sorted(int(os.path.basename(p)[:4]) for p in glob.glob(f'{D}/film/*.png'))
+    print(f'VERIFY frames: shot {want[0]}..{want[-1]} ({len(want)}), joined {len(got)}, film {len(film)}, missing {sorted(set(want) - set(got))}')
+    worst = 0; px = 0
+    for n in want:
+        ov = np.asarray(Image.open(f'{D}/overlay/{n:04d}.png').convert('RGBA'), np.int16); solid = ov[..., 3] >= 254
+        if not solid.any(): continue
+        a = np.asarray(Image.open(f'{D}/comp/{n:04d}.png').convert('RGB'), np.int16); b = np.asarray(Image.open(f'{D}/film/{n:04d}.png').convert('RGB'), np.int16)
+        worst = max(worst, int(np.abs(a - b)[solid].max())); px += int(solid.sum())
+    print(f'VERIFY captions: {px} solid caption pixels over the shot, largest difference joined vs film {worst} (of 255)')
+    if V.mp4:
+        r = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames,r_frame_rate,width,height,duration', '-of', 'json', V.mp4], capture_output=True, text=True)
+        print('VERIFY mp4', json.loads(r.stdout)['streams'][0])
+
+# ---------------- alignment numbers, with fur (blender/) and without (nofur/, cavy_film.py --nofur) ----------------
+ap3 = argparse.ArgumentParser(add_help=False, allow_abbrev=False); ap3.add_argument('--align-numbers', action='store_true'); W3, _ = ap3.parse_known_args()
+if W3.align_numbers:
+    yy, xx = np.mgrid[0:H, 0:W]; table = {}
+    for src in ('blender', 'nofur'):
+        rows = []
+        for n in frames:
+            a, idx = exr(n, src); m = mask(n); lab = np.rint(idx).astype(int)
+            if ((a > 0) & (lab == 0)).any():
+                _, (iy, ix) = ndimage.distance_transform_edt(lab == 0, return_indices=True); lab = np.where(lab == 0, lab[iy, ix], lab)
+            for i in range(3):
+                bm = m[..., i]; ba = a * (lab == i + 1)
+                if bm.sum() < 50 or ba.sum() < 50: continue
+                cb = np.array([yy[bm].mean(), xx[bm].mean()]); cl = np.array([(yy * ba).sum() / ba.sum(), (xx * ba).sum() / ba.sum()]); solid = ba > 0.5
+                bot_b = yy[bm].max(); bot_l = yy[solid].max() if solid.any() else -1
+                rows.append(dict(frame=n, cavy=i, dx=round(float(cl[1] - cb[1]), 2), dy=round(float(cl[0] - cb[0]), 2), offset=round(float(np.hypot(*(cl - cb))), 2),
+                                 iou=round(float((solid & bm).sum() / (solid | bm).sum()), 3), area=round(float(solid.sum() / bm.sum()), 3), bottom_dy=int(bot_l - bot_b)))
+        table[src] = rows
+        off = [r['offset'] for r in rows]; print(f'ALIGN {src}: {len(rows)} cavy-frames, centroid offset mean {np.mean(off):.2f} px, max {np.max(off):.2f} px, '
+                                                  f'mean dx {np.mean([r["dx"] for r in rows]):.2f}, mean dy {np.mean([r["dy"] for r in rows]):.2f}, IoU mean {np.mean([r["iou"] for r in rows]):.3f}, '
+                                                  f'area ratio mean {np.mean([r["area"] for r in rows]):.3f}, lowest row Blender minus browser mean {np.mean([r["bottom_dy"] for r in rows]):.1f} px')
+    json.dump(table, open(f'{D}/align.json', 'w'), indent=1)
