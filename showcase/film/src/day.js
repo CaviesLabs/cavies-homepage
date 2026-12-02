@@ -280,6 +280,7 @@ export function makeDay({ scene, G }) {
   const lampsOn = { office: 0, home: 0 };
   // where each head is at the table (for looks; fixed, so a look never depends on another frame)
   const headK = (nm) => { const [x, z, , sc] = PLACES[nm]; return V(K.x + x, seatY(sc) + BODY.eye[1] * sc, K.z + z); };
+  const CH_X = 1.7, CH_H = -1.7, CH_L = 0.35, OW_T = 0.06;   // sets r3, breakfast: the child's paws out, its turn and lean; the owner's turn
   const blinkAt = (t, seed) => Math.sin(t * 1.1 + seed * 2.3) > 0.985;
   // typing at the desk laptop: both paws on its keys, bobbing in turn
   const keysAt = (fig, s, t) => { const w = lapO.localToWorld(V(s * 0.33, 0.14 + 0.05 * Math.max(0, Math.sin(t * 19 + (s > 0 ? 2.4 : 0))), -0.08)); return toBody(fig, w); };
@@ -474,9 +475,11 @@ export function makeDay({ scene, G }) {
         poseFigure(child, { ...pC, heading: lerp(pC.heading, -2.15, up) + droop * 0.75, hop: hop * 0.25 * (1 - droop), hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: droop > 0.4 ? 'flat' : 'happy', blink: blinkAt(t, 4) });
         holdBoth(heldDrawing, child, null, [0.55, 0.75 - droop * 0.6, 0], HALF - 0.35, -0.08 - droop * 1.1, false);
       } else if (after) {
+        // sets r3: held further forward (toward the camera and the owner: the paws out to 1.7, a lean in), so the
+        // owner can look at it with its face still to the camera
         const up = tw(lt, 0.2, 0.6), hop = bump(lt, 1.0, 1.35);
-        const hands = both(lerp(1.15, 1.35, up), lerp(1.2, 2.25, up) + Math.sin(t * 7) * 0.03 * up, 0.48);
-        poseFigure(child, { ...pC, heading: lerp(pC.heading, -2.25, up), hop: hop * 0.2, hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: 'happy', blink: blinkAt(t, 4) });
+        const hands = both(lerp(1.15, CH_X, up), lerp(1.2, 2.25, up) + Math.sin(t * 7) * 0.03 * up, 0.48);
+        poseFigure(child, { ...pC, heading: lerp(pC.heading, CH_H, up), lean: CH_L * up, hop: hop * 0.2, hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: 'happy', blink: blinkAt(t, 4) });
         holdBoth(heldDrawing2, child, null, [0.55, 0.75, 0], HALF - 0.35, -0.05, false);
       } else {
         const eat = bump(lt % 1.1, 0.1, 0.8), hands = both(1.4, lerp(1.45, 1.75, eat), 0.42);
@@ -494,8 +497,13 @@ export function makeDay({ scene, G }) {
         lapK.userData.screen.material.emissiveIntensity = 0.5;
         mugOwnerK.position.set(-2.55, TH + 0.26 * SCALE.owner, 0.25); mugOwnerK.rotation.set(0, 0.6, 0); mugOwnerK.scale.setScalar(SCALE.owner);
       } else if (after) {
+        // sets r3: the body turns only a little (it was 0.55, and the camera saw the back of the head); the head and
+        // the eyes take the rest of the look (family_film.py: the head 0.35 of it, up to 30 degrees, the eyes 20 more)
         const turn = tw(lt, 0.3, 0.85), hands = both(BODY.mugHold[0], BODY.mugHold[1], BODY.mugHold[2]);
-        poseFigure(ownerK, { ...pO, heading: lerp(pO.heading, pO.heading + 0.55, turn), lean: 0.1 * turn, hands, holds: ['mug', 'mug'], look: turn > 0.3 ? drawingW : null, face: turn > 0.5 ? 'happy' : 'flat', blink: blinkAt(t, 1) });
+        const hd = lerp(pO.heading, pO.heading + OW_T, turn), eyeK = headK('owner');
+        // the look eases from straight ahead to the drawing with the turn (it switched on in one frame in r2)
+        const ahead = eyeK.clone().add(V(Math.cos(hd) * 6, 0, -Math.sin(hd) * 6)), lookAt = ahead.lerp(drawingW, E.io(turn));
+        poseFigure(ownerK, { ...pO, heading: hd, lean: 0.1 * turn, hands, holds: ['mug', 'mug'], look: turn > 0 ? lookAt : null, face: turn > 0.5 ? 'happy' : 'flat', blink: blinkAt(t, 1) });
         holdBoth(mugOwnerK, ownerK, null, [-0.03, 0.05, 0], 0);
       } else {
         const eat = bump((lt + 0.3) % 1.3, 0.1, 0.8), hands = both(1.45, lerp(1.4, 1.62, eat), 0.45);
