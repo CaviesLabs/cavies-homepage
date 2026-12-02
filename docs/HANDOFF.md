@@ -15,6 +15,28 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the family in fur in the film's own frames, poses round 2 put to Meow: 3 December 2026
+
+**What shipped**
+- Nothing on the site. Meow, 2 Dec: "puppy: accept / poses: go ahead, thanks! / sets: good, thanks!".
+- Sets round 2 in three.js (39de421, 8ce14f5, a2f38a2, 00d1b42, 277f6a6): the wave and the throw as whole-body moves; a floor lamp in place of the pendant; the stand-ins at the Blender bodies' sizes; `check-reach.mjs` keeps every hand inside the Blender arm's reach (1.35 from the shoulder's root).
+- Blender (a436426, 68beadb, 86c86ad, 80af953, 8d7e51e, cf75ff7, 1788d22, f4bb006): `blender/family_film.py` draws everything with fur in one scene from `film.state()`, in the set's own light, lamps and night included; `join.py` lays contact shadows on up-facing surfaces only; the press paw in fine fur.
+- Made: 11 joined film frames (`family-poses-r2-*`) and three clips in fur (`one-press-breakfast-r1.mp4`, `one-press-wave-r1.mp4`, `one-press-throw-r1.mp4`), in `Cavies Studio/output/showcase-2026-12/`.
+
+**Open**
+- Meow's verdict on poses round 2 (round 2 of 3).
+- Owed in three.js: the paws on Send and the sign-off come from below again (from the top they cover the card's heading); the owner turns less at breakfast so its face stays; the ball's arc clear of the owner's face; the lamp shade off the owner's face in the wave.
+- Then every shot in fur: about 25 s a frame for family shots, about 4 hours of GPU for the 600 family frames (extrapolated from three clips).
+
+**How to verify**
+- The README's Blender section: `passes.mjs` for a shot, `family_film.py` under the GPU lock, then `join.py`; `node check-reach.mjs` in `showcase/film/`.
+
+**Disk**: the workers cleared `showcase/film/out/` (16 GB of plates, EXRs and frames) and their scratch. In the output folder the seat moved 32 old sheets to `old-rounds/` and deleted seven superseded renders (154 MB), on Meow's word.
+
+**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (both workers). No agent has watched the film or any clip at speed, or heard it. The stills other than breakfast and the bench were joined before the contact-shadow fix.
+
+---
+
 ## "One press": the real sets, the family library, the puppy and the poses, all put to Meow: 2 December 2026
 
 **What shipped**
