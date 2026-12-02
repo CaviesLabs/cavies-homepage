@@ -30,11 +30,26 @@ muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the
 
 - `src/shots.js`: the cut, as whole beats of the music, and the beat grid it was measured from (2 Dec 2026). A shot
   can have an inner cut (`mid`): its second half is the view `name:2`, with its own set and camera.
-- `src/day.js`: the owner's day (the treatment of 2 Dec 2026): the owner's desk (O), home (K), outside (P), the
-  end photo (Z), the in-tray, calendar and post at station A, their cameras, light and clock times.
-- `src/family.js`: STAND-INS for the family (clay loaves with dot eyes and stick arms; the owner has glasses, the
-  partner a scarf, the child is small; a puppy) and the owner's paw for the press. Placeholders for the Blender
-  family; `src/tex3.js` draws the child's drawing, the photos, the phone, the clock and the calendar.
+- `src/day.js`: the owner's day (the treatment of 2 Dec 2026): the owner's office (O), home (K), the bench outside
+  (P), the end photo (Z), the in-tray, calendar and post at station A, their cameras, light and clock times, and
+  every pose of the family. Each held prop is put at the hand points the pose gives (`holdBoth`), so the state's
+  hands and the props agree.
+- `src/sets.js` (sets round 1, 2 Dec 2026): the real sets and props, in the desk set's material language (soft
+  wood with a drawn grain, glazed ceramic, cushions, wicker, gingham): the home table brought to the accepted
+  family still (oval wooden table, three chairs, a braided rug, a striped runner, teapot, toast basket, mugs,
+  plates; a dinner pot and plates for the evening), the bench (grass, a path, a slatted bench, trees, hills and a
+  sky), and the shared props (laptop, table lamp with a shade that glows, ceramic mug). The office keeps its desk
+  and gains a window, the clock above it (in frame in every office shot), the chair, phone, sandwich, photo frame
+  and the lamp that goes dark at 5:02.
+- `src/family.js`: STAND-INS for the family in plain clay (no fur): the owner (gold glasses), the partner (a scarf),
+  the child (a bow), a puppy, and the owner's pressing paw. They are the Blender family's body shape and size
+  (below, "The family's state"), so a place, a heading and a hand point mean the same in both. Every prop they hold
+  is three.js (mug, drawing, ball, lead, laptop, bowls); only what they wear (glasses, scarf, bow) is Blender's.
+  `src/tex3.js` draws the child's drawing, the photos, the phone, the clock, the calendar and the button's label.
+- The press: the pressing paw is a paw and a short forearm that come in from the frame's edge (`presses` in
+  `src/main.js`: the edge point, how near the camera the elbow is, the paw's size). It slides to a hold short of the
+  button, so the label ("New proposal", centred on the top face) is read whole for about 1.0 s, then strikes in the
+  last 0.2 s. The Send, Won and sign-off presses use the same paw.
 - `src/main.js`: the set, the camera path and the timeline. `update(t)` sets everything from `t` alone, so
   any frame can be drawn on its own.
 - `src/kit.js`: easing, materials and the props (cards, folders, the cavy, the pointer, lamp, mug, plant).
@@ -49,6 +64,75 @@ muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the
 - Every action shown is one Cavies has built. No number of hours saved, no client named.
 - All geometry and textures are made in code. The only image files are the studio's own mark
   (`public/`, copied from `studio/public/brand/`).
+
+## The family's state
+
+The contract the Blender family is built to (owner, partner, child, puppy, pressing paw). `film.state()`
+(`src/passes.js`) writes it for every frame into `state.json` beside the helpers' state; samples of one frame each
+are `state-sample-desk.json`, `-home.json` and `-bench.json` in the studio's showcase output folder (2 Dec 2026).
+
+Axes and units. Film coordinates: y up, one film unit is one Blender unit (a helper is about 1.1 tall). A
+character's own frame: x forward (the way its face looks), y up, z to its right. `heading` is the turn about y in
+radians: forward = (cos h, 0, -sin h), as the helpers. Blender: film x = Blender x, film z = -Blender y, film y =
+Blender z; a turn about Blender z is the same turn about film y. Angles are radians, times are seconds, colours
+are sRGB hex. Matrices are 16 numbers, column-major (three.js `elements`), in film coordinates. Values are rounded
+to 4 decimals.
+
+Body measures (`BODY` in `src/family.js`, measured from `blender/family_still.py` on 2 Dec 2026; unscaled body
+units, times the character's `scale` for world units; owner and partner 1.2, child 0.95):
+
+| measure | value |
+|---|---|
+| body | x -1.01 (back) to 1.25 (the muzzle's tip), y 0.04 to 3.28, half width 1.40 (at the cheeks, y 2.0) |
+| eyes | (0.83, 2.37, ±0.53) |
+| nose, mouth | (1.19, 2.07, 0), (1.24, 1.92, 0) |
+| shoulders | (0.668, 1.55, ±0.7875) |
+| reach | a paw's middle is at most 1.12 from its shoulder (the still: 0.94 to 1.03); the arm ends 0.1 short of it |
+| arm, paw | arm radius 0.31 at the shoulder to 0.2 at the wrist; the paw's half sizes (0.16, 0.18, 0.15) |
+| rest, mug hold | a paw at rest (1.12, 1.0, ±0.6); round a mug (1.49, 1.31, ±0.42) |
+| seated | the root sits at y = 1.45 + 0.06 - 0.04 × scale above its set's floor (chair seats and the bench at 1.45) |
+
+The puppy (stand-in measures; the Blender puppy should match): body scale 0.9; before it, standing, the head's top
+at 1.6, the nose at x 1.25, the body from x -0.85 to 0.85 and 0.37 to 1.33 high, the mouth (where a held thing
+sits) 0.55 forward and 0.24 down from the head's middle at (0.8, 1.3, 0).
+
+`frames[i].family` has one entry per role: `owner`, `partner`, `child`, `pup`, `paw`. A role not on screen is
+`{ role, visible: false }`. Each role has one stand-in per set; the entry is the one on screen.
+
+- owner, partner, child: `role`, `visible`, `scale`; `place` (world: the body's root, the bottom centre of the
+  body); `heading`; `lean` (forward tilt, + is forward, about the root); `hop` (world units, up); `squash` (y scale;
+  x and z take 1/sqrt); `seated`; `matrixWorld` (the root: place and heading, no scale); `body` (the body's world
+  matrix: root, lean, hop, squash and scale; body measures go through it); `look` (`at`: the world point looked
+  at, `yaw` and `pitch` of the head from the body's forward, yaw + to the character's left, pitch + up; or null:
+  straight ahead); `face` (`happy`, `flat` or `tired`); `blink` (true or false); `hands`: `[left, right]`, each
+  `side`, `at` (the paw's middle, world), `body` (the same point in the unscaled body frame, already clamped to
+  the reach) and `holds` (`mug`, `drawing`, `ball`, `laptop`, `bowl` or null). The arm runs from the
+  shoulder to 0.1 short of the paw's middle.
+- pup: `role`, `visible`, `scale` (0.9), `place`, `heading`, `matrixWorld`, `body` (the body rig's world matrix,
+  with the sitting tilt and the run's bounce); `sit` (0 standing, 1 sitting); `run` (0 to 1) and `runPhase` (the
+  leg cycle in radians: 22 radians a second; null when not running); `wag` (the tail's swing, 1 by default) and
+  `wagPhase` (14 radians a second); `look` (`[yaw, pitch]` of the head against the body); `holds` (`lead`,
+  `ball` or null); `mouth` (world: where the held thing is).
+- paw (the owner's right front paw at a press, alone in frame with a short forearm): `role`, `visible`, `hand`
+  (`right`); `size` (times the owner's own paw: 1.0 is the Blender owner's paw at scale 1.2); `at` (the paw's
+  middle, world); `dir` (unit, from the paw toward the elbow); `press` (0 to 1: the press, the paw squashes 12
+  percent along dir at 1); `fore` (the forearm's length from the paw's middle in the owner's paw units, world:
+  fore × 1.2 × size); `elbow` (world, where the forearm ends, beyond the frame's edge); `matrixWorld` (the paw:
+  its y axis is dir, its scale is size, the mesh inside it is the owner's paw at 1.2). The palm faces -dir; the
+  pad's face is at `at` minus 0.16 × 1.2 × size along dir, which is where it meets the button or the card.
+
+`frames[i].light` (all shots, the helpers' night shot too):
+`set` (`desk`, `office`, `home` or `bench`); `night` (0 day to 1 night); `sun`: `dir` (unit, toward the sun),
+`color`, `intensity` (three.js units); `ambient`: `sky`, `ground` (hemisphere colours), `intensity`,
+`environment` (the room environment's strength); `lamps`: each `name`, `set`, `on` (0 to 1), `at` (world),
+`color`, `intensity` (three.js point light), `distance`, `decay`. The lamps are the office desk lamp (off at 5:02),
+the home pendant (on at dinner), and on the desk set the night desk lamp and the monitor's glow (on in 'night').
+
+The passes treat the stand-ins exactly as the helpers. Plate: no colour, still casting their shadows. Depth: left
+out (and so are the floors: the home floor and rug, the grass and the path). Mask: flat colour per character,
+read back as these exact bytes: helpers red, green, blue (`#ff0000`, `#00ff00`, `#0000ff`); owner `#ffff00`,
+partner `#ff00ff`, child `#00ffff`, puppy `#ff8000`, pressing paw `#8000ff`. The plain film mode keeps the
+stand-ins.
 
 ## The Blender cavies in the film
 

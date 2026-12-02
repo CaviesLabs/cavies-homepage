@@ -7,7 +7,7 @@
 //                            yellow, the partner magenta, the child cyan, the puppy orange, the pressing paw violet (MASK)
 //   film.read()              the last depth or mask pass as base64 (rows bottom up, as WebGL reads them)
 //   film.state()             the camera, the light, and every cavy's and family member's place and state for the posed frame
-// The characters are the helpers (cavies) and, since sets r1 (3 Dec 2026), the family's stand-ins (family.js): the
+// The characters are the helpers (cavies) and, since sets r1 (2 Dec 2026), the family's stand-ins (family.js): the
 // owner, the partner, the child, the puppy and the owner's pressing paw. What they hold or wear apart from the
 // scarf, the glasses and the bow is a three.js prop and stays in the plate and the depth.
 // Depth: each pixel holds the view-space distance along the camera axis (three.js -viewZ, the same as
