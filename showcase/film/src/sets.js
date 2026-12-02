@@ -145,9 +145,9 @@ export function plate(food = 'toast') {
 // Builds into group K. Returns the parts day.js moves.
 export function buildHome(K) {
   const out = {};
-  // the floor (warm, as the still's) and the braided coil rug
+  // the floor (warm, as the still's) and the braided coil rug (sets r2: a step lighter, to the still's tone)
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(44, 26), mat('#f3ece2', { roughness: 0.95 })); fl.rotation.x = -HALF; fl.position.set(0, 0.004, 2.5); fl.receiveShadow = true; K.add(floorFlag(fl));
-  const rugT = tex(64, 16, (ctx, w, h) => { ctx.fillStyle = '#e8dac2'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#d6c4a8'; ctx.lineWidth = 5; for (let x = -16; x < w + 16; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 12, h); ctx.stroke(); } }, [2600, 1]);
+  const rugT = tex(64, 16, (ctx, w, h) => { ctx.fillStyle = '#f0e4d0'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#e2d2b8'; ctx.lineWidth = 5; for (let x = -16; x < w + 16; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 12, h); ctx.stroke(); } }, [2600, 1]);
   const rug = coil(5.7, 24, 0.115, mat('#ffffff', { map: rugT, roughness: 0.95 }), 0.7, 0.45); rug.position.set(TABLE.x, 0.006, -0.9); K.add(floorFlag(rug));
   // the table: an oval top on four splayed legs
   const table = new THREE.Group(); table.position.set(TABLE.x, 0, TABLE.z); K.add(table);
