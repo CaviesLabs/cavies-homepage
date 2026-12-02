@@ -34,9 +34,17 @@ const cue = (t, name, db = 0) => { const list = FX[name]; db += TRIM[name] || 0;
 const each = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 
 // ---- the cue sheet: [shot].a + seconds into the shot, the same numbers the picture uses ----
+// The owner's day (2 Dec 2026): the three old card swishes moved to the scenes that replaced the cards (arrive, yes,
+// everyday); the new shots take effects from the families above, no new files. Nobody has heard this mix yet.
+const D = (n) => S[n];
+// before: typing that does not stop; the drawing held up; the phone at 9:47
+cue(D('before-morning').a + 0.45, 'page', -9); each(8, (i) => cue(D('before-morning').a + 0.3 + i * 0.36, 'tap', -18)); cue(D('before-morning').a + 2.6, 'turn', -13);
+each(7, (i) => cue(D('before-lunch').a + 0.2 + i * 0.36, 'tap', -18)); cue(D('before-lunch').a + 1.3, 'page', -11);
+each(4, (i) => cue(D('before-night').a + 0.2 + i * 0.22, 'tap', -18)); cue(D('before-night').a + 1.0, 'tap', -6); cue(D('before-night').a + 1.03, 'confirm', -6); cue(D('before-night').a + 1.15, 'light', -12);
 cue(S.pile.a + 0.45, 'light', -8); cue(S.pile.a + 1.2, 'page', -6);
-cue(S.press.a + 1.2, 'tap', -2); cue(S.press.a + 1.28, 'confirm', -5);
-cue(S.cardB.a, 'swish', -9);
+cue(S.press.a + 1.16, 'soft', -8); cue(S.press.a + 1.2, 'tap', -2); cue(S.press.a + 1.28, 'confirm', -5);            // the paw on the button
+// arrive: out of the in-tray, a somersault each, a soft landing
+cue(S.arrive.a, 'swish', -9); each(3, (i) => { const t0 = S.arrive.a + 0.2 + i * 0.24; cue(t0 + 0.05, 'pop', -9); cue(t0 + 0.94, 'soft', -7); }); cue(S.arrive.a + 0.4, 'wheek', -10); cue(S.arrive.a + 0.9, 'wheek', -12);
 cue(S.munch.a + 0.35, 'wheek', -9); cue(S.munch.a + 0.75, 'wheek', -12);
 each(10, (i) => cue(S.munch.a + 1.45 + i * 0.27, 'crumple', -11 - (i % 3)));            // the pile is eaten
 cue(S.enquiry.a + 0.75, 'crumple', -8); cue(S.enquiry.a + 1.25, 'soft', -6); cue(S.enquiry.a + 1.57, 'tap', -8);
@@ -45,22 +53,29 @@ cue(S.board.a + 0.6, 'tap', -4); cue(S.board.a + 0.66, 'confirm', -9);
 cue(S.draft.a + 0.05, 'turn', -7); each(12, (i) => cue(S.draft.a + 0.45 + i * 0.2, 'tap', -17));    // the proposal writes
 cue(S.draft.a + 2.95, 'confirm', -8);
 cue(S.send.a + 0.05, 'page', -7); cue(S.send.a + 1.3, 'tap', -2); cue(S.send.a + 1.38, 'confirm', -5); cue(S.send.a + 1.5, 'light', -7);
-cue(S.cardC.a, 'swish', -9);
+// yes: out of the window as a paper plane, back with a big green tick
+cue(S.yes.a, 'swish', -9); cue(S.yes.a + 0.15, 'light', -8); cue(S.yes.a + 1.05, 'light', -10); cue(S.yes.a + 1.7, 'pop', -4); cue(S.yes.a + 1.74, 'sparkle', -8); cue(S.yes.a + 1.85, 'wheek', -10);
 cue(S.won.a + 0.2, 'light', -9); cue(S.won.a + 0.85, 'page', -8); cue(S.won.a + 1.05, 'page', -9);
 cue(S.won.a + 2.2, 'tap', -2); cue(S.won.a + 2.26, 'pop', -3); cue(S.won.a + 2.4, 'sparkle', -8); cue(S.won.a + 2.5, 'wheek', -10); cue(S.won.a + 2.9, 'slide', -9);
 cue(S.job.a + 0.05, 'soft', -6); each(5, (i) => cue(S.job.a + 0.5 + i * 0.24, 'slide', -9)); each(4, (i) => cue(S.job.a + 2.0 + i * 0.24, 'turn', -11));
 cue(S.job.a + 3.2, 'metal', -9); each(4, (i) => cue(S.job.a + [0.5, 1.6, 2.9, 3.4][i], 'confirm', -12)); cue(S.job.a + 3.7, 'wheek', -11);
-cue(S.cardD.a, 'swish', -9);
-each(2, (i) => { const a = S.inbox.a + 0.3 + i * 1.25; cue(a, 'light', -10); cue(a + 0.9, 'crumple', -9); cue(a + 1.22, 'confirm', -7); cue(a + 1.6, 'slide', -11); });
-cue(S.inbox.a + 3.3, 'page', -7);
-cue(S.report.a + 0.1, 'slide', -9); each(3, (i) => cue(S.report.a + 0.87 + i * 0.72, 'crumple', -10)); each(4, (i) => cue(S.report.a + 1.1 + i * 0.5, 'confirm', -13));
-cue(S.report.a + 2.9, 'page', -7); cue(S.report.a + 3.8, 'tap', -2); cue(S.report.a + 3.9, 'sparkle', -9); cue(S.report.a + 4.05, 'wheek', -11);
-each(14, (i) => cue(S.sheet.a + 0.45 + i * 0.2, 'tap', -17)); each(6, (i) => cue(S.sheet.a + 0.85 + i * 0.47, 'confirm', -14)); cue(S.sheet.a + 3.2, 'confirm', -6);
-each(8, (i) => cue(S.money.a + 0.35 + i * 0.2, 'tap', -17)); each(3, (i) => cue(S.money.a + 0.76 + i * 0.62, 'crumple', -10));
-cue(S.money.a + 2.0, 'slide', -8); cue(S.money.a + 2.6, 'soft', -8); cue(S.money.a + 3.3, 'confirm', -6);
-cue(S.night.a + 0.3, 'rumble', -12); each(3, (i) => { cue(S.night.a + 0.9 + i * 0.85, 'turn', -10); cue(S.night.a + 1.6 + i * 0.85, 'wood', -9); });
+// everyday: sunrise, the calendar's pages, the post into the tray, a stretch
+cue(S.everyday.a, 'swish', -9); each(3, (i) => cue(S.everyday.a + 0.42 + i * 0.28, 'turn', -9)); each(3, (i) => cue(S.everyday.a + 1.27 + i * 0.22, 'soft', -8)); cue(S.everyday.a + 1.45, 'wheek', -12);
+each(2, (i) => { const a = S.inbox.a + 0.3 + i * 1.15; cue(a, 'light', -10); cue(a + 0.9, 'crumple', -9); cue(a + 1.12, 'confirm', -7); cue(a + 1.5, 'slide', -11); });
+cue(S.inbox.a + 3.0, 'page', -7);
+cue(S.report.a + 0.1, 'slide', -9); each(3, (i) => cue(S.report.a + 0.87 + i * 0.68, 'crumple', -10)); each(4, (i) => cue(S.report.a + 1.1 + i * 0.45, 'confirm', -13));
+cue(S.report.a + 2.65, 'page', -7); cue(S.report.a + 3.55, 'tap', -2); cue(S.report.a + 3.65, 'sparkle', -9); cue(S.report.a + 3.8, 'wheek', -11);
+each(12, (i) => cue(S.sheet.a + 0.45 + i * 0.2, 'tap', -17)); each(6, (i) => cue(S.sheet.a + 0.85 + i * 0.38, 'confirm', -14)); cue(S.sheet.a + 2.9, 'confirm', -6);
+each(7, (i) => cue(S.money.a + 0.35 + i * 0.18, 'tap', -17)); each(3, (i) => cue(S.money.a + 0.7 + i * 0.55, 'crumple', -10));
+cue(S.money.a + 1.65, 'slide', -8); cue(S.money.a + 2.25, 'soft', -8); cue(S.money.a + 2.9, 'confirm', -6);
 cue(S.wide.a, 'heavy', -12); cue(S.wide.a + 0.95, 'wheek', -12);
-cue(S.end.a + 0.5, 'sparkle', -9); each(3, (i) => cue(S.end.a + 0.72 + i * 0.15, 'wheek', -12 - i));
+// after: the desk at lunch, then the ball; the laptop shut, the lamp off, a wave, then dinner; breakfast
+{ const a = D('after-lunch').a, m = a + D('after-lunch').mid; cue(a + 0.6, 'crumple', -10); cue(a + 0.75, 'wheek', -12); cue(m + 0.45, 'swish', -7); cue(m + 1.3, 'soft', -8); cue(m + 1.5, 'soft', -12); }
+{ const a = D('after-evening').a, m = a + D('after-evening').mid; cue(a + 0.45, 'wood', -9); cue(a + 0.62, 'tap', -6); cue(a + 1.0, 'wheek', -10); cue(a + 1.15, 'wheek', -12); cue(m + 0.2, 'sparkle', -12); }
+cue(S.night.a + 0.3, 'rumble', -12); each(3, (i) => { cue(S.night.a + 0.9 + i * 0.85, 'turn', -10); cue(S.night.a + 1.6 + i * 0.85, 'wood', -9); });
+cue(D('after-morning').a + 0.4, 'page', -9); cue(D('after-morning').a + 0.95, 'sparkle', -11);
+// the end: a new photo slides into the frame, then the pitch
+cue(S.end.a + 0.4, 'slide', -8); cue(S.end.a + 1.15, 'sparkle', -9); each(3, (i) => cue(S.end.a + 2.45 + i * 0.15, 'wheek', -12 - i));
 
 const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(f));
 if (missing.length) { console.error('missing effect files:\n' + missing.join('\n')); process.exit(2); }
