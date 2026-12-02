@@ -38,6 +38,7 @@ The Amoeba captures (`studio/public/work/amoeba-*.webp`, 11 November 2026) show 
 |---|---|---|---|
 | `@fontsource-variable/manrope` 5.3.0 | OFL-1.1 (from the package's `package.json`) | https://www.npmjs.com/package/@fontsource-variable/manrope | Loaded in `studio/app/layout.tsx`; installed from npm (`studio/package.json`) |
 | `@fontsource/dm-serif-display` 5.3.0 | OFL-1.1 (from the package's `package.json`) | https://www.npmjs.com/package/@fontsource/dm-serif-display | Loaded in `studio/app/layout.tsx` (400 italic); installed from npm (`studio/package.json`) |
+| "Stylin'" by JMHBM (music; mp3 kept outside the repo, SHA-256 f4676506715fc17ad63cbbe5fe6de41ae073d987845970bc8d07e9346b73b465; the page says not AI-generated, instrumental) | CC BY 4.0, read 2 December 2026: https://creativecommons.org/licenses/by/4.0/ | https://freemusicarchive.org/music/beat-mekanik/single/stylin/ | The music bed of the "One press" film (`showcase/film/`, not part of the site build), picked by Meow on 2 December 2026 ("i like stylin'. let's lock it in"). Edited: started 9 s in, trimmed to the film, faded, mixed under effects. Wherever the film is posted, carry this line: "Stylin'" by JMHBM, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. Source: Free Music Archive. Not checked: whether a Content ID claim can arrive. |
 
 Portfolio captures of other products are recorded case by case in `studio/docs/portfolio-sources.md`.
 
