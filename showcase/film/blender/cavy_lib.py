@@ -215,12 +215,13 @@ def cavy(name, coatA, coatB, earA, earB, heading, x, z=0.0, happy=False, seed=1,
     everything the film switches between, each under its own empty, and returns (root, groups):
       eyes_open, eyes_happy, eyes_sleep: the eyes and the two kinds of closed eye;
       eyefur: the fibres that cover the eye area while the eyes are closed;
-      feet_L, feet_R: front feet on the floor; paws_L, paws_R: front paws lifted (each with its own fur, pivot at its middle).
+      feet_L, feet_R: front feet on the floor; paws_L, paws_R: front paws lifted (each with its own fur, pivot at its middle);
+      lips: the "w" under the philtrum (the film hides it while a card is in the mouth).
     The rest of the fur is fixed to the body. The fur of the part not in the still comes from a second random
     stream, so the fibres of the body, tuft, ears and hind feet are the same as in the still."""
     parts = []; rng = np.random.default_rng(seed); fur = []
     alt = np.random.default_rng(seed + 1000); G = {}
-    gparts = {k: [] for k in ('eyes_open', 'eyes_happy', 'eyes_sleep', 'feet_L', 'feet_R', 'paws_L', 'paws_R')}
+    gparts = {k: [] for k in ('eyes_open', 'eyes_happy', 'eyes_sleep', 'feet_L', 'feet_R', 'paws_L', 'paws_R', 'lips')}
     gfur = {k: [] for k in ('feet_L', 'feet_R', 'paws_L', 'paws_R')}
     # ---- body: the film's shape, skin coloured like the coat above it ----
     bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=100, radius=1)
@@ -294,7 +295,7 @@ def cavy(name, coatA, coatB, earA, earB, heading, x, z=0.0, happy=False, seed=1,
     parts.append(nose)
     parts.append(tube(name + '-phil', [c + u * -0.035, c + u * -0.082], 0.011, lip))
     for s in (1, -1):
-        parts.append(tube(name + '-lip', [c + r * (0.042 * s + 0.042 * math.cos(a)) + u * (-0.084 - 0.042 * math.sin(a)) for a in [math.pi * i / 12 for i in range(13)]], 0.011, lip))
+        (gparts['lips'] if variants else parts).append(tube(name + '-lip', [c + r * (0.042 * s + 0.042 * math.cos(a)) + u * (-0.084 - 0.042 * math.sin(a)) for a in [math.pi * i / 12 for i in range(13)]], 0.011, lip))
     furm = mat_fur(name + '-furm')
     parts.append(curves_object(name + '-fur', fur, furm))
     root = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(root)
@@ -312,8 +313,24 @@ def cavy(name, coatA, coatB, earA, earB, heading, x, z=0.0, happy=False, seed=1,
 
 # where the front paws sit when lifted, and the front feet on the floor (film coordinates, left side)
 PAW = (0.8, 0.3, 0.46); FOOT = (0.46, 0.05, 0.3)
-# where the film's front paws go while the cavy eats: close together under the mouth, nibbling (the still keeps PAW)
-EAT = (0.88, 0.33, 0.16)
+# Where the film's front paws go while the cavy eats (the still keeps PAW): one at each side of the card it is
+# eating, gripping the card's edge where it goes into the mouth, in front of the fur. feed() in src/main.js aims
+# the card at MOUTH (body frame: in front of the middle of the "w" lips, at the face's surface; the paws sit just
+# under the card's plane, below the cheeks) and the state
+# carries half the held card's width (bite). EAT: the paw's height, how far its middle sits outside the card's
+# edge (grip; the paw is 0.075 wide each way, so it overlaps the edge), its clearance in front of the face
+# (out: fur and half a paw, and a little more so it stands clear of the cheeks), the narrowest and widest spread, the spread with no card, and the nibble (height
+# and inward squeeze, times the chewing wobble).
+MOUTH = (0.7, 0.405)
+EAT = dict(y=0.375, grip=0.03, out=0.13, zmin=0.13, zmax=0.32, rest=0.2, nib_y=0.012, nib_z=0.008)
+# (tried 2 Dec 2026: y 0.425 sat level with the cheeks and read as big pink cheeks; y 0.355 with out 0.14 read as feet)
+def face_x(z):
+    """The front of the face (the body's surface, film x) at the mouth's height, z to the side (fitted to shape())."""
+    return 0.695 - 0.8 * max(0.0, abs(z) - 0.05) ** 2
+def eat_paw(hw, wob=0.0):
+    """The left paw's middle while eating, film coordinates of the body, for a held card of half width hw."""
+    z = clamp(hw + EAT['grip'], EAT['zmin'], EAT['zmax']) - EAT['nib_z'] * wob
+    return (face_x(z) + EAT['out'], EAT['y'] + EAT['nib_y'] * wob, z)
 
 # coats nearer the concept than round 1: a deeper ginger, a lilac that is not grey, lavender on both sides of the third
 COATS = (('teal', '#35c9bd', '#d79ae6', '#2dbdb1', '#cf8fe0', -math.pi / 2 + 0.22, -1.75, False),

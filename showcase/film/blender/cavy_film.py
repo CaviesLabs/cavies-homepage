@@ -1,7 +1,7 @@
 """The Blender cavies for the film: renders the cavies alone, frame by frame, at the film's own camera.
 
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender
-      [--from 333 --to 465] [--samples 128] [--eat 0.88,0.33,0.16] [--density 1] [--noborder] [--calib] [--nofur]
+      [--from 333 --to 465 | --frames 380,400] [--samples 128] [--eat y=0.375,grip=0.03] [--density 1] [--noborder] [--calib] [--nofur]
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/contact --layer contact
       [--samples 16] [--res 0.5]
 
@@ -17,8 +17,11 @@ The fur is fixed to the body: a hop, a squash or a chewing wobble is the root's 
 What the Blender cavy takes from the state, and what it leaves:
   - honoured: place, heading, hop, the pop jump, squash and breathing (the body scale), the chewing wobble
     (scale and roll), the face (open eyes, happy arcs for eating, hopping and blinking, sleeping arcs), and
-    eating: the front paws lift while it eats (eased over a few frames), to a nibbling pose close together under
-    the mouth (cavy_lib.EAT, or --eat x,y,z in film coordinates for the left paw), and are on the floor otherwise.
+    eating: the front paws lift while it eats (eased over a few frames) and hold the card it is eating, one at
+    each side of the card where it goes into the mouth, following the card's width (the state's bite, smoothed
+    over nine frames) and nibbling with the chewing wobble (cavy_lib.EAT and eat_paw; --eat key=value,... changes
+    EAT for a trial); they are on the floor otherwise. While a card is in the mouth the "w" lips are hidden (the
+    card covers the mouth).
   - ignored: the coat colours (each film cavy takes the nearest accepted coat), the browser cavy's six legs (the
     Blender one has four), its ear and tuft shapes (the accepted ones are used), and the night lighting.
 --calib renders the first frame with the floor seen by the camera, so the join can match exposure to the set.
@@ -34,13 +37,15 @@ def arg(name, default):
     return argv[argv.index('--' + name) + 1] if ('--' + name) in argv else default
 STATE = arg('state', 'out/munch/state.json'); OUT = arg('out', 'out/munch/blender'); SAMPLES = int(arg('samples', 128))
 CALIB = '--calib' in argv; BORDER = '--noborder' not in argv; NOFUR = '--nofur' in argv
-EATP = Vector(tuple(float(x) for x in arg('eat', ','.join(str(v) for v in cavy_lib.EAT)).split(',')))   # the nibbling pose, left paw, film axes
+for kv in arg('eat', '').split(','):                                              # --eat y=0.375,grip=0.03: try a pose
+    if kv: cavy_lib.EAT[kv.split('=')[0]] = float(kv.split('=')[1])
 LAYER = arg('layer', 'cavies')                                                       # cavies, or contact (the shadow)
 if LAYER == 'contact': SAMPLES = int(arg('samples', 16))
 cavy_lib.configure(density=arg('density', 1.0), fine=arg('fine', 1.0))
 st = json.load(open(STATE)); frames = st['frames']
 F0 = int(arg('from', frames[0]['frame'])); F1 = int(arg('to', frames[-1]['frame'] + 1))
 todo = [f for f in frames if F0 <= f['frame'] < F1]
+if arg('frames', None): todo = [f for f in frames if f['frame'] in {int(x) for x in arg('frames', '').split(',')}]   # a few frames, to try a pose
 OUT = os.path.abspath(OUT); os.makedirs(OUT, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -83,6 +88,20 @@ def lift_curve(i):
         w = held[max(0, j - 3):j + 4]; out.append(sum(w) / len(w))
     return {frames[j]['frame']: out[j] for j in range(n)}
 LIFT = {i: lift_curve(i) for i in shown}
+
+# the held card's half width (the state's bite, body frame), smoothed over nine frames so the paws do not jump
+# from card to card; where no card is held near a frame, the nearest known width (or EAT's rest spread)
+def bite_curve(i):
+    b = [f['cavies'][i].get('bite') for f in frames]; n = len(b); out = {}
+    known = [j for j in range(n) if b[j] is not None]
+    for j in range(n):
+        w = [b[q] for q in range(max(0, j - 4), min(n, j + 5)) if b[q] is not None]
+        if w: v = sum(w) / len(w)
+        elif known: v = b[min(known, key=lambda q: abs(q - j))]
+        else: v = cavy_lib.EAT['rest'] - cavy_lib.EAT['grip']
+        out[frames[j]['frame']] = v
+    return out
+BITE = {i: bite_curve(i) for i in shown}
 
 # ---------------- light: the still's soft rig, turned to the film's sun and camera ----------------
 world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True
@@ -150,12 +169,14 @@ def pose(f):
             root.matrix_world = Matrix.Translation(FAR); continue
         root.matrix_world = C4 @ (m4(s['matrixWorld']) @ m4(s['body'])) @ C4i
         face = s.get('face', 'open')
-        for g, on_ in (('eyes_open', face == 'open'), ('eyes_happy', face == 'happy'), ('eyes_sleep', face == 'sleep'), ('eyefur', face != 'open')):
+        for g, on_ in (('eyes_open', face == 'open'), ('eyes_happy', face == 'happy'), ('eyes_sleep', face == 'sleep'), ('eyefur', face != 'open'),
+                       ('lips', s.get('bite') is None)):
             G[g].location = home[g] if on_ else home[g] + FAR
         k = LIFT[i].get(f['frame'], 0.0); e = k * k * (3 - 2 * k)
+        ep = Vector(cavy_lib.eat_paw(BITE[i][f['frame']], s.get('wobble') or 0.0))
         for side, sg in (('L', 1), ('R', -1)):
             feet, paws = G['feet_' + side], G['paws_' + side]
-            eat_at = to_bl(Vector((EATP.x, EATP.y, EATP.z * sg)))                  # the group's pivot is the part's middle
+            eat_at = to_bl(Vector((ep.x, ep.y, ep.z * sg)))                        # the group's pivot is the part's middle
             if k >= 0.999:
                 paws.location = eat_at; feet.location = home['feet_' + side] + FAR; feet.scale = (1, 1, 1)
             else:

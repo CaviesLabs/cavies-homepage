@@ -72,9 +72,11 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
   (lilac and cream) the accepted lavender (lavender on both sides, as accepted; the film's cream side goes).
 - What the Blender cavy takes from `film.state()`: place, heading, hop, the pop jump, squash and breathing, the
   chewing wobble (scale and roll), the face (open, happy arcs while eating, hopping or blinking, sleeping arcs) and
-  eating (front paws lift, eased over about six frames, while it eats, to a nibbling pose close together under the
-  mouth, `cavy_lib.EAT`, or `--eat x,y,z` for the left paw; on the floor otherwise). The still keeps its own
-  holding pose, `cavy_lib.PAW`. It ignores the
+  eating: the front paws lift, eased over about six frames, and hold the card being eaten, one at each side of it
+  where it goes into the mouth, just under its plane, following its width (the state's `bite`, half the held card's
+  width, smoothed over nine frames) and nibbling with the chewing wobble (`cavy_lib.EAT` and `eat_paw`; `--eat
+  y=0.375,grip=0.03` tries other values); on the floor otherwise. While a card is in the mouth the "w" lips are
+  hidden. The still keeps its own holding pose, `cavy_lib.PAW`. It ignores the
   film's coat colours, the browser cavy's six legs, ear and tuft shapes, and the night lighting (`night` is in the
   state but the Blender light does not change yet).
 - Light: the still's soft rig (sun 1.75 with a 26 degree disc, fill and rim area lights, warm sky), with the sun
@@ -90,3 +92,7 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
   earlier, with no difference you can see at this size), contact 1.7 s, join 2.7 s with `--check` (about 2 s without).
   The 128 sample default was set on 2 Dec 2026.
 - `--cavies <dir>` (join.py) reads the Blender frames from somewhere else: used to try a paw pose on one frame.
+  `cavy_film.py --frames 380,400` renders only those frames.
+- Eating: `feed()` in `src/main.js` aims every eaten card at the Blender cavy's mouth (`MOUTH`, 0.7 forward and
+  0.405 up in the cavy body's own frame: the middle of the "w" lips, 0.1 under the nose's middle), through the posed
+  body, so the card follows the chewing wobble. The browser cavy's mouth is drawn elsewhere; the Blender one counts.
