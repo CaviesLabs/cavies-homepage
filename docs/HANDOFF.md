@@ -15,6 +15,24 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": animatic pass 2 and the family still round 2, both put to Meow: 2 December 2026
+
+**What shipped**
+- Nothing on the site. Meow agreed the seat's comments on pass 1 of each and asked for round 2 of both.
+- Animatic pass 2 (ca1647e, 05ab356, 5cb032b, 2f63082): 26 shots, 90.43 s, 2,713 frames, every cut on the beat. The evening is two shots (`after-evening`, `after-dinner`), the lunch break is uneven (2 beats on the empty chair, 5 outside), `end` opens close on the photo frame, the opening caption sits on clear wall, one paw does every press, `sound.mjs` pads the mix to the picture's length (no `-shortest`). Munch is still frames 553 to 689.
+- The family's look, round 2 (b655996, fac9899): `blender/family_still.py` with the muzzle and cheeks in the body's shape, one-piece arms, a real knit scarf, a dressed table framed tight; new trial flags `--view`, `--only`, `--nohelpers`, `--noprops`. `cavy_film.py`'s usage line no longer names a frame range (ae59587).
+
+**Open**
+- Meow's verdict on both (files `one-press-animatic-r2*` and `family-blender-r2*` in `Cavies Studio/output/showcase-2026-12/`). The family goal is at round 2 of 3.
+- Then: the puppy's look, the real sets, and the family in motion (arms and poses), none started.
+
+**How to verify**
+- `node render.mjs --stills 66.6,71.4,74.1,85.5` in `showcase/film/` (empty chair, the wave, the dinner, the photo); the family still by the command in the README's Blender section.
+
+**Disk:** both workers removed their scratch and `showcase/film/out/`. Added to `output/showcase-2026-12/`: about 55 MB. Models: Fable 5.2 directed; Opus 5.5 built both. Simulated or waited: nothing waited on. Not verified: the animatic watched at speed or heard by anyone; `cavy_still.py` was not rendered again this round (its library file is byte-identical).
+
+---
+
 ## "One press": the new cut as an animatic (the owner's day); the family as big cavies, first still: 2 December 2026
 
 **What shipped**
