@@ -78,9 +78,11 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
   cavy once and moves it per frame (the fibres are fixed to the body; hop, squash and the chewing wobble are the
   root's transform). Its header lists which parts of the state it honours.
 - `blender/family_still.py`: the family (owner, partner, child) as big plush cavies at a breakfast table, with the
-  three helpers from `cavy_lib.py` on the table, as one still (family goal, round 1; target in studio-os
-  `growth/showcase/family/TARGET.md`). It uses `cavy_lib.py` without changing it. About 70 s on the RTX 4090
-  (30 s building, 36 s rendering at 256 samples); `--quick` and `--nofur` are for trials.
+  three helpers from `cavy_lib.py` on the table, as one still (family goal, round 2; target in studio-os
+  `growth/showcase/family/TARGET.md`). It uses `cavy_lib.py` without changing it. About 75 s on the RTX 4090
+  (about 32 s building, 42 s rendering at 256 samples). For trials: `--quick` (960x540, 48 samples, a quarter of
+  the fibres), `--nofur`, `--only owner,child`, `--view owner` (one character's head, arms and what it holds),
+  `--nohelpers`, `--noprops`; `--el`, `--dist`, `--fov`, `--ty`, `--tz` move the camera.
   `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/family_still.py -- --out out/family.png`
 - `blender/join.py`: cavy over set where the cavy is nearer (compared at twice the size, then averaged, so fur
   edges over a prop stay soft), the film's tone mapping and vignette applied to the cavy layer, a share of its
