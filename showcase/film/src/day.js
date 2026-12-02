@@ -424,13 +424,13 @@ export function makeDay({ scene, G }) {
         const reachSw = tw(lt, 0.8, 1.05) * (1 - tw(lt, 1.15, 1.32));
         const lean = 0.1 * (1 - turn) + 0.3 * lidLean + 0.16 * E.io(up) + SW_F * reachSw, leanSide = 0.12 * rock + SW_S * reachSw;
         poseFigure(owner, { at, heading, lean, leanSide }); // first place the body, then aim the paws from it
-        let left = REST(-1), right = REST(1), holds = [null, null];
+        let left = REST(-1), right = REST(1), holds = [null, null], waves = [0, 0];
         const reachLid = tw(lt, 0.12, 0.3), lid = lapO.userData.hinge.localToWorld(V(0.78, 1.12, 0.04));   // the lid's top corner on the left paw's side
         if (lt < 0.95) { const l = toBody(owner, lid); left = REST(-1).map((r, j) => lerp(r, l[j], reachLid * (1 - tw(lt, 0.8, 0.95)))); holds[0] = lt > 0.3 && lt < 0.8 ? 'laptop lid' : null; }
         const sw = lampO.userData.switchAt.getWorldPosition(V()), swB = toBody(owner, sw);
         right = REST(1).map((r, j) => lerp(r, swB[j], reachSw));
         // the near paw beside the cheek (1.24 from the shoulder's root; the Blender arm goes to 1.35), a small flutter
-        if (up > 0) { const cheek = [0.95 + 0.05 * Math.sin((lt - 1.4) * 22), 2.42, -1.58]; left = REST(-1).map((r, j) => lerp(r, cheek[j], E.out(up))); holds[0] = null; }
+        if (up > 0) { const cheek = [0.95 + 0.05 * Math.sin((lt - 1.4) * 22), 2.42, -1.58]; left = REST(-1).map((r, j) => lerp(r, cheek[j], E.out(up))); holds[0] = null; waves[0] = E.out(up); }
         // the look: the laptop, the helpers, then us (bye), then the door (leave)
                 const eyeW = owner.userData.body.localToWorld(V(BODY.eye[0], BODY.eye[1], 0)), camW = ctx.camera.getWorldPosition(V());
         // sets r3: one blend from start to end, so the head never jumps (r2 looked at the laptop's screen, which swung
@@ -438,7 +438,7 @@ export function makeDay({ scene, G }) {
         // down at the desk ahead, the lamp's switch while reaching for it, the helpers as it turns, us, the door
         const deskAhead = V(eyeW.x + Math.cos(heading) * 4, G.O.position.y + DH, eyeW.z - Math.sin(heading) * 4);
         const look = deskAhead.lerp(sw, reachSw).lerp(V(O.x - 3.3, DH + 0.6, O.z + 0.6), E.io(turn)).lerp(camW, bye).lerp(V(O.x - 6.6, eyeW.y, O.z - 4.8), leave);
-        poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.5, hands: [left, right], holds, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
+        poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.5, hands: [left, right], holds, waves, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
       }
       const lampOn = s.lamp; lampO.userData.set(lampOn); lampsOn.office = lampOn;
       lampO.updateMatrixWorld(true); lampO.userData.lightAt.getWorldPosition(lampOL.position);

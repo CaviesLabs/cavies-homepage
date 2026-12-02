@@ -115,11 +115,12 @@ export const ARM = { log: null };
 // Pose one of the three. o: { at: [x, y, z] in its set's frame (the parent group), heading, lean (radians, + is
 // forward), leanSide (radians, + tips the top to the character's right, +z), hop (world units, up), squash (y scale;
 // x and z take 1/sqrt), seated, hands: [left, right] (body frame, unscaled, [x, y, z]; null: at rest), holds: [left,
-// right] (what each paw holds: 'mug', 'drawing', 'ball', 'laptop', ... or null), look (a world point or null), face
+// right] (what each paw holds: 'mug', 'drawing', 'ball', 'laptop', ... or null), waves: [left, right] (0 to 1: how far
+// into a wave each paw is; only the wave of after-evening sets it), look (a world point or null), face
 // ('happy' | 'flat' | 'tired'), blink }.
 export function poseFigure(fig, o) {
   const u = fig.userData;
-  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], look = null, face = 'flat', blink = false } = o;
+  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], waves = [0, 0], look = null, face = 'flat', blink = false } = o;
   fig.position.set(at[0], at[1], at[2]); fig.rotation.set(0, heading, 0);
   u.lean.rotation.set(leanSide, 0, -lean);
   u.body.position.y = hop; const q = 1 / Math.sqrt(squash); u.body.scale.set(u.sc * q, u.sc * squash, u.sc * q);
@@ -136,7 +137,7 @@ export function poseFigure(fig, o) {
   u.eyes.forEach((e) => { e.scale.y = 1.05 * ey; });
   fig.updateMatrixWorld(true);
   u.arms.forEach((a) => u.body.localToWorld(a.world.copy(a.at)));
-  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, look: look ? look.clone() : null, holds: [...holds] };
+  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, look: look ? look.clone() : null, holds: [...holds], waves: [...waves] };
   return u.arms.map((a) => a.world);
 }
 // A world point in a figure's body frame (unscaled), for aiming a paw at something in the set.

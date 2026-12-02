@@ -36,8 +36,9 @@ What a family member takes from the state: the body matrix (place, heading, lean
 the feet), look (the head turns up to 30 degrees, the eyes the rest), face and blink, and each paw at the body point
 the state gives (`hands[].body`, already within the reach). The paw's grip follows what it holds: round a mug or a
 bowl (palms in, cupped), the edges of the drawing (palms in, flat), on the laptop's keys (palms down, toe seams), a
-ball on the palm (palm up); an empty paw raised above the shoulder is a wave: palm and its pads to the camera, the
-cheek's fur kept off the arm. The ears swing against a hop (they lag going up and flop on landing). The puppy: place,
+ball on the palm (palm up); a paw the state marks as waving (`hands[].wave`, 0 to 1, set only in after-evening's wave;
+nothing is guessed from the paw's height) turns its palm and pads to the camera, the cheek's fur kept off the arm; an
+empty paw raised high without it is the throw's follow-through. The ears swing against a hop (they lag going up and flop on landing). The puppy: place,
 heading, sit and run (with its leg cycle), the tail's wag, the head's look, the mouth round what it holds. The paw:
 its matrix (size and press squash included); the forearm built to the longest `fore` of the shot.
 """
@@ -149,6 +150,7 @@ def ears_at(r, n):
 
 GRIP = dict(mug=0.35, bowl=0.42, ball=0.36); BALL_R = 0.24                  # day.js: the ball's radius
 WAVE_HEAD = Vector((0.3, 1.9, 0.0)); WAVE_OUT = 0.3   # a waving paw is moved this far from the head, across the camera's view
+WAVE_PALM = 0.6   # the state's wave amount past which the palm turns to the camera (about where the paw passes the shoulder)
 def fam_kwargs(r, m, s, f):
     M = bl_m(s['body']); seated = bool(s.get('seated', True)); lift = 0.0 if seated else LIFT_STAND
     Mi = (M @ Matrix.Translation((0, 0, lift))).inverted()
@@ -168,13 +170,15 @@ def fam_kwargs(r, m, s, f):
         elif hold == 'ball':                                               # the state's point is the ball's middle: the paw goes under it
             caps.append((tuple(at), tuple(at), BALL_R - 0.03))               # and the body's fibres part round the ball (its rim still sits in the pile)
             at = at - up_l * (BALL_R + 0.1); spec.update(at=tuple(at), palm=tuple(up_l), cup=GRIP['ball'])
-        elif at.y > 1.95 and abs(at.z) > 1.1:                              # raised and out to the side, empty: a wave
+        elif (h.get('wave') or 0.0) > 0.0:                                 # the state says this paw waves (after-evening only)
             ray = (cam_l - at).normalized(); away = at - WAVE_HEAD; away -= ray * away.dot(ray)   # away from the head, across the view
-            wv = min(1.0, (at.y - 1.95) / 0.3) * min(1.0, (abs(at.z) - 1.1) / 0.2); wave_w = max(wave_w, wv)   # eased in as the arm rises
+            wv = min(1.0, float(h['wave'])); wave_w = max(wave_w, wv)          # eased in by the state's amount as the arm rises
             if away.length > 1e-3: at = at + away.normalized() * WAVE_OUT * wv
-            spec.update(at=tuple(at), palm=tuple((cam_l - at).normalized()), pads=True, part=0.1); raised = True; waving = True
-            ear_up[side] = 1.1 * min(1.0, (at.y - 1.95) / 0.4)                 # the ear on that side is pushed up out of the paw's way
-        elif at.y > 1.95:                                                  # raised and forward, empty: the throw's follow-through
+            spec.update(at=tuple(at))
+            if wv >= WAVE_PALM: spec.update(palm=tuple((cam_l - at).normalized()), pads=True, part=0.1)   # palm and pads to us once well up
+            raised = True; waving = True
+            ear_up[side] = 1.1 * max(0.0, min(1.0, (at.y - 1.95) / 0.4))       # the ear on that side is pushed up out of the paw's way
+        elif at.y > 1.95:                                                  # raised, empty, not waving: the throw's follow-through
             spec.update(palm=(0.85, -0.5, 0.0), toes=True); raised = True
         arms[side] = spec
     face = s.get('face', 'flat'); hop = s.get('hop', 0.0) or 0.0

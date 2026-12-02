@@ -135,7 +135,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
       role, visible: true, scale: u.sc, place: arr(place), heading: r4(heading), lean: r4(p.lean), leanSide: r4(p.leanSide || 0), hop: r4(p.hop), squash: r4(p.squash), seated: p.seated,
       matrixWorld: o.matrixWorld.elements.map(r4), body: u.body.matrixWorld.elements.map(r4),
       look, face: p.face, blink: p.blink,
-      hands: u.arms.map((a, i) => ({ side: i ? 'right' : 'left', at: arr(a.world), body: arr(a.at), holds: p.holds[i] || null })),
+      hands: u.arms.map((a, i) => ({ side: i ? 'right' : 'left', at: arr(a.world), body: arr(a.at), holds: p.holds[i] || null, wave: r4((p.waves && p.waves[i]) || 0) })),
     };
   }
   const rigState = (r) => ({ pitch: r4(r.pitch), legs: Object.fromEntries(Object.entries(r.legs).map(([k, x]) => [k, r4(x)])), spread: Object.fromEntries(Object.entries(r.spread).map(([k, x]) => [k, r4(x)])),
