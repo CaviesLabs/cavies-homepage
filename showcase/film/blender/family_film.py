@@ -147,7 +147,7 @@ def ears_at(r, n):
     h = HOPS[r]; v = (h.get(n - 1, h.get(n, 0)) - h.get(n - 3, h.get(n - 2, h.get(n, 0)))) / 2    # rise per frame, two frames late
     return max(-0.3, min(0.5, -12.0 * v))
 
-GRIP = dict(mug=0.35, bowl=0.42, ball=0.36)
+GRIP = dict(mug=0.35, bowl=0.42, ball=0.36); BALL_R = 0.24                  # day.js: the ball's radius
 WAVE_HEAD = Vector((0.3, 1.9, 0.0)); WAVE_OUT = 0.3   # a waving paw is moved this far from the head, across the camera's view
 def fam_kwargs(r, m, s, f):
     M = bl_m(s['body']); seated = bool(s.get('seated', True)); lift = 0.0 if seated else LIFT_STAND
@@ -155,7 +155,7 @@ def fam_kwargs(r, m, s, f):
     cam = m4(f['camera']['matrixWorld']).to_translation(); cam_l = from_bl(Mi @ to_bl(cam))
     up_l = from_bl((Mi.to_3x3() @ Vector((0, 0, 1))).normalized())
     hands = {('L' if h['side'] == 'left' else 'R'): h for h in s.get('hands', [])}
-    arms = {}; raised = False; waving = False; wave_w = 0.0; ear_up = {'R': 0.0, 'L': 0.0}
+    arms = {}; raised = False; waving = False; wave_w = 0.0; caps = []; ear_up = {'R': 0.0, 'L': 0.0}
     for side, h in hands.items():
         at = Vector(h['body']); at.y -= lift
         o = hands.get('R' if side == 'L' else 'L'); other = Vector(o['body']) - Vector((0, lift, 0)) if o else at + Vector((0, 0, -1 if side == 'R' else 1))
@@ -165,7 +165,9 @@ def fam_kwargs(r, m, s, f):
         if hold in ('mug', 'bowl'): spec.update(palm=tuple(inward), cup=GRIP[hold])
         elif hold == 'drawing': spec.update(palm=tuple(inward), cup=None)
         elif hold == 'laptop': spec.update(palm=(0, -1, 0), toes=True)
-        elif hold == 'ball': spec.update(palm=tuple(up_l), cup=GRIP['ball'])
+        elif hold == 'ball':                                               # the state's point is the ball's middle: the paw goes under it
+            caps.append((tuple(at), tuple(at), BALL_R - 0.03))               # and the body's fibres part round the ball (its rim still sits in the pile)
+            at = at - up_l * (BALL_R + 0.1); spec.update(at=tuple(at), palm=tuple(up_l), cup=GRIP['ball'])
         elif at.y > 1.95 and abs(at.z) > 1.1:                              # raised and out to the side, empty: a wave
             ray = (cam_l - at).normalized(); away = at - WAVE_HEAD; away -= ray * away.dot(ray)   # away from the head, across the view
             wv = min(1.0, (at.y - 1.95) / 0.3) * min(1.0, (abs(at.z) - 1.1) / 0.2); wave_w = max(wave_w, wv)   # eased in as the arm rises
@@ -190,7 +192,7 @@ def fam_kwargs(r, m, s, f):
         gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
         head = (round(ht, 4), round(hn, 4), 0.0)
     e = ears_at(r, f['frame'])
-    return dict(matrix=M, seated=seated, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms,
+    return dict(matrix=M, seated=seated, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms, caps=tuple(caps),
                 ears=(round(max(e, ear_up['R']), 3), round(max(e, ear_up['L']), 3)))
 
 def blend(a, b, t):
