@@ -148,13 +148,14 @@ def ears_at(r, n):
     return max(-0.3, min(0.5, -12.0 * v))
 
 GRIP = dict(mug=0.35, bowl=0.42, ball=0.36)
+WAVE_HEAD = Vector((0.3, 1.9, 0.0)); WAVE_OUT = 0.3   # a waving paw is moved this far from the head, across the camera's view
 def fam_kwargs(r, m, s, f):
     M = bl_m(s['body']); seated = bool(s.get('seated', True)); lift = 0.0 if seated else LIFT_STAND
     Mi = (M @ Matrix.Translation((0, 0, lift))).inverted()
     cam = m4(f['camera']['matrixWorld']).to_translation(); cam_l = from_bl(Mi @ to_bl(cam))
     up_l = from_bl((Mi.to_3x3() @ Vector((0, 0, 1))).normalized())
     hands = {('L' if h['side'] == 'left' else 'R'): h for h in s.get('hands', [])}
-    arms = {}; raised = False; ear_up = {'R': 0.0, 'L': 0.0}
+    arms = {}; raised = False; waving = False; wave_w = 0.0; ear_up = {'R': 0.0, 'L': 0.0}
     for side, h in hands.items():
         at = Vector(h['body']); at.y -= lift
         o = hands.get('R' if side == 'L' else 'L'); other = Vector(o['body']) - Vector((0, lift, 0)) if o else at + Vector((0, 0, -1 if side == 'R' else 1))
@@ -166,7 +167,10 @@ def fam_kwargs(r, m, s, f):
         elif hold == 'laptop': spec.update(palm=(0, -1, 0), toes=True)
         elif hold == 'ball': spec.update(palm=tuple(up_l), cup=GRIP['ball'])
         elif at.y > 1.95 and abs(at.z) > 1.1:                              # raised and out to the side, empty: a wave
-            spec.update(palm=tuple((cam_l - at).normalized()), pads=True, part=0.1); raised = True
+            ray = (cam_l - at).normalized(); away = at - WAVE_HEAD; away -= ray * away.dot(ray)   # away from the head, across the view
+            wv = min(1.0, (at.y - 1.95) / 0.3) * min(1.0, (abs(at.z) - 1.1) / 0.2); wave_w = max(wave_w, wv)   # eased in as the arm rises
+            if away.length > 1e-3: at = at + away.normalized() * WAVE_OUT * wv
+            spec.update(at=tuple(at), palm=tuple((cam_l - at).normalized()), pads=True, part=0.1); raised = True; waving = True
             ear_up[side] = 1.1 * min(1.0, (at.y - 1.95) / 0.4)                 # the ear on that side is pushed up out of the paw's way
         elif at.y > 1.95:                                                  # raised and forward, empty: the throw's follow-through
             spec.update(palm=(0.85, -0.5, 0.0), toes=True); raised = True
@@ -174,13 +178,15 @@ def fam_kwargs(r, m, s, f):
     face = s.get('face', 'flat'); hop = s.get('hop', 0.0) or 0.0
     eyes, mouth = None, {'happy': 'happy', 'flat': 'flat', 'tired': 'tired'}.get(face, 'happy')
     if face == 'tired': eyes = 'half'
-    if face == 'happy' and (raised or hop > 0.02): eyes, mouth = 'happy', 'open'
+    if face == 'happy' and (raised or hop > 0.02): eyes, mouth = 'happy', ('happy' if waving else 'open')   # an open mouth turned away reads as surprise
     if s.get('blink'): eyes = 'closed'
     # the head takes part of the look (a plush toy turns a little and keeps its face to us), the eyes the rest
     look = s.get('look'); head = (0.0, 0.0, 0.0); gaze = (0.0, 0.0)
     if look:
         yaw, pitch = look['yaw'], look['pitch']
-        ht = max(-HEAD_MAX[0], min(HEAD_MAX[0], 0.35 * yaw)); hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
+        ht = 0.35 * yaw
+        if waving: ht += wave_w * (0.5 * math.atan2(-cam_l.z, cam_l.x) - ht)   # waving: the face turns half toward us, the eyes keep the look
+        ht = max(-HEAD_MAX[0], min(HEAD_MAX[0], ht)); hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
         gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
         head = (round(ht, 4), round(hn, 4), 0.0)
     e = ears_at(r, f['frame'])
