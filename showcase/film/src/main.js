@@ -13,7 +13,7 @@ import {
   SMAAEffect, TiltShiftEffect, VignetteEffect, KernelSize,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
-import { C, E, clamp, lerp, seg, tw, bump, rng, mat, shadowed, card, cursor, folder, mug, plant, lamp, box } from './kit.js';
+import { C, E, clamp, lerp, seg, tw, bump, rng, mat, shadowed, card, folder, mug, plant, lamp, box } from './kit.js';
 import { makeCavies } from './cavy.js';
 import * as T from './tex.js';
 import * as T2 from './tex2.js';
@@ -21,6 +21,7 @@ import { buildOverlay } from './overlay.js';
 import { SHOTS, DURATION, shotAt, viewOf } from './shots.js';
 import { makeDay } from './day.js';
 import { paw as makePaw } from './family.js';
+import * as T3 from './tex3.js';
 import { makePasses } from './passes.js';
 
 export const FPS = 30;
@@ -98,13 +99,14 @@ async function boot() {
   const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.04, 0.22, 64), mat(C.white)); bBase.position.y = 0.11; button.add(bBase);
   const bCap = new THREE.Group(); button.add(bCap);
   const capM = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.34, 64), mat(C.wine, { roughness: 0.45 })); capM.position.y = 0.17; bCap.add(capM);
-  const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.74, 64), mat('#ffffff', { map: T.buttonTex('New\nproposal', C.wine, '#ffffff'), roughness: 0.45 }));
-  capTop.rotation.x = -HALF; capTop.position.y = 0.343; capTop.userData.noCast = true; bCap.add(capTop);
+  // the label sits on the near half of the cap, turned to the press camera, so the paw (on the far half) never covers it
+  const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.74, 64), mat('#ffffff', { map: T3.buttonLowTex('New', 'proposal', C.wine, '#ffffff'), roughness: 0.45 }));
+  capTop.rotation.set(-HALF, 0, 0.28); capTop.position.y = 0.343; capTop.userData.noCast = true; bCap.add(capTop);
   shadowed(button);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 96), new THREE.MeshBasicMaterial({ color: C.limeDeep, transparent: true, opacity: 0, depthWrite: false }));
   ring.rotation.x = -HALF; ring.position.set(BTN.x, 0.02, BTN.z); G.A.add(ring);
-  const pointer = cursor(); scene.add(pointer);
   const ownerPaw = makePaw(); scene.add(ownerPaw);   // the owner presses the button (a pointer until 2 Dec 2026)
+  const cardPaw = makePaw({ hand: 1.6 }); scene.add(cardPaw);     // and Send, Won and Sign off (the pointer arrow until pass 2): one hand presses everything
 
   const FOLDER = P(3.0, 0, -3.4);
   const leadFolder = folder(2.5, 1.8, { frontTex: T.folderLabelTex('P-0412', '14 Harbour Lane'), tabX: -0.62, d: 0.1 });
@@ -232,11 +234,11 @@ async function boot() {
   const FIN = -0.62;
   const POSE = {
     munch: [{ p0: [9, -6.5], p1: [0.5, -3.4], t1: 1.0, f: -HALF }, { p0: [7, -6.7], p1: [-1.8, -3.0], t1: 1.1, f: -HALF + 0.25 }, { p0: [11, -6.3], p1: [2.8, -3.0], t1: 1.2, f: -HALF - 0.25 }],
-    enquiry: [{ p: [0.5, -3.4], f: -HALF, pop: [1.3] }, { p: [-1.8, -3.0], f: -HALF + 0.25 }, null],
+    enquiry: [{ p: [0.5, -3.4], f: -HALF, pop: [1.1] }, { p: [-1.8, -3.0], f: -HALF + 0.25 }, null],
     board: [null, { p: [16.3, -0.7], f: -2.0, pop: [0.75] }, null],
     draft: [null, null, { p: [7.9, 1.7], f: -0.3, pop: [2.92] }],
     send: [null, { p: [17.5, 0.6], f: -2.4, pop: [1.5] }, { p: [18.0, 2.2], f: -2.6, pop: [1.62] }],
-    won: [null, { p: [17.3, 0.1], f: -2.2, pop: [2.45, 3.4] }, { p: [18.3, 1.2], f: -2.5, pop: [2.55, 3.5] }],
+    won: [null, { p: [17.3, 0.1], f: -2.2, pop: [2.25, 3.0] }, { p: [18.3, 1.2], f: -2.5, pop: [2.35, 3.1] }],
     job: [{ p: [19.4, 0.7], f: -0.5, pop: [3.65] }, { p: [24.3, 0.5], f: -1.9, pop: [3.75] }, { p: [24.0, -1.1], f: -2.1, pop: [3.85] }],
     inbox: [null, { p: [OE.x + 0.4, OE.z + 0.6], f: -1.05, pop: [2.9] }, null],
     report: [null, null, { p: [OF.x + 2.6, OF.z + 1.0], f: -1.05, pop: [3.75] }],
@@ -244,7 +246,8 @@ async function boot() {
     money: [null, { p: [OH.x + 2.3, OH.z + 1.3], f: -1.05, pop: [2.9] }, null],
     night: [{ p: [30.9, 1.3], f: -0.5 }, { p: [32.1, 2.0], f: -0.9 }, { p: [32.3, 0.5], f: -0.2 }],
     wide: [{ p: [15.5, 6.5], f: FIN, pop: [0.9, 2.3] }, { p: [17.1, 7.3], f: FIN, pop: [1.02, 2.42] }, { p: [18.6, 6.2], f: FIN, pop: [1.14, 2.54] }],
-    end: [{ p: [68.4, 30], f: -HALF + 0.25, pop: [0.7, 2.6, 4.2] }, { p: [70.3, 30.5], f: -HALF, pop: [0.85, 2.75, 4.35] }, { p: [72.2, 30], f: -HALF - 0.25, pop: [1.0, 2.9, 4.5] }],
+    // 'end:2' (after the photo): pops count from the start of the whole shot, so they add the photo's 2.3 s
+    'end:2': [{ p: [68.4, 30], f: -HALF + 0.25, pop: [2.6, 4.1, 5.6] }, { p: [70.3, 30.5], f: -HALF, pop: [2.75, 4.25, 5.75] }, { p: [72.2, 30], f: -HALF - 0.25, pop: [2.9, 4.4, 5.9] }],
   };
   const day = makeDay({ scene, G });
   Object.assign(POSE, day.POSE); Object.assign(SHOWN, day.SHOWN);
@@ -321,7 +324,7 @@ async function boot() {
     money: [[OH.x + 0.6, 0.6, OH.z + 0.6, 15.4, 0.12, 0.44], [OH.x + 0.7, 0.6, OH.z + 0.6, 14.5, 0.1, 0.44]],
     night: [[34.5, 2.1, 0.4, 22.0, 0.3, 0.56], [34.7, 2.1, 0.4, 20.6, 0.25, 0.56]],
     wide: [[20, 0.6, -5.5, 60, 0.9, 0.46], [19.6, 0.6, -5.5, 63, 0.95, 0.46]],
-    end: [[70.3, 2.5, 30, 15.5, 0, 0.3], [70.3, 2.5, 30, 14.6, 0, 0.3]],
+    'end:2': [[70.3, 2.5, 30, 15.5, 0, 0.3], [70.3, 2.5, 30, 14.6, 0, 0.3]],
   };
   Object.assign(CAM, day.CAM);
   const camT = new THREE.Vector3();
@@ -380,6 +383,8 @@ async function boot() {
     const lp = night ? null : day.light(view, t - shot.a, shot);
     setCamera(t, shot, view, lp ? lp.dir : SUN);
     for (const k of 'ABCDEFGHOKPZ') G[k].visible = (SHOWN[view] || '').includes(k);
+    tilt.focusArea = view === 'end' ? 1.8 : 0.78;   // the photo close-up is sharp from top to bottom (pass 2)
+    hemi.color.set(lp && lp.hemiCol ? lp.hemiCol : '#ffffff');
     if (lp) { sun.intensity = lp.sun; sun.color.copy(lp.col); hemi.intensity = lp.hemi; scene.environmentIntensity = lp.env; bloom.intensity = lp.bloom || 0; }
     else { sun.intensity = lerp(2.05, 0.42, night); sun.color.copy(dayCol).lerp(nightCol, night); hemi.intensity = lerp(0.8, 0.16, night); scene.environmentIntensity = lerp(0.3, 0.05, night); bloom.intensity = night * 0.75; }
     const dark = night || (lp ? lp.dark : 0);
@@ -400,9 +405,9 @@ async function boot() {
     } else if (t < S.enquiry.a) {
       const k = tw(t, S.munch.a, S.munch.a + 0.9, E.io); email.visible = true;
       email.position.lerpVectors(EA, REST, k); email.quaternion.copy(hoverQ(0.1, -0.03)).slerp(qFlat, k); email.scale.setScalar(lerp(1, 0.6, k));
-    } else feed(email, t, S.enquiry.a + 0.25, 1.0, 0, REST, { s0: 0.6, s1: 0.3, len: 2.0 });
+    } else feed(email, t, S.enquiry.a + 0.15, 0.9, 0, REST, { s0: 0.6, s1: 0.3, len: 2.0 });
     // --- A: out comes a numbered folder ---
-    { const a = S.enquiry.a + 1.25; const k = pop(leadFolder, t, a, 0.4);
+    { const a = S.enquiry.a + 1.05; const k = pop(leadFolder, t, a, 0.4);
       leadFolder.scale.set(1, Math.max(0.0001, E.back(k)) * (1 + bump(t, a + 1.1, a + 1.35) * 0.06 + bump(t, a + 1.35, a + 1.6) * 0.05), 1);
       const l = leadFolder.userData.label; const lk = seg(t, a + 0.3, a + 0.62); l.visible = lk > 0; l.scale.setScalar(Math.max(0.0001, E.back(lk)));
       attach.forEach((s, i) => fly(s, P(0.5, 1.2, -3.4), P(FOLDER.x, 1.5, FOLDER.z + 0.15), t, a + 0.65 + i * 0.25, 0.5, 1.5)); }
@@ -412,7 +417,7 @@ async function boot() {
     { const k = seg(t, HIT1 + 0.05, HIT1 + 1.2); ring.visible = k > 0 && k < 1; ring.scale.setScalar(1 + E.out(k) * 5); ring.material.opacity = (1 - k) * 0.6; }
 
     // --- B ---
-    const LOG = S.board.a + 0.6, HIT2 = S.send.a + 1.3, HIT3 = S.won.a + 2.2;
+    const LOG = S.board.a + 0.6, HIT2 = S.send.a + 1.3, HIT3 = S.won.a + 2.0;
     { const kp = seg(t, LOG, LOG + 0.4); tile.visible = kp > 0;
       const k1 = tw(t, HIT2 + 0.05, HIT2 + 0.7), k2 = tw(t, HIT3 + 0.1, HIT3 + 0.85);
       tile.position.set(lerp(lerp(colX[0], colX[1], k1), colX[2], k2), lerp(rowY(2), rowY(1), k1), 0.16 + (Math.sin(k1 * Math.PI) + Math.sin(k2 * Math.PI)) * 0.7);
@@ -434,34 +439,36 @@ async function boot() {
       paperPlane.lookAt(b); paperPlane.rotateY(-HALF); paperPlane.rotateX(Math.sin(k * 12) * 0.2);
       paperPlane.scale.setScalar(Math.max(0.0001, E.back(seg(k, 0, 0.12)) * 1.6)); }
 
-    // --- the pointer: two presses ---
+    // --- the owner's paw on the cards: Send, Won, Sign off (it comes in from the lower right, presses, and goes) ---
     sendCard.updateMatrixWorld(true); wonCard.updateMatrixWorld(true); signCard.updateMatrixWorld(true);
     const acts = [
       { in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
       { in: S.won.a + 1.3, hit: HIT3, out: HIT3 + 1.3, at: wonCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
       { in: S.report.a + 2.75, hit: S.report.a + 3.55, out: S.report.a + 4.5, at: signCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
     ];
-    pointer.visible = false;
+    cardPaw.visible = false;
+    const PS = 0.5;   // the paw's size on a card: about as wide as the card's button
     for (const a of acts) {
       if (t < a.in || t > a.out) continue;
-      pointer.visible = true;
-      const kin = tw(t, a.in, a.hit - 0.1, E.io), kout = tw(t, a.hit + 0.5, a.out, E.in);
+      cardPaw.visible = true;
+      const kin = tw(t, a.in, a.hit - 0.08, E.io), kout = tw(t, a.hit + 0.45, a.out, E.in);
       const right = P(1, 0, 0).applyQuaternion(camera.quaternion), up = P(0, 1, 0).applyQuaternion(camera.quaternion), toCam = P(0, 0, 1).applyQuaternion(camera.quaternion);
-      const off = (1 - kin) + kout;
-      pointer.position.copy(a.at).addScaledVector(toCam, 0.7).addScaledVector(right, off * 2.4).addScaledVector(up, -off * 1.5).addScaledVector(a.dip, bump(t, a.hit - 0.04, a.hit + 0.3));
-      pointer.quaternion.copy(camera.quaternion);
-      const s = 0.05 * camera.position.distanceTo(a.at) * (1 - bump(t, a.hit - 0.06, a.hit + 0.24) * 0.16) * clamp(Math.min(seg(t, a.in, a.in + 0.2), 1 - seg(t, a.out - 0.2, a.out)) * 1.2);
-      pointer.scale.setScalar(Math.max(0.0001, s));
+      const D = P(0, 0, 0).addScaledVector(right, 0.85).addScaledVector(up, -0.5).addScaledVector(toCam, 0.45).normalize();
+      const off = (1 - kin) + kout, press = bump(t, a.hit - 0.04, a.hit + 0.3);
+      cardPaw.position.copy(a.at).addScaledVector(toCam, 0.3 * PS - press * 0.08).addScaledVector(D, off * 5.0);
+      cardPaw.quaternion.setFromUnitVectors(P(0, 1, 0), D);
+      cardPaw.scale.set(PS, PS * (1 - press * 0.12), PS);
     }
 
     // --- the owner's paw: the press (it comes in from off the desk, presses, and goes) ---
-    { const a = S.press.a + 0.25, out = S.press.b - 0.05; ownerPaw.visible = t > a && t < out;
+    { const a = S.press.a + 0.5, out = S.press.b - 0.05; ownerPaw.visible = t > a && t < out;
       if (ownerPaw.visible) {
-        const right = P(1, 0, 0).applyQuaternion(camera.quaternion), up = P(0, 1, 0).applyQuaternion(camera.quaternion), toCam = P(0, 0, 1).applyQuaternion(camera.quaternion);
+        const far = P(-Math.sin(0.28), 0, -Math.cos(0.28));   // away from the press camera
         const kin = tw(t, a, HIT1 - 0.08, E.io), kout = tw(t, HIT1 + 0.45, out, E.in), off = (1 - kin) + kout;
-        const D = P(0, 0, 0).addScaledVector(right, 0.9).addScaledVector(up, 1.1).addScaledVector(toCam, 0.25).normalize();
-        ownerPaw.position.set(BTN.x + 0.1, 0.93 - bump(t, HIT1 - 0.04, HIT1 + 0.3) * 0.15, BTN.z + 0.25).addScaledVector(D, off * 6.5);
+        const D = P(0, 1, 0).addScaledVector(far, 0.55).normalize();
+        ownerPaw.position.set(BTN.x + far.x * 0.42, 0.93 - bump(t, HIT1 - 0.04, HIT1 + 0.3) * 0.15, BTN.z + far.z * 0.42).addScaledVector(D, off * 5.5);
         ownerPaw.quaternion.setFromUnitVectors(P(0, 1, 0), D);
+        ownerPaw.scale.set(1, 1 - bump(t, HIT1 - 0.04, HIT1 + 0.3) * 0.1, 1);
       } }
 
     // --- C ---
@@ -542,7 +549,7 @@ async function boot() {
       o.rotation.set(0, s.heading + (pk ? Math.sin(pk * Math.PI) * 0.35 : 0), (eating ? -0.05 + 0.035 * wob : 0) + (s.roll || 0));
       o.userData.b.scale.set((1 / Math.sqrt(sq)) * (1 + 0.03 * wob), sq * breathe * (night ? 0.92 : 1) * (1 - 0.03 * wob), 1 / Math.sqrt(sq));
       const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
-      const face = night ? 'sleep' : eating || pk || blink || shot.name === 'end' && t - shot.a > 2.4 ? 'happy' : 'open';
+      const face = night ? 'sleep' : eating || pk || blink || view === 'end:2' && t - shot.a - shot.mid > 1.6 ? 'happy' : 'open';
       o.userData.setFace(face);
       o.userData.state = { x: s.x, y: s.y, roll: s.roll || 0, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night,
         bite: bite[i] ? Number((bite[i].w / 2 / o.userData.b.scale.z).toFixed(4)) : null };   // half the held card's width, body frame

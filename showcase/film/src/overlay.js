@@ -8,18 +8,19 @@ import { SHOTS as S } from './shots.js';
 // shot: one shot, or a list of shots the caption is held across (its words count from the first one's start).
 // e: the small label line; for a held caption, one label per shot, each arriving at its own shot's start.
 const CAPS = [
-  { shot: ['before-morning', 'before-lunch', 'before-night'], tl: true, e: { 'before-morning': '6:40 AM', 'before-lunch': '1:05 PM', 'before-night': '9:47 PM' },
+  // fade: [shot, from, to] (seconds into that shot): the opening line goes as the camera moves in on the phone (pass 2)
+  { shot: ['before-morning', 'before-lunch', 'before-night'], tl: true, fade: ['before-night', 1.0, 1.35], e: { 'before-morning': '6:40 AM', 'before-lunch': '1:05 PM', 'before-night': '9:47 PM' },
     lines: [{ text: 'Every business runs on work', t: 0.4 }, { text: 'nobody was hired to do.', em: true, t: 1.2 }] },
   { shot: 'pile', e: 'Monday, 9:02 am', lines: [{ text: 'A new enquiry.', t: 0.5 }] },
   { shot: 'press', lines: [{ text: 'You press one button.', t: 0.4 }] },
   { shot: 'arrive', lines: [{ text: 'The cavies do the rest.', t: 0.25 }] },
   { shot: 'munch', e: 'Meet the cavies', lines: [{ text: 'They eat paperwork.', t: 1.1 }] },
-  { shot: 'enquiry', lines: [{ text: 'Numbered.', t: 1.5, join: true }, { text: 'Filed.', t: 2.2 }] },
+  { shot: 'enquiry', lines: [{ text: 'Numbered.', t: 1.2, join: true }, { text: 'Filed.', t: 1.75 }] },
   { shot: 'board', lines: [{ text: 'Logged in the pipeline.', t: 0.6 }] },
   { shot: 'draft', tl: true, e: 'With AI, in your own wording', lines: [{ text: 'The proposal', t: 0.3 }, { text: 'drafts itself.', t: 0.5 }] },
   { shot: 'send', e: 'You stay in charge', lines: [{ text: 'Nothing goes out', t: 0.2 }, { text: 'until you say so.', t: 0.5 }] },
   { shot: 'yes', lines: [{ text: 'The client says yes.', t: 0.55 }] },
-  { shot: 'won', e: 'One more press', lines: [{ text: 'You press Won.', t: 1.7 }] },
+  { shot: 'won', e: 'One more press', lines: [{ text: 'You press Won.', t: 1.5 }] },
   { shot: 'job', e: 'Folders · your templates · fees locked away', lines: [{ text: 'The whole job sets itself up.', t: 0.3 }] },
   { shot: 'everyday', lines: [{ text: 'Then the everyday work.', t: 0.25 }] },
   { shot: 'inbox', e: 'Emails and documents', lines: [{ text: 'Documents come in.', t: 0.3 }, { text: 'Filed, ticked off, chased.', t: 1.5 }] },
@@ -29,7 +30,8 @@ const CAPS = [
   { shot: 'night', tl: true, e: 'After hours', lines: [{ text: 'The long runs go overnight.', t: 0.3 }, { text: 'Every result is checked.', t: 2.0 }] },
   { shot: 'wide', tr: true, e: 'Microsoft 365 · Google Workspace · Claude · your own software', lines: [{ text: 'Built inside the tools', t: 0.2 }, { text: 'you already use.', t: 0.55 }] },
   { shot: 'after-lunch', e: '1:05 PM', lines: [{ text: 'Lunch break.', t: 0.4 }] },
-  { shot: 'after-evening', e: '5:02 PM', lines: [{ text: 'Home for dinner.', t: 0.4 }] },
+  { shot: 'after-evening', e: '5:02 PM', lines: [{ text: 'Done for the day.', t: 0.4 }] },
+  { shot: 'after-dinner', e: '6:30 PM', lines: [{ text: 'Home for dinner.', t: 0.35 }] },
   { shot: 'after-morning', e: '6:40 AM', lines: [{ text: 'Breakfast.', t: 0.4 }] },
 ];
 // Chips that tick as the job sets itself up: [label, seconds into the job shot]
@@ -67,32 +69,34 @@ export function buildOverlay(root) {
   const word = (el, k) => { el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 0.35}em)`; };
 
   return {
-    update(t, night, shot) {
+    update(t, night, shot, view) {
       root.style.setProperty('--fg', night ? '#f7f7f2' : '#39292d');
       root.style.setProperty('--scrim', night ? '#1d1720' : '#eeeee7');
       root.style.setProperty('--accent', night ? '#dcf59b' : '#69313e');
-      let side = '';
+      let side = '', fadeK = 1;
       for (const c of CAPS) {
         const span = Array.isArray(c.shot) ? c.shot : [c.shot];
         const on = span.includes(shot.name); c.el.style.visibility = on ? 'visible' : 'hidden';
         if (!on) continue;
         const lt = t - S[span[0]].a, lts = t - shot.a;   // words count from the first shot; a label from its own shot
         side = c.tr ? 'tr' : c.tl ? 'tl' : 'bl';
+        fadeK = c.fade && shot.name === c.fade[0] ? 1 - seg(lts, c.fade[1], c.fade[2]) : 1; c.el.style.opacity = fadeK;
         if (c.eEl) { if (typeof c.e !== 'string') c.eEl.textContent = c.e[shot.name] || ''; word(c.eEl, E.out5(seg(lts, 0.05, 0.5))); }
         c.words.forEach((w) => word(w.el, E.out5(seg(lt, w.t, w.t + 0.45))));
         if (c.smallEl) word(c.smallEl, E.out5(seg(lt, 0.7, 1.15)));
       }
-      scrim.className = 'scrim ' + side; scrim.style.visibility = side === 'bl' || side === 'tl' ? 'visible' : 'hidden';
+      scrim.className = 'scrim ' + side; scrim.style.visibility = side === 'bl' || side === 'tl' ? 'visible' : 'hidden'; scrim.style.opacity = 0.85 * fadeK;
       list.style.visibility = shot.name === 'job' ? 'visible' : 'hidden';
       if (shot.name === 'job') CHIPS.forEach(([, at], i) => { const lt = t - shot.a, k = seg(lt, at, at + 0.35), el = chips[i]; el.style.opacity = 0.34 + 0.66 * k; el.style.setProperty('--on', E.back(k)); el.style.transform = `translateX(${(1 - E.out5(seg(lt, 0.1 + i * 0.08, 0.6 + i * 0.08))) * 60}px)`; });
-      const on = shot.name === 'end'; end.style.visibility = on ? 'visible' : 'hidden';
+      // the end card comes in after the inner cut: the first view of 'end' is the photo, with no type over it
+      const on = view === 'end:2'; end.style.visibility = on ? 'visible' : 'hidden';
       if (on) {
-        const lt = t - S.end.a;
-        word(brand, E.out5(seg(lt, 0.9, 1.4)));
-        pw.forEach((el, i) => word(el, E.out5(seg(lt, 1.2 + i * 0.1, 1.7 + i * 0.1))));
-        word(calls, E.out5(seg(lt, 2.4, 2.9)));
-        word(dayLine, E.out5(seg(lt, 3.0, 3.5)));
-        word(url, E.out5(seg(lt, 3.6, 4.1)));
+        const lt = t - S.end.a - S.end.mid;
+        word(brand, E.out5(seg(lt, 0.25, 0.7)));
+        pw.forEach((el, i) => word(el, E.out5(seg(lt, 0.45 + i * 0.09, 0.9 + i * 0.09))));
+        word(calls, E.out5(seg(lt, 1.6, 2.05)));
+        word(dayLine, E.out5(seg(lt, 2.15, 2.6)));
+        word(url, E.out5(seg(lt, 2.7, 3.15)));
       }
     },
   };
