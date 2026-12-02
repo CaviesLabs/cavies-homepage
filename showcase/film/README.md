@@ -14,7 +14,7 @@ python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node rende
 ```
 
 The render opens the page in Edge (headless, on the GPU), calls `film.render(t)` for each frame, and pipes
-screenshots to ffmpeg. About 2,650 frames (88.17 s at 30 fps), about 1 s a frame.
+screenshots to ffmpeg. About 2,650 frames (88.17 s at 30 fps); 0.17 s a frame on 2 Dec 2026 (7.7 minutes for the whole film, RTX 4090).
 
 The sound: the music is "Stylin'" (JMHBM, CC BY 4.0) from 9.0 s into the track, under the house effects:
 
