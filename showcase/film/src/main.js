@@ -391,6 +391,11 @@ async function boot() {
     const d = [[(x + 1) * W, [-O, y]], [(1 - x) * W, [O, y]], [(1 - y) * H, [x, O]], [(y + 1) * H, [x, -O]]];
     d.sort((p, q) => p[0] - q[0]); return d[0][1];
   };
+  // sets r3: from below, a little right of the button, steep, as Won comes in: from the top edge the forearm covered
+  // the card's heading (Send, the sign-off); from here it stays under the buttons and clear of the caption (Send) and
+  // of the helper under the button (the sign-off: from further right)
+  const belowEdge = (at, dx = 0.1) => { ndcV.copy(at).project(camera); return [ndcV.x + dx, -1.25]; };
+  const edgeOf = (a) => (a.edge === 'nearest' ? nearestEdge(a.at) : a.edge === 'below' ? belowEdge(a.at, a.dx) : a.edge);
   const nightCol = new THREE.Color('#8fa0ff'), dayCol = new THREE.Color('#fffaf3');
   const S = SHOTS;
 
@@ -467,15 +472,15 @@ async function boot() {
     const capTopW = P(BTN.x, bCap.position.y + 0.343, BTN.z);
     const presses = [
       { paw: ownerPaw, in: S.press.a + 0.5, hit: HIT1, out: S.press.b - 0.05, at: capTopW, size: 1.8, edge: [0.7, -1.25], near: 0.62, dip: 0 },
-      { paw: cardPaw, in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: 'nearest', near: 0.6, dip: 0.08 },
+      { paw: cardPaw, in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: 'below', dx: 0.35, near: 0.6, dip: 0.08 },
       { paw: cardPaw, in: S.won.a + 1.3, hit: HIT3, out: HIT3 + 1.3, at: wonCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: 'nearest', near: 0.6, dip: 0.08 },
-      { paw: cardPaw, in: S.report.a + 2.75, hit: S.report.a + 3.55, out: S.report.a + 4.5, at: signCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: 'nearest', near: 0.6, dip: 0.08 },
+      { paw: cardPaw, in: S.report.a + 2.75, hit: S.report.a + 3.55, out: S.report.a + 4.5, at: signCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: 'below', dx: 0.6, near: 0.6, dip: 0.08 },
     ];
     ownerPaw.visible = cardPaw.visible = false;
     for (const a of presses) {
       if (t < a.in || t > a.out) continue;
       a.paw.visible = true;
-      const elbow = elbowFor(a.at, a.edge === 'nearest' ? nearestEdge(a.at) : a.edge, a.near), D = elbow.clone().sub(a.at), len = D.length(); D.normalize();
+      const elbow = elbowFor(a.at, edgeOf(a), a.near), D = elbow.clone().sub(a.at), len = D.length(); D.normalize();
       // in: slides in from the edge and slows to a hold a third of the way out (0.35), then strikes in the last 0.2 s,
       // so on the main press the label is covered only just before the press
       const k1 = tw(t, a.in, a.hit - 0.22, E.out), k2 = tw(t, a.hit - 0.2, a.hit - 0.04, E.in), kout = tw(t, a.hit + 0.45, a.out, E.in);
