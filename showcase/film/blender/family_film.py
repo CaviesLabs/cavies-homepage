@@ -6,6 +6,8 @@ the film's own camera and in the set's own light. The family's version of cavy_f
       [--roles owner,pup,helpers] [--preview]
   blender -b -P blender/family_film.py -- --state out/<shot>/state.json --out out/<shot>/contact --layer contact
       [--samples 16] [--res 0.5]
+  blender -b -P blender/family_film.py -- --state out/<shot>/state.json --out out/<shot>/blender --layer both
+      [--contact-out out/<shot>/contact] [--samples 128] [--contact-samples 16] [--res 0.5]
 FIRST and LAST are frames of the film (src/shots.js; the README's Blender section). Paths are absolute.
 
 Reads the state passes.mjs wrote ("The family's state" in the README) and, when they are there, the shot's depth/
@@ -16,6 +18,9 @@ one multilayer EXR a frame, NNNN.exr, with the layers cavy_film.py writes, so jo
   the browser depth's measure), cavies.Object Index (1 to 3 the helpers, 4 owner, 5 partner, 6 child, 7 puppy, 8 paw).
   --layer contact: contact.Combined (the soft contact shadow: black, its alpha the shadow) and contact.Depth (where
   it lies), on the floor and on the set itself (below), half size, 16 samples.
+  --layer both (render group 1, 3 Dec 2026): both of the above from one scene build and one pose a frame, each frame
+  rendered twice with the same settings the two separate runs use (the cavies layer to --out, the contact layer to
+  --contact-out, default the folder `contact` beside --out). render_shot.py uses it.
 All fur is in one scene, so the family and the helpers shade and shadow each other.
 
 The set in Blender. The three.js set is not rebuilt; where the shot's depth pass is there, its visible surfaces are
@@ -43,6 +48,7 @@ heading, sit and run (with its leg cycle), the tail's wag, the head's look, the 
 its matrix (size and press squash included); the forearm built to the longest `fore` of the shot.
 """
 import bpy, json, math, os, sys, time
+T_START = time.time()
 import numpy as np
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -53,7 +59,8 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(name, default):
     return argv[argv.index('--' + name) + 1] if ('--' + name) in argv else default
 STATE = os.path.abspath(arg('state', 'out/shot/state.json')); OUT = os.path.abspath(arg('out', 'out/shot/blender'))
-LAYER = arg('layer', 'cavies'); SAMPLES = int(arg('samples', 16 if LAYER == 'contact' else 128))
+LAYER = arg('layer', 'cavies'); SAMPLES = int(arg('samples', 16 if LAYER == 'contact' else 128)); BOTH = LAYER == 'both'
+CSAMPLES = int(arg('contact-samples', 16)); CRES = int(100 * float(arg('res', 0.5)))
 BORDER = '--noborder' not in argv; NOFUR = '--nofur' in argv; NOSET = '--noset' in argv; PREVIEW = '--preview' in argv
 ROLES = set(arg('roles', 'helpers,owner,partner,child,pup,paw').split(','))
 DEN = float(arg('density', 1.0)); cavy_lib.configure(density=DEN); family_lib.configure(density=DEN, nofur=NOFUR)
@@ -65,6 +72,8 @@ F0 = int(arg('from', frames[0]['frame'])); F1 = int(arg('to', frames[-1]['frame'
 todo = [f for f in frames if F0 <= f['frame'] < F1]
 if arg('frames', None): todo = [f for f in frames if f['frame'] in {int(x) for x in arg('frames', '').split(',')}]
 os.makedirs(OUT, exist_ok=True)
+OUTC = os.path.abspath(arg('contact-out', os.path.join(os.path.dirname(OUT), 'contact')))
+if BOTH: os.makedirs(OUTC, exist_ok=True)
 W, H = frames[0]['width'], frames[0]['height']
 
 bpy.ops.wm.read_factory_settings(use_empty=True); family_lib.reset()
@@ -351,14 +360,19 @@ co = bpy.data.objects.new('cam', cam); scene.collection.objects.link(co); scene.
 cycles_settings(scene, SAMPLES)
 scene.render.resolution_x, scene.render.resolution_y = W, H; scene.render.resolution_percentage = 100
 scene.render.film_transparent = not PREVIEW
-scene.render.use_persistent_data = True
+scene.render.use_persistent_data = not BOTH   # --layer both: persistent data keeps the set and the fur's visibility from one layer into the other
 vl.use_pass_z = True; vl.use_pass_object_index = True
 vl.layer_collection.children['contact'].exclude = True
-if LAYER == 'contact':
-    vc = scene.view_layers.new('contact'); vl.use = False; vc.use_pass_z = True
+if LAYER in ('contact', 'both'):
+    vc = scene.view_layers.new('contact'); vc.use_pass_z = True
     vc.layer_collection.children['cavies'].indirect_only = True
     vc.layer_collection.children['setocc'].exclude = True
-    scene.render.resolution_percentage = int(100 * float(arg('res', 0.5)))
+    if LAYER == 'contact': vl.use = False; scene.render.resolution_percentage = CRES
+def use_layer(which):
+    """--layer both: switch between the two layers' settings, as the separate runs set them."""
+    r = scene.render
+    if which == 'cavies': vl.use, vc.use = True, False; scene.cycles.samples = SAMPLES; r.resolution_percentage = 100
+    else: vl.use, vc.use = False, True; scene.cycles.samples = CSAMPLES; r.resolution_percentage = CRES; r.use_border = False
 im = scene.render.image_settings; im.media_type = 'MULTI_LAYER_IMAGE'; im.file_format = 'OPEN_EXR_MULTILAYER'; im.color_depth = '32'; im.exr_codec = 'ZIP'
 scene.view_settings.view_transform = 'Standard'
 
@@ -417,7 +431,7 @@ def pose(f):
         if old.users == 0: bpy.data.meshes.remove(old)
     T['set'] = time.time() - t
     bpy.context.view_layer.update()
-    if BORDER and not PREVIEW and LAYER != 'contact': set_border(f)      # the contact shadow is broad: the whole frame, half size
+    if BORDER and not PREVIEW and LAYER == 'cavies': set_border(f)       # the contact shadow is broad: the whole frame, half size
     return T, L
 
 def set_border(f):
@@ -442,12 +456,22 @@ def set_border(f):
     r.border_min_x, r.border_max_x = max(0, min(xs) - 0.01), min(1, max(xs) + 0.01)
     r.border_min_y, r.border_max_y = max(0, min(ys) - 0.01), min(1, max(ys) + 0.01)
 
+print('BUILT %.1fs' % (time.time() - T_START), flush=True)
 t_all = time.time(); times = []
 for f in todo:
     t0 = time.time(); T, L = pose(f)
-    scene.render.filepath = os.path.join(OUT, ('%04d.png' if PREVIEW else '%04d.exr') % f['frame'])
     if PREVIEW: im.media_type = 'IMAGE'; im.file_format = 'PNG'; im.color_depth = '8'
-    t1 = time.time(); bpy.ops.render.render(write_still=True)
+    t1 = time.time()
+    if BOTH:
+        use_layer('cavies')
+        if BORDER and not PREVIEW: set_border(f)
+        scene.render.filepath = os.path.join(OUT, '%04d.exr' % f['frame']); bpy.ops.render.render(write_still=True); t2 = time.time()
+        use_layer('contact')
+        scene.render.filepath = os.path.join(OUTC, '%04d.exr' % f['frame']); bpy.ops.render.render(write_still=True)
+        extra = ', cavies %.1f, contact %.1f' % (t2 - t1, time.time() - t2)
+    else:
+        scene.render.filepath = os.path.join(OUT, ('%04d.png' if PREVIEW else '%04d.exr') % f['frame'])
+        bpy.ops.render.render(write_still=True); extra = ''
     times.append(time.time() - t0)
-    print('FRAME %d %.1fs (pose %.1f, set %.1f, render %.1f) light %s night %.2f' % (f['frame'], times[-1], T['pose'], T['set'], time.time() - t1, L.get('set'), L.get('night', 0)), flush=True)
+    print('FRAME %d %.1fs (pose %.1f, set %.1f, render %.1f%s) light %s night %.2f' % (f['frame'], times[-1], T['pose'], T['set'], time.time() - t1, extra, L.get('set'), L.get('night', 0)), flush=True)
 print('TIMES first %.1fs, rest mean %.1fs, frames %d, total %.1fs' % (times[0], sum(times[1:]) / max(1, len(times) - 1), len(times), time.time() - t_all))
