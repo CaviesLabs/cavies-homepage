@@ -15,6 +15,27 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the real sets, the family library, the puppy and the poses, all put to Meow: 2 December 2026
+
+**What shipped**
+- Nothing on the site. Meow, 2 Dec: "family still - accept, thanks. animatic pass 2 - good now, btw the 'new proposal' should be centered in the button". The cut (26 shots, 90.43 s) is now the plan; the family's look is accepted.
+- Sets round 1 in three.js (66ac117, b782100, 6a2b8e7, e5d6494, be41376): the real home, office and bench; the label centred on the button; every press a paw from the frame edge; stand-ins sized from the Blender family; `film.state()` gains `family` and `light`; the stand-ins are treated in plate, depth and mask as the helpers are. The contract is the README section "The family's state".
+- Blender (61bb853, c5cc852, 6141b15): `blender/family_lib.py` builds each member once and poses it by parameters (the accepted still comes out 0.464 of 255 from the original); the puppy (`puppy_still.py`), round 1; nine poses (`family_poses.py`), round 1.
+
+**Open**
+- Meow's verdict on three sheets in `Cavies Studio/output/showcase-2026-12/`: `one-press-sets-r1*`, `puppy-blender-r1*`, `family-poses-r1*`. The seat's read: the wave and the throw do not read, and the press paw's fur is coarse close up.
+- To settle before a shot is rendered: the arm's reach (the contract says 1.12 from the shoulder's surface, the library clamps at 1.25 from its root) and the puppy stand-in's size (longer than the Blender puppy).
+- Then `family_film.py`: read the state, render one breakfast shot, join it to the set, and put the clip to Meow.
+
+**How to verify**
+- `node render.mjs --stills 3,14,74` in `showcase/film/`; the Blender stills by the commands in the README's Blender section (under the GPU lock).
+
+**Disk**: the workers removed about 340 MB of scratch from `showcase/film/out/` and their temporary folders. Left: an empty folder `C:/out/fam` (a Blender path slip; the removal check refuses it). Kept: the 16 handback files in the output folder.
+
+**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (both workers). No agent has watched the film at speed or heard it. The join of the Blender family with the three.js sets has not been tried. Timings: all three at the table about 23 s a frame at 128 samples, the owner alone about 11 s, the puppy about 6 s.
+
+---
+
 ## "One press": animatic pass 2 and the family still round 2, both put to Meow: 2 December 2026
 
 **What shipped**
