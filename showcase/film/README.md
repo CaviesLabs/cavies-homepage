@@ -117,8 +117,9 @@ longer: body x -0.85 to 0.85, nose x 1.25, head top 1.6, at 0.9). The lips' midd
   at, `yaw` and `pitch` of the head from the body's forward, yaw + to the character's left, pitch + up; or null:
   straight ahead); `face` (`happy`, `flat` or `tired`); `blink` (true or false); `hands`: `[left, right]`, each
   `side`, `at` (the paw's middle, world), `body` (the same point in the unscaled body frame, already clamped to
-  the reach) and `holds` (`mug`, `drawing`, `ball`, `laptop`, `bowl` or null). The arm runs from the
-  shoulder to 0.1 short of the paw's middle.
+  the reach), `holds` (`mug`, `drawing`, `ball`, `laptop`, `bowl` or null) and `wave` (0 to 1, how far into a wave
+  the paw is; set only in the wave of `after-evening`, 0 everywhere else; since the render's group 1, 3 Dec 2026).
+  The arm runs from the shoulder to 0.1 short of the paw's middle.
 - pup: `role`, `visible`, `scale` (1.0), `place` (world: the root, on the floor), `heading`, `matrixWorld`, `body`
   (the rig's world matrix, scale and the set-down height); `pose` (the preset it is in or nearest: `sit`, `crouch`,
   `run`, `jump`, `stand`) and `rig`: the parameters as `Puppy().pose()` takes them, ready to pass on: `pitch`,
@@ -228,9 +229,11 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
   with `family_film.py` in place of `cavy_film.py`; also `--roles owner,pup`, `--nofur`, `--noset`, `--density`,
   `--preview`. A member whose pose has not changed since the last frame is not re-posed.
   - Grips (`fam_kwargs`): a mug or bowl is held between two inward palms cupped round it; the drawing flat between
-    them; the laptop with palms down on the keys; the ball palm up. An empty paw raised high and out to the side is
-    a wave: palm to the camera with its pink pads, the arm's fur parted from the cheek's, the ear on that side
-    lifted clear. Raised high and forward, it is the throw's follow-through. The ears lag a hop (they flop up as
+    them; the laptop with palms down on the keys; the ball palm up. A paw the state marks as waving (`hands[].wave`; nothing
+    is guessed from the paw's height, which once turned the throw's release into a wave for five frames) is moved
+    across the view by that amount and, past 0.6, turns its palm to the camera with its pink pads, the arm's fur
+    parted from the cheek's, the ear on that side lifted clear. An empty paw raised high without it is the throw's
+    follow-through. The ears lag a hop (they flop up as
     the body falls and down as it rises). Faces follow the state's `face`; a happy member hopping or with a paw
     up opens its mouth.
   - The press paw (`family_lib.PressPaw`): a forearm and a paw that is felt, not pile: fine dense fibres (a gap of
@@ -255,9 +258,8 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
     and 0.6 hours of joining (extrapolated). Keep each Blender call to about 16 frames (5 minutes) so a
     background job's time limit never cuts one off.
   - Held things: day.js puts a held ball's middle at the paw point, so the Blender paw goes under it, palm up, and
-    the body's fibres part round it. A raised empty paw out to the side (the wave) moves 0.3 away from the head
-    across the camera's view, the head turns half toward the camera and the mouth smiles, eased in with the arm's
-    height.
+    the body's fibres part round it. A waving paw moves 0.3 away from the head across the camera's view, the head
+    turns half toward the camera and the mouth smiles, eased in by the state's `wave`.
 - `blender/join.py`: cavy over set where the cavy is nearer (compared at twice the size, then averaged, so fur
   edges over a prop stay soft), the film's tone mapping and vignette applied to the cavy layer, a share of its
   tilt-shift (below), then the captions on top.
