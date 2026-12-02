@@ -132,19 +132,24 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
       look = { at: arr(p.look), yaw: r4(wrap(Math.atan2(-d.z, d.x) - heading)), pitch: r4(Math.atan2(d.y, Math.hypot(d.x, d.z))) };
     }
     return {
-      role, visible: true, scale: u.sc, place: arr(place), heading: r4(heading), lean: r4(p.lean), hop: r4(p.hop), squash: r4(p.squash), seated: p.seated,
+      role, visible: true, scale: u.sc, place: arr(place), heading: r4(heading), lean: r4(p.lean), leanSide: r4(p.leanSide || 0), hop: r4(p.hop), squash: r4(p.squash), seated: p.seated,
       matrixWorld: o.matrixWorld.elements.map(r4), body: u.body.matrixWorld.elements.map(r4),
       look, face: p.face, blink: p.blink,
       hands: u.arms.map((a, i) => ({ side: i ? 'right' : 'left', at: arr(a.world), body: arr(a.at), holds: p.holds[i] || null })),
     };
   }
+  const rigState = (r) => ({ pitch: r4(r.pitch), legs: Object.fromEntries(Object.entries(r.legs).map(([k, x]) => [k, r4(x)])), spread: Object.fromEntries(Object.entries(r.spread).map(([k, x]) => [k, r4(x)])),
+    head: r.head.map(r4), ears: r.ears.map(r4), tail: r.tail.map(r4), lift: r.lift === null ? null : r4(r.lift), stretch: r4(r.stretch), mouth: r.mouth, eyes: r.eyes });
   function pupState(o) {
     const u = o.userData, p = u.pose;
     return {
       role: 'pup', visible: true, scale: PUP, place: arr(o.getWorldPosition(v)), heading: r4(o.rotation.y),
       matrixWorld: o.matrixWorld.elements.map(r4), body: u.rig.matrixWorld.elements.map(r4),
       sit: r4(p.sit), run: r4(p.run), runPhase: p.runPhase === null ? null : r4(p.runPhase), wag: r4(p.wag), wagPhase: r4(p.wagPhase),
-      look: p.look.map(r4), holds: p.holds || null, mouth: arr(u.mouthW),
+      look: p.look.map(r4), holds: p.holds || null, mouth: arr(u.mouthW), ball: arr(u.ballW),
+      // sets r2: the pose as family_lib's Puppy().pose() takes it (degrees; lift null: resting on the floor); look and the
+      // tail's wag are already in head and tail
+      pose: p.preset, rig: rigState(p.rig),
     };
   }
   function pawState(o) {

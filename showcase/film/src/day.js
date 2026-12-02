@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { C, E, clamp, lerp, seg, tw, bump, rng, mat, shadowed, card, mug, plant, box } from './kit.js';
 import * as T from './tex.js';
 import * as T3 from './tex3.js';
-import { figure, poseFigure, toBody, puppy, posePup, REST, BODY, SCALE } from './family.js';
+import { figure, poseFigure, toBody, puppy, posePup, pupRig, pupGait, mixRig, REST, BODY, SCALE } from './family.js';
 import { buildHome, buildBench, ceramicMug, bowl, laptop, tableLamp, PLACES, seatY, TABLE } from './sets.js';
 
 const HALF = Math.PI / 2;
@@ -183,12 +183,20 @@ export function makeDay({ scene, G }) {
   const heldDrawing = card(2.0, 1.5, { d: 0.02, r: 0.02, tex: T3.drawingTex('house') }); G.K.add(heldDrawing);
   const heldDrawing2 = card(2.0, 1.5, { d: 0.02, r: 0.02, tex: T3.drawingTex('park') }); G.K.add(heldDrawing2);
   const bowls = { owner: bowl(), partner: bowl(), child: bowl() }; for (const b of Object.values(bowls)) G.K.add(b);
-  const pendant = new THREE.Group(); pendant.position.set(0.0, 8.1, -0.8); G.K.add(pendant);
-  { const shade = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.7, 36, 1, true), mat(C.wine, { side: THREE.DoubleSide, roughness: 0.5 })); pendant.add(shade);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 6, 6), mat(C.ink)); cord.position.y = 3.3; pendant.add(cord);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd58a', emissiveIntensity: 0 })); bulb.position.y = -0.3; pendant.add(bulb); pendant.userData.bulb = bulb; shadowed(pendant, false, false); }
+  // sets r2: the evening light is a floor lamp at the left, behind the owner's chair (it was a pendant over the table,
+  // whose cord crossed the opening caption and whose shade sat on the child's drawing at dinner)
+  const pendant = new THREE.Group(); pendant.position.set(-7.3, 0, -3.3); G.K.add(pendant);
+  { const brass = mat('#b88c47', { roughness: 0.3, metalness: 0.6 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.12, 36), mat(C.wine, { roughness: 0.45 })); base.position.y = 0.06; pendant.add(base);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 4.0, 12), brass); pole.position.y = 2.05; pendant.add(pole);
+    const shadeM = new THREE.MeshStandardMaterial({ color: '#d9cdb6', emissive: '#ffcf8a', emissiveIntensity: 0, roughness: 0.95, side: THREE.DoubleSide });
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.9, 0.95, 40, 1, true), shadeM); shade.position.y = 4.15; pendant.add(shade);
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.035, 8, 40), mat(C.wine)); trim.rotation.x = HALF; trim.position.y = 3.68; pendant.add(trim);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffd58a', emissiveIntensity: 0 })); bulb.position.y = 3.95; bulb.userData.noCast = true; pendant.add(bulb);
+    pendant.userData.bulb = bulb; pendant.userData.shadeM = shadeM; shadowed(pendant); shade.castShadow = false; }
   const pendantL = new THREE.PointLight('#ffc27a', 0, 22, 1.4); scene.add(pendantL);
-  const pupK = puppy(); pupK.position.set(5.6, 0, 1.2); pupK.rotation.y = Math.PI - 0.15; G.K.add(pupK);   // front right: the caption is at the bottom left
+  // sets r2: further in from the right edge and the bottom, on the rug in front of the table by the partner, looking up at it for a share
+  const pupK = puppy(); pupK.position.set(2.7, 0, 1.8); pupK.rotation.y = -1.25; G.K.add(pupK);
 
   // ================= P: outside, the bench =================
   G.P.position.copy(PK);
@@ -250,9 +258,9 @@ export function makeDay({ scene, G }) {
     everyday: [{ p: [TRAY.x - 2.4, TRAY.z + 2.4], f: -HALF + 0.3, stretch: [1.2] }, { p: [TRAY.x - 0.6, TRAY.z + 2.9], f: -HALF, stretch: [1.35] }, { p: [TRAY.x + 1.3, TRAY.z + 2.4], f: -HALF - 0.3, stretch: [1.5] }],
     // after-lunch (pass 2): all three at the left end with the last of the post; nothing between the camera and the chair
     'after-lunch': [{ p: ow(-3.6, 0.95), y: DH, f: -0.35, pop: [] }, { p: ow(-2.4, 1.25), y: DH, f: -HALF + 0.5, pop: [0.55] }, { p: ow(-3.75, -0.25), y: DH, f: -HALF + 0.2, pop: [0.8] }],
-    // after-evening (sets r1): at the front left, clear of the owner and the lamp; they stay put (no hops), so the
-    // shot reads as the laptop, the lamp and the wave alone
-    'after-evening': [{ p: ow(-2.9, 1.1), y: DH, f: -0.55, pop: [] }, { p: ow(-3.8, 0.8), y: DH, f: -0.45, pop: [] }, { p: ow(-3.3, 0.0), y: DH, f: -0.35, pop: [] }],
+    // after-evening: at the front left, clear of the owner and the lamp (sets r1); sets r2: they answer the owner's
+    // goodbye with a hop each, half a beat apart (0.286 s), after its hop
+    'after-evening': [{ p: ow(-2.9, 1.1), y: DH, f: -0.55, pop: [1.72] }, { p: ow(-3.8, 0.8), y: DH, f: -0.45, pop: [2.0] }, { p: ow(-3.3, 0.0), y: DH, f: -0.35, pop: [2.29] }],
   };
 
   // ================= light =================
@@ -276,6 +284,68 @@ export function makeDay({ scene, G }) {
   // typing at the desk laptop: both paws on its keys, bobbing in turn
   const keysAt = (fig, s, t) => { const w = lapO.localToWorld(V(s * 0.33, 0.14 + 0.05 * Math.max(0, Math.sin(t * 19 + (s > 0 ? 2.4 : 0))), -0.08)); return toBody(fig, w); };
 
+  // ---- the throw (sets r2), as functions of the bench view's own time, so the release and the catch can be read
+  // from their frames whatever frame is drawn ----
+  const RELEASE = 0.8, CATCH = 2.2, H0 = -HALF + 0.3;
+  const PUP_START = V(1.6, 0, -0.1), PUP_CATCH = V(6.5, 0, 0.95);
+  function poseOwnerP(l) {
+    const wind = tw(l, 0.15, 0.6, E.io), thr = tw(l, 0.6, RELEASE, E.in), fol = tw(l, RELEASE, 1.25, E.out), settle = tw(l, 1.5, 2.4, E.io);
+    // the right paw (+z, the throwing paw): at the lap, back and up beside the head, forward and high at the release,
+    // down across the body after it, back to the lap (all within the Blender arm's 1.35)
+    const lap = [1.3, 1.45, 0.5], back = [0.45, 2.35, 1.5], rel = [1.45, 2.3, 0.7], follow = [1.5, 1.45, 0.1];
+    const L3 = (p, q, k) => p.map((x, j) => lerp(x, q[j], k));
+    const right = l < 0.6 ? L3(lap, back, wind) : l < RELEASE ? L3(back, rel, thr) : L3(L3(rel, follow, fol), lap, settle);
+    const heading = H0 - 0.6 * wind + 1.0 * thr - 0.4 * settle;
+    // back while it winds up, forward as it throws, further forward in the follow-through, then upright
+    const leanF = l < RELEASE ? -0.16 * wind * (1 - thr) + 0.26 * thr : 0.26 + 0.12 * bump(l, RELEASE, 1.3) - 0.22 * tw(l, 1.1, 1.8, E.io);
+    const leanSide = 0.16 * wind * (1 - thr) - 0.1 * thr * (1 - tw(l, 1.0, 1.6));
+    const hop = bump(l, 0.62, 1.0) * 0.38, squash = 1 - bump(l, 0.56, 0.66) * 0.07;
+    const held = l < RELEASE - 1e-6;
+    poseFigure(ownerP, { at: OWNER_P, heading, lean: leanF, leanSide });
+    return { at: OWNER_P, heading, lean: leanF, leanSide, hop, squash, hands: [null, right], holds: [null, held ? 'ball' : null], face: 'happy' };
+  }
+  function posePupP(l) {
+    // where it is and which way it faces: sitting by the bench, then the run toward the catch
+    const run = tw(l, 0.85, 1.95, E.in), jump = seg(l, 1.95, 2.5);
+    const dir = PUP_CATCH.clone().sub(PUP_START), runH = Math.atan2(-dir.z, dir.x);
+    const at = PUP_START.clone().lerp(PUP_CATCH, run * 0.86 + jump * 0.14);
+    const heading = lerp(-0.55, runH, tw(l, 0.3, 0.9, E.io)) + tw(l, 2.5, 2.85, E.io) * -0.7;
+    const sitR = pupRig('sit', { mouth: 'smile' }), crouch = pupRig('crouch'), jumpR = pupRig('jump', { mouth: 'open' }), stand = pupRig('stand', { mouth: 'smile', eyes: 'happy', head: [0, -8, 0], tail: [30, 0] });
+    const phase = Math.max(0, l - 0.85) * 3.3;
+    let rig, preset;
+    if (l < 0.3) { rig = sitR; preset = 'sit'; }
+    else if (l < 0.85) { rig = mixRig(sitR, crouch, tw(l, 0.3, 0.55, E.io)); preset = l < 0.43 ? 'sit' : 'crouch';
+      rig = { ...rig, tail: [rig.tail[0], rig.tail[1]], pitch: rig.pitch + Math.sin(l * 30) * 2 * seg(l, 0.55, 0.65) }; }
+    else if (l < 1.95) { rig = mixRig(crouch, pupGait(phase), seg(l, 0.85, 0.97)); preset = 'run'; }
+    else if (l < 2.5) {
+      // the jump: up from the run into the jump pose, lift on an arc (highest at the catch), down onto its feet
+      const k = seg(l, 1.95, 2.12), dn = seg(l, 2.3, 2.5), lift = 0.25 + 1.05 * Math.sin(Math.PI * Math.min(1, (l - 1.95) / 0.55));
+      rig = mixRig(mixRig(pupGait(phase), jumpR, k), stand, dn); rig = { ...rig, lift: Math.max(0, lift * (1 - dn)) }; preset = 'jump';
+    } else { rig = stand; preset = 'stand'; }
+    const look = l < 0.3 ? [0.9, 0.25] : l < 0.85 ? [lerp(0.9, 0.0, tw(l, 0.3, 0.8)), lerp(0.25, 0.35, tw(l, 0.3, 0.8))] : l >= 2.5 ? [0.5 * tw(l, 2.5, 2.8), 0.1] : [0, 0.15 * seg(l, 1.6, 2.1)];
+    pupP.position.copy(at); pupP.rotation.y = heading;
+    const got = l >= CATCH - 1e-6;
+    const mouth = posePup(pupP, l, { rig, preset, look, wag: l < 0.85 ? 1.6 : 0.6, holds: got ? 'ball' : null, run: preset === 'run' ? 1 : 0, phase: preset === 'run' ? phase : null });
+    return { mouth, ball: pupP.userData.ballW.clone(), got };
+  }
+  const paw1 = V(), relW = V(), catchW = V();
+  function throwAt(l) {
+    // the release point: the right paw on the release frame; the catch point: the ball's place in the mouth at the catch
+    let o = poseOwnerP(RELEASE); poseFigure(ownerP, { ...o, look: null }); relW.copy(ownerP.userData.arms[1].world);
+    posePupP(CATCH); catchW.copy(pupP.userData.ballW);
+    // now this frame
+    const p = posePupP(l);
+    o = poseOwnerP(l);
+    const watch = l < RELEASE ? pupP.userData.mouthW.clone() : null;
+    poseFigure(ownerP, { ...o, look: null }); paw1.copy(ownerP.userData.arms[1].world);
+    let b;
+    if (l < RELEASE - 1e-6) b = paw1.clone();
+    else if (l < CATCH - 1e-6) { const k = (l - RELEASE) / (CATCH - RELEASE); b = V(lerp(relW.x, catchW.x, k), lerp(relW.y, catchW.y, k) + Math.sin(k * Math.PI) * 1.7, lerp(relW.z, catchW.z, k)); }
+    else b = p.ball;
+    poseFigure(ownerP, { ...o, look: l < RELEASE ? watch : b.clone(), blink: blinkAt(l + 7, 5) });
+    return b;
+  }
+
   function pose(t, shot, view, ctx) {
     const lt = t - shot.a, lt2 = shot.mid !== undefined ? lt - shot.mid : lt;
     const L = light(view, lt, shot); const sky = skies[L.sky || 'day'];
@@ -296,7 +366,7 @@ export function makeDay({ scene, G }) {
       pileO.forEach((c, i) => { c.visible = i < s.pile; }); stackO.forEach((c, i) => { c.visible = i < s.stack; });
       sandwich.visible = !!s.sandwich; const top = pileO[Math.max(0, s.pile - 1)].position; sandwich.position.set(top.x + 0.05, DH + s.pile * 0.04 + 0.03, top.z);
       pupO.visible = lead.visible = !!s.pup;
-      if (s.pup) { const mouth = posePup(pupO, t, { sit: 1, wag: 1, look: [0.5 + Math.sin(t * 2.2) * 0.2, 0.05], holds: 'lead' }); setLead(mouth); }
+      if (s.pup) { const mouth = posePup(pupO, t, { rig: pupRig('sit'), preset: 'sit', wag: 1, look: [0.5 + Math.sin(t * 2.2) * 0.2, 0.05], holds: 'lead' }); setLead(mouth); }
       owner.visible = !!s.owner;
       // yes: the whole picture is the window, the plane and the tick (pass 2)
       chair.visible = lapO.visible = officeClock.visible = lampO.visible = view !== 'yes';
@@ -312,21 +382,34 @@ export function makeDay({ scene, G }) {
         poseFigure(owner, { at: OWNER_O, heading: -HALF + 0.08, lean: night ? 0.2 : 0.12, hands: [keysAt(owner, 1, t), keysAt(owner, -1, t)], holds: [null, null], look: lapO.userData.screen.getWorldPosition(V()), face: 'tired', blink: blinkAt(t, 1) });
       }
       if (s.owner === 'leave') {
-        // 5:02 (2.87 s): the left paw pulls the laptop shut (0.3 to 0.8), the right paw switches the lamp off (1.12),
-        // the owner turns to the cavies at the front left and waves (1.3 to 2.1), then hops down and goes left
-        const turn = tw(lt, 1.15, 1.45), go = tw(lt, 2.05, 2.87, E.in), down = tw(lt, 2.05, 2.35);
-        const heading = lerp(lerp(-HALF + 0.08, -2.3, turn), -2.9, tw(lt, 2.0, 2.4));
+        // 5:02 (2.87 s). The left paw pulls the laptop shut (0.3 to 0.8), the right paw switches the lamp off (1.12).
+        // Sets r2, the wave as a whole-body move (the plush arm cannot rise past the ears): the owner turns to the
+        // helpers at the front left (1.15 to 1.45) and says goodbye with its body: a small hop (1.38 to 1.72), a lean
+        // toward them, the near (left) paw up beside the cheek, as far as the Blender arm goes, and a side to side rock
+        // while it is up (1.5 to 2.2), with a happy face. The helpers answer with a hop each, half a beat apart (POSE).
+        // Then it hops down and goes left (2.3 to 2.87).
+        const turn = tw(lt, 1.15, 1.45), go = tw(lt, 2.3, 2.87, E.in), down = tw(lt, 2.3, 2.55);
+        const heading = lerp(lerp(-HALF + 0.08, -1.82, turn), -2.9, tw(lt, 2.25, 2.55));   // r2: a small turn, so the face stays to the camera
         const at = [lerp(OWNER_O[0], -2.6, go), lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] - go * 0.3];
-        const hop = bump(lt, 2.05, 2.35) * 0.6 + Math.abs(Math.sin(go * Math.PI * 3)) * 0.25 * go;
-        poseFigure(owner, { at, heading, lean: 0.1 * (1 - turn) }); // first place the body, then aim the paws from it
+        const up = seg(lt, 1.38, 1.58) * (1 - seg(lt, 2.12, 2.3));           // the paw up and the lean, 0..1
+        const rock = Math.sin((lt - 1.5) * Math.PI * 2 * 1.75) * seg(lt, 1.5, 1.62) * (1 - seg(lt, 2.08, 2.25));
+        const hop = bump(lt, 1.4, 1.78) * 0.6 + bump(lt, 2.3, 2.55) * 0.5 + Math.abs(Math.sin(go * Math.PI * 3)) * 0.25 * go;
+        const squash = 1 - bump(lt, 1.3, 1.44) * 0.1 + bump(lt, 1.46, 1.66) * 0.06 - bump(lt, 1.74, 1.86) * 0.06;
+        // sets r2: it leans in to the lid (the lid's near corner was 1.84 from the shoulder's root in r1, past the
+        // Blender arm's 1.35) and sits back as the lid shuts
+        const lidLean = tw(lt, 0.05, 0.3) * (1 - tw(lt, 0.75, 1.0));
+        // the lean toward the helpers (forward: it has turned to them; a lean to the side would put its face behind the
+        // desk lamp) and the rock from side to side
+        const lean = 0.1 * (1 - turn) + 0.3 * lidLean + 0.16 * E.io(up), leanSide = 0.12 * rock;
+        poseFigure(owner, { at, heading, lean, leanSide }); // first place the body, then aim the paws from it
         let left = REST(-1), right = REST(1), holds = [null, null];
-        const reachLid = tw(lt, 0.12, 0.3), lid = lapO.userData.lidTop.getWorldPosition(V());
+        const reachLid = tw(lt, 0.12, 0.3), lid = lapO.userData.hinge.localToWorld(V(0.78, 1.12, 0.04));   // the lid's top corner on the left paw's side
         if (lt < 0.95) { const l = toBody(owner, lid); left = REST(-1).map((r, j) => lerp(r, l[j], reachLid * (1 - tw(lt, 0.8, 0.95)))); holds[0] = lt > 0.3 && lt < 0.8 ? 'laptop lid' : null; }
         const sw = lampO.userData.switchAt.getWorldPosition(V()), swB = toBody(owner, sw), reachSw = tw(lt, 0.8, 1.05) * (1 - tw(lt, 1.15, 1.32));
         right = REST(1).map((r, j) => lerp(r, swB[j], reachSw));
-        // the wave: the left paw, which faces the camera once the owner has turned to the cavies
-        if (lt >= 1.3 && lt < 2.15) { const w = seg(lt, 1.3, 1.5) * (1 - seg(lt, 1.95, 2.15)); const up = [0.8 + 0.25 * Math.sin((lt - 1.3) * 14), 2.45, -1.55]; left = REST(-1).map((r, j) => lerp(r, up[j], w)); holds[0] = null; }
-        poseFigure(owner, { at, heading, lean: 0.1 * (1 - turn), hop, seated: lt < 2.1, hands: [left, right], holds, look: turn > 0.5 ? V(O.x - 3.3, DH + 0.6, O.z + 0.6) : lapO.userData.screen.getWorldPosition(V()), face: lt > 1.15 ? 'happy' : 'flat', blink: blinkAt(t, 3) });
+        // the near paw beside the cheek (1.24 from the shoulder's root; the Blender arm goes to 1.35), a small flutter
+        if (up > 0) { const cheek = [0.95 + 0.05 * Math.sin((lt - 1.4) * 22), 2.42, -1.58]; left = REST(-1).map((r, j) => lerp(r, cheek[j], E.out(up))); holds[0] = null; }
+        poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.3, hands: [left, right], holds, look: turn > 0.5 ? V(O.x - 3.3, DH + 0.6, O.z + 0.6) : lapO.userData.screen.getWorldPosition(V()), face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
       }
       const lampOn = s.lamp; lampO.userData.set(lampOn); lampsOn.office = lampOn;
       lampO.updateMatrixWorld(true); lampO.userData.lightAt.getWorldPosition(lampOL.position);
@@ -364,8 +447,8 @@ export function makeDay({ scene, G }) {
       home.breakfast.visible = !dine; home.dinner.visible = dine;
       lapK.visible = morning; papersK.forEach((c) => { c.visible = morning; });
       wallDrawing.visible = !morning;
-      pupK.visible = dine; if (dine) posePup(pupK, t, { sit: 1, wag: 1.4, look: [-0.35 + Math.sin(t * 2.4) * 0.15, 0.35] });
-      pendant.userData.bulb.material.emissiveIntensity = dine ? 3 : 0; pendant.updateMatrixWorld(true); pendant.userData.bulb.getWorldPosition(pendantL.position); pendantL.intensity = dine ? 18 : 0; lampsOn.home = dine ? 1 : 0;
+      pupK.visible = dine; if (dine) posePup(pupK, t, { rig: pupRig('sit', { mouth: 'smile' }), preset: 'sit', wag: 1.4, look: [0.4 + Math.sin(t * 2.4) * 0.12, 0.38] });
+      pendant.userData.bulb.material.emissiveIntensity = dine ? 3 : 0; pendant.userData.shadeM.emissiveIntensity = dine ? 1.1 : 0; pendant.userData.shadeM.color.set(dine ? '#fff1d6' : '#d9cdb6'); pendant.updateMatrixWorld(true); pendant.userData.bulb.getWorldPosition(pendantL.position); pendantL.intensity = dine ? 18 : 0; lampsOn.home = dine ? 1 : 0;
       Object.values(bowls).forEach((b) => { b.visible = dine; });
       mugPartnerK.visible = !dine; mugOwnerK.visible = !dine;
       heldDrawing.visible = morning; heldDrawing2.visible = after;
@@ -421,26 +504,17 @@ export function makeDay({ scene, G }) {
       }
     } else pendantL.intensity = 0;
 
-    // ---- P: the bench, the throw, the puppy (pass 2: slowed so the throw and the run read) ----
+    // ---- P: the bench, the throw, the puppy ----
+    // Sets r2: the throw as a whole-body move. The owner, on the bench, twists back with the ball at its right paw
+    // (0.15 to 0.6), then hops and leans forward as the ball leaves (0.6 to 0.8, release at 0.8, frame 24 of the view)
+    // and follows through with a forward lean. The puppy sits watching, crouches (0.3 to 0.85), runs (0.85 to 1.95)
+    // and jumps for the ball (1.95 to 2.5), catching it at 2.2 in the air. The ball's arc starts at the right paw's
+    // point (the state's hands[1].at) on the frame it leaves and ends at the puppy's mouth at the catch.
     if (SHOWN[view] === 'P') {
       bench.sky.material.map = skies.day;
-      const wind = tw(lt2, 0.15, 0.55), thr = tw(lt2, 0.55, 0.8, E.in), follow = seg(lt2, 0.8, 1.4);
-      const lap = [1.3, 1.5, -0.55], back = [0.3, 2.2, -1.15], high = [1.45, 2.5, -0.55], end = [1.5, 1.85, -0.5];
-      const left = follow > 0 ? high.map((x, j) => lerp(x, end[j], E.io(follow))) : thr > 0 ? back.map((x, j) => lerp(x, high[j], thr)) : lap.map((x, j) => lerp(x, back[j], wind));
-      const release = 0.78;
-      poseFigure(ownerP, { at: OWNER_P, heading: -HALF + 0.3, lean: -0.12 * wind * (1 - thr) + 0.18 * thr * (1 - follow), hop: bump(lt2, 0.7, 1.0) * 0.12, hands: [left, null], holds: [lt2 < release ? 'ball' : null, null], look: lt2 < release ? V(PK.x + 7.6, 1.0, PK.z + 1.2) : V(PK.x + 7.6, 0.5, PK.z + 1.2), face: 'happy', blink: blinkAt(t, 5) });
-      const paw = ownerP.userData.arms[0].world;
-      const fly = seg(lt2, release, 1.95), roll = seg(lt2, 1.95, 2.4);
-      const run = seg(lt2, 0.6, 2.4), pupAt = V(lerp(1.4, 7.7, E.io(run)), 0, lerp(-0.2, 1.15, run));
-      pupP.position.copy(pupAt); pupP.rotation.y = run >= 1 ? 0.2 : 0.05;
-      const got = lt2 >= 2.45;
-      const mouth = posePup(pupP, t, { sit: run > 0 ? 0 : 1, run: run > 0 && run < 1 ? 1 : 0, wag: 1.5, look: run > 0 ? (run >= 1 ? [0, -0.25 + 0.25 * seg(lt2, 2.45, 2.7)] : [0, 0]) : [0.55, 0.35], holds: got ? 'ball' : null });
-      if (lt2 < release) putWorld(ball, V(paw.x, paw.y + 0.2, paw.z));
-      else if (fly < 1) { const a = V(paw.x - PK.x, paw.y + 0.2 - PK.y, paw.z - PK.z); ball.position.copy(arc(a, V(7.6, 0.24, 1.2), fly, 3.6)); }
-      else if (!got) ball.position.set(lerp(7.6, 8.75, E.out(roll)), 0.24 + Math.abs(Math.sin(roll * 7)) * 0.45 * (1 - roll), lerp(1.2, 1.3, roll));
-      else putWorld(ball, mouth);
+      const ballFly = throwAt(lt2);
+      ball.visible = true; putWorld(ball, ballFly);
     }
-
     // ---- A: the in-tray, the calendar, the post (hidden in the wide shot, pass 2) ----
     { const ev = view === 'everyday';
       tray.visible = cal.visible = view !== 'wide';
@@ -462,7 +536,7 @@ export function makeDay({ scene, G }) {
   pendant.updateWorldMatrix(true, true); pendant.userData.bulb.getWorldPosition(pendantL.position);
   const lamps = [
     { name: 'office desk lamp', set: 'office', light: lampOL, on: () => lampsOn.office },
-    { name: 'home pendant', set: 'home', light: pendantL, on: () => lampsOn.home },
+    { name: 'home floor lamp', set: 'home', light: pendantL, on: () => lampsOn.home },
   ];
   return { CAM, SHOWN, POSE, light, pose, family, lamps, setOf };
 }
