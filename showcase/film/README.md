@@ -1,6 +1,6 @@
 # "One press": the Cavies automation film
 
-An 88 second film (25 shots, every cut on a beat of the music) drawn in three.js and rendered frame by frame. Nothing here is part of the site build:
+A 90 second film (26 shots, every cut on a beat of the music; animatic pass 2 of 2 Dec 2026) drawn in three.js and rendered frame by frame. Nothing here is part of the site build:
 `studio/` does not read this folder. The target, the pitch and the round log are in the studio repo,
 `growth/showcase/`.
 
@@ -14,7 +14,7 @@ python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node rende
 ```
 
 The render opens the page in Edge (headless, on the GPU), calls `film.render(t)` for each frame, and pipes
-screenshots to ffmpeg. About 2,650 frames (88.17 s at 30 fps); 0.17 s a frame on 2 Dec 2026 (7.7 minutes for the whole film, RTX 4090).
+screenshots to ffmpeg. About 2,713 frames (90.43 s at 30 fps); 0.17 s a frame on 2 Dec 2026 (7.9 minutes for the whole film, RTX 4090).
 
 The sound: the music is "Stylin'" (JMHBM, CC BY 4.0) from 9.0 s into the track, under the house effects:
 
@@ -22,6 +22,9 @@ The sound: the music is "Stylin'" (JMHBM, CC BY 4.0) from 9.0 s into the track, 
 ffmpeg -ss 9 -i <path>/01-stylin.mp3 -ar 48000 -ac 2 out/stylin-from-9s.wav
 node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.mp4 --out out/one-press-sound.mp4
 ```
+
+`sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
+muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
 ## How it is put together
 
