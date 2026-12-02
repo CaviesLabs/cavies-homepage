@@ -123,7 +123,12 @@ export function makeDay({ scene, G }) {
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.1, 24), mat(C.ink)); foot.position.y = 0.05; chair.add(foot); shadowed(chair); }
   const owner = figure('owner'); G.O.add(owner);
   const OWNER_O = [CHAIR_O.x, 1.56 + 0.06, CHAIR_O.z + 0.1];
-  const lampO = tableLamp(); lampO.position.set(-1.6, DH, -1.35); lampO.scale.setScalar(0.85); G.O.add(lampO);
+  // sets r3: the way to the door from the chair (the exit at 5:02), as a unit step in x, z and a heading (the turn
+  // from facing us goes round through the left, so it is given below -PI)
+  const SW_S = 0.2, SW_F = 0.1;   // sets r3: the lean to the side and forward as the owner reaches the lamp's switch
+  const DOOR_D = (() => { const dx = -6.6 - OWNER_O[0], dz = -4.8 - OWNER_O[2], l = Math.hypot(dx, dz); return [dx / l, dz / l]; })();
+  const DOOR_H = Math.atan2(-DOOR_D[1], DOOR_D[0]) - Math.PI * 2;
+  const lampO = tableLamp(); lampO.position.set(-2.3, DH, -1.35); lampO.scale.setScalar(0.85); G.O.add(lampO);
   const lampOL = new THREE.PointLight('#ffcf8a', 0, 14, 1.6); scene.add(lampOL);
   const lapO = laptop(); lapO.position.set(0.15, DH, -1.0); G.O.add(lapO);
   const pileO = pileCards(G.O, 22, V(-2.6, DH, 0.45), 31);
@@ -394,29 +399,45 @@ export function makeDay({ scene, G }) {
         // helpers at the front left (1.15 to 1.45) and says goodbye with its body: a small hop (1.38 to 1.72), a lean
         // toward them, the near (left) paw up beside the cheek, as far as the Blender arm goes, and a side to side rock
         // while it is up (1.5 to 2.2), with a happy face. The helpers answer with a hop each, half a beat apart (POSE).
-        // Then it hops down and goes left (2.3 to 2.87).
-        const turn = tw(lt, 1.15, 1.45), go = tw(lt, 2.3, 2.87, E.in), down = tw(lt, 2.3, 2.55);
-        const heading = lerp(lerp(-HALF + 0.08, -1.82, turn), -2.9, tw(lt, 2.25, 2.55));   // r2: a small turn, so the face stays to the camera
-        const at = [lerp(OWNER_O[0], -2.6, go), lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] - go * 0.3];
-        const up = seg(lt, 1.38, 1.58) * (1 - seg(lt, 2.12, 2.3));           // the paw up and the lean, 0..1
+        // Sets r3, the end: the paw comes down slower (2.05 to 2.4) while the look eases from the helpers to us, so the
+        // head keeps the half turn to the camera it had while waving (it snapped away in r2); then the owner turns to
+        // the door (2.3 to 2.87), hops down off the chair and steps toward it (2.4 to 2.87), and the empty swivel
+        // chair turns side on as it is left (in r2 the owner went straight down and sideways and its flat back read as a board).
+        const turn = tw(lt, 1.15, 1.45), bye = tw(lt, 2.05, 2.4, E.io), leave = tw(lt, 2.3, 2.87, E.io);
+        const go = tw(lt, 2.4, 2.87, E.in), down = tw(lt, 2.4, 2.6);
+        const heading = lerp(lerp(-HALF + 0.08, -1.82, turn), DOOR_H, leave);   // r2: a small turn, so the face stays to the camera
+        const at = [OWNER_O[0] + DOOR_D[0] * go * 2.6, lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] + DOOR_D[1] * go * 2.6];
+        const up = seg(lt, 1.38, 1.58) * (1 - tw(lt, 2.05, 2.4, E.io));      // the paw up and the lean, 0..1
+        // the swivel chair turns nearly side on as it is left, its back swinging away from the owner (to the right)
+        if (lt > 2.4) { const k = E.io(tw(lt, 2.5, 2.87)); chair.rotation.y = -1.1 * k; chair.position.set(CHAIR_O.x + 0.4 * k, 0, CHAIR_O.z - 0.3 * k); }
         const rock = Math.sin((lt - 1.5) * Math.PI * 2 * 1.75) * seg(lt, 1.5, 1.62) * (1 - seg(lt, 2.08, 2.25));
-        const hop = bump(lt, 1.4, 1.78) * 0.6 + bump(lt, 2.3, 2.55) * 0.5 + Math.abs(Math.sin(go * Math.PI * 3)) * 0.25 * go;
+        const hop = bump(lt, 1.4, 1.78) * 0.6 + bump(lt, 2.4, 2.62) * 0.7 + Math.abs(Math.sin(go * Math.PI * 3)) * 0.25 * go;
         const squash = 1 - bump(lt, 1.3, 1.44) * 0.1 + bump(lt, 1.46, 1.66) * 0.06 - bump(lt, 1.74, 1.86) * 0.06;
         // sets r2: it leans in to the lid (the lid's near corner was 1.84 from the shoulder's root in r1, past the
         // Blender arm's 1.35) and sits back as the lid shuts
         const lidLean = tw(lt, 0.05, 0.3) * (1 - tw(lt, 0.75, 1.0));
         // the lean toward the helpers (forward: it has turned to them; a lean to the side would put its face behind the
         // desk lamp) and the rock from side to side
-        const lean = 0.1 * (1 - turn) + 0.3 * lidLean + 0.16 * E.io(up), leanSide = 0.12 * rock;
+        // sets r3: the lamp stands further left (x -2.3, it was -1.6, and its shade crossed the face in the wave), so the
+        // owner leans to its right, toward the lamp, and a little forward as it reaches for the switch
+        const reachSw = tw(lt, 0.8, 1.05) * (1 - tw(lt, 1.15, 1.32));
+        const lean = 0.1 * (1 - turn) + 0.3 * lidLean + 0.16 * E.io(up) + SW_F * reachSw, leanSide = 0.12 * rock + SW_S * reachSw;
         poseFigure(owner, { at, heading, lean, leanSide }); // first place the body, then aim the paws from it
         let left = REST(-1), right = REST(1), holds = [null, null];
         const reachLid = tw(lt, 0.12, 0.3), lid = lapO.userData.hinge.localToWorld(V(0.78, 1.12, 0.04));   // the lid's top corner on the left paw's side
         if (lt < 0.95) { const l = toBody(owner, lid); left = REST(-1).map((r, j) => lerp(r, l[j], reachLid * (1 - tw(lt, 0.8, 0.95)))); holds[0] = lt > 0.3 && lt < 0.8 ? 'laptop lid' : null; }
-        const sw = lampO.userData.switchAt.getWorldPosition(V()), swB = toBody(owner, sw), reachSw = tw(lt, 0.8, 1.05) * (1 - tw(lt, 1.15, 1.32));
+        const sw = lampO.userData.switchAt.getWorldPosition(V()), swB = toBody(owner, sw);
         right = REST(1).map((r, j) => lerp(r, swB[j], reachSw));
         // the near paw beside the cheek (1.24 from the shoulder's root; the Blender arm goes to 1.35), a small flutter
         if (up > 0) { const cheek = [0.95 + 0.05 * Math.sin((lt - 1.4) * 22), 2.42, -1.58]; left = REST(-1).map((r, j) => lerp(r, cheek[j], E.out(up))); holds[0] = null; }
-        poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.3, hands: [left, right], holds, look: turn > 0.5 ? V(O.x - 3.3, DH + 0.6, O.z + 0.6) : lapO.userData.screen.getWorldPosition(V()), face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
+        // the look: the laptop, the helpers, then us (bye), then the door (leave)
+                const eyeW = owner.userData.body.localToWorld(V(BODY.eye[0], BODY.eye[1], 0)), camW = ctx.camera.getWorldPosition(V());
+        // sets r3: one blend from start to end, so the head never jumps (r2 looked at the laptop's screen, which swung
+        // behind the lid as it shut and flipped the head 30 degrees, then switched to the helpers in one frame):
+        // down at the desk ahead, the lamp's switch while reaching for it, the helpers as it turns, us, the door
+        const deskAhead = V(eyeW.x + Math.cos(heading) * 4, G.O.position.y + DH, eyeW.z - Math.sin(heading) * 4);
+        const look = deskAhead.lerp(sw, reachSw).lerp(V(O.x - 3.3, DH + 0.6, O.z + 0.6), E.io(turn)).lerp(camW, bye).lerp(V(O.x - 6.6, eyeW.y, O.z - 4.8), leave);
+        poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.4, hands: [left, right], holds, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
       }
       const lampOn = s.lamp; lampO.userData.set(lampOn); lampsOn.office = lampOn;
       lampO.updateMatrixWorld(true); lampO.userData.lightAt.getWorldPosition(lampOL.position);
