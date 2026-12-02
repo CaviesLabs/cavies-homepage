@@ -38,7 +38,8 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
   document.head.appendChild(css);
   const root = document.documentElement;
   const depthMat = new THREE.ShaderMaterial({ vertexShader: DEPTH_VS, fragmentShader: DEPTH_FS, glslVersion: THREE.GLSL3, side: THREE.DoubleSide });
-  const maskMat = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+  // the mask is read back unencoded, so the colour is set as linear: the bytes read are the hex's bytes (0x80 stays 128)
+  const maskMat = (c) => { const n = parseInt(c.slice(1), 16); return new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide }); };
   const cavyMasks = [MASK.cavy0, MASK.cavy1, MASK.cavy2].map(maskMat);
   const famMasks = Object.fromEntries(Object.keys(family).map((r) => [r, maskMat(MASK[r])]));
   const rtDepth = new THREE.WebGLRenderTarget(W * SS, H * SS, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });

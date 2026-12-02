@@ -457,6 +457,9 @@ export function makeDay({ scene, G }) {
   // The family in the scene, by role (each role has one stand-in per set; the state takes the one on screen),
   // and the lamps of the owner's day, for the state's light.
   const family = { owner: [owner, ownerK, ownerP], partner: [partner], child: [child], pup: [pupO, pupK, pupP] };
+  // the lamps sit where they hang even while their set is off screen, so the state always gives their place
+  lampO.updateWorldMatrix(true, true); lampO.userData.lightAt.getWorldPosition(lampOL.position);
+  pendant.updateWorldMatrix(true, true); pendant.userData.bulb.getWorldPosition(pendantL.position);
   const lamps = [
     { name: 'office desk lamp', set: 'office', light: lampOL, on: () => lampsOn.office },
     { name: 'home pendant', set: 'home', light: pendantL, on: () => lampsOn.home },
