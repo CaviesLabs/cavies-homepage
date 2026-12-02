@@ -106,10 +106,10 @@ export const skyTex = (top, bottom, hill) => canvasTex(512, 512, (ctx, w, h) => 
   ctx.fillStyle = hill; ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.6, h * 0.74); ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.7); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
 });
 
-// The press button's label on the near half of the cap only (pass 2), so the paw, which lands on the far half,
-// never covers it. Canvas top is the far side of the cap.
-export const buttonLowTex = (a, b, bg, fg) => canvasTex(512, 512, (ctx, w, h) => {
+// The press button's label, in the middle of the cap (Meow, 2 Dec 2026: "the 'new proposal' should be centered in
+// the button"; pass 2 had it on the near half). The paw covers it only as it presses.
+export const buttonTex = (a, b, bg, fg) => canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  txt(ctx, a, w / 2, 330, f(800, 74), fg, 'center');
-  txt(ctx, b, w / 2, 410, f(800, 74), fg, 'center');
+  txt(ctx, a, w / 2, 243, f(800, 74), fg, 'center');
+  txt(ctx, b, w / 2, 323, f(800, 74), fg, 'center');
 });

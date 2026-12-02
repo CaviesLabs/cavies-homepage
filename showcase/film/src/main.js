@@ -20,7 +20,7 @@ import * as T2 from './tex2.js';
 import { buildOverlay } from './overlay.js';
 import { SHOTS, DURATION, shotAt, viewOf } from './shots.js';
 import { makeDay } from './day.js';
-import { paw as makePaw } from './family.js';
+import { pressPaw, posePaw, BODY as FBODY } from './family.js';
 import * as T3 from './tex3.js';
 import { makePasses } from './passes.js';
 
@@ -99,14 +99,14 @@ async function boot() {
   const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.04, 0.22, 64), mat(C.white)); bBase.position.y = 0.11; button.add(bBase);
   const bCap = new THREE.Group(); button.add(bCap);
   const capM = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.34, 64), mat(C.wine, { roughness: 0.45 })); capM.position.y = 0.17; bCap.add(capM);
-  // the label sits on the near half of the cap, turned to the press camera, so the paw (on the far half) never covers it
-  const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.74, 64), mat('#ffffff', { map: T3.buttonLowTex('New', 'proposal', C.wine, '#ffffff'), roughness: 0.45 }));
+  // the label sits in the middle of the cap (Meow, 2 Dec 2026), turned to the press camera; the paw covers it only as it presses
+  const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.74, 64), mat('#ffffff', { map: T3.buttonTex('New', 'proposal', C.wine, '#ffffff'), roughness: 0.45 }));
   capTop.rotation.set(-HALF, 0, 0.28); capTop.position.y = 0.343; capTop.userData.noCast = true; bCap.add(capTop);
   shadowed(button);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 96), new THREE.MeshBasicMaterial({ color: C.limeDeep, transparent: true, opacity: 0, depthWrite: false }));
   ring.rotation.x = -HALF; ring.position.set(BTN.x, 0.02, BTN.z); G.A.add(ring);
-  const ownerPaw = makePaw(); scene.add(ownerPaw);   // the owner presses the button (a pointer until 2 Dec 2026)
-  const cardPaw = makePaw({ hand: 1.6 }); scene.add(cardPaw);     // and Send, Won and Sign off (the pointer arrow until pass 2): one hand presses everything
+  const ownerPaw = pressPaw(); scene.add(ownerPaw);   // the owner presses the button (a pointer until 2 Dec 2026)
+  const cardPaw = pressPaw(); scene.add(cardPaw);     // and Send, Won and Sign off (the pointer arrow until pass 2): one paw presses everything
 
   const FOLDER = P(3.0, 0, -3.4);
   const leadFolder = folder(2.5, 1.8, { frontTex: T.folderLabelTex('P-0412', '14 Harbour Lane'), tabX: -0.62, d: 0.1 });
@@ -280,22 +280,27 @@ async function boot() {
     if (item.userData.w === undefined) { const g = item.userData.body && item.userData.body.geometry; if (g) { g.computeBoundingBox(); item.userData.w = g.boundingBox.max.x - g.boundingBox.min.x; } else item.userData.w = null; }
     return item.userData.w;
   };
+  // lift: the share of dur spent lifting it to the mouth (the rest goes in). consume(kb): for a long strip (the
+  // number tape) that is eaten from its near end instead of sliding in whole: its far end stays put, it gets shorter,
+  // and the callback scrolls its texture.
   function feed(item, t, a, dur, ci, from, o = {}) {
-    const { s0 = 1, s1 = 0.5, len = 1.4, yaw0 = 0 } = o;
+    const { s0 = 1, s1 = 0.5, len = 1.4, yaw0 = 0, lift = 0.45, consume = null } = o;
     const k = seg(t, a, a + dur); const c = base[ci];
+    if (consume) consume(seg(k, lift, 1));
     if (k <= 0 || !c) { item.visible = k <= 0; item.position.copy(from); item.rotation.set(-HALF, yaw0, 0, 'YXZ'); item.scale.setScalar(s0); return; }
     if (k >= 1) { item.visible = false; return; }
     item.visible = true;
     const fx = Math.cos(c.heading), fz = -Math.sin(c.heading);
-    const ka = E.io(seg(k, 0, 0.45)), kb = seg(k, 0.45, 1), L = len * s1, sc = lerp(s0, s1, ka) * (1 - 0.3 * kb);
+    const ka = E.io(seg(k, 0, lift)), kb = seg(k, lift, 1), L = len * s1, sc = lerp(s0, s1, ka) * (consume ? 1 : 1 - 0.3 * kb);
     fedLater.push(() => {
       const m = cavies[ci].userData.b.localToWorld(mouthV.copy(MOUTH));
-      const sx = m.x + fx * (L / 2 + 0.06), sz = m.z + fz * (L / 2 + 0.06);
-      item.position.set(lerp(from.x, sx, ka) - fx * L * kb, lerp(from.y, m.y, ka) + Math.sin(ka * Math.PI) * 0.45, lerp(from.z, sz, ka) - fz * L * kb);
+      const Lr = consume ? L * Math.max(0.001, 1 - kb) : L;
+      const sx = m.x + fx * (Lr / 2 + 0.06), sz = m.z + fz * (Lr / 2 + 0.06), slide = consume ? 0 : L * kb;
+      item.position.set(lerp(from.x, sx, ka) - fx * slide, lerp(from.y, m.y, ka) + Math.sin(ka * Math.PI) * 0.45, lerp(from.z, sz, ka) - fz * slide);
     });
     let yawT = Math.atan2(-fx, -fz); while (yawT - yaw0 > Math.PI) yawT -= Math.PI * 2; while (yawT - yaw0 < -Math.PI) yawT += Math.PI * 2;
     item.rotation.set(-HALF + 0.06 * ka, lerp(yaw0, yawT, ka), 0, 'YXZ');
-    item.scale.setScalar(sc);
+    item.scale.setScalar(sc); if (consume) item.scale.y = sc * Math.max(0.001, 1 - kb);
     if (kb > 0) {
       nom[ci] = 1; const w = cardW(item);
       if (w && (!bite[ci] || kb < bite[ci].kb)) bite[ci] = { kb, w: w * sc };       // the newest card in the mouth is the one held
@@ -372,6 +377,13 @@ async function boot() {
   const pop = (o, t, a, dur = 0.35, s = 1) => { const k = seg(t, a, a + dur); o.visible = k > 0; o.scale.setScalar(Math.max(0.0001, E.back(k) * s)); return k; };
   const hover = (o, at, t, a, yaw = -0.14) => { const kin = seg(t, a, a + 0.35); o.visible = kin > 0; o.position.set(at.x, at.y + Math.sin(t * 1.7) * 0.05, at.z); o.quaternion.copy(hoverQ(yaw, 0)); o.scale.setScalar(Math.max(0.0001, E.back(kin))); };
   const fly = (o, from, to, t, a, dur, lift = 1.4, s0 = 0.9, s1 = 0.35) => { const k = tw(t, a, a + dur, E.io); o.visible = k > 0 && k < 1; o.position.copy(arc(from, to, k, lift)); o.rotation.set(lerp(-1.3, 0, k), 0.2, (1 - k) * 0.7); o.scale.setScalar(lerp(s0, s1, k)); };
+  // where a press's forearm leaves the frame: the point at screen position edge (NDC) and camera depth near times the paw's
+  const ndcV = new THREE.Vector3(), camF = new THREE.Vector3();
+  const elbowFor = (at, edge, near) => {
+    camera.getWorldDirection(camF); const d = at.clone().sub(camera.position).dot(camF) * near;
+    ndcV.set(edge[0], edge[1], 0.5).unproject(camera).sub(camera.position).normalize();
+    return camera.position.clone().addScaledVector(ndcV, d / ndcV.dot(camF));
+  };
   const nightCol = new THREE.Color('#8fa0ff'), dayCol = new THREE.Color('#fffaf3');
   const S = SHOTS;
 
@@ -389,6 +401,7 @@ async function boot() {
     else { sun.intensity = lerp(2.05, 0.42, night); sun.color.copy(dayCol).lerp(nightCol, night); hemi.intensity = lerp(0.8, 0.16, night); scene.environmentIntensity = lerp(0.3, 0.05, night); bloom.intensity = night * 0.75; }
     const dark = night || (lp ? lp.dark : 0);
     lampLight.intensity = night * 13; glow.intensity = night * 10; lampD.userData.bulb.material.emissiveIntensity = night * 4;
+    lightNow = { set: day.setOf(view), dir: lp ? lp.dir : SUN, night: dark };
     for (let i = 0; i < 3; i++) { base[i] = cavyBase(i, t, shot, view); nom[i] = 0; bite[i] = null; }
 
     // --- A: the pile is eaten, sheet by sheet ---
@@ -405,7 +418,7 @@ async function boot() {
     } else if (t < S.enquiry.a) {
       const k = tw(t, S.munch.a, S.munch.a + 0.9, E.io); email.visible = true;
       email.position.lerpVectors(EA, REST, k); email.quaternion.copy(hoverQ(0.1, -0.03)).slerp(qFlat, k); email.scale.setScalar(lerp(1, 0.6, k));
-    } else feed(email, t, S.enquiry.a + 0.15, 0.9, 0, REST, { s0: 0.6, s1: 0.3, len: 2.0 });
+    } else feed(email, t, S.enquiry.a + 0.15, 0.9, 0, REST, { s0: 0.6, s1: 0.19, len: 2.0 });   // 0.57 wide in the paws (bite 0.29 or less, sets r1)
     // --- A: out comes a numbered folder ---
     { const a = S.enquiry.a + 1.05; const k = pop(leadFolder, t, a, 0.4);
       leadFolder.scale.set(1, Math.max(0.0001, E.back(k)) * (1 + bump(t, a + 1.1, a + 1.35) * 0.06 + bump(t, a + 1.35, a + 1.6) * 0.05), 1);
@@ -439,37 +452,31 @@ async function boot() {
       paperPlane.lookAt(b); paperPlane.rotateY(-HALF); paperPlane.rotateX(Math.sin(k * 12) * 0.2);
       paperPlane.scale.setScalar(Math.max(0.0001, E.back(seg(k, 0, 0.12)) * 1.6)); }
 
-    // --- the owner's paw on the cards: Send, Won, Sign off (it comes in from the lower right, presses, and goes) ---
+    // --- the owner's paw: every press (Send, Won, Sign off on the cards; the button) ---
+    // Sets r1: only the paw and a short forearm. The forearm leaves the frame at `edge` (NDC x, y) with its far end
+    // nearer the camera (`near`: that end's camera depth as a share of the paw's), so it comes in from the viewer's
+    // side, foreshortened, as the viewer's own paw would. It slides in and back out along that line.
     sendCard.updateMatrixWorld(true); wonCard.updateMatrixWorld(true); signCard.updateMatrixWorld(true);
-    const acts = [
-      { in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
-      { in: S.won.a + 1.3, hit: HIT3, out: HIT3 + 1.3, at: wonCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
-      { in: S.report.a + 2.75, hit: S.report.a + 3.55, out: S.report.a + 4.5, at: signCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
+    const capTopW = P(BTN.x, bCap.position.y + 0.343, BTN.z);
+    const presses = [
+      { paw: ownerPaw, in: S.press.a + 0.5, hit: HIT1, out: S.press.b - 0.05, at: capTopW, size: 1.8, edge: [0.7, -1.25], near: 0.62, dip: 0 },
+      { paw: cardPaw, in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: [0.8, -1.2], near: 0.7, dip: 0.08 },
+      { paw: cardPaw, in: S.won.a + 1.3, hit: HIT3, out: HIT3 + 1.3, at: wonCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: [0.8, -1.2], near: 0.7, dip: 0.08 },
+      { paw: cardPaw, in: S.report.a + 2.75, hit: S.report.a + 3.55, out: S.report.a + 4.5, at: signCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: [0.8, -1.2], near: 0.7, dip: 0.08 },
     ];
-    cardPaw.visible = false;
-    const PS = 0.5;   // the paw's size on a card: about as wide as the card's button
-    for (const a of acts) {
+    ownerPaw.visible = cardPaw.visible = false;
+    for (const a of presses) {
       if (t < a.in || t > a.out) continue;
-      cardPaw.visible = true;
-      const kin = tw(t, a.in, a.hit - 0.08, E.io), kout = tw(t, a.hit + 0.45, a.out, E.in);
-      const right = P(1, 0, 0).applyQuaternion(camera.quaternion), up = P(0, 1, 0).applyQuaternion(camera.quaternion), toCam = P(0, 0, 1).applyQuaternion(camera.quaternion);
-      const D = P(0, 0, 0).addScaledVector(right, 0.85).addScaledVector(up, -0.5).addScaledVector(toCam, 0.45).normalize();
-      const off = (1 - kin) + kout, press = bump(t, a.hit - 0.04, a.hit + 0.3);
-      cardPaw.position.copy(a.at).addScaledVector(toCam, 0.3 * PS - press * 0.08).addScaledVector(D, off * 5.0);
-      cardPaw.quaternion.setFromUnitVectors(P(0, 1, 0), D);
-      cardPaw.scale.set(PS, PS * (1 - press * 0.12), PS);
+      a.paw.visible = true;
+      const elbow = elbowFor(a.at, a.edge, a.near), D = elbow.clone().sub(a.at), len = D.length(); D.normalize();
+      // in: slides in from the edge and slows to a hold a third of the way out (0.35), then strikes in the last 0.2 s,
+      // so on the main press the label is covered only just before the press
+      const k1 = tw(t, a.in, a.hit - 0.22, E.out), k2 = tw(t, a.hit - 0.2, a.hit - 0.04, E.in), kout = tw(t, a.hit + 0.45, a.out, E.in);
+      const off = lerp(1, 0.35, k1) * (1 - k2) + kout, press = bump(t, a.hit - 0.04, a.hit + 0.3);
+      const pad = FBODY.paw[0] * 1.2 * a.size;   // the pad's half thickness along the forearm
+      const at = a.at.clone().addScaledVector(D, pad - press * a.dip + off * len * 1.2);
+      posePaw(a.paw, at, D, a.size, press, (len * 1.35) / (1.2 * a.size));
     }
-
-    // --- the owner's paw: the press (it comes in from off the desk, presses, and goes) ---
-    { const a = S.press.a + 0.5, out = S.press.b - 0.05; ownerPaw.visible = t > a && t < out;
-      if (ownerPaw.visible) {
-        const far = P(-Math.sin(0.28), 0, -Math.cos(0.28));   // away from the press camera
-        const kin = tw(t, a, HIT1 - 0.08, E.io), kout = tw(t, HIT1 + 0.45, out, E.in), off = (1 - kin) + kout;
-        const D = P(0, 1, 0).addScaledVector(far, 0.55).normalize();
-        ownerPaw.position.set(BTN.x + far.x * 0.42, 0.93 - bump(t, HIT1 - 0.04, HIT1 + 0.3) * 0.15, BTN.z + far.z * 0.42).addScaledVector(D, off * 5.5);
-        ownerPaw.quaternion.setFromUnitVectors(P(0, 1, 0), D);
-        ownerPaw.scale.set(1, 1 - bump(t, HIT1 - 0.04, HIT1 + 0.3) * 0.1, 1);
-      } }
 
     // --- C ---
     { const a = S.job.a; pop(trayBox, t, a, 0.3);
@@ -505,7 +512,7 @@ async function boot() {
       mails.forEach((m, i) => {
         const a0 = a + 0.3 + i * 1.15;
         if (t < a0 + 0.6) { const k = tw(t, a0, a0 + 0.6, E.out); m.visible = k > 0; m.position.copy(arc(P(OE.x + 10, 3.5, OE.z + 1.5), LAND, k, 0.8)); m.rotation.set(-HALF, 0.3 * (1 - k), 0, 'YXZ'); m.scale.setScalar(1); }
-        else feed(m, t, a0 + 0.6, 0.62, 1, LAND, { s0: 1, s1: 0.45, len: 1.0 });
+        else feed(m, t, a0 + 0.6, 0.62, 1, LAND, { s0: 1, s1: 0.38, len: 1.0 });   // 0.57 wide in the paws (sets r1)
         fly(recvDocs[i], P(OE.x + 0.4, 1.3, OE.z + 0.6), P(OE.x - 2.5, 1.4, OE.z - 0.65), t, a0 + 1.12, 0.5, 1.5);
       });
       const n = (t > a + 1.42 ? 1 : 0) + (t > a + 2.57 ? 1 : 0) + (t > a + 3.0 ? 1 : 0); waitTex.set(n / 3);
@@ -520,13 +527,13 @@ async function boot() {
 
     // --- G: a calculation sheet fills and checks itself while a tape of numbers is eaten ---
     { const a = S.sheet.a; gridTex.set(tw(t, a + 0.4, a + 2.85, E.lin));
-      const c = base[0] || { x: OG.x + 2.9, z: OG.z + 0.6, heading: -0.95, hop: 0 };
-      const k = seg(t, a + 0.5, a + 2.75), left = 1 - k; tape.visible = left > 0.001;
-      const fx = Math.cos(c.heading), fz = -Math.sin(c.heading), L = TAPE * Math.max(0.001, left);
-      tape.position.set(c.x + fx * (0.64 + L / 2), 0.42 + c.hop + Math.sin(t * 40) * 0.006, c.z + fz * (0.72 + L / 2));
-      tape.rotation.set(-HALF + 0.05, Math.atan2(-fx, -fz), 0, 'YXZ'); tape.scale.set(1, Math.max(0.001, left), 1);
-      tapeTex.repeat.set(1, Math.max(0.001, left)); tapeTex.offset.set(0, k);
-      if (k > 0 && k < 1 && base[0]) nom[0] = 1; }
+      // the tape lies on the desk in front of the cavy, is lifted to its mouth and eaten from the near end (sets r1:
+      // through feed(), so it meets the Blender mouth like the cards; it had its own aim, 0.42 high)
+      const c = POSE.sheet[0], fx = Math.cos(c.f), fz = -Math.sin(c.f);
+      const from = P(c.p[0] + fx * (0.8 + TAPE / 2), 0.03, c.p[1] + fz * (0.8 + TAPE / 2));
+      feed(tape, t, a + 0.3, 2.45, 0, from, { s0: 1, s1: 1, len: TAPE, yaw0: Math.atan2(-fx, -fz), lift: 0.1,
+        consume: (kb) => { tapeTex.repeat.set(1, Math.max(0.001, 1 - kb)); tapeTex.offset.set(0, kb); } });
+      if (t < S.sheet.a || t >= S.sheet.b) tape.visible = false; }
 
     // --- H: an invoice writes itself, is filed away, and joins the month's figures ---
     { const a = S.money.a; invTex.set(tw(t, a + 0.3, a + 1.6, E.lin));
@@ -559,11 +566,17 @@ async function boot() {
     overlay.update(t, dark, shot, view);
     poseInfo = { t, shot: shot.name, view };
   }
-  let poseInfo = null;
+  let poseInfo = null, lightNow = null;
   function update(t) { pose(t); composer.render(1 / FPS); }
 
   // ================= passes for the Blender cavies (blender/README in showcase/film/README.md) =================
-  const passes = makePasses({ renderer, scene, camera, composer, cavies, ground, sun, hemi, camT, getCam: () => camRig, W, H, SS, FPS, pose, info: () => poseInfo });
+  // the family for the passes and the state: one entry per role, each a list of its stand-ins (one per set)
+  const family = { ...day.family, paw: [ownerPaw, cardPaw] };
+  const lamps = [...day.lamps,
+    { name: 'night desk lamp', set: 'desk', light: lampLight, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) },
+    { name: 'night monitor glow', set: 'desk', light: glow, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) }];
+  const getLight = () => ({ ...lightNow, lamps });
+  const passes = makePasses({ renderer, scene, camera, composer, cavies, family, ground, sun, hemi, env: () => scene.environmentIntensity, getLight, camT, getCam: () => camRig, W, H, SS, FPS, pose, info: () => poseInfo });
 
   const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state };
   window.film = film;
