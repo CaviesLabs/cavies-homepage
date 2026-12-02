@@ -1,6 +1,6 @@
 # "One press": the Cavies automation film
 
-A 57 second film drawn in three.js and rendered frame by frame. Nothing here is part of the site build:
+An 88 second film (25 shots, every cut on a beat of the music) drawn in three.js and rendered frame by frame. Nothing here is part of the site build:
 `studio/` does not read this folder. The target, the pitch and the round log are in the studio repo,
 `growth/showcase/`.
 
@@ -14,15 +14,30 @@ python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node rende
 ```
 
 The render opens the page in Edge (headless, on the GPU), calls `film.render(t)` for each frame, and pipes
-screenshots to ffmpeg. About 1,700 frames.
+screenshots to ffmpeg. About 2,650 frames (88.17 s at 30 fps), about 1 s a frame.
+
+The sound: the music is "Stylin'" (JMHBM, CC BY 4.0) from 9.0 s into the track, under the house effects:
+
+```
+ffmpeg -ss 9 -i <path>/01-stylin.mp3 -ar 48000 -ac 2 out/stylin-from-9s.wav
+node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.mp4 --out out/one-press-sound.mp4
+```
 
 ## How it is put together
 
+- `src/shots.js`: the cut, as whole beats of the music, and the beat grid it was measured from (2 Dec 2026). A shot
+  can have an inner cut (`mid`): its second half is the view `name:2`, with its own set and camera.
+- `src/day.js`: the owner's day (the treatment of 2 Dec 2026): the owner's desk (O), home (K), outside (P), the
+  end photo (Z), the in-tray, calendar and post at station A, their cameras, light and clock times.
+- `src/family.js`: STAND-INS for the family (clay loaves with dot eyes and stick arms; the owner has glasses, the
+  partner a scarf, the child is small; a puppy) and the owner's paw for the press. Placeholders for the Blender
+  family; `src/tex3.js` draws the child's drawing, the photos, the phone, the clock and the calendar.
 - `src/main.js`: the set, the camera path and the timeline. `update(t)` sets everything from `t` alone, so
   any frame can be drawn on its own.
 - `src/kit.js`: easing, materials and the props (cards, folders, the cavy, the pointer, lamp, mug, plant).
 - `src/tex.js`: every piece of text and interface in the 3D scene, drawn on canvases.
-- `src/overlay.js`, `src/style.css`: captions, the checklist and the end card, as HTML over the canvas.
+- `src/overlay.js`, `src/style.css`: captions, the checklist and the end card, as HTML over the canvas. No frame is
+  type alone: a caption can be held across several shots (the opening line over the three before shots).
 
 ## Rules
 
@@ -35,20 +50,21 @@ screenshots to ffmpeg. About 1,700 frames.
 ## The Blender cavies in the film
 
 The cavies with real hair (`blender/`, accepted 2 Dec 2026) are rendered in Blender and joined with the
-browser film by depth, one shot at a time. Four steps, all from this folder:
+browser film by depth, one shot at a time. Four steps, all from this folder. Since the recut of 2 Dec 2026 'munch' is frames 553 to 689 (4.57 s, 137 frames;
+it was 333 to 464); the shot's own timing is unchanged, the last five frames are a longer hold.
 
 ```
 # 1. browser: the set without the cavies, its depth, the captions, a mask of the browser cavies, the state
 python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --shot munch --only plate,overlay,depth,mask,state,film
 # 2. Blender: the cavies alone, one EXR a frame, 128 samples by default (under the GPU lock; keep each call under about 20 minutes)
-python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender --from 333 --to 399
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender --from 553 --to 619
 #    then the contact shadows (smooth, so half size and 16 samples, in a run of their own):
 ...  blender.exe -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/contact --layer contact
 #    optional: --calib (the floor seen by the Blender camera, to measure exposure); --nofur (bare bodies, for alignment)
 # 3. join and encode (in the job slots: about 2 s a frame)
 uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/munch --check --mp4 out/munch.mp4    # --cavy-blur 0.3 is the default
 # 4. review pictures and checks
-uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/sheets.py --dir out/munch --frames 340,360,380,400,430,460 --compare out/compare.jpg --align out/align.jpg --align-numbers --verify --mp4 out/munch.mp4
+uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/sheets.py --dir out/munch --frames 560,580,600,620,650,680 --compare out/compare.jpg --align out/align.jpg --align-numbers --verify --mp4 out/munch.mp4
 ```
 
 - `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
