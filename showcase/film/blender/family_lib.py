@@ -762,7 +762,7 @@ class Member:
         pf = mesh_fur(paw, FELT, rng, 60, 0.035, 0.012, lean=(40, 14), frizz=0.2)
         parts = [paw]
         if spec.get('pads'):                                           # the palm shown (a wave): a bean and three toe beans,
-            beans = [((-0.025, 0.0), (0.075, 0.085)), ((0.105, -0.072), (0.036, 0.034)), ((0.125, 0.0), (0.038, 0.036)), ((0.105, 0.072), (0.036, 0.034))]
+            beans = [((-0.03, 0.0), (0.095, 0.105)), ((0.105, -0.08), (0.045, 0.042)), ((0.128, 0.0), (0.047, 0.045)), ((0.105, 0.08), (0.045, 0.042))]
             for (x, y), (ra, rb) in beans:                             # a deeper pink, standing proud of the felt's fuzz
                 z = 0.125 * math.sqrt(max(0.0, 1 - (x / 0.18) ** 2 - (y / 0.16) ** 2)) + 0.012
                 bean = blob(nm + '-bean', (ra, rb, 0.022), Vector((0, 0, 0)), seg=24, rings=14, mat=self.mats['toe'])
@@ -821,7 +821,7 @@ class Member:
         k2, P = shrink_clear(pts[keep], rc)
         P = P[k2]; Cc = col[keep][k2]
         WP = self.wearfur[0]
-        if getattr(self, 'ear_ang', 0.0):                              # the ears flop (pose's ears=): their fibres swing with them
+        if any(getattr(self, 'ear_ang', (0.0, 0.0))):                  # the ears flop (pose's ears=): their fibres swing with them
             WP = WP.copy()
             for _, hinge, s, (i0, i1) in self.ear_info:
                 WP[i0:i1] = self._ear_rot(WP[i0:i1].astype(float), hinge, s).astype(np.float32)
@@ -834,9 +834,10 @@ class Member:
 
     def _ear_rot(self, P, hinge, s):
         """An ear swung about its hinge: + lifts it out and up (plush ears lag a hop and flop on landing)."""
-        return rot_field(P, np.ones(P.shape[:-1]), np.array([-s * self.ear_ang, 0.0, 0.0]), hinge)
+        ang = self.ear_ang[0 if s > 0 else 1]
+        return rot_field(P, np.ones(P.shape[:-1]), np.array([-s * ang, 0.0, 0.0]), hinge)
     def _deform(self, rv):
-        ears = {nm_: (h, s) for nm_, h, s, _ in getattr(self, 'ear_info', [])} if getattr(self, 'ear_ang', 0.0) else {}
+        ears = {nm_: (h, s) for nm_, h, s, _ in getattr(self, 'ear_info', [])} if any(getattr(self, 'ear_ang', (0.0, 0.0))) else {}
         for nm_, (o, rest) in self.rest.items():
             if o.type == 'MESH':
                 if nm_ in ears: rest = self._ear_rot(rest, *ears[nm_])
@@ -862,7 +863,8 @@ class Member:
         """Pose the member (module docstring). Returns the seconds each step took.
         matrix: the root's whole placing as one Blender matrix (the film state's body matrix: place, heading, lean, hop,
         squash and scale), used in place of place/heading/scale/lean/hop/squash; standing still adds the feet's lift.
-        ears: radians the ears swing out and up about their hinges (+), or down against the head (-)."""
+        ears: radians the ears swing out and up about their hinges (+), or down against the head (-); one number for
+        both, or (right, left)."""
         T = {}; t = time.time()
         if matrix is not None:
             self.root.matrix_world = Matrix(matrix) @ Matrix.Translation((0, 0, 0.0 if seated else LIFT_STAND))
@@ -872,7 +874,7 @@ class Member:
             pl = getattr(self, 'placed', dict(place=(0, 0, 0), heading=0.0, scale=self.size))
             self.place(pl['place'] if place is None else place, pl['heading'] if heading is None else heading,
                        pl['scale'] if scale is None else scale, lean, hop, squash, 0.0 if seated else LIFT_STAND)
-        self.ear_ang = float(ears)
+        self.ear_ang = (float(ears), float(ears)) if np.isscalar(ears) else (float(ears[0]), float(ears[1]))
         for k, s in enumerate((1, -1)):                                 # the feet: forward on the seat, or under the body standing
             dx, up = (feet or ((0, 0), (0, 0)))[k]
             off = Vector((0.0, 0.0, 0.0)) if seated else Vector((-0.12, -LIFT_STAND - 0.01, -0.06 * s))

@@ -154,7 +154,7 @@ def fam_kwargs(r, m, s, f):
     cam = m4(f['camera']['matrixWorld']).to_translation(); cam_l = from_bl(Mi @ to_bl(cam))
     up_l = from_bl((Mi.to_3x3() @ Vector((0, 0, 1))).normalized())
     hands = {('L' if h['side'] == 'left' else 'R'): h for h in s.get('hands', [])}
-    arms = {}; raised = False
+    arms = {}; raised = False; ear_up = {'R': 0.0, 'L': 0.0}
     for side, h in hands.items():
         at = Vector(h['body']); at.y -= lift
         o = hands.get('R' if side == 'L' else 'L'); other = Vector(o['body']) - Vector((0, lift, 0)) if o else at + Vector((0, 0, -1 if side == 'R' else 1))
@@ -165,16 +165,27 @@ def fam_kwargs(r, m, s, f):
         elif hold == 'drawing': spec.update(palm=tuple(inward), cup=None)
         elif hold == 'laptop': spec.update(palm=(0, -1, 0), toes=True)
         elif hold == 'ball': spec.update(palm=tuple(up_l), cup=GRIP['ball'])
-        elif at.y > 1.95:                                                  # a raised, empty paw: a wave
+        elif at.y > 1.95 and abs(at.z) > 1.1:                              # raised and out to the side, empty: a wave
             spec.update(palm=tuple((cam_l - at).normalized()), pads=True, part=0.1); raised = True
+            ear_up[side] = 1.1 * min(1.0, (at.y - 1.95) / 0.4)                 # the ear on that side is pushed up out of the paw's way
+        elif at.y > 1.95:                                                  # raised and forward, empty: the throw's follow-through
+            spec.update(palm=(0.85, -0.5, 0.0), toes=True); raised = True
         arms[side] = spec
     face = s.get('face', 'flat'); hop = s.get('hop', 0.0) or 0.0
     eyes, mouth = None, {'happy': 'happy', 'flat': 'flat', 'tired': 'tired'}.get(face, 'happy')
     if face == 'tired': eyes = 'half'
     if face == 'happy' and (raised or hop > 0.02): eyes, mouth = 'happy', 'open'
     if s.get('blink'): eyes = 'closed'
-    look = s.get('look'); lk = tuple(to_bl(Vector(look['at']))) if look else None
-    return dict(matrix=M, seated=seated, look=lk, head=None if lk else (0.0, 0.0, 0.0), eyes=eyes, mouth=mouth, arms=arms, ears=round(ears_at(r, f['frame']), 3))
+    # the head takes part of the look (a plush toy turns a little and keeps its face to us), the eyes the rest
+    look = s.get('look'); head = (0.0, 0.0, 0.0); gaze = (0.0, 0.0)
+    if look:
+        yaw, pitch = look['yaw'], look['pitch']
+        ht = max(-HEAD_MAX[0], min(HEAD_MAX[0], 0.35 * yaw)); hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
+        gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
+        head = (round(ht, 4), round(hn, 4), 0.0)
+    e = ears_at(r, f['frame'])
+    return dict(matrix=M, seated=seated, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms,
+                ears=(round(max(e, ear_up['R']), 3), round(max(e, ear_up['L']), 3)))
 
 def blend(a, b, t):
     """Mix two puppy poses (dicts of numbers, tuples and dicts)."""
@@ -190,6 +201,11 @@ def blend(a, b, t):
         else: out[k] = (x or 0.0) * (1 - t) + (y or 0.0) * t
     return out
 def pup_kwargs(s):
+    if s.get('rig'):                                                   # sets r2: the state carries Puppy().pose()'s own parameters
+        P = {}
+        for k, v in s['rig'].items():
+            P[k] = tuple(v) if isinstance(v, list) else (dict(v) if isinstance(v, dict) else v)
+        return P
     P = blend(dict(PUP_POSES['stand']), dict(PUP_POSES['sit']), float(s.get('sit', 0)))
     if s.get('run') and s.get('runPhase') is not None:
         P = blend(P, PUP.gait((s['runPhase'] / (2 * math.pi)) % 1.0), float(s['run']))
@@ -364,10 +380,11 @@ def pose(f):
         else:
             kw = pup_kwargs(s); key = repr((kw, s['place'], s['heading']))
             if LAST.get('pup') != key:
-                PUP.pose(None, place=to_bl(Vector(s['place'])), heading=s['heading'], scale=s.get('scale', 0.9), **kw); LAST['pup'] = key
-                if s.get('holds') and s.get('mouth'):
-                    mb = PUP.at('head', PUP.mouth_pt); d = from_bl(mb) - Vector(s['mouth'])
-                    print('PUP mouth %d: Blender %s, state %s, off %.3f' % (n, tuple(round(v, 3) for v in from_bl(mb)), s['mouth'], d.length))
+                PUP.pose(None, place=to_bl(Vector(s['place'])), heading=s['heading'], scale=s.get('scale', 1.0), **kw); LAST['pup'] = key
+                for key_, pt in (('mouth', PUP.mouth_pt), ('ball', (1.2, 1.08, 0.0))):       # where the lead and the ball are held
+                    if s.get('holds') and s.get(key_):
+                        mb = from_bl(PUP.at('head', pt)); d = mb - Vector(s[key_])
+                        if d.length > 0.02: print('PUP %s %d: Blender %s, state %s, off %.3f' % (key_, n, tuple(round(v, 3) for v in mb), s[key_], d.length))
     if PAW:
         s = f['family']['paw']
         PAW.root.matrix_world = bl_m(s['matrixWorld']) if s.get('visible') else Matrix.Translation(FAR)
@@ -380,7 +397,7 @@ def pose(f):
     if old.users == 0: bpy.data.meshes.remove(old)
     T['set'] = time.time() - t
     bpy.context.view_layer.update()
-    if BORDER and not PREVIEW: set_border(f)
+    if BORDER and not PREVIEW and LAYER != 'contact': set_border(f)      # the contact shadow is broad: the whole frame, half size
     return T, L
 
 def set_border(f):
