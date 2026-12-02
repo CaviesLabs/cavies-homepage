@@ -147,13 +147,14 @@ def _font(px):
     return ImageFont.load_default()
 def _tiles(files, labels, cols, cw, ch, title, out):
     """Cells of cw x ch (each frame scaled whole), a label bar over each, a title over all."""
-    f1, f2 = _font(int(ch * 0.045) + 8), _font(int(ch * 0.05) + 10); bar = int(ch * 0.075) + 6; gap = 10; tt = bar + 14
+    f1, f2 = _font(int(ch * 0.045) + 8), _font(int(ch * 0.05) + 10); gap = 10
+    bar = int((int(ch * 0.045) + 8) * 1.6) + 6; tt = int((int(ch * 0.05) + 10) * 1.6) + 12     # tall enough for the text's ascent and descent
     rows = (len(files) + cols - 1) // cols
     sheet = Image.new('RGB', (cols * cw + (cols + 1) * gap, tt + rows * (ch + bar + gap) + gap), (245, 241, 234)); d = ImageDraw.Draw(sheet)
     d.text((gap, 6), title, fill=(50, 30, 34), font=f2)
     for i, (f_, l_) in enumerate(zip(files, labels)):
         x = gap + (i % cols) * (cw + gap); y = tt + (i // cols) * (ch + bar + gap)
-        d.rectangle((x, y, x + cw - 1, y + bar - 1), fill=(122, 47, 58)); d.text((x + 10, y + 4), l_, fill=(255, 255, 255), font=f1)
+        d.rectangle((x, y, x + cw - 1, y + bar - 1), fill=(122, 47, 58)); d.text((x + 10, y + bar // 2), l_, fill=(255, 255, 255), font=f1, anchor='lm')
         sheet.paste(Image.open(f_).convert('RGB').resize((cw, ch), Image.LANCZOS), (x, y + bar))
     sheet.save(out, quality=90); print('wrote', out, sheet.size)
 if G.grid:

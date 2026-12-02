@@ -219,6 +219,44 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
   at 960x540 and 128 samples, four of them full size, and the timings. The press is an insert: the owner's arms
   are short beside its round body, so it stands where its right paw just reaches and only that arm is rendered
   (`alone`), as the film's state has it (`paw`).
+- `blender/family_film.py` (family round 2, the family in the film): reads `film.state()` and builds each
+  character once (the helpers as `cavy_film.py` does, the owner, partner and child through `family_lib.py` with
+  their held props left to the browser, the puppy, the press paw), then poses them per frame from `family`. It
+  renders the same two layers as `cavy_film.py` (`--layer cavies`, `--layer contact`), so `join.py` joins it the
+  same way; object indices: helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, paw 8. Same commands as above
+  with `family_film.py` in place of `cavy_film.py`; also `--roles owner,pup`, `--nofur`, `--noset`, `--density`,
+  `--preview`. A member whose pose has not changed since the last frame is not re-posed.
+  - Grips (`fam_kwargs`): a mug or bowl is held between two inward palms cupped round it; the drawing flat between
+    them; the laptop with palms down on the keys; the ball palm up. An empty paw raised high and out to the side is
+    a wave: palm to the camera with its pink pads, the arm's fur parted from the cheek's, the ear on that side
+    lifted clear. Raised high and forward, it is the throw's follow-through. The ears lag a hop (they flop up as
+    the body falls and down as it rises). Faces follow the state's `face`; a happy member hopping or with a paw
+    up opens its mouth.
+  - The press paw (`family_lib.PressPaw`): a forearm and a paw that is felt, not pile: fine dense fibres (a gap of
+    0.0072 on the paw, 0.0105 on the forearm, 16 fibres to a clump), the owner's coat on the forearm, the pink palm
+    and toe beans toward the button. Placed by the state's `paw.matrixWorld`, which carries the press squash.
+  - Light follows the state's `light`. The sun takes its direction, colour and strength (1.75 for every 2.05 of
+    the browser's); the sky, the fill and the rim take the ambient's colours and strength (1.0 at the day desk's
+    hemisphere 0.8 and environment 0.3); each lamp the browser lights (office desk lamp, home floor lamp, night desk
+    lamp, the night monitor's glow) is a point light at its place with the browser's fall-off worked out at the
+    characters. So the fur is warm under the evening lamp and dim, not glowing, at night.
+  - The set: a mesh made from the browser's depth pass (every fourth pixel, coloured from the plate, cut where the
+    depth jumps) stands in for the room. The camera does not see it; it blocks and bounces the sun, so a character
+    under the table or behind the desk is shaded, and it catches the contact shadows where the set really is
+    (chair seats, the bench, the table top), not only on the floor. The contact layer renders the whole frame (no
+    border) with its depth, and `join.py` draws a contact shadow only where that depth matches the set's.
+  - `sheets.py --grid` (labelled grid of pictures, `--grid-cell 960x540`) and `--evenstrip` (evenly spaced frames
+    of a folder) make the round's sheet and the clips' strips.
+  - Measured on the three round-2 clips (RTX 4090, 128 samples, calls of 16 frames, each call's scene build of 25 to
+    40 s included; GPU-lock waits not): after-evening 10.6 s a frame for the cavies layer, 5.9 contact; the bench
+    12.9 and 7.8; after-morning (all three at the table) 17.6 and 9.5; the join 3.2 to 3.3 s a frame in the job
+    slots. Overall 21.7 s of GPU and 3.3 s of join a frame: the film's 600 family frames about 3.6 hours of GPU
+    and 0.6 hours of joining (extrapolated). Keep each Blender call to about 16 frames (5 minutes) so a
+    background job's time limit never cuts one off.
+  - Held things: day.js puts a held ball's middle at the paw point, so the Blender paw goes under it, palm up, and
+    the body's fibres part round it. A raised empty paw out to the side (the wave) moves 0.3 away from the head
+    across the camera's view, the head turns half toward the camera and the mouth smiles, eased in with the arm's
+    height.
 - `blender/join.py`: cavy over set where the cavy is nearer (compared at twice the size, then averaged, so fur
   edges over a prop stay soft), the film's tone mapping and vignette applied to the cavy layer, a share of its
   tilt-shift (below), then the captions on top.
