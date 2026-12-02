@@ -15,6 +15,25 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": sets round 3, five staging fixes in the stand-ins: 3 December 2026
+
+**What shipped**
+- Nothing on the site. Five fixes the seat owed from its read of poses round 2, all in the stand-ins' movement (ee1d103, 963d3da, 652916b, b1769e4, b6039a3, a8e3f60): the paws on Send and the sign-off come from below again, so the card's heading stays readable; the owner keeps its face at breakfast (the body turns 0.06 rad, the look does the rest); the throw is with the paw on the camera's side and the ball never crosses the face; the desk lamp sits further left in every office shot, off the owner's face in the wave; the owner leaves by turning on the chair and leaping toward the door.
+
+**Open**
+- Meow's verdict on poses round 2 is still open; these fixes are not yet rendered in fur.
+- `family_film.py` reads a high, empty paw as a wave (open palm, head half-turned), so the owner's paw does that for about five frames after the throw's release. The state should say "wave" outright.
+- The exit's last frames: the owner's head passes behind the lamp, and the turn peaks at about 12 degrees a frame. To judge in fur.
+
+**How to verify**
+- `node render.mjs --stills 32.77,54.4,81.33,67.6,71.53,72.6` and `node check-reach.mjs` in `showcase/film/` (the reach check passes; the furthest hand is 1.328 of 1.35).
+
+**Disk**: the worker cleared 142 MB from `showcase/film/out/`. In the output folder the seat deleted `one-press-sets-r2.mp4` (replaced by `one-press-sets-r3.mp4`) and filed round 2's sheets in `old-rounds/`.
+
+**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). Single frames of the clay stand-ins only. No agent has watched the film at speed or heard it.
+
+---
+
 ## "One press": the family in fur in the film's own frames, poses round 2 put to Meow: 3 December 2026
 
 **What shipped**
