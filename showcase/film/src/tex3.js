@@ -1,23 +1,8 @@
 // Pictures for the owner's day: the child's drawing, the photos in the frame, the phone, the clock, the calendar.
-// All drawn here on canvases, like the rest of the film. The family in them are the stand-in loaf shapes.
+// All drawn here on canvases, like the rest of the film; the photos are Blender stills of the family (photoTex).
 import { C, SERIF, SANS, canvasTex, rr, txt, rng } from './kit.js';
 
 const f = (w, px, fam = SANS) => `${w} ${px}px ${fam}`;
-const CLAY = { owner: '#b7a89b', partner: '#c9b4a3', child: '#d6c3b1', pup: '#9f9083' };
-
-// a loaf with two dot eyes, as a flat picture
-function loaf(ctx, x, y, w, h, col, o = {}) {
-  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y - h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = C.ink; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * w * 0.17, y - h * 0.72, Math.max(2, w * 0.05), 0, 7); ctx.fill(); }
-  if (o.glasses) { ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(2, w * 0.03); for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x + s * w * 0.17, y - h * 0.72, w * 0.11, 0, 7); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(x - w * 0.06, y - h * 0.72); ctx.lineTo(x + w * 0.06, y - h * 0.72); ctx.stroke(); }
-  if (o.scarf) { ctx.fillStyle = C.wine; ctx.fillRect(x - w * 0.42, y - h * 0.46, w * 0.84, h * 0.08); }
-}
-function pup(ctx, x, y, s) {
-  ctx.fillStyle = CLAY.pup; ctx.beginPath(); ctx.ellipse(x, y - s * 0.3, s * 0.55, s * 0.3, 0, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + s * 0.45, y - s * 0.55, s * 0.26, 0, 7); ctx.fill();
-  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x + s * 0.52, y - s * 0.6, s * 0.04, 0, 7); ctx.fill();
-}
-
 // The child's drawing: crayon on white paper, the family holding paws under a sun. 'house': by the house (the first
 // one, that ends up on the wall); 'park': under a tree with a ball in the air (the one after the day at the park).
 // Pass 2: the strokes are about twice as thick and the figures filled, so it reads at film size.
@@ -48,24 +33,20 @@ export const drawingTex = (kind = 'house') => canvasTex(640, 480, (ctx, w, h) =>
   crayon(C.pink, 8, [[330, 140], [310, 120], [330, 100], [350, 120], [370, 100], [390, 120], [370, 140], [350, 165], [330, 140]]);
 });
 
-// The photo in the frame. 'old': the family without the owner (all the owner sees of them).
-// 'new': the family at the park, the owner in it, the ball in the air.
-export const photoTex = (kind) => canvasTex(480, 600, (ctx, w, h) => {
-  const park = kind === 'new';
-  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, park ? '#cfe6f2' : '#efe6da'); g.addColorStop(1, park ? '#e8f2dc' : '#e2d6c6'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  // Pass 2: the figures fill the frame so the change reads at film size. Old: the partner and the child, a space in
-  // the middle where the owner would be. New: the owner in the middle, the partner and the child either side.
-  if (park) {
-    ctx.fillStyle = '#bfe0a0'; ctx.fillRect(0, h * 0.68, w, h);
-    ctx.fillStyle = '#8fcf9a'; for (const [x, y, r] of [[30, 200, 80], [-10, 260, 60], [90, 250, 60]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
-    ctx.fillStyle = C.limeDeep; ctx.beginPath(); ctx.arc(392, 110, 24, 0, 7); ctx.fill();
-    loaf(ctx, 112, 560, 150, 250, CLAY.partner, { scarf: true }); loaf(ctx, 368, 560, 112, 170, CLAY.child);
-    loaf(ctx, 240, 575, 190, 320, CLAY.owner, { glasses: true }); pup(ctx, 330, 590, 96);
-  } else {
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, h * 0.68, w, h);
-    loaf(ctx, 110, 560, 160, 270, CLAY.partner, { scarf: true }); loaf(ctx, 380, 560, 120, 180, CLAY.child); pup(ctx, 210, 590, 96);
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 18; ctx.strokeRect(9, 9, w - 18, h - 18);
+// The photo in the frame (render group 1, 3 Dec 2026). 'old': the family the owner only sees in a photo (the partner,
+// the child and the puppy at the park). 'new': all of them at the park, the owner in the picture, the puppy with the
+// ball. Both are Blender stills of the accepted family and puppy (blender/photo_stills.py, public/photo-old.jpg and
+// photo-new.jpg, 768 x 960, the frame's 4 to 5), drawn here with the print's white border. loadPhotos() reads them
+// before the film is ready (main.js), so every frame has them.
+const PHOTOS = {};
+export const loadPhotos = () => Promise.all(['old', 'new'].map((k) => new Promise((res, rej) => {
+  const im = new Image(); im.onload = () => { PHOTOS[k] = im; res(); }; im.onerror = () => rej(new Error('photo ' + k)); im.src = `${import.meta.env.BASE_URL}photo-${k}.jpg`;
+})));
+export const photoTex = (kind) => canvasTex(768, 960, (ctx, w, h) => {
+  const im = PHOTOS[kind === 'new' ? 'new' : 'old'];
+  if (!im) throw new Error('photoTex before loadPhotos');
+  ctx.drawImage(im, 0, 0, w, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 29; ctx.strokeRect(14.5, 14.5, w - 29, h - 29);
 });
 
 // The phone: dark until it lights up with one message.

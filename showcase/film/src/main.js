@@ -37,6 +37,7 @@ async function boot() {
     document.fonts.load('500 40px "Manrope Variable"'), document.fonts.load('800 40px "Manrope Variable"'),
   ]);
   await document.fonts.ready;
+  await T3.loadPhotos();   // the two photos in the frame (Blender stills, public/photo-*.jpg)
 
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('gl');
