@@ -247,16 +247,23 @@ def set_mesh(f):
     used = np.unique(quads); remap = -np.ones(gh * gw, np.int64); remap[used] = np.arange(len(used))
     quads = remap[quads]; V = V[used]
     Vb = np.stack([V[:, 0], -V[:, 2], V[:, 1]], -1)
-    me = bpy.data.meshes.new('set'); me.vertices.add(len(Vb)); me.vertices.foreach_set('co', Vb.astype(np.float32).ravel())
-    nq = len(quads); me.loops.add(nq * 4); me.loops.foreach_set('vertex_index', quads[:, ::-1].astype(np.int32).ravel())
-    me.polygons.add(nq); me.polygons.foreach_set('loop_start', (np.arange(nq) * 4).astype(np.int32)); me.update(calc_edges=True)
+    me = quad_mesh('set', Vb, quads)
+    # the contact shadow is caught only on surfaces that face up (floor, seats, table tops): a held card or a wall
+    # just behind the fur would take a shadow it should not, cut in steps at the mesh's four-pixel edge
+    nn = np.cross(Vb[quads[:, 2]] - Vb[quads[:, 0]], Vb[quads[:, 3]] - Vb[quads[:, 1]])
+    mc = quad_mesh('setup', Vb, quads[np.abs(nn[:, 2]) > 0.6 * np.linalg.norm(nn, axis=1)])
     try:
         img = bpy.data.images.load(pp, check_existing=False); px = np.array(img.pixels[:], np.float32).reshape(H, W, 4)[::-1, :, :3]; bpy.data.images.remove(img)
         cs = px[(np.arange(gh) * step + step // 2) // SS][:, (np.arange(gw) * step + step // 2) // SS].reshape(-1, 3)[used]
         cs = np.where(cs <= 0.04045, cs / 12.92, ((cs + 0.055) / 1.055) ** 2.4) * 0.85
         ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.concatenate([cs, np.ones((len(cs), 1))], 1).astype(np.float32).ravel())
     except Exception as e: print('SET no plate colours', e)
-    me.materials.append(SETMAT)
+    me.materials.append(SETMAT); mc.materials.append(SETMAT)
+    return me, mc
+def quad_mesh(name, Vb, quads):
+    me = bpy.data.meshes.new(name); me.vertices.add(len(Vb)); me.vertices.foreach_set('co', Vb.astype(np.float32).ravel())
+    nq = len(quads); me.loops.add(nq * 4); me.loops.foreach_set('vertex_index', quads[:, ::-1].astype(np.int32).ravel())
+    me.polygons.add(nq); me.polygons.foreach_set('loop_start', (np.arange(nq) * 4).astype(np.int32)); me.update(calc_edges=True)
     return me
 SETMAT = mat_plain('setm', '#d8d0c4', 0.9)
 _at = SETMAT.node_tree.nodes.new('ShaderNodeAttribute'); _at.attribute_name = 'Col'
@@ -398,11 +405,12 @@ def pose(f):
         PAW.root.matrix_world = bl_m(s['matrixWorld']) if s.get('visible') else Matrix.Translation(FAR)
     T['pose'] = time.time() - t; t = time.time()
     global setocc
-    me = set_mesh(f)
-    old = setocc.data
-    if me is not None: setocc.data = me; setcatch.data = me
+    ms = set_mesh(f)
+    olds = (setocc.data, setcatch.data)
+    if ms is not None: setocc.data, setcatch.data = ms
     else: setocc.data = bpy.data.meshes.new('set0'); setcatch.data = setocc.data
-    if old.users == 0: bpy.data.meshes.remove(old)
+    for old in set(olds):
+        if old.users == 0: bpy.data.meshes.remove(old)
     T['set'] = time.time() - t
     bpy.context.view_layer.update()
     if BORDER and not PREVIEW and LAYER != 'contact': set_border(f)      # the contact shadow is broad: the whole frame, half size
