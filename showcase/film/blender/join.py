@@ -85,6 +85,13 @@ def browser_depth(n):
     return np.where(np.isnan(z), np.inf, z)
 def browser_mask(n):
     return np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3] > 127
+# the mask's exact colours (src/passes.js MASK): helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, pressing paw 8,
+# the same numbers as the Blender object index (family_film.py)
+MASKCOL = np.array([(0, 0, 0), (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255), (0, 255, 255), (255, 128, 0), (128, 0, 255)], float)
+NAMES = {1: 'cavy0', 2: 'cavy1', 3: 'cavy2', 4: 'owner', 5: 'partner', 6: 'child', 7: 'pup', 8: 'paw'}
+def mask_ids(n):
+    m = np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3].astype(float)
+    return np.argmin(((m[..., None, :] - MASKCOL[None, None]) ** 2).sum(-1), -1)
 def rgb(p): return np.asarray(Image.open(p).convert('RGB'), np.float32) / 255
 def rgba(p): return np.asarray(Image.open(p).convert('RGBA'), np.float32) / 255
 
@@ -98,10 +105,13 @@ FRAME = {f['frame']: f for f in st['frames']}
 
 def cavy_layer(n, expo):
     c, zc, idx, sh = read_exr(f'{CAV}/{n:04d}.exr'); a = c[..., 3:4]
-    cp = f'{D}/contact/{n:04d}.exr'
+    cp = f'{D}/contact/{n:04d}.exr'; zsh = None
     if os.path.exists(cp):                                                           # the contact shadow, rendered at half size
         with OpenEXR.File(cp, separate_channels=True) as f_:
-            sh = next(v.pixels for part in f_.parts for k, v in part.channels.items() if k.endswith('Combined.A')).astype(np.float32)
+            chs = {k: v.pixels for part in f_.parts for k, v in part.channels.items()}
+        sh = next(v for k, v in chs.items() if k.endswith('Combined.A')).astype(np.float32)
+        zk = [k for k in chs if k.endswith('Depth.Z')]                               # family_film.py: where the shadow lies (floor or set)
+        if zk: zsh = ndimage.zoom(chs[zk[0]].astype(np.float32), (H / sh.shape[0], W / sh.shape[1]), order=0, mode='nearest')
         sh = ndimage.zoom(sh, (H / sh.shape[0], W / sh.shape[1]), order=1, mode='nearest')
     # tone map the straight colour, then premultiply again
     straight = c[..., :3] * expo / np.maximum(a, 1e-6)
@@ -124,7 +134,12 @@ def cavy_layer(n, expo):
     layer[..., :3] *= VIG
     # the contact shadow lies on the floor: hidden only under props well above the floor (A.lift), so it still
     # darkens the cards lying on the floor round the cavy
-    shade = sh * A.contact * shown(np.where(sh > 0, floor_depth(FRAME[n]), np.inf), A.lift)
+    if zsh is None: shade = sh * A.contact * shown(np.where(sh > 0, floor_depth(FRAME[n]), np.inf), A.lift)
+    else:                                                                            # a shadow on the set or the floor: hidden only by what
+        z2 = up(np.where((sh > 0) & (zsh < 1e5), zsh, np.inf))                       # is clearly in front of the surface it lies on
+        tol = 0.05 + 0.02 * np.where(np.isfinite(z2), z2, 0)
+        v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 + tol) / tol, 0, 1))
+        shade = sh * A.contact * v.reshape(H, SS, W, SS).mean((1, 3))
     shade = tilt(shade[..., None])[..., 0]
     return layer, a[..., 0], idx, vis[..., 0], shade
 
@@ -174,7 +189,7 @@ checks = []; t0 = time.time()
 for k, n in enumerate(frames):
     img, layer, a, idx, vis = composite(n, expo)
     if A.check:
-        m = browser_mask(n); row = {'frame': n}
+        mid = mask_ids(n); row = {'frame': n}
         # occlusion: a prop drawn over the cavy (prop in front) and the cavy drawn over a prop (prop behind)
         zb1 = browser_depth(n).reshape(H, SS, W, SS).min((1, 3))
         row['prop_in_front_px'] = int(((a > 0.5) & (vis < 0.5)).sum())
@@ -183,14 +198,14 @@ for k, n in enumerate(frames):
         # the index is one sample a pixel: fur edge pixels that read 0 take the nearest cavy's number
         if ((a > 0) & (lab == 0)).any():
             _, (iy, ix) = ndimage.distance_transform_edt(lab == 0, return_indices=True); lab = np.where(lab == 0, lab[iy, ix], lab)
-        for i in range(3):
-            bm = m[..., i]; ba = a * (lab == i + 1)
+        for i in range(8):
+            bm = mid == i + 1; ba = a * (lab == i + 1)
             if bm.sum() < 50 or ba.sum() < 50: continue
             yy, xx = np.mgrid[0:H, 0:W]
             cb = np.array([(yy * bm).sum() / bm.sum(), (xx * bm).sum() / bm.sum()])
             cbl = np.array([(yy * ba).sum() / ba.sum(), (xx * ba).sum() / ba.sum()])
             solid = ba > 0.5
-            row[f'cavy{i}'] = dict(offset_px=round(float(np.hypot(*(cbl - cb))), 2), dx=round(float(cbl[1] - cb[1]), 2), dy=round(float(cbl[0] - cb[0]), 2),
+            row[NAMES[i + 1]] = dict(offset_px=round(float(np.hypot(*(cbl - cb))), 2), dx=round(float(cbl[1] - cb[1]), 2), dy=round(float(cbl[0] - cb[0]), 2),
                                    iou=round(float((solid & bm).sum() / (solid | bm).sum()), 3), mask_covered=round(float((solid & bm).sum() / bm.sum()), 3),
                                    area_ratio=round(float(solid.sum() / bm.sum()), 3), hidden_by_props=round(float(1 - (vis * ba).sum() / max(ba.sum(), 1e-6)), 3))
         checks.append(row)

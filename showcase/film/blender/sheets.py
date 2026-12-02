@@ -134,3 +134,33 @@ if W3.align_numbers:
                                                   f'mean dx {np.mean([r["dx"] for r in rows]):.2f}, mean dy {np.mean([r["dy"] for r in rows]):.2f}, IoU mean {np.mean([r["iou"] for r in rows]):.3f}, '
                                                   f'area ratio mean {np.mean([r["area"] for r in rows]):.3f}, lowest row Blender minus browser mean {np.mean([r["bottom_dy"] for r in rows]):.1f} px')
     json.dump(table, open(f'{D}/align.json', 'w'), indent=1)
+
+# ---------------- a labelled grid of whole frames (a pose sheet) and an even strip of a clip ----------------
+ap5 = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+for k in ('--grid', '--grid-files', '--grid-labels', '--grid-title', '--grid-cols', '--grid-cell', '--evenstrip', '--evenstrip-dir', '--evenstrip-n', '--evenstrip-title'): ap5.add_argument(k)
+G, _ = ap5.parse_known_args()
+def _font(px):
+    from PIL import ImageFont
+    for f_ in ('C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/arial.ttf'):
+        try: return ImageFont.truetype(f_, px)
+        except Exception: pass
+    return ImageFont.load_default()
+def _tiles(files, labels, cols, cw, ch, title, out):
+    """Cells of cw x ch (each frame scaled whole), a label bar over each, a title over all."""
+    f1, f2 = _font(int(ch * 0.045) + 8), _font(int(ch * 0.05) + 10); bar = int(ch * 0.075) + 6; gap = 10; tt = bar + 14
+    rows = (len(files) + cols - 1) // cols
+    sheet = Image.new('RGB', (cols * cw + (cols + 1) * gap, tt + rows * (ch + bar + gap) + gap), (245, 241, 234)); d = ImageDraw.Draw(sheet)
+    d.text((gap, 6), title, fill=(50, 30, 34), font=f2)
+    for i, (f_, l_) in enumerate(zip(files, labels)):
+        x = gap + (i % cols) * (cw + gap); y = tt + (i // cols) * (ch + bar + gap)
+        d.rectangle((x, y, x + cw - 1, y + bar - 1), fill=(122, 47, 58)); d.text((x + 10, y + 4), l_, fill=(255, 255, 255), font=f1)
+        sheet.paste(Image.open(f_).convert('RGB').resize((cw, ch), Image.LANCZOS), (x, y + bar))
+    sheet.save(out, quality=90); print('wrote', out, sheet.size)
+if G.grid:
+    cw, ch = [int(v) for v in (G.grid_cell or '960x540').split('x')]
+    _tiles(G.grid_files.split(','), G.grid_labels.split('|'), int(G.grid_cols or 2), cw, ch, G.grid_title or '', G.grid)
+if G.evenstrip:
+    import glob, os
+    fs = sorted(glob.glob(f'{G.evenstrip_dir}/*.png')); k = int(G.evenstrip_n or 8)
+    pick = [fs[round(i * (len(fs) - 1) / (k - 1))] for i in range(k)]
+    _tiles(pick, [f'frame {os.path.basename(p)[:4]}' for p in pick], 4, 480, 270, G.evenstrip_title or '', G.evenstrip)
