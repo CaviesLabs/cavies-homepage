@@ -256,6 +256,14 @@ async function boot() {
     return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
   }
   // A cavy eats a flat thing: it lifts to the mouth, then slides in and is gone.
+  // The mouth is the middle of the Blender cavy's "w" lips, just below its nose (blender/cavy_lib.py: nose at
+  // y 0.505, lips from 0.379 to 0.421), in the cavy body's own frame, so the card follows the chewing wobble.
+  // The card is placed once the cavies are posed (placeFed); the card each cavy holds goes to the state (bite).
+  const MOUTH = new THREE.Vector3(0.7, 0.405, 0), mouthV = new THREE.Vector3(), fedLater = [], bite = [null, null, null];
+  const cardW = (item) => {
+    if (item.userData.w === undefined) { const g = item.userData.body && item.userData.body.geometry; if (g) { g.computeBoundingBox(); item.userData.w = g.boundingBox.max.x - g.boundingBox.min.x; } else item.userData.w = null; }
+    return item.userData.w;
+  };
   function feed(item, t, a, dur, ci, from, o = {}) {
     const { s0 = 1, s1 = 0.5, len = 1.4, yaw0 = 0 } = o;
     const k = seg(t, a, a + dur); const c = base[ci];
@@ -263,14 +271,24 @@ async function boot() {
     if (k >= 1) { item.visible = false; return; }
     item.visible = true;
     const fx = Math.cos(c.heading), fz = -Math.sin(c.heading);
-    const ka = E.io(seg(k, 0, 0.45)), kb = seg(k, 0.45, 1), L = len * s1;
-    const mx = c.x + fx * 0.66, mz = c.z + fz * 0.66, my = 0.42 + c.hop;
-    const sx = mx + fx * (L / 2 + 0.06), sz = mz + fz * (L / 2 + 0.06);
-    item.position.set(lerp(from.x, sx, ka) - fx * L * kb, lerp(from.y, my, ka) + Math.sin(ka * Math.PI) * 0.45, lerp(from.z, sz, ka) - fz * L * kb);
+    const ka = E.io(seg(k, 0, 0.45)), kb = seg(k, 0.45, 1), L = len * s1, sc = lerp(s0, s1, ka) * (1 - 0.3 * kb);
+    fedLater.push(() => {
+      const m = cavies[ci].userData.b.localToWorld(mouthV.copy(MOUTH));
+      const sx = m.x + fx * (L / 2 + 0.06), sz = m.z + fz * (L / 2 + 0.06);
+      item.position.set(lerp(from.x, sx, ka) - fx * L * kb, lerp(from.y, m.y, ka) + Math.sin(ka * Math.PI) * 0.45, lerp(from.z, sz, ka) - fz * L * kb);
+    });
     let yawT = Math.atan2(-fx, -fz); while (yawT - yaw0 > Math.PI) yawT -= Math.PI * 2; while (yawT - yaw0 < -Math.PI) yawT += Math.PI * 2;
     item.rotation.set(-HALF + 0.06 * ka, lerp(yaw0, yawT, ka), 0, 'YXZ');
-    item.scale.setScalar(lerp(s0, s1, ka) * (1 - 0.3 * kb));
-    if (kb > 0) nom[ci] = 1;
+    item.scale.setScalar(sc);
+    if (kb > 0) {
+      nom[ci] = 1; const w = cardW(item);
+      if (w && (!bite[ci] || kb < bite[ci].kb)) bite[ci] = { kb, w: w * sc };       // the newest card in the mouth is the one held
+    }
+  }
+  function placeFed() {
+    for (const c of cavies) c.updateMatrixWorld(true);
+    for (const f of fedLater) f();
+    fedLater.length = 0;
   }
 
   // ================= camera: one slow push per shot =================
@@ -346,7 +364,7 @@ async function boot() {
     hemi.intensity = lerp(0.8, 0.16, night); scene.environmentIntensity = lerp(0.3, 0.05, night);
     lampLight.intensity = night * 13; glow.intensity = night * 10; lampD.userData.bulb.material.emissiveIntensity = night * 4;
     bloom.intensity = night * 0.75;
-    for (let i = 0; i < 3; i++) { base[i] = cavyBase(i, t, shot); nom[i] = 0; }
+    for (let i = 0; i < 3; i++) { base[i] = cavyBase(i, t, shot); nom[i] = 0; bite[i] = null; }
 
     // --- A: the pile is eaten, sheet by sheet ---
     clutter.forEach((c, i) => {
@@ -494,8 +512,10 @@ async function boot() {
       const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
       const face = night ? 'sleep' : eating || pk || blink || shot.name === 'end' && t - shot.a > 2.4 ? 'happy' : 'open';
       o.userData.setFace(face);
-      o.userData.state = { x: s.x, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night };
+      o.userData.state = { x: s.x, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night,
+        bite: bite[i] ? Number((bite[i].w / 2 / o.userData.b.scale.z).toFixed(4)) : null };   // half the held card's width, body frame
     });
+    placeFed();
 
     overlay.update(t, night, shot);
     poseInfo = { t, shot: shot.name, view };
