@@ -553,12 +553,15 @@ class Member:
         self.eyes0 = 'happy' if ch.get('happy') else 'open'
         self._face(self.eyes0, 'happy', (0.0, 0.0))
         # ears: petals high on the sides of the head, hanging out and down
+        self.ear_info = []                                             # (ear object, hinge, side, fibre range in wearfur): for ears=
         for k, s in enumerate((1, -1)):
             col = ch['ears'][k]
             at_ = bpt((0.12, 0.8, 0.72 * s), 0.08)
             ear = blob(name + '-ear', (0.44, 0.11, 0.54), at_, rot=(0.8 * s, 0.3 * s, 0), offset=(0, 0, 0.4 * s), seg=64, rings=40, mat=mat_plain(name + '-earskin', col, 1.0))
             tip_ = at_ + Euler((0.8 * s, 0.3 * s, 0), 'XYZ').to_matrix() @ Vector((0, 0, 0.64 * s)); caps.append((at_, tip_, 0.2))
+            n0 = sum(len(p) for p, _ in wearfur)
             wearfur.append(mesh_fur(ear, col, rng, 40, 0.14, 0.026, flow=(0.0, -0.8, 0.6 * s))); self._own(ear, True)
+            self.ear_info.append((ear.name, np.array(at_), s, (n0, n0 + len(wearfur[-1][0]))))
         # hind feet at the front of the seat; each foot is one object with its own fibres, moved whole
         self.feet = []
         for s in (1, -1):
@@ -758,6 +761,20 @@ class Member:
         paw.data.update()
         pf = mesh_fur(paw, FELT, rng, 60, 0.035, 0.012, lean=(40, 14), frizz=0.2)
         parts = [paw]
+        if spec.get('pads'):                                           # the palm shown (a wave): a bean and three toe beans,
+            beans = [((-0.025, 0.0), (0.075, 0.085)), ((0.105, -0.072), (0.036, 0.034)), ((0.125, 0.0), (0.038, 0.036)), ((0.105, 0.072), (0.036, 0.034))]
+            for (x, y), (ra, rb) in beans:                             # a deeper pink, standing proud of the felt's fuzz
+                z = 0.125 * math.sqrt(max(0.0, 1 - (x / 0.18) ** 2 - (y / 0.16) ** 2)) + 0.012
+                bean = blob(nm + '-bean', (ra, rb, 0.022), Vector((0, 0, 0)), seg=24, rings=14, mat=self.mats['toe'])
+                for v in bean.data.vertices:
+                    q = from_bl(v.co); v.co = to_bl(place(Vector((x + q.x, y + q.y, z + q.z))))
+                bean.data.update(); parts.append(bean)
+            loc = pf[0][:, 0] - np.array(pw)                           # roots in the paw frame: drop the fuzz under the beans
+            qa, qb, qn = loc @ np.array(a), loc @ np.array(b), loc @ np.array(n)
+            under = np.zeros(len(loc), bool)
+            for (x, y), (ra, rb) in beans:
+                under |= (qn > 0.02) & (((qa - x) / (ra + 0.02)) ** 2 + ((qb - y) / (rb + 0.02)) ** 2 < 1)
+            pf = (pf[0][~under], pf[1][~under])
         if spec.get('toes'):                                           # three short seams over the front of the paw's back
             for j in (-1, 0, 1):
                 seam = []
@@ -779,7 +796,8 @@ class Member:
         parts.append(arm)
         for p in parts: self._own(p, False)
         if not SET['nofur']: parts.append(self._hair(nm + '-armfur', [pf, (ap[keep], ac[keep])]))
-        return parts, [(sh, wr, 0.33), (pw, pw, 0.2)]
+        pt = float(spec.get('part', 0.0))                              # part: the body's fibres kept further off the arm (a raised
+        return parts, [(sh, wr, 0.33 + pt), (pw, pw, 0.2 + pt)]       # arm beside the cheek then reads apart from it)
 
     # ---- the body's fibres for a pose ----
     def _static_rest(self):
@@ -802,16 +820,26 @@ class Member:
             rc.append((self._turn_v(a_, rv, -1), self._turn_v(b_, rv, -1), r_))
         k2, P = shrink_clear(pts[keep], rc)
         P = P[k2]; Cc = col[keep][k2]
-        P = np.concatenate([P, self.wearfur[0]]); Cc = np.concatenate([Cc, self.wearfur[1]])
+        WP = self.wearfur[0]
+        if getattr(self, 'ear_ang', 0.0):                              # the ears flop (pose's ears=): their fibres swing with them
+            WP = WP.copy()
+            for _, hinge, s, (i0, i1) in self.ear_info:
+                WP[i0:i1] = self._ear_rot(WP[i0:i1].astype(float), hinge, s).astype(np.float32)
+        P = np.concatenate([P, WP]); Cc = np.concatenate([Cc, self.wearfur[1]])
         if np.any(rv):
             w = head_w(P[:, 0, 1]); mv = w > 1e-4
             P[mv] = rot_field(P[mv].astype(float), w[mv][:, None], rv, HEAD_PIV).astype(np.float32)
         if self.hair is None: self.hair = self._hair(self.name + '-fur', [(P, Cc)])
         else: hair_swap(self.hair, P, Cc)
 
+    def _ear_rot(self, P, hinge, s):
+        """An ear swung about its hinge: + lifts it out and up (plush ears lag a hop and flop on landing)."""
+        return rot_field(P, np.ones(P.shape[:-1]), np.array([-s * self.ear_ang, 0.0, 0.0]), hinge)
     def _deform(self, rv):
+        ears = {nm_: (h, s) for nm_, h, s, _ in getattr(self, 'ear_info', [])} if getattr(self, 'ear_ang', 0.0) else {}
         for nm_, (o, rest) in self.rest.items():
             if o.type == 'MESH':
+                if nm_ in ears: rest = self._ear_rot(rest, *ears[nm_])
                 P = self._turn(rest, rv); o.data.vertices.foreach_set('co', np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1).ravel()); o.data.update()
             else:
                 for s_, R in zip(o.data.splines, rest):
@@ -829,12 +857,22 @@ class Member:
         bpy.context.view_layer.update()
 
     def pose(self, place=None, heading=None, scale=None, lean=(0.0, 0.0), seated=True, feet=None, hop=0.0, squash=0.0,
-             head=None, look=None, eyes=None, gaze=(0.0, 0.0), mouth='happy', arms=None, caps=(), props=False):
-        """Pose the member (module docstring). Returns the seconds each step took."""
+             head=None, look=None, eyes=None, gaze=(0.0, 0.0), mouth='happy', arms=None, caps=(), props=False,
+             matrix=None, ears=0.0):
+        """Pose the member (module docstring). Returns the seconds each step took.
+        matrix: the root's whole placing as one Blender matrix (the film state's body matrix: place, heading, lean, hop,
+        squash and scale), used in place of place/heading/scale/lean/hop/squash; standing still adds the feet's lift.
+        ears: radians the ears swing out and up about their hinges (+), or down against the head (-)."""
         T = {}; t = time.time()
-        pl = getattr(self, 'placed', dict(place=(0, 0, 0), heading=0.0, scale=self.size))
-        self.place(pl['place'] if place is None else place, pl['heading'] if heading is None else heading,
-                   pl['scale'] if scale is None else scale, lean, hop, squash, 0.0 if seated else LIFT_STAND)
+        if matrix is not None:
+            self.root.matrix_world = Matrix(matrix) @ Matrix.Translation((0, 0, 0.0 if seated else LIFT_STAND))
+            self.placed = dict(place=tuple(Matrix(matrix).to_translation()), heading=0.0, scale=Matrix(matrix).to_scale().x, matrix=Matrix(matrix))
+            bpy.context.view_layer.update()
+        else:
+            pl = getattr(self, 'placed', dict(place=(0, 0, 0), heading=0.0, scale=self.size))
+            self.place(pl['place'] if place is None else place, pl['heading'] if heading is None else heading,
+                       pl['scale'] if scale is None else scale, lean, hop, squash, 0.0 if seated else LIFT_STAND)
+        self.ear_ang = float(ears)
         for k, s in enumerate((1, -1)):                                 # the feet: forward on the seat, or under the body standing
             dx, up = (feet or ((0, 0), (0, 0)))[k]
             off = Vector((0.0, 0.0, 0.0)) if seated else Vector((-0.12, -LIFT_STAND - 0.01, -0.06 * s))
@@ -1128,6 +1166,85 @@ class Puppy:
                     head=(0, 3 * f, 0), ears=(45 + 25 * f, 15 + 10 * f), tail=(20 + 10 * f, 8 * math.sin(2 * a)), lift=0.06 + 0.16 * max(0.0, f),
                     stretch=0.05 * f, mouth='open', eyes='happy')
 
+
+# ---------------- the pressing paw (the film's insert shots: 'paw' in the state) ----------------
+PRESS = dict(root=0.0009, tip=0.0003, arm_len=0.085, arm_gap=0.0105, arm_f=16, paw_len=0.04, paw_gap=0.0072, paw_f=16)
+PAW_HALF = (0.1725, 0.16, 0.198)                     # the stand-in's pad: across (x), along the forearm (y), across (z); body units
+
+def _ell_pt(d, h):
+    """The point of an ellipsoid of half sizes h in direction d (rows), and its normal."""
+    h = np.asarray(h, float); k = 1 / np.sqrt(((d / h) ** 2).sum(-1, keepdims=True)); P = d * k
+    return P, unit(P / h ** 2)
+
+class PressPaw:
+    """The owner's right front paw and a forearm, alone, for the press inserts: seen from a hand's width away, so its
+    fibres are finer and denser than the body's (about 1 px wide at film size), a short plush pile on the forearm and
+    a felt fuzz on the pink paw, both the accepted colours (the forearm takes the owner's coat where the arm sits).
+    Its own frame is the state's paw frame in body units: the paw's middle at the origin, the forearm up +y to `fore`,
+    the pad's face at y = -0.16; toes (three seams) on the side `toes` (a unit direction in x, z) near the tip.
+    place(matrix) puts it with the state's matrixWorld (which carries the owner's 1.2, the size and the press squash)."""
+    def __init__(self, name='presspaw', fore=3.0, toes=(0.0, 0.0, -1.0), seed=2101, density=1.0):
+        t0 = time.time(); rng = np.random.default_rng(seed); self.name = name; ch = FAMILY['owner']; dens = max(0.05, density)
+        self.root = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(self.root)
+        inner = bpy.data.objects.new(name + '-unit', None); bpy.context.collection.objects.link(inner)
+        inner.parent = self.root; inner.scale = (SIZE['owner'],) * 3; self.inner = inner
+        parts = []
+        # the paw: an ellipsoid, pink felt
+        paw = blob(name + '-paw', PAW_HALF, Vector((0, 0, 0)), seg=48, rings=32, mat=fmat('pink')); parts.append(paw)
+        # the forearm: turned round y from inside the paw, 0.15 at the wrist (0.1 above the paw's middle, as the state's
+        # arm), 0.31 from 1.25 to the end: the paw stands out of it as a round pink end
+        y1 = fore + 0.3; ys = np.concatenate([np.linspace(0.05, 1.3, 40), np.linspace(1.3, y1, 12)[1:]])
+        def rad(y): return np.where(y < 0.1, 0.13 + 0.02 * (y - 0.05) / 0.05, 0.15 + 0.16 * nss(0.1, 1.25, y))
+        prof = [(0.0, 0.0)] + [(float(rad(y)), float(y)) for y in ys] + [(0.0, y1)]
+        arm = lathe(name + '-arm', prof, None, seg=64); parts.append(arm)
+        # forearm fibres: roots spread evenly by area over the turned surface, flowing down the arm to the paw
+        area = float(np.trapezoid(2 * math.pi * rad(ys), ys)) if hasattr(np, 'trapezoid') else float(np.trapz(2 * math.pi * rad(ys), ys))
+        n = int(area / PRESS['arm_gap'] ** 2 * dens)
+        y = rng.uniform(0.17, y1 - 0.05, n * 2); y = y[rng.random(len(y)) < rad(y) / 0.31][:n]; ph = rng.uniform(0, 2 * math.pi, len(y))
+        r = rad(y); dr = (rad(y + 1e-3) - rad(y - 1e-3)) / 2e-3
+        P0 = np.stack([r * np.cos(ph), y, r * np.sin(ph)], -1); N = unit(np.stack([np.cos(ph), -dr, np.sin(ph)], -1))
+        out = np.ones(len(P0), bool)                                    # not inside the paw
+        out &= (((P0 / np.array(PAW_HALF)) ** 2).sum(-1) > 1.0)
+        P0, N = P0[out], N[out]
+        T = np.broadcast_to(np.array([0.0, -1.0, 0.0]), P0.shape); T = unit(T - (T * N).sum(-1, keepdims=True) * N + 1e-4 * rng.normal(0, 1, P0.shape))
+        L = np.full(len(P0), PRESS['arm_len']) * (0.45 + 0.55 * nss(0.17, 0.55, P0[:, 1]))     # short at the wrist, so the paw shows
+        ap, roots = grow(P0, N, T, L, PRESS['arm_f'], PRESS['arm_gap'] * 0.55, rng, lean=(58, 10), clump=(0.25, 0.55), frizz=0.08, droop=0.25, loose=0.02)
+        # each fibre takes the owner's coat where the right arm would lie against the body (mostly coloured, a little cream)
+        ad = Vector((1.0, -0.55, 0.12)).normalized(); sh = np.array([0.668, 1.55, 0.7875])
+        rr = roots[:, 1:2]; ang = np.arctan2(roots[:, 2], roots[:, 0])
+        bp = sh + np.array(ad) * (1.25 - np.clip(rr, 0, 1.6)) + np.stack([0.0 * ang, 0.25 * np.sin(ang), 0.3 * np.cos(ang)], -1)
+        cr, sd = coat(bshape(pdir(bp)), ch)
+        ac = np.where((rng.random(len(roots)) < cr * 0.45)[:, None], np.array(hexcol(FAM_CREAM)[:3]), sd) * rng.uniform(0.9, 1.06, (len(roots), 1))
+        # the paw's felt: denser and shorter
+        G = int(4 * math.pi * 0.18 ** 2 / PRESS['paw_gap'] ** 2 * dens)
+        d = unit(rng.normal(0, 1, (G, 3))); Pp, Np = _ell_pt(d, PAW_HALF); low = Pp[:, 1] < 0.12; Pp, Np = Pp[low], Np[low]
+        Tp = unit(np.broadcast_to(np.array([0.0, -1.0, 0.0]), Pp.shape) - (np.array([0.0, -1.0, 0.0]) * Np).sum(-1, keepdims=True) * Np + 1e-4 * rng.normal(0, 1, Pp.shape))
+        pp, _ = grow(Pp, Np, Tp, np.full(len(Pp), PRESS['paw_len']), PRESS['paw_f'], PRESS['paw_gap'] * 0.5, rng, lean=(42, 12), clump=(0.2, 0.5), frizz=0.12, loose=0.02)
+        # the toes: three short seams over the paw's front, near the tip, on the toes side; the felt cleared under them
+        f = Vector(toes).normalized(); g = (f + Vector((0, -0.55, 0))).normalized()    # the seams' middle: toward the camera, nearer the tip
+        u = (Vector((0, 1, 0)) - g * g.y).normalized(); c = g.cross(u).normalized(); self.toes = tuple(g)
+        seams = []; clear = []
+        for j in (-1, 0, 1):
+            pts = []
+            for t in np.linspace(0, 1, 9):
+                dv = unit(np.array(g + c * (0.36 * j * (1 - 0.25 * t)) + u * (-0.4 + 0.65 * t)))
+                q, nq = _ell_pt(dv[None], PAW_HALF); pts.append(Vector(q[0] + nq[0] * 0.03)); clear.append(q[0])
+            seams.append(pts)
+        for pts in seams:
+            parts.append(tube(name + '-toe', pts, 0.012, mat_plain(name + '-toem', STITCH_PINK, 0.8), taper=[0.5 + 0.5 * math.sin(math.pi * i / 8) for i in range(9)]))
+        clear = np.array(clear); dist = np.min(np.linalg.norm(pp[:, 0][:, None, :] - clear[None], axis=-1), 1)
+        pp = pp[dist > 0.022]
+        pcol = np.array(hexcol(FELT)[:3]) * rng.uniform(0.9, 1.06, (len(pp), 1))
+        self.furm = mat_fur(name + '-furm')
+        parts.append(curves_object(name + '-fur', [(ap, ac), (pp, pcol)], self.furm, root=PRESS['root'], tip=PRESS['tip']))
+        # the forearm's skin takes the mean coat under it, the paw stays pink
+        ms = '#%02x%02x%02x' % tuple(int(round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))) for v in np.clip(ac.mean(0) * 0.8, 0, 1))
+        arm.data.materials.append(mat_plain(name + '-skin', ms, 1.0))
+        for p in parts: p.parent = inner
+        self.parts = parts; self.timing = dict(build=time.time() - t0)
+        print('PRESSPAW built in %.1f s: %d forearm fibres, %d paw fibres' % (self.timing['build'], len(ap), len(pp)))
+    def place(self, matrix):
+        self.root.matrix_world = Matrix(matrix); bpy.context.view_layer.update()
 
 # ---------------- the still's rug and light, for every family picture ----------------
 def coil(name, R, turns, r, mat, ry=1.0, flat=0.5, z=0.0, n_turn=160):
