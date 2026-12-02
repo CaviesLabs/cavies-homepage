@@ -15,6 +15,24 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the new cut as an animatic (the owner's day); the family as big cavies, first still: 2 December 2026
+
+**What shipped**
+- Nothing on the site. Meow, 2 Dec: the family are big cavies ("yep let's go with A"), "shot list - agree", and a third line on the end card (the seat chose "Get your day back.").
+- The new cut, rough, in the film's own code (60051d3, 2b0c569, 8e471f3, 2f81684, 83a6c84): 25 shots, 88.17 s, every cut on a beat of Stylin' (105.0 bpm measured; the grid is in `showcase/film/src/shots.js`). New: `src/family.js` (clay stand-ins for the owner, partner, child and puppy), `src/day.js` and `src/tex3.js` (the owner's desk, the home table, the bench outside, clock, phone, photo frame), scenes in place of the three type cards, the paw on the button, `sound.mjs` cues for the new shot names. Files: `one-press-animatic-r1.mp4`, `-sheet.jpg`, `-pairs.jpg` in `Cavies Studio/output/showcase-2026-12/`.
+- The family's look, round 1 (65afe25): `showcase/film/blender/family_still.py`, an upright body with the helpers' fur at 2.2 times the scale; `cavy_lib.py` untouched. Files: `family-blender-r1*.png/jpg`.
+
+**Open**
+- Meow's verdict on both. The seat's own notes for the next pass are in studio-os `growth/showcase/SEAT.md`.
+- The munch shot is now frames 553 to 689 (137 frames). The usage line in `blender/cavy_film.py` still says 333 to 465. The Blender passes were not run on the new cut.
+
+**How to verify**
+- `pnpm dev` in `showcase/film/`, `?t=` to jump; `node render.mjs --stills 2,4.8,7,68.8,71.5,80.6` for the before and after pairs.
+
+**Disk:** both workers removed their scratch and `showcase/film/out/`. Added to `output/showcase-2026-12/`: 52 MB (the animatic, its sheets, the family pictures). Models: Fable 5.2 directed; Opus 5.5 built the animatic and the family still. Simulated or waited: nothing waited on (the render ran at 0.17 s a frame). Not verified: the animatic watched at speed or heard by anyone; the gate on these commits until this push.
+
+---
+
 ## "One press": the munch shot and the music accepted; the story is being reworked: 2 December 2026
 
 **What shipped**
