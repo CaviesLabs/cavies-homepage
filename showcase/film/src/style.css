@@ -21,17 +21,6 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .check .dot::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #dcf59b; transform: scale(var(--on)); }
 .check .dot svg { width: 29px; height: 29px; position: relative; transform: scale(var(--on)); }
 
-.card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.card .head { font-family: "DM Serif Display", Georgia, serif; font-size: 138px; line-height: 1.03; letter-spacing: -0.015em; }
-.card .small { margin-top: 44px; font-weight: 750; font-size: 34px; letter-spacing: 0.14em; text-transform: uppercase; }
-.card.paper { background: #f7f7f2; color: #39292d; --accent: #69313e; }
-.card.wine { background: #69313e; color: #f7f7f2; }
-.card.wine .head { font-size: 176px; font-style: italic; }
-.card.lime { background: #dcf59b; color: #39292d; }
-.card.ink { background: #39292d; color: #f7f7f2; }
-.card.ink .head { font-size: 160px; }
-.card.lime .head { font-size: 160px; }
-
 .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; color: #39292d; background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 50%, rgba(247, 247, 242, 0) 72%); }
 .end .brand { margin-top: 56px; display: flex; align-items: center; gap: 18px; }
 .end .mark { width: 92px; height: 92px; border-radius: 20px; }
@@ -41,4 +30,5 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .end .pitch span { display: inline-block; }
 .end .pitch .em { color: #69313e; }
 .end .calls { margin-top: 26px; font-weight: 700; font-size: 44px; letter-spacing: -0.005em; color: #39292d; }
-.end .url { margin-top: 28px; font-weight: 750; font-size: 34px; letter-spacing: 0.04em; background: #dcf59b; padding: 14px 34px; border-radius: 999px; }
+.end .day { margin-top: 18px; font-family: "DM Serif Display", Georgia, serif; font-style: italic; font-size: 64px; line-height: 1.05; color: #69313e; }
+.end .url { margin-top: 26px; font-weight: 750; font-size: 34px; letter-spacing: 0.04em; background: #dcf59b; padding: 14px 34px; border-radius: 999px; }

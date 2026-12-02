@@ -1,5 +1,6 @@
 // "One press" - the Cavies automation film. A deterministic timeline: film.render(t) draws second t.
-// Cut like a launch film: short shots, hard cuts, a slow push inside each shot, type cards between them.
+// Cut like a launch film: short shots, hard cuts on the beat, a slow push inside each shot. No frame is type alone.
+// One day shown twice: the owner's day before (day.js), one press, the work, the same moments given back.
 // The cavies do the work by eating it: paper goes in, finished work comes out.
 import '@fontsource/dm-serif-display/400.css';
 import '@fontsource/dm-serif-display/400-italic.css';
@@ -17,7 +18,9 @@ import { makeCavies } from './cavy.js';
 import * as T from './tex.js';
 import * as T2 from './tex2.js';
 import { buildOverlay } from './overlay.js';
-import { SHOTS, DURATION, shotAt } from './shots.js';
+import { SHOTS, DURATION, shotAt, viewOf } from './shots.js';
+import { makeDay } from './day.js';
+import { paw as makePaw } from './family.js';
 import { makePasses } from './passes.js';
 
 export const FPS = 30;
@@ -57,8 +60,8 @@ async function boot() {
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
   // One group per station. A station is drawn only in its own shots and in the closing wide shot.
-  const G = {}; for (const k of 'ABCDEFGH') { G[k] = new THREE.Group(); scene.add(G[k]); }
-  const SHOWN = { pile: 'A', press: 'A', munch: 'A', enquiry: 'A', board: 'B', draft: 'B', send: 'B', won: 'B', job: 'C', night: 'D', inbox: 'E', report: 'F', sheet: 'G', money: 'H', wide: 'ABCDEFGH', end: '' };
+  const G = {}; for (const k of 'ABCDEFGHOKPZ') { G[k] = new THREE.Group(); scene.add(G[k]); }
+  const SHOWN = { pile: 'A', press: 'A', munch: 'A', enquiry: 'A', board: 'B', draft: 'B', send: 'B', won: 'B', job: 'C', night: 'D', inbox: 'E', report: 'F', sheet: 'G', money: 'H', wide: 'ABCDEFGH' };
   const P = (x, y, z) => new THREE.Vector3(x, y, z);
   const stand = (group, tex, w, h, at, scale = 1.25, yaw = 0.08) => {
     const g = new THREE.Group(); g.position.copy(at); g.rotation.y = yaw; g.scale.setScalar(scale); group.add(g);
@@ -101,6 +104,7 @@ async function boot() {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 96), new THREE.MeshBasicMaterial({ color: C.limeDeep, transparent: true, opacity: 0, depthWrite: false }));
   ring.rotation.x = -HALF; ring.position.set(BTN.x, 0.02, BTN.z); G.A.add(ring);
   const pointer = cursor(); scene.add(pointer);
+  const ownerPaw = makePaw(); scene.add(ownerPaw);   // the owner presses the button (a pointer until 2 Dec 2026)
 
   const FOLDER = P(3.0, 0, -3.4);
   const leadFolder = folder(2.5, 1.8, { frontTex: T.folderLabelTex('P-0412', '14 Harbour Lane'), tabX: -0.62, d: 0.1 });
@@ -230,30 +234,39 @@ async function boot() {
     munch: [{ p0: [9, -6.5], p1: [0.5, -3.4], t1: 1.0, f: -HALF }, { p0: [7, -6.7], p1: [-1.8, -3.0], t1: 1.1, f: -HALF + 0.25 }, { p0: [11, -6.3], p1: [2.8, -3.0], t1: 1.2, f: -HALF - 0.25 }],
     enquiry: [{ p: [0.5, -3.4], f: -HALF, pop: [1.3] }, { p: [-1.8, -3.0], f: -HALF + 0.25 }, null],
     board: [null, { p: [16.3, -0.7], f: -2.0, pop: [0.75] }, null],
-    draft: [null, null, { p: [7.9, 1.7], f: -0.3, pop: [3.05] }],
+    draft: [null, null, { p: [7.9, 1.7], f: -0.3, pop: [2.92] }],
     send: [null, { p: [17.5, 0.6], f: -2.4, pop: [1.5] }, { p: [18.0, 2.2], f: -2.6, pop: [1.62] }],
     won: [null, { p: [17.3, 0.1], f: -2.2, pop: [2.45, 3.4] }, { p: [18.3, 1.2], f: -2.5, pop: [2.55, 3.5] }],
     job: [{ p: [19.4, 0.7], f: -0.5, pop: [3.65] }, { p: [24.3, 0.5], f: -1.9, pop: [3.75] }, { p: [24.0, -1.1], f: -2.1, pop: [3.85] }],
-    inbox: [null, { p: [OE.x + 0.4, OE.z + 0.6], f: -1.05, pop: [3.45] }, null],
-    report: [null, null, { p: [OF.x + 2.6, OF.z + 1.0], f: -1.05, pop: [4.0] }],
-    sheet: [{ p: [OG.x + 2.9, OG.z + 0.6], f: -0.95, pop: [3.3] }, null, null],
-    money: [null, { p: [OH.x + 2.3, OH.z + 1.3], f: -1.05, pop: [3.45] }, null],
+    inbox: [null, { p: [OE.x + 0.4, OE.z + 0.6], f: -1.05, pop: [2.9] }, null],
+    report: [null, null, { p: [OF.x + 2.6, OF.z + 1.0], f: -1.05, pop: [3.75] }],
+    sheet: [{ p: [OG.x + 2.9, OG.z + 0.6], f: -0.95, pop: [2.92] }, null, null],
+    money: [null, { p: [OH.x + 2.3, OH.z + 1.3], f: -1.05, pop: [2.9] }, null],
     night: [{ p: [30.9, 1.3], f: -0.5 }, { p: [32.1, 2.0], f: -0.9 }, { p: [32.3, 0.5], f: -0.2 }],
     wide: [{ p: [15.5, 6.5], f: FIN, pop: [0.9, 2.3] }, { p: [17.1, 7.3], f: FIN, pop: [1.02, 2.42] }, { p: [18.6, 6.2], f: FIN, pop: [1.14, 2.54] }],
     end: [{ p: [68.4, 30], f: -HALF + 0.25, pop: [0.7, 2.6, 4.2] }, { p: [70.3, 30.5], f: -HALF, pop: [0.85, 2.75, 4.35] }, { p: [72.2, 30], f: -HALF - 0.25, pop: [1.0, 2.9, 4.5] }],
   };
+  const day = makeDay({ scene, G });
+  Object.assign(POSE, day.POSE); Object.assign(SHOWN, day.SHOWN);
   const cavies = makeCavies(); cavies.forEach((c) => scene.add(c));
   const base = [null, null, null], nom = [0, 0, 0];
-  function cavyBase(i, t, shot) {
-    const sp = POSE[shot.name] && POSE[shot.name][i];
+  // y: the height it stands at (the owner's desk). arrive: out of the in-tray in a somersault. stretch: when it stretches.
+  function cavyBase(i, t, shot, view) {
+    const sp = POSE[view] && POSE[view][i];
     if (!sp) return null;
     const lt = t - shot.a; let pop = 0;
     for (const p of sp.pop || []) { const k = seg(lt, p, p + 0.5); if (k > 0 && k < 1) pop = k; }
-    if (sp.p) return { x: sp.p[0], z: sp.p[1], heading: sp.f, hop: 0, sq: 1, pop };
+    if (sp.arrive) {
+      const A = sp.arrive, rise = seg(lt, A.t0, A.t0 + 0.28), jump = seg(lt, A.t0 + 0.34, A.t0 + 0.94), land = bump(lt, A.t0 + 0.94, A.t0 + 1.2);
+      const x = lerp(A.from[0], A.to[0], E.io(jump)), z = lerp(A.from[1], A.to[1], E.io(jump));
+      const y = jump > 0 ? Math.sin(jump * Math.PI) * 2.0 + (1 - jump) * 0.75 : lerp(-1.3, 0.75, E.out(rise));
+      return { x, z, y: Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: 0, roll: -E.io(jump) * Math.PI * 2 };
+    }
+    if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop }; }
     const k = E.out(seg(lt, 0, sp.t1));
     const dx = sp.p1[0] - sp.p0[0], dz = sp.p1[1] - sp.p0[1], L = Math.hypot(dx, dz);
     const moving = k < 0.995, ph = (L * k) / 0.95 + i * 0.37, travel = Math.atan2(-dz, dx);
-    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
+    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, y: 0, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
   }
   // A cavy eats a flat thing: it lifts to the mouth, then slides in and is gone.
   // The mouth is the middle of the Blender cavy's "w" lips, just below its nose (blender/cavy_lib.py: nose at
@@ -310,11 +323,17 @@ async function boot() {
     wide: [[20, 0.6, -5.5, 60, 0.9, 0.46], [19.6, 0.6, -5.5, 63, 0.95, 0.46]],
     end: [[70.3, 2.5, 30, 15.5, 0, 0.3], [70.3, 2.5, 30, 14.6, 0, 0.3]],
   };
+  Object.assign(CAM, day.CAM);
   const camT = new THREE.Vector3();
   let camRig = null;
-  function setCamera(t, shot) {
-    const c = CAM[shot.cam || shot.name]; const k = seg(t, shot.a, shot.b);
-    const v = c[0].map((x, j) => lerp(x, c[1][j], k));
+  const SUN = [-38, 80, 46];
+  function setCamera(t, shot, view, sunDir = SUN) {
+    const c = CAM[view]; const span = shot.mid === undefined ? [shot.a, shot.b] : view.endsWith(':2') ? [shot.a + shot.mid, shot.b] : [shot.a, shot.a + shot.mid];
+    let v;
+    if (c.moves) {   // several moves inside one shot: [seconds into the shot, ...the six numbers], eased between keys
+      const lt = t - span[0]; let i = 0; while (i < c.moves.length - 2 && lt > c.moves[i + 1][0]) i++;
+      const A = c.moves[i], B = c.moves[i + 1], kk = E.io(seg(lt, A[0], B[0])); v = A.slice(1).map((x, j) => lerp(x, B[j + 1], kk));
+    } else { const k = seg(t, span[0], span[1]); v = c[0].map((x, j) => lerp(x, c[1][j], k)); }
     camT.set(v[0], v[1], v[2]);
     const d = v[3], az = v[4], el = v[5];
     camRig = { target: [v[0], v[1], v[2]], dist: d, az, el };
@@ -323,7 +342,7 @@ async function boot() {
     const S = Math.max(12, d * 0.5);
     const sc = sun.shadow.camera; sc.left = -S * 1.4; sc.right = S * 1.4; sc.top = S; sc.bottom = -S; sc.near = 1; sc.far = 260; sc.updateProjectionMatrix();
     const texel = (S * 2.8) / 4096; const sx = Math.round(camT.x / texel) * texel, sz = Math.round(camT.z / texel) * texel;
-    sun.target.position.set(sx, 0, sz); sun.position.set(sx - 38, 80, sz + 46); sun.target.updateMatrixWorld();
+    sun.target.position.set(sx, 0, sz); sun.position.set(sx + sunDir[0], sunDir[1], sz + sunDir[2]); sun.target.updateMatrixWorld();
   }
 
   // ================= post =================
@@ -356,15 +375,16 @@ async function boot() {
   // pose(t) sets every object for second t; update(t) poses and draws.
   function pose(t) {
     t = clamp(t, 0, DURATION - 0.001);
-    const shot = shotAt(t), view = shot.cam || shot.name;
-    setCamera(t, shot);
-    for (const k of 'ABCDEFGH') G[k].visible = (SHOWN[view] || '').includes(k);
+    const shot = shotAt(t), view = viewOf(shot, t);
     const night = shot.name === 'night' ? 1 : 0;
-    sun.intensity = lerp(2.05, 0.42, night); sun.color.copy(dayCol).lerp(nightCol, night);
-    hemi.intensity = lerp(0.8, 0.16, night); scene.environmentIntensity = lerp(0.3, 0.05, night);
+    const lp = night ? null : day.light(view, t - shot.a, shot);
+    setCamera(t, shot, view, lp ? lp.dir : SUN);
+    for (const k of 'ABCDEFGHOKPZ') G[k].visible = (SHOWN[view] || '').includes(k);
+    if (lp) { sun.intensity = lp.sun; sun.color.copy(lp.col); hemi.intensity = lp.hemi; scene.environmentIntensity = lp.env; bloom.intensity = lp.bloom || 0; }
+    else { sun.intensity = lerp(2.05, 0.42, night); sun.color.copy(dayCol).lerp(nightCol, night); hemi.intensity = lerp(0.8, 0.16, night); scene.environmentIntensity = lerp(0.3, 0.05, night); bloom.intensity = night * 0.75; }
+    const dark = night || (lp ? lp.dark : 0);
     lampLight.intensity = night * 13; glow.intensity = night * 10; lampD.userData.bulb.material.emissiveIntensity = night * 4;
-    bloom.intensity = night * 0.75;
-    for (let i = 0; i < 3; i++) { base[i] = cavyBase(i, t, shot); nom[i] = 0; bite[i] = null; }
+    for (let i = 0; i < 3; i++) { base[i] = cavyBase(i, t, shot, view); nom[i] = 0; bite[i] = null; }
 
     // --- A: the pile is eaten, sheet by sheet ---
     clutter.forEach((c, i) => {
@@ -417,10 +437,9 @@ async function boot() {
     // --- the pointer: two presses ---
     sendCard.updateMatrixWorld(true); wonCard.updateMatrixWorld(true); signCard.updateMatrixWorld(true);
     const acts = [
-      { in: S.press.a + 0.3, hit: HIT1, out: S.press.b, at: P(BTN.x + 0.2, 0.58, BTN.z + 0.35), dip: P(0, -0.15, 0) },
       { in: S.send.a + 0.4, hit: HIT2, out: HIT2 + 1.3, at: sendCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
       { in: S.won.a + 1.3, hit: HIT3, out: HIT3 + 1.3, at: wonCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
-      { in: S.report.a + 3.0, hit: S.report.a + 3.8, out: S.report.a + 4.9, at: signCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
+      { in: S.report.a + 2.75, hit: S.report.a + 3.55, out: S.report.a + 4.5, at: signCard.localToWorld(P(-0.72, -0.3, 0.12)), dip: P(0, 0, 0) },
     ];
     pointer.visible = false;
     for (const a of acts) {
@@ -434,6 +453,16 @@ async function boot() {
       const s = 0.05 * camera.position.distanceTo(a.at) * (1 - bump(t, a.hit - 0.06, a.hit + 0.24) * 0.16) * clamp(Math.min(seg(t, a.in, a.in + 0.2), 1 - seg(t, a.out - 0.2, a.out)) * 1.2);
       pointer.scale.setScalar(Math.max(0.0001, s));
     }
+
+    // --- the owner's paw: the press (it comes in from off the desk, presses, and goes) ---
+    { const a = S.press.a + 0.25, out = S.press.b - 0.05; ownerPaw.visible = t > a && t < out;
+      if (ownerPaw.visible) {
+        const right = P(1, 0, 0).applyQuaternion(camera.quaternion), up = P(0, 1, 0).applyQuaternion(camera.quaternion), toCam = P(0, 0, 1).applyQuaternion(camera.quaternion);
+        const kin = tw(t, a, HIT1 - 0.08, E.io), kout = tw(t, HIT1 + 0.45, out, E.in), off = (1 - kin) + kout;
+        const D = P(0, 0, 0).addScaledVector(right, 0.9).addScaledVector(up, 1.1).addScaledVector(toCam, 0.25).normalize();
+        ownerPaw.position.set(BTN.x + 0.1, 0.93 - bump(t, HIT1 - 0.04, HIT1 + 0.3) * 0.15, BTN.z + 0.25).addScaledVector(D, off * 6.5);
+        ownerPaw.quaternion.setFromUnitVectors(P(0, 1, 0), D);
+      } }
 
     // --- C ---
     { const a = S.job.a; pop(trayBox, t, a, 0.3);
@@ -467,25 +496,25 @@ async function boot() {
     { const a = S.inbox.a; hover(waitCard, P(OE.x + 3.4, 2.3, OE.z - 0.2), t, a, -0.16);
       const LAND = P(OE.x + 1.9, 0.05, OE.z + 2.4);
       mails.forEach((m, i) => {
-        const a0 = a + 0.3 + i * 1.25;
+        const a0 = a + 0.3 + i * 1.15;
         if (t < a0 + 0.6) { const k = tw(t, a0, a0 + 0.6, E.out); m.visible = k > 0; m.position.copy(arc(P(OE.x + 10, 3.5, OE.z + 1.5), LAND, k, 0.8)); m.rotation.set(-HALF, 0.3 * (1 - k), 0, 'YXZ'); m.scale.setScalar(1); }
         else feed(m, t, a0 + 0.6, 0.62, 1, LAND, { s0: 1, s1: 0.45, len: 1.0 });
-        fly(recvDocs[i], P(OE.x + 0.4, 1.3, OE.z + 0.6), P(OE.x - 2.5, 1.4, OE.z - 0.65), t, a0 + 1.22, 0.55, 1.5);
+        fly(recvDocs[i], P(OE.x + 0.4, 1.3, OE.z + 0.6), P(OE.x - 2.5, 1.4, OE.z - 0.65), t, a0 + 1.12, 0.5, 1.5);
       });
-      const n = (t > a + 1.52 ? 1 : 0) + (t > a + 2.77 ? 1 : 0) + (t > a + 3.3 ? 1 : 0); waitTex.set(n / 3);
-      waitCard.scale.multiplyScalar(1 + (bump(t, a + 1.52, a + 1.8) + bump(t, a + 2.77, a + 3.05) + bump(t, a + 3.3, a + 3.6)) * 0.05);
-      recv.scale.set(1, 1 + (bump(t, a + 2.0, a + 2.25) + bump(t, a + 3.25, a + 3.5)) * 0.06, 1); }
+      const n = (t > a + 1.42 ? 1 : 0) + (t > a + 2.57 ? 1 : 0) + (t > a + 3.0 ? 1 : 0); waitTex.set(n / 3);
+      waitCard.scale.multiplyScalar(1 + (bump(t, a + 1.42, a + 1.7) + bump(t, a + 2.57, a + 2.85) + bump(t, a + 3.0, a + 3.3)) * 0.05);
+      recv.scale.set(1, 1 + (bump(t, a + 1.9, a + 2.15) + bump(t, a + 3.05, a + 3.3)) * 0.06, 1); }
 
     // --- F: a report from the firm's own template, eaten notes in, checked sections out ---
-    { const a = S.report.a; repTex.set(tw(t, a + 0.6, a + 2.9, E.lin), tw(t, a + 3.85, a + 4.5, E.io));
-      hover(signCard, P(OF.x + 3.7, 2.7, OF.z + 0.2), t, a + 2.9, -0.16); signCard.scale.multiplyScalar(1 - bump(t, a + 3.76, a + 4.0) * 0.05); signTex.set(t >= a + 3.85 ? 1 : 0);
+    { const a = S.report.a; repTex.set(tw(t, a + 0.6, a + 2.65, E.lin), tw(t, a + 3.6, a + 4.25, E.io));
+      hover(signCard, P(OF.x + 3.7, 2.7, OF.z + 0.2), t, a + 2.65, -0.16); signCard.scale.multiplyScalar(1 - bump(t, a + 3.51, a + 3.75) * 0.05); signTex.set(t >= a + 3.6 ? 1 : 0);
       fly(tplFly, P(OF.x - 3.3, 1.3, OF.z - 1.3), P(OF.x + 0.4, 2.0, OF.z - 0.3), t, a + 0.1, 0.6, 1.4, 1, 0.9);
-      notes.forEach((c, i) => feed(c, t, a + 0.6 + i * 0.72, 0.6, 2, c.userData.from, { len: 0.62, yaw0: c.userData.yaw, s1: 0.7 })); }
+      notes.forEach((c, i) => feed(c, t, a + 0.6 + i * 0.68, 0.6, 2, c.userData.from, { len: 0.62, yaw0: c.userData.yaw, s1: 0.7 })); }
 
     // --- G: a calculation sheet fills and checks itself while a tape of numbers is eaten ---
-    { const a = S.sheet.a; gridTex.set(tw(t, a + 0.4, a + 3.2, E.lin));
+    { const a = S.sheet.a; gridTex.set(tw(t, a + 0.4, a + 2.85, E.lin));
       const c = base[0] || { x: OG.x + 2.9, z: OG.z + 0.6, heading: -0.95, hop: 0 };
-      const k = seg(t, a + 0.5, a + 3.1), left = 1 - k; tape.visible = left > 0.001;
+      const k = seg(t, a + 0.5, a + 2.75), left = 1 - k; tape.visible = left > 0.001;
       const fx = Math.cos(c.heading), fz = -Math.sin(c.heading), L = TAPE * Math.max(0.001, left);
       tape.position.set(c.x + fx * (0.64 + L / 2), 0.42 + c.hop + Math.sin(t * 40) * 0.006, c.z + fz * (0.72 + L / 2));
       tape.rotation.set(-HALF + 0.05, Math.atan2(-fx, -fz), 0, 'YXZ'); tape.scale.set(1, Math.max(0.001, left), 1);
@@ -493,11 +522,14 @@ async function boot() {
       if (k > 0 && k < 1 && base[0]) nom[0] = 1; }
 
     // --- H: an invoice writes itself, is filed away, and joins the month's figures ---
-    { const a = S.money.a; invTex.set(tw(t, a + 0.3, a + 1.9, E.lin));
-      fly(invCopy, P(OH.x - 0.2, 2.0, OH.z - 0.3), P(OH.x - 3.3, 1.3, OH.z - 0.05), t, a + 2.0, 0.6, 1.3, 1, 0.5);
-      invFolder.scale.set(1, 1 + bump(t, a + 2.55, a + 2.85) * 0.07, 1);
-      hover(figCard, P(OH.x + 3.4, 2.3, OH.z + 0.2), t, a, -0.16); figTex.set(tw(t, a + 2.7, a + 3.4, E.out));
-      receipts.forEach((c, i) => feed(c, t, a + 0.5 + i * 0.62, 0.58, 1, c.userData.from, { len: 0.7, yaw0: c.userData.yaw, s1: 0.75 })); }
+    { const a = S.money.a; invTex.set(tw(t, a + 0.3, a + 1.6, E.lin));
+      fly(invCopy, P(OH.x - 0.2, 2.0, OH.z - 0.3), P(OH.x - 3.3, 1.3, OH.z - 0.05), t, a + 1.65, 0.55, 1.3, 1, 0.5);
+      invFolder.scale.set(1, 1 + bump(t, a + 2.2, a + 2.5) * 0.07, 1);
+      hover(figCard, P(OH.x + 3.4, 2.3, OH.z + 0.2), t, a, -0.16); figTex.set(tw(t, a + 2.3, a + 2.9, E.out));
+      receipts.forEach((c, i) => feed(c, t, a + 0.45 + i * 0.55, 0.55, 1, c.userData.from, { len: 0.7, yaw0: c.userData.yaw, s1: 0.75 })); }
+
+    // --- the owner's day: the desk, home, outside, the in-tray, the end photo ---
+    day.pose(t, shot, view, { camera, feed });
 
     // --- the cavies: place them, wobble while they eat, pick a face ---
     cavies.forEach((o, i) => {
@@ -506,18 +538,18 @@ async function boot() {
       const wob = eating ? Math.sin(t * Math.PI * 2 * 6.5 + i) : 0;
       const sq = s.sq * (pk ? 1 + 0.14 * Math.sin(pk * Math.PI * 2) : 1);
       const breathe = 1 + Math.sin(t * (night ? 1.6 : 3.2) + i * 1.7) * (night ? 0.035 : 0.015);
-      o.position.set(s.x, s.hop + (pk ? Math.sin(pk * Math.PI) * 0.7 : 0), s.z);
-      o.rotation.set(0, s.heading + (pk ? Math.sin(pk * Math.PI) * 0.35 : 0), eating ? -0.05 + 0.035 * wob : 0);
+      o.position.set(s.x, s.y + s.hop + (pk ? Math.sin(pk * Math.PI) * 0.7 : 0), s.z);
+      o.rotation.set(0, s.heading + (pk ? Math.sin(pk * Math.PI) * 0.35 : 0), (eating ? -0.05 + 0.035 * wob : 0) + (s.roll || 0));
       o.userData.b.scale.set((1 / Math.sqrt(sq)) * (1 + 0.03 * wob), sq * breathe * (night ? 0.92 : 1) * (1 - 0.03 * wob), 1 / Math.sqrt(sq));
       const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
       const face = night ? 'sleep' : eating || pk || blink || shot.name === 'end' && t - shot.a > 2.4 ? 'happy' : 'open';
       o.userData.setFace(face);
-      o.userData.state = { x: s.x, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night,
+      o.userData.state = { x: s.x, y: s.y, roll: s.roll || 0, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night,
         bite: bite[i] ? Number((bite[i].w / 2 / o.userData.b.scale.z).toFixed(4)) : null };   // half the held card's width, body frame
     });
     placeFed();
 
-    overlay.update(t, night, shot);
+    overlay.update(t, dark, shot, view);
     poseInfo = { t, shot: shot.name, view };
   }
   let poseInfo = null;

@@ -1,29 +1,51 @@
-// The cut. Every shot boundary is a hard cut on a whole frame (30 fps). Cards are full-screen type.
-// [name, seconds, which shot's camera a card borrows]
+// The cut. Every shot boundary is a hard cut on a beat of the music, on a whole frame (30 fps).
+//
+// The music is "Stylin'" (JMHBM, CC BY 4.0), used from 9.0 s into the track, where the bass enters.
+// Beat grid, measured from the audio on 2 Dec 2026 (librosa beat_track on 9 s to 109 s of the track: 173 beats,
+// a straight line fitted through them, the worst beat 0.022 s off the line):
+//   beat n of the film falls at BEAT0 + n * BEAT = 0.1457 + n * 0.57147 s (105.0 bpm).
+// The film starts at 0 (the track's 9.0 s), so the first shot is 6 beats plus the 0.146 s before the first beat.
+// Each shot is a whole number of beats; its length is within 0.3 s of the treatment's (studio-os
+// growth/showcase/TREATMENT.md, 2 Dec 2026). `mid` is an inner cut inside a shot, also on a beat.
+// [name, beats, { mid: beats into the shot, cam: borrow another shot's camera }]
+export const BEAT0 = 0.1457, BEAT = 0.57147;
 const list = [
-  ['cardA', 3.6, 'pile'],    // "Every business runs on work nobody was hired to do."
-  ['pile', 3.2],             // the desk; an enquiry lands
-  ['press', 2.6],            // one press
-  ['cardB', 1.7, 'munch'],   // "The cavies do the rest."
-  ['munch', 4.4],            // they eat the pile
-  ['enquiry', 3.8],          // the enquiry: numbered, filed
-  ['board', 2.6],            // logged
-  ['draft', 3.8],            // the proposal drafts itself
-  ['send', 3.6],             // nothing goes out until you say so
-  ['cardC', 1.6, 'won'],     // "The client says yes."
-  ['won', 4.4],              // the reply comes in; you press Won
-  ['job', 4.6],              // the whole job sets itself up
-  ['cardD', 1.7, 'inbox'],   // "Then the everyday work."
-  ['inbox', 4.2],            // documents come in: filed, ticked off, chased
-  ['report', 5.2],           // a report drafted and checked; you sign it off
-  ['sheet', 3.8],            // calculations run and check themselves
-  ['money', 4.0],            // invoices numbered, filed, tallied
-  ['night', 4.4],            // long runs overnight, results checked
-  ['wide', 3.8],             // built inside the tools you already use
-  ['end', 5.6],              // the pitch
+  ['before-morning', 6],     // home, 6:40 am: breakfast; the owner works through it; the drawing gets no look
+  ['before-lunch', 5],       // the desk, 1:05 pm: the sandwich untouched; the puppy waits at the door
+  ['before-night', 6],       // the desk, 9:47 pm: lamp on, pile higher; "Dinner's getting cold"
+  ['pile', 6],               // next morning; an enquiry lands
+  ['press', 5],              // the owner's paw: one press
+  ['arrive', 4],             // the cavies pop out of the in-tray (was the card "The cavies do the rest.")
+  ['munch', 8],              // they eat the pile
+  ['enquiry', 6],            // the enquiry: numbered, filed
+  ['board', 4],              // logged
+  ['draft', 6],              // the proposal drafts itself
+  ['send', 5],               // nothing goes out until you say so
+  ['yes', 4],                // out of the window as a paper plane, back with a tick (was the card "The client says yes.")
+  ['won', 8],                // the reply comes in; you press Won
+  ['job', 8],                // the whole job sets itself up
+  ['everyday', 4],           // sunrise, the calendar, the post (was the card "Then the everyday work.")
+  ['inbox', 6],              // documents come in: filed, ticked off, chased
+  ['report', 8],             // a report drafted and checked; you sign it off
+  ['sheet', 6],              // calculations run and check themselves
+  ['money', 6],              // invoices numbered, filed, tallied
+  ['wide', 7],               // built inside the tools you already use
+  ['after-lunch', 6, { mid: 3 }],     // the desk at 1:05, the chair empty | the bench: a ball for the puppy
+  ['after-evening', 6, { mid: 3 }],   // the desk at 5:02: laptop shut, lamp off, a wave | dinner, all three
+  ['night', 8],              // long runs overnight, results checked
+  ['after-morning', 6],      // home, 6:40 am: no laptop; the owner looks at the drawing
+  ['end', 10],               // a new photo in the frame; the pitch
 ];
 export const SHOTS = {};
-let at = 0;
-export const ORDER = list.map(([name, len, cam]) => { const s = { name, a: Math.round(at * 30) / 30, b: Math.round((at + len) * 30) / 30, cam }; at += len; SHOTS[name] = s; return s; });
+const fr = (s) => Math.round(s * 30) / 30;
+let beats = 0;
+export const ORDER = list.map(([name, n, o = {}]) => {
+  const a = beats === 0 ? 0 : fr(BEAT0 + beats * BEAT);
+  const s = { name, a, b: fr(BEAT0 + (beats + n) * BEAT), beats: n, cam: o.cam };
+  if (o.mid) s.mid = fr(BEAT0 + (beats + o.mid) * BEAT) - a;   // seconds into the shot
+  beats += n; SHOTS[name] = s; return s;
+});
 export const DURATION = ORDER[ORDER.length - 1].b;
 export const shotAt = (t) => ORDER.find((s) => t < s.b - 1e-6) || ORDER[ORDER.length - 1];
+// Which set and camera a moment uses: a shot with an inner cut has two views, 'name' and 'name:2'.
+export const viewOf = (shot, t) => (shot.mid !== undefined && t - shot.a >= shot.mid - 1e-6 ? `${shot.name}:2` : shot.cam || shot.name);
