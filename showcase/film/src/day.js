@@ -291,19 +291,25 @@ export function makeDay({ scene, G }) {
   const PUP_START = V(1.6, 0, -0.1), PUP_CATCH = V(6.5, 0, 0.95);
   function poseOwnerP(l) {
     const wind = tw(l, 0.15, 0.6, E.io), thr = tw(l, 0.6, RELEASE, E.in), fol = tw(l, RELEASE, 1.25, E.out), settle = tw(l, 1.5, 2.4, E.io);
-    // the right paw (+z, the throwing paw): at the lap, back and up beside the head, forward and high at the release,
-    // down across the body after it, back to the lap (all within the Blender arm's 1.35)
-    const lap = [1.3, 1.45, 0.5], back = [0.45, 2.35, 1.5], rel = [1.45, 2.3, 0.7], follow = [1.5, 1.45, 0.1];
+    // sets r3: the LEFT paw (-z) throws, the one on the puppy's side of the screen, so the ball never crosses the face
+    // (r2 threw with the right: the ball went behind the head in the wind-up and in front of the eye at the release).
+    // At the lap, out to the side under the cheek and up beside the head on the camera's side (out past the cheek, forward of the body's middle), a dip
+    // back, then up and forward at the release, still beside the head; down at that side after it, back to the lap
+    // (all within the Blender arm's 1.35 of the shoulder's root)
+    const lap = [1.3, 1.45, -0.5], side = [1.15, 1.6, -1.55], back = [0.85, 2.3, -1.75], rel = [1.1, 2.55, -1.5], follow = [1.5, 1.55, -0.95];
     const L3 = (p, q, k) => p.map((x, j) => lerp(x, q[j], k));
-    const right = l < 0.6 ? L3(lap, back, wind) : l < RELEASE ? L3(back, rel, thr) : L3(L3(rel, follow, fol), lap, settle);
-    const heading = H0 - 0.6 * wind + 1.0 * thr - 0.4 * settle;
-    // back while it winds up, forward as it throws, further forward in the follow-through, then upright
-    const leanF = l < RELEASE ? -0.16 * wind * (1 - thr) + 0.26 * thr : 0.26 + 0.12 * bump(l, RELEASE, 1.3) - 0.22 * tw(l, 1.1, 1.8, E.io);
-    const leanSide = 0.16 * wind * (1 - thr) - 0.1 * thr * (1 - tw(l, 1.0, 1.6));
+    // out to the side below the cheek first, then up past it (straight from the lap it crossed the cheek)
+    const left = l < 0.6 ? (wind < 0.4 ? L3(lap, side, wind / 0.4) : L3(side, back, (wind - 0.4) / 0.6)) : l < RELEASE ? L3(back, rel, thr) : L3(L3(rel, follow, fol), lap, settle);
+    // a small turn to the camera in the wind-up (the face stays to us), toward the puppy as it throws
+    const heading = H0 - 0.15 * wind + 0.45 * thr - 0.3 * settle;
+    // back while it winds up, forward as it throws, further forward in the follow-through, then upright; the side lean
+    // tips the head away from the ball (to its right) in the wind-up
+    const leanF = l < RELEASE ? -0.12 * wind * (1 - thr) + 0.22 * thr : 0.22 + 0.1 * bump(l, RELEASE, 1.3) - 0.2 * tw(l, 1.1, 1.8, E.io);
+    const leanSide = 0.12 * wind * (1 - thr) + 0.04 * thr * (1 - tw(l, 1.0, 1.6));
     const hop = bump(l, 0.62, 1.0) * 0.38, squash = 1 - bump(l, 0.56, 0.66) * 0.07;
     const held = l < RELEASE - 1e-6;
     poseFigure(ownerP, { at: OWNER_P, heading, lean: leanF, leanSide });
-    return { at: OWNER_P, heading, lean: leanF, leanSide, hop, squash, hands: [null, right], holds: [null, held ? 'ball' : null], face: 'happy' };
+    return { at: OWNER_P, heading, lean: leanF, leanSide, hop, squash, hands: [left, null], holds: [held ? 'ball' : null, null], face: 'happy' };
   }
   function posePupP(l) {
     // where it is and which way it faces: sitting by the bench, then the run toward the catch
@@ -329,19 +335,19 @@ export function makeDay({ scene, G }) {
     const mouth = posePup(pupP, l, { rig, preset, look, wag: l < 0.85 ? 1.6 : 0.6, holds: got ? 'ball' : null, run: preset === 'run' ? 1 : 0, phase: preset === 'run' ? phase : null });
     return { mouth, ball: pupP.userData.ballW.clone(), got };
   }
-  const paw1 = V(), relW = V(), catchW = V();
+  const paw1 = V(), relW = V(), catchW = V(), ARC_LIFT = 1.8;   // sets r3: a little higher (1.7), up and away from the face, under the frame top
   function throwAt(l) {
-    // the release point: the right paw on the release frame; the catch point: the ball's place in the mouth at the catch
-    let o = poseOwnerP(RELEASE); poseFigure(ownerP, { ...o, look: null }); relW.copy(ownerP.userData.arms[1].world);
+    // the release point: the throwing (left, sets r3) paw on the release frame; the catch point: the ball's place in the mouth at the catch
+    let o = poseOwnerP(RELEASE); poseFigure(ownerP, { ...o, look: null }); relW.copy(ownerP.userData.arms[0].world);
     posePupP(CATCH); catchW.copy(pupP.userData.ballW);
     // now this frame
     const p = posePupP(l);
     o = poseOwnerP(l);
     const watch = l < RELEASE ? pupP.userData.mouthW.clone() : null;
-    poseFigure(ownerP, { ...o, look: null }); paw1.copy(ownerP.userData.arms[1].world);
+    poseFigure(ownerP, { ...o, look: null }); paw1.copy(ownerP.userData.arms[0].world);
     let b;
     if (l < RELEASE - 1e-6) b = paw1.clone();
-    else if (l < CATCH - 1e-6) { const k = (l - RELEASE) / (CATCH - RELEASE); b = V(lerp(relW.x, catchW.x, k), lerp(relW.y, catchW.y, k) + Math.sin(k * Math.PI) * 1.7, lerp(relW.z, catchW.z, k)); }
+    else if (l < CATCH - 1e-6) { const k = (l - RELEASE) / (CATCH - RELEASE); b = V(lerp(relW.x, catchW.x, k), lerp(relW.y, catchW.y, k) + Math.sin(k * Math.PI) * ARC_LIFT, lerp(relW.z, catchW.z, k)); }
     else b = p.ball;
     poseFigure(ownerP, { ...o, look: l < RELEASE ? watch : b.clone(), blink: blinkAt(l + 7, 5) });
     return b;
@@ -514,10 +520,10 @@ export function makeDay({ scene, G }) {
 
     // ---- P: the bench, the throw, the puppy ----
     // Sets r2: the throw as a whole-body move. The owner, on the bench, twists back with the ball at its right paw
-    // (0.15 to 0.6), then hops and leans forward as the ball leaves (0.6 to 0.8, release at 0.8, frame 24 of the view)
+    // (0.15 to 0.6; sets r3: the left paw, beside the head), then hops and leans forward as the ball leaves (0.6 to 0.8, release at 0.8, frame 24 of the view)
     // and follows through with a forward lean. The puppy sits watching, crouches (0.3 to 0.85), runs (0.85 to 1.95)
     // and jumps for the ball (1.95 to 2.5), catching it at 2.2 in the air. The ball's arc starts at the right paw's
-    // point (the state's hands[1].at) on the frame it leaves and ends at the puppy's mouth at the catch.
+    // point (the state's hands[0].at since sets r3) on the frame it leaves and ends at the puppy's mouth at the catch.
     if (SHOWN[view] === 'P') {
       bench.sky.material.map = skies.day;
       const ballFly = throwAt(lt2);
