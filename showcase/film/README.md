@@ -161,13 +161,49 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/she
 - `blender/cavy_lib.py` builds the cavy for both `cavy_still.py` and `cavy_film.py`. `cavy_film.py` builds each
   cavy once and moves it per frame (the fibres are fixed to the body; hop, squash and the chewing wobble are the
   root's transform). Its header lists which parts of the state it honours.
-- `blender/family_still.py`: the family (owner, partner, child) as big plush cavies at a breakfast table, with the
-  three helpers from `cavy_lib.py` on the table, as one still (family goal, round 2; target in studio-os
-  `growth/showcase/family/TARGET.md`). It uses `cavy_lib.py` without changing it. About 75 s on the RTX 4090
-  (about 32 s building, 42 s rendering at 256 samples). For trials: `--quick` (960x540, 48 samples, a quarter of
-  the fibres), `--nofur`, `--only owner,child`, `--view owner` (one character's head, arms and what it holds),
-  `--nohelpers`, `--noprops`; `--el`, `--dist`, `--fov`, `--ty`, `--tz` move the camera.
+- `blender/family_lib.py`: the family (owner, partner, child; look accepted 2 Dec 2026, family round 2) and the
+  puppy, each built once and then posed by parameters, as `cavy_film.py` does for the helpers. It uses
+  `cavy_lib.py` without changing it. `Member('owner').pose(...)` takes: `place` (Blender point under the body),
+  `heading`, `scale`, `lean` (forward, sideways; radians, about the base), `seated` (feet forward on the seat edge)
+  or standing, `feet` (a step for each foot), `hop`, `squash`; `head` (turn, nod, tilt, up to 30, 20 and 15
+  degrees: as far as a stuffed toy bends) or `look` (a point; the eyes take what the head cannot); `eyes` (open,
+  half, happy, closed) and `gaze`; `mouth` (happy, flat, tired, open); `arms` {'R', 'L'}: each the point the paw's
+  middle goes to, the way its palm faces, `cup` (the radius it wraps round: half a held thing's width plus 0.12),
+  `toes`, `alone` (an arm shown without its body, furred all round). R is the member's own right (+z in film
+  coordinates). An arm is the round-2 one-piece arm, coloured from the coat behind it, at most 1.25 from the
+  shoulder's root (a paw asked to go further stops short and says so); `caps` are keep-out capsules for held
+  things. The full list is the module's docstring. The puppy: `Puppy().pose('sit' | 'run' | 'run2' | 'jump' |
+  'stand', place, heading, scale, ...)` with `pitch`, `legs`, `spread`, `head`, `ears`, `tail`, `lift`, `stretch`,
+  `mouth` (smile, open, lead) and `eyes` (open, happy); `gait(phase)` gives a run cycle; `at(bone, point)` places a
+  prop (the lead, the ball) on it. `rug()` and `still_light()` are the accepted still's rug and light.
+- What a pose costs (RTX 4090 PC, full density): building a member once takes 5 s (owner), 17 to 21 s (partner, the
+  scarf) and 4 s (child); the puppy 1.4 s. Moving whole objects is free: place, heading, scale, lean, hop, squash,
+  seated, feet. The head, look, eyes, gaze, mouth and arms rework the body's fibres from the arrays kept at build,
+  with no regrowing: 1 to 2 s a member for each pose (0.7 to 1.7 s of it the fibres, 0.25 s the arms). The first pose of each member also clears the fibres
+  from the scarf once and keeps that (17 s for the partner, 4 s for the owner). A puppy pose is 0.4 to 0.5 s (its
+  fibres are skinned to the rig, never trimmed). Only a new character, seed or density grows fibres again.
+- Render times at 1920x1080 (Cycles, OptiX): all three at the table 17.6 s at 128 samples, 28.6 s at 256; the owner
+  alone 9.8 s and 14.8 s; the puppy alone 5.8 s and 7.6 s. With posing, a frame of all three is about 24 s at 128
+  samples (about 4 hours for the film's 600 family frames) and 35 s at 256 (about 6 hours); the owner alone about
+  12 s at 128 (2 hours).
+- `blender/family_still.py`: the family at a breakfast table with the three helpers on it, as one still (family
+  goal, round 2; target in studio-os `growth/showcase/family/TARGET.md`), built through `family_lib.py`; it still
+  makes the accepted picture (0.46 of 255 mean difference from `family-blender-r2.png`, below the 1.2 a different
+  seed gives). About 83 s (39 s building, 44 s rendering at 256 samples). For trials: `--quick` (960x540, 48
+  samples, a quarter of the fibres), `--nofur`, `--only owner,child`, `--view owner` (one character's head, arms
+  and what it holds), `--nohelpers`, `--noprops`; `--el`, `--dist`, `--fov`, `--ty`, `--tz` move the camera.
   `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/family_still.py -- --out out/family.png`
+- `blender/puppy_still.py` (the puppy's look, round 1): `--mode still` (beside the child and a helper on the
+  still's rug), `poses` (sit with the lead, run, jump for the ball; side and three-quarter), `filmsize` (the bench
+  shot, the camera moved until the puppy is `--px 170` pixels tall), `concept` (framed as the rough's puppy);
+  `--time` renders the puppy alone. The lead and ball are stand-ins.
+- `blender/family_poses.py` (the family's poses, round 1): one still per pose the film asks for, at the
+  animatic's framings, with stand-in blocks for the table, laptop, paper, desk, lamp, bench and button. Cells
+  after-morning, before-morning, before-night, after-evening, leave, throw-windup, throw-release, after-dinner,
+  press; `--cells`, `--full <cells>` (1920x1080, 256 samples), `--time`, `--quick`. About 5 minutes for every cell
+  at 960x540 and 128 samples, four of them full size, and the timings. The press is an insert: the owner's arms
+  are short beside its round body, so it stands where its right paw just reaches and only that arm is rendered
+  (`alone`), as the film's state has it (`paw`).
 - `blender/join.py`: cavy over set where the cavy is nearer (compared at twice the size, then averaged, so fur
   edges over a prop stay soft), the film's tone mapping and vignette applied to the cavy layer, a share of its
   tilt-shift (below), then the captions on top.

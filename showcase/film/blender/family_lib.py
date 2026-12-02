@@ -782,15 +782,22 @@ class Member:
         return parts, [(sh, wr, 0.33), (pw, pw, 0.2)]
 
     # ---- the body's fibres for a pose ----
-    def _body_hair(self, eyes, gaze, caps, rv):
-        pts, col, roots = self.bodyfur
+    def _static_rest(self):
+        """The body's fibres already cleared of what never moves on the body (the scarf): worked out on the first pose
+        and kept, so a pose only clears the arms and held things (the partner's scarf alone cost about 15 s a pose)."""
+        if getattr(self, '_srest', None) is None:
+            pts, col, roots = self.bodyfur; k, P = shrink_clear(pts.copy(), list(self.static_caps))
+            self._srest = (P[k], col[k], roots[k])
+        return self._srest
+    def _body_hair(self, eyes, gaze, caps, rv, posed=False):
+        pts, col, roots = self._static_rest() if posed else self.bodyfur          # the build keeps the still's own order
         keep = np.ones(len(roots), bool)
         for c, rad, sq, u in self._eye_holes(eyes, gaze):
             D = roots - c
             if sq == 1.0: keep &= np.linalg.norm(D, axis=-1) > rad
             else:
                 du = D @ u; keep &= np.sqrt(((D - du[:, None] * u) ** 2).sum(-1) + (du / sq) ** 2) > rad
-        rc = list(self.static_caps)
+        rc = [] if posed else list(self.static_caps)
         for a_, b_, r_ in caps:                                        # things in the posed frame, taken back to the unturned body
             rc.append((self._turn_v(a_, rv, -1), self._turn_v(b_, rv, -1), r_))
         k2, P = shrink_clear(pts[keep], rc)
@@ -855,7 +862,7 @@ class Member:
             self._drop(self.arms[side])
             self.arms[side], c_ = self._arm(s, (arms or {}).get(side), rv); acaps += c_
         T['arms'] = time.time() - t; t = time.time()
-        if not SET['nofur']: self._body_hair(eyes, gaze, acaps + list(caps), rv)
+        if not SET['nofur']: self._body_hair(eyes, gaze, acaps + list(caps), rv, posed=True)
         T['body fibres'] = time.time() - t
         self.rv = rv; self.state = dict(eyes=eyes, mouth=mouth, gaze=tuple(gaze))
         bpy.context.view_layer.update()
