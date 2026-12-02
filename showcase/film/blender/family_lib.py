@@ -17,10 +17,10 @@ A family member: m = Member('owner'); then m.pose(...) as often as wanted. Pose 
   body turns as a soft toy's does, up to 30 degrees, the face and everything on it with it;
   eyes 'open', 'half', 'happy' (the partner's arcs), 'closed' (asleep); gaze (left, up) from -1 to 1: the eyes
   slide a little in their sockets; mouth 'happy' (the accepted "w"), 'flat', 'tired', 'open';
-  arms {'L': arm, 'R': arm} (L is the member's own left, +z in film coordinates), each arm a dict(at=(x, y, z)
-  where the paw's middle goes, space='local' (film coordinates of the body, x forward, y up, z left) or 'world'
+  arms {'L': arm, 'R': arm} (R is the member's own right, +z in film coordinates), each arm a dict(at=(x, y, z)
+  where the paw's middle goes, space='local' (film coordinates of the body, x forward, y up, z to its right) or 'world'
   (Blender's), palm=(x, y, z) the way the paw's inside faces, cup=radius it wraps round (a held thing of width w:
-  cup = w / 2 + 0.12; None is a flat paw), toes=False); a missing arm hangs at its side;
+  cup = w / 2 + 0.12; None is a flat paw), toes=False, alone=False: an arm shown without its body, furred all round in a short pile); a missing arm hangs at its side;
   caps [(a, b, r), ...] keep-out capsules in local film coordinates for held things (the body's fibres are cut
   back where a thing touches them), and props=False hides the still's mug or toast.
 
@@ -768,10 +768,12 @@ class Member:
                 parts.append(tube(nm + '-toe', seam, 0.0075, self.mats['toe'], taper=[0.5 + 0.5 * math.sin(math.pi * i / 8) for i in range(9)]))
         acol = self._arm_col(shp)
         arm = limb(nm + '-arm', sh, wr, 0.31, 0.2, mat_plain(nm + '-armskin', acol, 1.0))
-        ap, _ = mesh_fur(arm, acol, rng, 30, 0.17, 0.035, flow=tuple((wr - sh).normalized() * 0.8 + Vector((0, -0.4, 0))))
+        if spec.get('alone'):                                          # an arm seen on its own (the press insert): a short pile all round
+            ap, _ = mesh_fur(arm, acol, rng, 30, 0.075, 0.03, flow=tuple((wr - sh).normalized()))
+        else: ap, _ = mesh_fur(arm, acol, rng, 30, 0.17, 0.035, flow=tuple((wr - sh).normalized() * 0.8 + Vector((0, -0.4, 0))))
         rr = rng.random(len(ap)); uu = rng.uniform(0.9, 1.06, (len(ap), 1))
         R0 = self._turn(ap[:, 0], rv, -1)                              # where each root would be on the unturned body
-        keep = ~inside_body(R0, 0.03)
+        keep = ~inside_body(R0, 0.03) if not spec.get('alone') else np.ones(len(ap), bool)
         cr, sd = coat(bshape(pdir(R0)), ch)
         ac = np.where((rr < cr * 0.45)[:, None], np.array(hexcol(FAM_CREAM)[:3]), sd) * uu
         parts.append(arm)
@@ -859,3 +861,302 @@ class Member:
         bpy.context.view_layer.update()
         self.timing.update(T); print('POSE', self.name, ', '.join('%s %.2f s' % kv for kv in T.items()))
         return T
+
+# ---------------- the puppy ----------------
+# A small plush puppy in the family's fur: brown and cream, long floppy ears, a big round head, a dark dog's nose,
+# four short legs, a short tail. Film coordinates (x forward, y up, z to its right), standing on all fours at
+# rest. The skin is one smooth metaball body (head, snout, cheeks, body, chest, rump, legs, paws, tail run into
+# each other like a stuffed toy's seams); the ears, eyes, nose and mouth are parts of their own. Its fibres are
+# grown once on the rest body and carried by a rig (body, head, four legs, tail, two ears): every pose moves the
+# same fibres, so a run cycle does not flicker. A grown-up family member is about 4 tall; the puppy sits about
+# 1.75 tall.
+from mathutils.bvhtree import BVHTree
+PUP_BROWN, PUP_EAR, PUP_CREAM = '#94562f', '#7a4326', '#f4e1c1'
+PUP_ROOT, PUP_TIP = 0.0017, 0.0005                    # fibre width at the root and the tip
+MB = 0.5748                                           # a metaball element's surface sits at this share of its radius
+EYE_PT = np.array([0.79, 1.24, 0.19]); NOSE_PT = np.array([1.05, 1.1, 0.0]); MOUTH_PT = np.array([1.0, 0.98, 0.0])
+HIP = np.array([-0.25, 0.46, 0.0]); NECK = np.array([0.4, 0.98, 0.0]); TAILB = np.array([-0.45, 0.74, 0.0])
+# the elements: (bone, kind, centre or (a, b), semi-axes or radius); legs are mirrored for z = +-0.17
+def _pup_elements():
+    E = [('body', 'ell', (0.0, 0.62, 0.0), (0.38, 0.29, 0.28)), ('body', 'ball', (0.24, 0.7, 0.0), 0.27), ('body', 'ball', (-0.25, 0.6, 0.0), 0.27),
+         ('body', 'ell', (0.38, 0.92, 0.0), (0.17, 0.2, 0.2)),
+         ('head', 'ell', (0.56, 1.22, 0.0), (0.37, 0.35, 0.39)), ('head', 'ell', (0.87, 1.08, 0.0), (0.17, 0.125, 0.16)),
+         ('tail', 'cap', ((-0.45, 0.74, 0.0), (-0.61, 0.98, 0.0)), 0.065)]
+    for s in (1, -1):
+        sd = 'R' if s > 0 else 'L'
+        E += [('head', 'ball', (0.71, 1.07, 0.16 * s), 0.15),
+              ('fl_' + sd, 'ball', (0.28, 0.52, 0.16 * s), 0.14), ('fl_' + sd, 'cap', ((0.29, 0.46, 0.17 * s), (0.31, 0.13, 0.17 * s)), 0.1),
+              ('fl_' + sd, 'ell', (0.35, 0.075, 0.17 * s), (0.13, 0.075, 0.11)),
+              ('hl_' + sd, 'ball', (-0.25, 0.48, 0.18 * s), 0.19), ('hl_' + sd, 'cap', ((-0.25, 0.42, 0.19 * s), (-0.23, 0.13, 0.19 * s)), 0.105),
+              ('hl_' + sd, 'ell', (-0.18, 0.075, 0.19 * s), (0.13, 0.075, 0.11))]
+    return E
+PUP_BONES = ['body', 'head', 'fl_R', 'fl_L', 'hl_R', 'hl_L', 'tail']
+PUP_JOINT = {'fl_R': (0.28, 0.52, 0.16), 'fl_L': (0.28, 0.52, -0.16), 'hl_R': (-0.25, 0.48, 0.18), 'hl_L': (-0.25, 0.48, -0.18)}
+
+def _seg_dist(P, a, b):
+    a = np.array(a); ab = np.array(b) - a; t = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1)
+    return np.linalg.norm(P - (a + t[:, None] * ab), axis=-1)
+def _el_dist(P, e):
+    bone, kind, c, s = e
+    if kind == 'ball': return np.linalg.norm(P - np.array(c), axis=-1) - s
+    if kind == 'ell':
+        s = np.array(s); q = np.linalg.norm((P - np.array(c)) / s, axis=-1); return (q - 1) * s.min()
+    return _seg_dist(P, c[0], c[1]) - s
+def pup_weights(P, tau=0.035):
+    """Bone weights at rest points P: each element pulls by how near its surface is."""
+    E = _pup_elements(); D = np.stack([_el_dist(P, e) for e in E], 1)
+    W = np.exp(-(np.maximum(D, 0) - np.maximum(D, 0).min(1, keepdims=True)) / tau)
+    out = np.zeros((len(P), len(PUP_BONES)))
+    for j, e in enumerate(E): out[:, PUP_BONES.index(e[0])] += W[:, j]
+    return out / out.sum(1, keepdims=True)
+
+def pup_coat(P, W):
+    """Cream with a brown head (a cream blaze down the middle, cream muzzle and chin), a brown saddle, a brown tail."""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]; head = W[:, 1]
+    blaze = np.interp(y, [1.0, 1.15, 1.3, 1.42, 1.6], [0.3, 0.13, 0.065, 0.05, 0.05])
+    snout = nss(0.71, 0.77, x) * (1 - nss(1.1, 1.16, y))
+    hb = nss(1.0, 1.08, y) * nss(blaze - 0.015, blaze + 0.015, np.abs(z)) * (1 - snout)
+    saddle = nss(0.72, 0.78, y + 0.04 * np.sin(6 * x + 2.5 * z) + 0.03 * np.abs(z)) * (1 - nss(0.12, 0.22, x)) * nss(-0.57, -0.47, x)
+    thigh = np.exp(-((x + 0.28) ** 2 + (y - 0.52) ** 2) / 0.012) * (z > 0.15)                  # one brown patch on the right thigh
+    brown = np.clip(head * hb + (1 - head) * np.maximum(saddle, thigh) + W[:, 6], 0, 1)
+    return brown
+def pup_flow(P, W):
+    nose = np.array([1.02, 1.1, 0.0]); tip = np.array([-0.61, 0.98, 0.0])
+    Th = unit(P - nose); Tb = unit(np.broadcast_to(0.8 * BACK + 0.45 * DOWN, P.shape)); Tl = np.broadcast_to(DOWN, P.shape)
+    Tt = unit(np.broadcast_to(tip - TAILB, P.shape))
+    return W[:, 1:2] * Th + W[:, 0:1] * Tb + W[:, 2:6].sum(1, keepdims=True) * Tl + W[:, 6:7] * Tt
+
+def _mat4(R=None, t=(0, 0, 0)):
+    M = np.eye(4)
+    if R is not None: M[:3, :3] = R
+    M[:3, 3] = t; return M
+def _rz(a):
+    c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+def _ry(a):
+    c, s = math.cos(a), math.sin(a); return np.array([[c, 0, s], [0, 1.0, 0], [-s, 0, c]])
+def _rx(a):
+    c, s = math.cos(a), math.sin(a); return np.array([[1.0, 0, 0], [0, c, -s], [0, s, c]])
+def _about(p, R): return _mat4(None, p) @ _mat4(R) @ _mat4(None, -np.asarray(p, float))
+C4 = np.array([[1.0, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])       # film -> Blender
+def _bl(M): return Matrix((C4 @ M @ np.linalg.inv(C4)).tolist())
+
+# poses (degrees): pitch (body, nose up, about the hips), legs (forward swing of each leg from straight down), spread (out to
+# the side), head (turn left, nod down, tilt), ears (swing back, lift out), tail (up, wag), lift (above the floor; None: it rests on the floor)
+PUP_POSES = {
+    'stand': dict(),
+    'sit': dict(pitch=38, legs=dict(fl_R=-38, fl_L=-38, hl_R=44, hl_L=44), spread=dict(hl_R=8, hl_L=8), head=(0, 30, 0), tail=(-40, 0), mouth='lead', eyes='open'),
+    'run': dict(pitch=-4, legs=dict(fl_R=62, fl_L=50, hl_R=-58, hl_L=-48), head=(0, 4, 0), ears=(70, 25), tail=(25, 0), lift=0.22, stretch=0.06, mouth='open', eyes='happy'),
+    'run2': dict(pitch=6, legs=dict(fl_R=-38, fl_L=-28, hl_R=40, hl_L=30), head=(0, -6, 0), ears=(30, 10), tail=(15, 0), lift=0.06, stretch=-0.05, mouth='open', eyes='happy'),
+    'jump': dict(pitch=48, legs=dict(fl_R=58, fl_L=46, hl_R=-62, hl_L=-54), head=(0, 12, 0), ears=(20, 35), tail=(-30, 0), lift=0.62, stretch=0.05, mouth='open', eyes='open'),
+}
+
+class Puppy:
+    """The puppy, built once at rest; pose() moves its skin, fibres and parts. Pose parameters: place (Blender),
+    heading, scale, and a preset name from PUP_POSES and/or its keys (pitch, legs, spread, head, ears, tail, lift,
+    stretch, mouth 'smile', 'open' or 'lead', eyes 'open' or 'happy'). gait(phase) gives a run cycle's pose."""
+    def __init__(self, name='puppy', seed=31, density=1.0, res=0.02):
+        t0 = time.time(); self.name = name; rng = np.random.default_rng(seed)
+        self.root = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(self.root)
+        # the skin: one metaball body, made into a mesh
+        mb = bpy.data.metaballs.new(name + '-mb'); mb.resolution = res; mb.render_resolution = res; mb.threshold = 0.6
+        mo = bpy.data.objects.new(name + '-mb', mb); bpy.context.collection.objects.link(mo)
+        for bone, kind, c, s in _pup_elements():
+            if kind == 'ball':
+                e = mb.elements.new(type='BALL'); e.co = to_bl(Vector(c)); e.radius = s / MB
+            elif kind == 'ell':
+                e = mb.elements.new(type='ELLIPSOID'); e.co = to_bl(Vector(c)); e.radius = 1 / MB
+                e.size_x, e.size_y, e.size_z = s[0], s[2], s[1]
+            else:
+                a, b = Vector(c[0]), Vector(c[1]); e = mb.elements.new(type='CAPSULE'); e.co = to_bl((a + b) / 2); e.radius = s / MB
+                e.size_x = (b - a).length / 2; e.rotation = Vector((1, 0, 0)).rotation_difference(to_bl(b - a).normalized())
+            e.stiffness = 2.0
+        dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(mo.evaluated_get(dg)); me.name = name + '-skin'
+        bpy.data.objects.remove(mo); bpy.data.metaballs.remove(mb)
+        skin = bpy.data.objects.new(name + '-skin', me); bpy.context.collection.objects.link(skin); skin.parent = self.root
+        for p in me.polygons: p.use_smooth = True
+        co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        self.skin_rest = np.stack([co[:, 0], co[:, 2], -co[:, 1]], -1); self.skin_w = pup_weights(self.skin_rest)
+        br = pup_coat(self.skin_rest, self.skin_w)[:, None]
+        C, Bc = np.array(hexcol(PUP_CREAM)[:3]), np.array(hexcol(PUP_BROWN)[:3])
+        sk = (C * (1 - br) + Bc * br) * 0.8
+        ca = me.color_attributes.new('Coat', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.concatenate([sk, np.ones((len(sk), 1))], 1).ravel())
+        sm = mat_plain(name + '-skinm', '#e9dccb', 1.0); at = sm.node_tree.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'Coat'
+        sm.node_tree.links.new(at.outputs['Color'], sm.node_tree.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(sm)
+        self.skin = skin
+        tri = [tuple(p.vertices) for p in me.polygons]; self.bvh = BVHTree.FromPolygons([tuple(v) for v in self.skin_rest], tri)
+        self.eye_c = [np.array(self.surf(EYE_PT * np.array([1, 1, s]))[0]) for s in (1, -1)]
+        # fibres: clump roots spread evenly over the skin (area-weighted, then one per small cell)
+        F = np.array([t for p in tri for t in ([(p[0], p[i], p[i + 1]) for i in range(1, len(p) - 1)])])
+        A_, B_, C_ = (self.skin_rest[F[:, i]] for i in range(3))
+        area = 0.5 * np.linalg.norm(np.cross(B_ - A_, C_ - A_), axis=-1); tot = area.sum()
+        spacing = 0.03 / math.sqrt(max(density, 0.05)); n = int(3.2 * tot / spacing ** 2)
+        k = rng.choice(len(F), n, p=area / tot); u, v = rng.random(n), rng.random(n); fl = u + v > 1; u[fl], v[fl] = 1 - u[fl], 1 - v[fl]
+        R0 = A_[k] + (B_[k] - A_[k]) * u[:, None] + (C_[k] - A_[k]) * v[:, None]
+        cell = np.floor(R0 / spacing).astype(np.int64); _, first = np.unique(cell, axis=0, return_index=True); R0 = R0[np.sort(first)]
+        N0 = unit(np.cross(B_[k] - A_[k], C_[k] - A_[k]))[np.sort(first)]
+        Nn = []
+        for p in R0:                                                     # the smooth normal there
+            loc, nrm, i, dd = self.bvh.find_nearest(Vector(p)); Nn.append(nrm)
+        N = unit(np.array(Nn)); N = np.where(((N * N0).sum(-1) < 0)[:, None], -N, N)
+        Wr = pup_weights(R0); T = pup_flow(R0, Wr); T = unit(T - (T * N).sum(-1, keepdims=True) * N + 1e-4 * rng.normal(0, 1, T.shape))
+        snout = nss(0.72, 0.85, R0[:, 0]) * Wr[:, 1]; paws = nss(0.16, 0.08, R0[:, 1])
+        near = np.maximum.reduce([np.exp(-(np.linalg.norm(R0 - c, axis=-1) ** 2) / w) for c, w in ((NOSE_PT, 0.006), (MOUTH_PT, 0.008), (self.eye_c[0], 0.006), (self.eye_c[1], 0.006))])
+        L = 0.105 * (1 - 0.55 * snout) * (1 - 0.45 * paws) * (1 - 0.25 * Wr[:, 2:6].sum(1)) * (1 + 0.15 * Wr[:, 6]) * (1 - 0.6 * near)
+        keep = np.ones(len(R0), bool)
+        for c in self.eye_c: keep &= np.linalg.norm(R0 - c, axis=-1) > 0.1         # the pile parts round the eyes
+        R0, N, T, L = R0[keep], N[keep], T[keep], L[keep]
+        pts, roots = grow(R0, N, T, L, 100, 0.022, rng, lean=(55, 10), frizz=0.12, loose=0.04, clump=(0.4, 0.8))
+        fr = pup_weights(roots); brown = pup_coat(roots, fr)
+        isb = rng.random(len(roots)) < brown
+        blush = np.maximum.reduce([np.exp(-(np.linalg.norm(roots - np.array([0.74, 1.03, 0.24 * s]), axis=-1) ** 2) / 0.006) for s in (1, -1)]) * 0.85
+        col = np.where(isb[:, None], Bc, C); col = np.where((rng.random(len(roots)) < blush)[:, None], col * 0.25 + np.array(hexcol(PINK)[:3]) * 0.75, col)
+        col = col * rng.uniform(0.9, 1.06, (len(roots), 1))
+        self.fur_rest = pts; self.fur_w = fr
+        self.furm = mat_fur(name + '-furm')
+        self.hair = curves_object(name + '-fur', [(pts, col)], self.furm, root=PUP_ROOT, tip=PUP_TIP); self.hair.parent = self.root
+        # the parts that move whole with one bone: ears, eyes, nose, mouth
+        self.parts = {b: [] for b in ('head', 'ear_R', 'ear_L')}
+        self.mats = dict(eye=mat_plain(name + '-eye', '#1d120f', 0.07), hl=mat_plain(name + '-hl', '#ffffff', 0.3, emit=3.0),
+                         nose=mat_plain(name + '-nose', '#2b1b17', 0.28), lip=mat_plain(name + '-lip', '#3c2522', 0.6),
+                         mouth=mat_plain(name + '-mouth', '#4a2328', 0.6), tongue=mat_plain(name + '-tongue', '#ee8a9c', 0.45))
+        for s in (1, -1):
+            sd = 'R' if s > 0 else 'L'; hinge = np.array([0.5, 1.43, 0.32 * s])
+            ear = blob(name + '-ear', (0.16, 0.29, 0.055), Vector((0, 0, 0)), seg=48, rings=32, mat=mat_plain(name + '-earm', PUP_EAR, 1.0))
+            Re = _rx(-0.42 * s) @ _rz(-0.12)                                  # hangs down and a little out, the flat side to the head
+            for v in ear.data.vertices:
+                q = np.array(from_bl(v.co)); q = q + np.array([0, -0.25, 0]); q[2] -= 0.05 * s * (q[0] / 0.16) ** 2     # cupped round the head
+                v.co = to_bl(Vector(Re @ q + hinge))
+            ear.data.update(); ef = mesh_fur(ear, PUP_EAR, rng, 30, 0.07, 0.014, flow=(0.0, -1.0, 0.0))
+            self.parts['ear_' + sd] += [ear, curves_object(name + '-earfur', [ef], self.furm, root=PUP_ROOT, tip=PUP_TIP)]
+        self.ear_hinge = {('R' if s > 0 else 'L'): np.array([0.5, 1.43, 0.32 * s]) for s in (1, -1)}
+        self.face = {}
+        self._make_face()
+        for b, ps in self.parts.items():
+            for p in ps: p.parent = self.root
+        self.timing = dict(build=time.time() - t0); print('PUPPY built in %.1f s, %d fibres' % (self.timing['build'], len(pts)))
+
+    def surf(self, p, out=0.0):
+        loc, nrm, i, d = self.bvh.find_nearest(Vector(p)); return loc + nrm * out, nrm
+    def _make_face(self):
+        nm = self.name; m = self.mats; head = []
+        for s in (1, -1):
+            c, n = self.surf(EYE_PT * np.array([1, 1, s]))
+            e = blob(nm + '-eyeb', (0.075, 0.085, 0.07), Vector((0, 0, 0)), seg=24, rings=16, mat=m['eye'])
+            r = n.cross(Vector((0, 1, 0))).normalized(); u = r.cross(n).normalized(); Mx = Matrix((r, u, n)).transposed()
+            for v in e.data.vertices: v.co = to_bl(Mx @ from_bl(v.co) + c - n * 0.035)
+            hl = blob(nm + '-hl', (0.018, 0.018, 0.006), Vector((0, 0, 0)), seg=12, rings=8, mat=m['hl'])    # a flat glint on the bead,
+            for v in hl.data.vertices: v.co = to_bl(Mx @ from_bl(v.co) + c + n * 0.03 + u * 0.03 + r * (0.012 * s))   # not a ball past the head's edge
+            arcs = []
+            arc_pts = [self.surf(c + r * (0.075 * math.cos(a)) + u * (0.06 * math.sin(a) - 0.03), 0.02)[0] for a in np.linspace(0.1, math.pi - 0.1, 17)]
+            arcs.append(tube(nm + '-arc', arc_pts, 0.016, m['lip'], taper=[0.4 + 0.6 * math.sin(math.pi * i / 16) ** 0.6 for i in range(17)]))
+            self.face.setdefault('open', []).extend([e, hl]); self.face.setdefault('happy', []).extend(arcs)
+            head += [e, hl] + arcs
+        # the nose: a dark rounded triangle on the end of the snout, a small shine
+        c, n = self.surf((1.06, 1.12, 0.0)); r = Vector((0, 0, 1)); u = n.cross(r).normalized(); r = u.cross(n).normalized()
+        no = blob(nm + '-nose', (0.085, 0.06, 0.05), Vector((0, 0, 0)), seg=32, rings=20, mat=m['nose'])
+        Mx = Matrix((r, u, n)).transposed()
+        for v in no.data.vertices:
+            q = from_bl(v.co); q.x *= 1 - 0.3 * max(0.0, -q.y / 0.06); v.co = to_bl(Mx @ q + c + n * 0.01)
+        head += [no, blob(nm + '-nosehl', (0.02, 0.012, 0.01), c + n * 0.055 + u * 0.03 + r * 0.02, seg=12, rings=8, mat=m['hl'])]
+        # the mouth under the snout: a short line down from the nose, then a smile; or open, with the tongue out
+        base, nb = self.surf((1.0, 0.99, 0.0), 0.012)
+        phil = [self.surf(Vector((1.04, 1.07, 0.0)).lerp(Vector((1.0, 0.99, 0.0)), t), 0.014)[0] for t in np.linspace(0, 1, 5)]
+        smile = [[self.surf((1.0 - 0.09 * t * t, 0.985 - 0.042 * math.sin(math.pi * t) + 0.03 * t * t, 0.12 * t * s), 0.014)[0] for t in np.linspace(0, 1, 13)] for s in (1, -1)]     # a 'w': down from the middle, up at the corners
+        ph = tube(nm + '-phil', phil, 0.011, m['lip']); sm_ = [tube(nm + '-smile', p, 0.011, m['lip']) for p in smile]
+        mo = blob(nm + '-mouth', (0.07, 0.06, 0.1), Vector((0.96, 0.95, 0.0)), seg=24, rings=16, mat=m['mouth'])
+        tg = blob(nm + '-tongue', (0.09, 0.02, 0.06), Vector((1.0, 0.9, 0.0)), rot=(0, 0, -0.5), offset=(0.04, 0, 0), seg=24, rings=16, mat=m['tongue'])
+        self.face['smile'] = sm_; self.face['open'] = self.face['open']; self.face['mouth_open'] = [mo, tg]
+        head += [ph] + sm_ + [mo, tg]
+        self.parts['head'] += head
+        self.mouth_pt = np.array([1.0, 0.97, 0.0])
+
+    def _mats(self, pitch=0.0, legs=None, spread=None, head=(0, 0, 0), ears=(0, 0), tail=(0, 0), stretch=0.0, **_):
+        d = math.radians; legs = legs or {}; spread = spread or {}
+        Mb = _about(HIP, _rz(d(pitch))) @ np.diag([1 + stretch, 1 - stretch * 0.5, 1 - stretch * 0.5, 1.0])
+        M = {'body': Mb}
+        M['head'] = Mb @ _about(NECK, _ry(d(head[0])) @ _rz(-d(head[1])) @ _rx(-d(head[2])))
+        for b, j in PUP_JOINT.items():
+            s = 1 if b.endswith('R') else -1
+            M[b] = Mb @ _about(j, _rz(d(legs.get(b, 0))) @ _rx(-d(spread.get(b, 0)) * s))
+        M['tail'] = Mb @ _about(TAILB, _rz(d(tail[0])) @ _ry(d(tail[1])))
+        for sd in ('R', 'L'):
+            s = 1 if sd == 'R' else -1
+            M['ear_' + sd] = M['head'] @ _about(self.ear_hinge[sd], _rz(-d(ears[0])) @ _rx(-d(ears[1]) * s))
+        return M
+    def _lbs(self, P, W, M):
+        Ms = np.stack([M[b] for b in PUP_BONES]); Bm = np.einsum('nb,bij->nij', W, Ms)
+        if P.ndim == 2: return np.einsum('nij,nj->ni', Bm[:, :3, :3], P) + Bm[:, :3, 3]
+        return np.einsum('nij,nkj->nki', Bm[:, :3, :3], P) + Bm[:, None, :3, 3]
+
+    def pose(self, preset=None, place=None, heading=None, scale=1.0, **kw):
+        t = time.time(); p = dict(PUP_POSES.get(preset, {})); p.update(kw)
+        M = self._mats(**p)
+        S = self._lbs(self.skin_rest, self.skin_w, M)
+        ground = -S[:, 1].min() if p.get('lift') is None else p['lift'] - S[:, 1].min()     # rests on the floor, or that far above it
+        S[:, 1] += ground; G = _mat4(None, (0, ground, 0))
+        self.skin.data.vertices.foreach_set('co', np.stack([S[:, 0], -S[:, 2], S[:, 1]], -1).ravel()); self.skin.data.update()
+        Fp = self._lbs(self.fur_rest.astype(float), self.fur_w, M); Fp[..., 1] += ground
+        self.hair.data.attributes['position'].data.foreach_set('vector', np.stack([Fp[..., 0], -Fp[..., 2], Fp[..., 1]], -1).astype(np.float32).ravel())
+        self.hair.data.update_tag()
+        for b, ps in self.parts.items():
+            for o in ps: o.matrix_parent_inverse = Matrix.Identity(4); o.matrix_basis = _bl(G @ M[b])
+        mouth = p.get('mouth', 'smile'); eyes = p.get('eyes', 'open')
+        for o in self.face['mouth_open']: o.hide_render = mouth != 'open'
+        for o in self.face['smile']: o.hide_render = mouth == 'open'
+        for o in self.face['open']: o.hide_render = eyes != 'open'
+        for o in self.face['happy']: o.hide_render = eyes == 'open'
+        self.M = {k: G @ v for k, v in M.items()}
+        if place is not None:
+            self.root.matrix_world = Matrix.Translation(Vector(place)) @ Matrix.Rotation(heading or 0.0, 4, 'Z') @ Matrix.Diagonal((scale, scale, scale, 1.0))
+        bpy.context.view_layer.update()
+        self.timing['pose'] = time.time() - t; print('PUPPY pose %s %.2f s' % (preset, self.timing['pose']))
+        return self.timing['pose']
+    def at(self, bone, p):
+        """A point given in the rest frame of a bone, in Blender's coordinates after the last pose (to place a prop)."""
+        q = self.M[bone] @ np.array([p[0], p[1], p[2], 1.0]); return self.root.matrix_world @ to_bl(Vector(q[:3]))
+    def gait(self, phase, speed=1.0):
+        """A run cycle: phase 0..1. The front legs and the hind legs swing in turn; the body rises at full stretch."""
+        a = 2 * math.pi * phase; f = math.sin(a); h = math.sin(a + 2.4)
+        return dict(pitch=-4 * f, legs=dict(fl_R=56 * f, fl_L=56 * math.sin(a - 0.4), hl_R=-50 * h, hl_L=-50 * math.sin(a + 2.0)),
+                    head=(0, 3 * f, 0), ears=(45 + 25 * f, 15 + 10 * f), tail=(20 + 10 * f, 8 * math.sin(2 * a)), lift=0.06 + 0.16 * max(0.0, f),
+                    stretch=0.05 * f, mouth='open', eyes='happy')
+
+
+# ---------------- the still's rug and light, for every family picture ----------------
+def coil(name, R, turns, r, mat, ry=1.0, flat=0.5, z=0.0, n_turn=160):
+    """A flat coil of a round cord (a braided rug, a trivet), in Blender's coordinates at the origin."""
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 3
+    n = int(turns * n_turn); th = np.linspace(0, 2 * math.pi * turns, n); rr = r * 1.2 + (R - r * 1.2) * th / th[-1]
+    P = np.stack([rr * np.cos(th), rr * ry * np.sin(th), np.full(n, (z + r) / flat), np.ones(n)], -1)
+    sp = cu.splines.new('POLY'); sp.points.add(n - 1); sp.points.foreach_set('co', P.astype(np.float32).ravel())
+    o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o); o.scale = (1, 1, flat); cu.materials.append(mat); return o
+def rug_material():
+    rugm = mat_plain('rugm', '#e8dac2', 0.95); nt, N, Lk, b = nodes_of(rugm)
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0
+    cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = hexcol('#dccab0'); cr.color_ramp.elements[1].color = hexcol('#efe4d2')
+    Lk.new(nz.outputs['Fac'], cr.inputs['Fac']); Lk.new(cr.outputs['Color'], b.inputs['Base Color'])
+    tc = N.new('ShaderNodeTexCoord')                                   # short slanted strands: a braided cord
+    wv2 = N.new('ShaderNodeTexWave'); wv2.wave_type = 'BANDS'; wv2.bands_direction = 'DIAGONAL'; wv2.inputs['Scale'].default_value = 9.0
+    wv2.inputs['Distortion'].default_value = 1.5; wv2.inputs['Detail'].default_value = 1.0; Lk.new(tc.outputs['Object'], wv2.inputs['Vector'])
+    bu = N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = 0.6; Lk.new(wv2.outputs['Fac'], bu.inputs['Height']); Lk.new(bu.outputs['Normal'], b.inputs['Normal'])
+    return rugm
+def rug(loc=(0.0, 0.9, 0.0)):
+    """The accepted still's braided coil rug."""
+    rg = coil('rug', 5.7, 24, 0.115, rug_material(), ry=0.7, flat=0.45); rg.location = loc; return rg
+def still_light(scene, aim=Vector((0, 1.0, 2.0)), floor='#f6efe6', world=0.5, sun_energy=1.75):
+    """The accepted family still's light: a soft warm sun from the upper left, a cool fill and a warm rim (Blender's
+    coordinates; the lamps sit where the still's do relative to aim), the warm floor and sky."""
+    bpy.ops.mesh.primitive_plane_add(size=600); fl = bpy.context.object; fl.name = 'floor'; fl.data.materials.append(mat_plain('floor', floor, 0.95))
+    w = bpy.data.worlds.new('w'); scene.world = w; w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = hexcol('#f6efe6'); w.node_tree.nodes['Background'].inputs[1].default_value = world
+    def area(name, pos, size, watts, col='#fff6ea'):
+        li = bpy.data.lights.new(name, 'AREA'); li.size = size; li.energy = watts; li.color = hexcol(col)[:3]
+        o = bpy.data.objects.new(name, li); bpy.context.collection.objects.link(o); o.location = pos
+        o.rotation_euler = (aim - o.location).to_track_quat('-Z', 'Y').to_euler(); return o
+    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = sun_energy; sun.angle = math.radians(26); sun.color = hexcol('#fff3e2')[:3]
+    so = bpy.data.objects.new('sun', sun); bpy.context.collection.objects.link(so)
+    so.rotation_euler = (to_bl(Vector((0, 0, 0))) - to_bl(Vector((-5.5, 8.5, 6.5)))).to_track_quat('-Z', 'Y').to_euler()
+    d0 = Vector((0, 1.0, 2.0))
+    fill = area('fill', to_bl(Vector((6.5, 3.5, 6.0)) * 2.5) + d0 * 0.5 + (aim - d0), 20.0, 90 * 6.25, '#f3f0ff')
+    rim = area('rim', to_bl(Vector((1.0, 6.0, -6.5)) * 2.5) + (aim - d0), 15.0, 160 * 6.25)
+    return dict(floor=fl, sun=so, fill=fill, rim=rim, world=w)

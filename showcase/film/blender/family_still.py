@@ -128,13 +128,6 @@ def group_at(name, objs, loc, scale=1.0, rot=0.0):
     e = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(e); e.location = loc; e.scale = (scale,) * 3; e.rotation_euler = (0, 0, rot)
     for o in objs: o.parent = e
     return e
-def coil(name, R, turns, r, mat, ry=1.0, flat=0.5, z=0.0, n_turn=160):
-    """A flat coil of a round cord (a braided rug, a trivet), in Blender's coordinates at the origin."""
-    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 3
-    n = int(turns * n_turn); th = np.linspace(0, 2 * math.pi * turns, n); rr = r * 1.2 + (R - r * 1.2) * th / th[-1]
-    P = np.stack([rr * np.cos(th), rr * ry * np.sin(th), np.full(n, (z + r) / flat), np.ones(n)], -1)
-    sp = cu.splines.new('POLY'); sp.points.add(n - 1); sp.points.foreach_set('co', P.astype(np.float32).ravel())
-    o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o); o.scale = (1, 1, flat); cu.materials.append(mat); return o
 
 def props():
     tx, ty = TABLE_C
@@ -142,15 +135,7 @@ def props():
     for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
         lg = cyl('table-leg', 0.13, TABLE_H - 0.16, (tx + sx * TABLE_A * 0.55, ty + sy * TABLE_B * 0.5, (TABLE_H - 0.16) / 2), WOOD, verts=32)
         lg.rotation_euler = (sy * 0.08, -sx * 0.08, 0)
-    rugm = mat_plain('rugm', '#e8dac2', 0.95); nt, N, Lk, b = nodes_of(rugm)
-    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0
-    cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = hexcol('#dccab0'); cr.color_ramp.elements[1].color = hexcol('#efe4d2')
-    Lk.new(nz.outputs['Fac'], cr.inputs['Fac']); Lk.new(cr.outputs['Color'], b.inputs['Base Color'])
-    tc = N.new('ShaderNodeTexCoord')                                   # short slanted strands: a braided cord
-    wv2 = N.new('ShaderNodeTexWave'); wv2.wave_type = 'BANDS'; wv2.bands_direction = 'DIAGONAL'; wv2.inputs['Scale'].default_value = 9.0
-    wv2.inputs['Distortion'].default_value = 1.5; wv2.inputs['Detail'].default_value = 1.0; Lk.new(tc.outputs['Object'], wv2.inputs['Vector'])
-    bu = N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = 0.6; Lk.new(wv2.outputs['Fac'], bu.inputs['Height']); Lk.new(bu.outputs['Normal'], b.inputs['Normal'])
-    rg = coil('rug', 5.7, 24, 0.115, rugm, ry=0.7, flat=0.45); rg.location = (tx, ty + 0.4, 0.0)
+    rug((tx, ty + 0.4, 0.0))
     # a linen runner along the table, hanging over the near and far edges, with two red stripes each side
     def drape(x, y):
         yn = ty - TABLE_B * math.sqrt(max(0.0, 1 - ((x - tx) / TABLE_A) ** 2)); yf = 2 * ty - yn
@@ -218,20 +203,7 @@ def props():
     group_at('plate', pl, (1.75, 1.75, TABLE_H + 0.01), 1.05, -0.5)
 
 def lights_camera():
-    floor = bpy.ops.mesh.primitive_plane_add(size=600); fl = bpy.context.object; fl.data.materials.append(mat_plain('floor', '#f6efe6', 0.95))
-    world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True
-    world.node_tree.nodes['Background'].inputs[0].default_value = hexcol('#f6efe6'); world.node_tree.nodes['Background'].inputs[1].default_value = 0.5
-    aim = Vector((0, 1.0, 2.0))
-    def area(name, pos, size, watts, col='#fff6ea'):
-        li = bpy.data.lights.new(name, 'AREA'); li.size = size; li.energy = watts; li.color = hexcol(col)[:3]
-        o = bpy.data.objects.new(name, li); bpy.context.collection.objects.link(o); o.location = pos
-        o.rotation_euler = (aim - o.location).to_track_quat('-Z', 'Y').to_euler(); return o
-    # the accepted still's light, its lamps moved out 2.5 times for the bigger set (power by the square)
-    sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 1.75; sun.angle = math.radians(26); sun.color = hexcol('#fff3e2')[:3]
-    so = bpy.data.objects.new('sun', sun); bpy.context.collection.objects.link(so)
-    so.rotation_euler = (to_bl(Vector((0, 0, 0))) - to_bl(Vector((-5.5, 8.5, 6.5)))).to_track_quat('-Z', 'Y').to_euler()
-    area('fill', to_bl(Vector((6.5, 3.5, 6.0)) * 2.5) + aim * 0.5, 20.0, 90 * 6.25, '#f3f0ff')
-    area('rim', to_bl(Vector((1.0, 6.0, -6.5)) * 2.5), 15.0, 160 * 6.25)
+    still_light(scene)                                                 # the accepted still's light (family_lib), its lamps moved out 2.5 times for the bigger set
     cam = bpy.data.cameras.new('cam'); cam.sensor_fit = 'VERTICAL'; cam.angle_y = math.radians(float(arg('fov', 25)))
     co = bpy.data.objects.new('cam', cam); bpy.context.collection.objects.link(co); scene.camera = co
     tgt = Vector((0.0, float(arg('ty', 1.0)), float(arg('tz', 2.35)))); el = math.radians(float(arg('el', 30))); dist = float(arg('dist', 16.9))
