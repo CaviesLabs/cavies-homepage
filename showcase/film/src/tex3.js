@@ -20,10 +20,11 @@ function pup(ctx, x, y, s) {
 
 // The child's drawing: crayon on white paper, the family holding paws under a sun. 'house': by the house (the first
 // one, that ends up on the wall); 'park': under a tree with a ball in the air (the one after the day at the park).
+// Pass 2: the strokes are about twice as thick and the figures filled, so it reads at film size.
 export const drawingTex = (kind = 'house') => canvasTex(640, 480, (ctx, w, h) => {
   ctx.fillStyle = '#fffdf6'; ctx.fillRect(0, 0, w, h);
   const R = rng(3);
-  const crayon = (col, lw, pts) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => { const jx = x + (R() - 0.5) * 6, jy = y + (R() - 0.5) * 6; i ? ctx.lineTo(jx, jy) : ctx.moveTo(jx, jy); }); ctx.stroke(); };
+  const crayon = (col, lw, pts, fill) => { ctx.strokeStyle = col; ctx.lineWidth = lw * 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => { const jx = x + (R() - 0.5) * 6, jy = y + (R() - 0.5) * 6; i ? ctx.lineTo(jx, jy) : ctx.moveTo(jx, jy); }); if (fill) { ctx.fillStyle = fill; ctx.fill(); } ctx.stroke(); };
   // sun
   crayon('#f2b33d', 10, Array.from({ length: 13 }, (_, i) => [540 + Math.cos(i / 12 * 7) * 44, 90 + Math.sin(i / 12 * 7) * 44]));
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; crayon('#f2b33d', 7, [[540 + Math.cos(a) * 62, 90 + Math.sin(a) * 62], [540 + Math.cos(a) * 90, 90 + Math.sin(a) * 90]]); }
@@ -39,8 +40,8 @@ export const drawingTex = (kind = 'house') => canvasTex(640, 480, (ctx, w, h) =>
   // ground
   crayon('#7cbf6b', 10, [[20, 420], [200, 410], [400, 424], [620, 414]]);
   // the family: big, big, small, and a dog
-  const fig = (x, top, bot, col) => { crayon(col, 9, Array.from({ length: 15 }, (_, i) => [x + Math.cos(i / 14 * 6.6) * 30, (top + bot) / 2 + Math.sin(i / 14 * 6.6) * (bot - top) / 2])); ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x - 9, top + 22, 4, 0, 7); ctx.arc(x + 9, top + 22, 4, 0, 7); ctx.fill(); };
-  fig(320, 250, 410, '#8a6d5c'); fig(400, 260, 410, '#c07a5a'); fig(470, 320, 410, '#d9a04a');
+  const fig = (x, top, bot, col, rx = 36) => { crayon(col, 7, Array.from({ length: 15 }, (_, i) => [x + Math.cos(i / 14 * 6.6) * rx, (top + bot) / 2 + Math.sin(i / 14 * 6.6) * (bot - top) / 2]), col + '66'); ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x - 11, top + 26, 6, 0, 7); ctx.arc(x + 11, top + 26, 6, 0, 7); ctx.fill(); };
+  fig(320, 240, 410, '#8a6d5c', 40); fig(405, 255, 410, '#c07a5a'); fig(478, 315, 410, '#d9a04a', 28);
   crayon('#8a6d5c', 7, [[350, 340], [370, 340]]); crayon('#c07a5a', 7, [[430, 350], [445, 350]]);
   crayon('#6b5a4e', 8, [[520, 405], [600, 405], [600, 378], [520, 378], [520, 405]]); crayon('#6b5a4e', 7, [[600, 378], [618, 360]]);
   // a heart
@@ -52,15 +53,17 @@ export const drawingTex = (kind = 'house') => canvasTex(640, 480, (ctx, w, h) =>
 export const photoTex = (kind) => canvasTex(480, 600, (ctx, w, h) => {
   const park = kind === 'new';
   const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, park ? '#cfe6f2' : '#efe6da'); g.addColorStop(1, park ? '#e8f2dc' : '#e2d6c6'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Pass 2: the figures fill the frame so the change reads at film size. Old: the partner and the child, a space in
+  // the middle where the owner would be. New: the owner in the middle, the partner and the child either side.
   if (park) {
-    ctx.fillStyle = '#bfe0a0'; ctx.fillRect(0, h * 0.72, w, h);
-    ctx.fillStyle = '#8a6d5c'; ctx.fillRect(48, 250, 26, 200);
-    ctx.fillStyle = '#8fcf9a'; for (const [x, y, r] of [[60, 220, 70], [20, 260, 50], [105, 255, 55]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
-    ctx.fillStyle = C.limeDeep; ctx.beginPath(); ctx.arc(390, 140, 16, 0, 7); ctx.fill();
-    loaf(ctx, 160, 520, 120, 190, CLAY.owner, { glasses: true }); loaf(ctx, 285, 520, 112, 180, CLAY.partner, { scarf: true }); loaf(ctx, 380, 520, 74, 110, CLAY.child); pup(ctx, 420, 560, 70);
+    ctx.fillStyle = '#bfe0a0'; ctx.fillRect(0, h * 0.68, w, h);
+    ctx.fillStyle = '#8fcf9a'; for (const [x, y, r] of [[30, 200, 80], [-10, 260, 60], [90, 250, 60]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+    ctx.fillStyle = C.limeDeep; ctx.beginPath(); ctx.arc(392, 110, 24, 0, 7); ctx.fill();
+    loaf(ctx, 112, 560, 150, 250, CLAY.partner, { scarf: true }); loaf(ctx, 368, 560, 112, 170, CLAY.child);
+    loaf(ctx, 240, 575, 190, 320, CLAY.owner, { glasses: true }); pup(ctx, 330, 590, 96);
   } else {
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, h * 0.7, w, h);
-    loaf(ctx, 190, 520, 140, 220, CLAY.partner, { scarf: true }); loaf(ctx, 320, 520, 90, 130, CLAY.child); pup(ctx, 120, 560, 80);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(0, h * 0.68, w, h);
+    loaf(ctx, 110, 560, 160, 270, CLAY.partner, { scarf: true }); loaf(ctx, 380, 560, 120, 180, CLAY.child); pup(ctx, 210, 590, 96);
   }
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 18; ctx.strokeRect(9, 9, w - 18, h - 18);
 });
@@ -101,4 +104,12 @@ export const calTex = (day, month = 'Tue') => canvasTex(400, 440, (ctx, w, h) =>
 export const skyTex = (top, bottom, hill) => canvasTex(512, 512, (ctx, w, h) => {
   const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, top); g.addColorStop(1, bottom); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = hill; ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.6, h * 0.74); ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.7); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+});
+
+// The press button's label on the near half of the cap only (pass 2), so the paw, which lands on the far half,
+// never covers it. Canvas top is the far side of the cap.
+export const buttonLowTex = (a, b, bg, fg) => canvasTex(512, 512, (ctx, w, h) => {
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  txt(ctx, a, w / 2, 330, f(800, 74), fg, 'center');
+  txt(ctx, b, w / 2, 410, f(800, 74), fg, 'center');
 });

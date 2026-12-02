@@ -92,10 +92,12 @@ export function posePup(p, t, { sit = 0, run = 0, wag = 1 } = {}) {
 }
 
 // The owner's paw and forearm, for the press. The paw is at the origin; the arm runs up +y, out of frame.
-export function paw() {
+// hand: the size of the paw against the arm (pass 2: 1.5 for the presses on cards, seen from the side).
+export function paw({ hand = 1 } = {}) {
   const g = new THREE.Group(); const m = clay(CLAY.owner);
-  const p = new THREE.Mesh(new THREE.SphereGeometry(0.55, 32, 22), m); p.scale.set(1, 0.62, 1.05); g.add(p);
-  for (let i = 0; i < 4; i++) { const toe = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), m); const a = (i - 1.5) * 0.42; toe.position.set(Math.sin(a) * 0.48, -0.06, Math.cos(a) * 0.48); g.add(toe); }
+  const ph = new THREE.Group(); ph.scale.setScalar(hand); ph.position.y = (hand - 1) * 0.3; g.add(ph);
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.55, 32, 22), m); p.scale.set(1, 0.62, 1.05); ph.add(p);
+  for (let i = 0; i < 4; i++) { const toe = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), m); const a = (i - 1.5) * 0.42; toe.position.set(Math.sin(a) * 0.48, -0.06, Math.cos(a) * 0.48); ph.add(toe); }
   const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 7, 6, 18), m); arm.position.y = 3.8; g.add(arm);
   return shadowed(g);
 }
