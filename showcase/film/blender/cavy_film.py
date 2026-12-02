@@ -1,9 +1,11 @@
 """The Blender cavies for the film: renders the cavies alone, frame by frame, at the film's own camera.
 
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender
-      [--from 333 --to 465 | --frames 380,400] [--samples 128] [--eat y=0.375,grip=0.03] [--density 1] [--noborder] [--calib] [--nofur]
+      [--from FIRST --to LAST | --frames A,B] [--samples 128] [--eat y=0.375,grip=0.03] [--density 1] [--noborder] [--calib] [--nofur]
   blender -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/contact --layer contact
       [--samples 16] [--res 0.5]
+  FIRST and LAST are frames of the film: take them from the shot's place in src/shots.js (the README's Blender
+  section says how). The cut moves, so no frame numbers are written here.
 
 Reads the state that passes.mjs wrote (camera, sun, and each cavy's place, squash, face and what it is eating),
 builds each cavy once (cavy_lib.py, the accepted look), then for every frame moves the camera and the cavies and
