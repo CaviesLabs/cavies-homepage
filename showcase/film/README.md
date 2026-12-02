@@ -46,7 +46,8 @@ muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the
   the child (a bow), a puppy, and the owner's pressing paw. They are the Blender family's body shape and size
   (below, "The family's state"), so a place, a heading and a hand point mean the same in both. Every prop they hold
   is three.js (mug, drawing, ball, lead, laptop, bowls); only what they wear (glasses, scarf, bow) is Blender's.
-  `src/tex3.js` draws the child's drawing, the photos, the phone, the clock, the calendar and the button's label.
+  `src/tex3.js` draws the child's drawing, the phone, the clock, the calendar and the button's label, and puts the two
+  photos in the frame (below, "The photos in the frame").
 - The press: the pressing paw is a paw and a short forearm that come in from the frame's edge (`presses` in
   `src/main.js`: the edge point, how near the camera the elbow is, the paw's size). It slides to a hold short of the
   button, so the label ("New proposal", centred on the top face) is read whole for about 1.0 s, then strikes in the
@@ -67,7 +68,25 @@ muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the
   J-0188). Nothing from a client goes in: no names, wording, screenshots or documents.
 - Every action shown is one Cavies has built. No number of hours saved, no client named.
 - All geometry and textures are made in code. The only image files are the studio's own mark
-  (`public/`, copied from `studio/public/brand/`).
+  (`public/`, copied from `studio/public/brand/`) and the two photos in the frame (`public/photo-old.jpg`,
+  `photo-new.jpg`), which are Blender stills built in code by `blender/photo_stills.py` (no model, no downloaded
+  picture).
+
+## The photos in the frame
+
+The treatment's thread (render group 1, 3 Dec 2026): the frame on the office desk and on the end card holds two
+pictures. The old one (`public/photo-old.jpg`) is the family the owner only sees in a photo: the partner, the child
+and the puppy sat on the grass at the park. The new one (`public/photo-new.jpg`), which drops into the frame on the
+end card, has all of them, the owner in the picture and the puppy with the ball. Both are made by
+`blender/photo_stills.py` from the accepted family and puppy (`family_lib.py`), faces to the camera, in the accepted
+still's light, on a park in the bench set's colours (grass, hills, trees and bushes of `buildBench`, the day sky),
+768 x 960 (the photo plane's 4 to 5), 128 samples, about 75 s for both. `tex3.js` `photoTex` draws them with the
+print's white border; `loadPhotos()` reads them before `film.ready`.
+
+```
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/photo_stills.py -- --old <abs>/photo-old.png --new <abs>/photo-new.png
+ffmpeg -i <abs>/photo-old.png -q:v 2 public/photo-old.jpg    # and the same for new
+```
 
 ## The family's state
 
@@ -170,6 +189,34 @@ uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/joi
 # 4. review pictures and checks
 uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/sheets.py --dir out/munch --frames 560,580,600,620,650,680 --compare out/compare.jpg --align out/align.jpg --align-numbers --verify --mp4 out/munch.mp4
 ```
+
+### A whole shot in fur: `render_shot.py`
+
+One command renders a shot end to end (render group 1, 3 Dec 2026), and can be stopped and run again:
+
+```
+python render_shot.py --shot after-morning --mp4 <abs>/one-press-fur-after-morning.mp4 --strip <abs>/one-press-fur-after-morning-strip.jpg
+```
+
+It exports the whole shot's state, then takes the frames not yet in `out/final/<shot>/` in chunks of 16 (`--chunk`):
+the browser passes for the chunk (`passes.mjs --only plate,overlay,depth,mask --frames ...`, in the job slots), the
+fur and the contact layer (`family_film.py --layer both`, one Blender call a chunk, under the GPU lock), the join
+(`join.py --check`, in the job slots). The three overlap: the next chunk's passes and the last chunk's join run while
+Blender renders. Each joined frame is checked (a whole 1920x1080 PNG) and moved to `out/final/<shot>/NNNN.png`, and
+that frame's plate, overlay, depth, mask and EXRs are deleted at once; when every frame is finished `out/<shot>/` is
+removed, then the clip (no sound, x264 crf 15 as `render.mjs`) and the strip of eight evenly spaced frames are made.
+A frame already in `out/final/<shot>/` is skipped, so a run that stops (a time limit, a crash) is picked up by running
+the same command again. `out/final/<shot>/log.jsonl` keeps each chunk's timings, the time waited for the GPU lock and
+the job slots, and `join.py`'s alignment numbers; a flag (a visible character with no fur measured over its mask,
+or fur off its mask) is printed and logged, not fixed. `--frames a,b` renders only those (a trial). `out/final/` is
+what the film is assembled from: keep it.
+
+`family_film.py --layer both` renders the two layers from one scene build and one pose a frame, with each layer's own
+settings (128 samples full size with the border; 16 samples half size, whole frame). Blender's persistent data is
+off in that mode: with it on, the contact layer kept the set mesh from the fur render and came out different. The
+joined frame matches the two separate runs to at most 7 of 255 (mean 0.03), as two separate runs match each other.
+On after-morning (all three at the table, two frames each way) 20.5 s a frame against 18.9 + 8.4 s for the two runs,
+and one scene build (about 30 s) a chunk instead of two.
 
 - `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
   materials draw no colour and no depth but still cast their shadows; the pile shells are hidden. The depth pass
