@@ -50,9 +50,10 @@ muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the
 - The press: the pressing paw is a paw and a short forearm that come in from the frame's edge (`presses` in
   `src/main.js`: the edge point, how near the camera the elbow is, the paw's size). It slides to a hold short of the
   button, so the label ("New proposal", centred on the top face) is read whole for about 1.0 s, then strikes in the
-  last 0.2 s. The Send, Won and sign-off presses use the same paw; since sets r2 each comes in straight from the
-  frame edge nearest its button (`edge: 'nearest'`: Send and sign-off from the top, Won from the bottom), so only the
-  paw and a short forearm are in frame.
+  last 0.2 s. The Send, Won and sign-off presses use the same paw, each from the bottom edge at a steep angle, so
+  only the paw and a short forearm are in frame and the card's heading, its two buttons and the caption stay readable
+  until the press: Won straight from the nearest edge (`edge: 'nearest'`), Send and the sign-off (sets r3; from the
+  top in r2, which covered the heading) from below a little right of the button (`edge: 'below'`, `dx`).
 - `src/main.js`: the set, the camera path and the timeline. `update(t)` sets everything from `t` alone, so
   any frame can be drawn on its own.
 - `src/kit.js`: easing, materials and the props (cards, folders, the cavy, the pointer, lamp, mug, plant).
