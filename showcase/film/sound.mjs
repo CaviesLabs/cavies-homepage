@@ -38,7 +38,7 @@ const each = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 // everyday); the new shots take effects from the families above, no new files. Nobody has heard this mix yet.
 const D = (n) => S[n];
 // before: typing that does not stop; the drawing held up; the phone at 9:47
-cue(D('before-morning').a + 0.45, 'page', -9); each(8, (i) => cue(D('before-morning').a + 0.3 + i * 0.36, 'tap', -18)); cue(D('before-morning').a + 2.6, 'turn', -13);
+cue(D('before-morning').a + 0.45, 'page', -9); each(8, (i) => cue(D('before-morning').a + 0.3 + i * 0.36, 'tap', -18)); cue(D('before-morning').a + 2.35, 'turn', -13);
 each(7, (i) => cue(D('before-lunch').a + 0.2 + i * 0.36, 'tap', -18)); cue(D('before-lunch').a + 1.3, 'page', -11);
 each(4, (i) => cue(D('before-night').a + 0.2 + i * 0.22, 'tap', -18)); cue(D('before-night').a + 1.0, 'tap', -6); cue(D('before-night').a + 1.03, 'confirm', -6); cue(D('before-night').a + 1.15, 'light', -12);
 cue(S.pile.a + 0.45, 'light', -8); cue(S.pile.a + 1.2, 'page', -6);
@@ -47,16 +47,18 @@ cue(S.press.a + 1.16, 'soft', -8); cue(S.press.a + 1.2, 'tap', -2); cue(S.press.
 cue(S.arrive.a, 'swish', -9); each(3, (i) => { const t0 = S.arrive.a + 0.2 + i * 0.24; cue(t0 + 0.05, 'pop', -9); cue(t0 + 0.94, 'soft', -7); }); cue(S.arrive.a + 0.4, 'wheek', -10); cue(S.arrive.a + 0.9, 'wheek', -12);
 cue(S.munch.a + 0.35, 'wheek', -9); cue(S.munch.a + 0.75, 'wheek', -12);
 each(10, (i) => cue(S.munch.a + 1.45 + i * 0.27, 'crumple', -11 - (i % 3)));            // the pile is eaten
-cue(S.enquiry.a + 0.75, 'crumple', -8); cue(S.enquiry.a + 1.25, 'soft', -6); cue(S.enquiry.a + 1.57, 'tap', -8);
-cue(S.enquiry.a + 1.95, 'slide', -9); cue(S.enquiry.a + 2.2, 'slide', -10); cue(S.enquiry.a + 1.35, 'wheek', -11);
+// enquiry: one beat shorter in pass 2, every action 0.15 to 0.2 s sooner
+cue(S.enquiry.a + 0.6, 'crumple', -8); cue(S.enquiry.a + 1.05, 'soft', -6); cue(S.enquiry.a + 1.37, 'tap', -8);
+cue(S.enquiry.a + 1.75, 'slide', -9); cue(S.enquiry.a + 2.0, 'slide', -10); cue(S.enquiry.a + 1.15, 'wheek', -11);
 cue(S.board.a + 0.6, 'tap', -4); cue(S.board.a + 0.66, 'confirm', -9);
 cue(S.draft.a + 0.05, 'turn', -7); each(12, (i) => cue(S.draft.a + 0.45 + i * 0.2, 'tap', -17));    // the proposal writes
 cue(S.draft.a + 2.95, 'confirm', -8);
 cue(S.send.a + 0.05, 'page', -7); cue(S.send.a + 1.3, 'tap', -2); cue(S.send.a + 1.38, 'confirm', -5); cue(S.send.a + 1.5, 'light', -7);
 // yes: out of the window as a paper plane, back with a big green tick
-cue(S.yes.a, 'swish', -9); cue(S.yes.a + 0.15, 'light', -8); cue(S.yes.a + 1.05, 'light', -10); cue(S.yes.a + 1.7, 'pop', -4); cue(S.yes.a + 1.74, 'sparkle', -8); cue(S.yes.a + 1.85, 'wheek', -10);
+cue(S.yes.a, 'swish', -9); cue(S.yes.a + 0.15, 'light', -8); cue(S.yes.a + 1.1, 'light', -10); cue(S.yes.a + 1.75, 'pop', -4); cue(S.yes.a + 1.79, 'sparkle', -8); cue(S.yes.a + 1.9, 'wheek', -10);
 cue(S.won.a + 0.2, 'light', -9); cue(S.won.a + 0.85, 'page', -8); cue(S.won.a + 1.05, 'page', -9);
-cue(S.won.a + 2.2, 'tap', -2); cue(S.won.a + 2.26, 'pop', -3); cue(S.won.a + 2.4, 'sparkle', -8); cue(S.won.a + 2.5, 'wheek', -10); cue(S.won.a + 2.9, 'slide', -9);
+// won: one beat shorter in pass 2, the press at 2.0 s (was 2.2)
+cue(S.won.a + 2.0, 'tap', -2); cue(S.won.a + 2.06, 'pop', -3); cue(S.won.a + 2.2, 'sparkle', -8); cue(S.won.a + 2.3, 'wheek', -10); cue(S.won.a + 2.7, 'slide', -9);
 cue(S.job.a + 0.05, 'soft', -6); each(5, (i) => cue(S.job.a + 0.5 + i * 0.24, 'slide', -9)); each(4, (i) => cue(S.job.a + 2.0 + i * 0.24, 'turn', -11));
 cue(S.job.a + 3.2, 'metal', -9); each(4, (i) => cue(S.job.a + [0.5, 1.6, 2.9, 3.4][i], 'confirm', -12)); cue(S.job.a + 3.7, 'wheek', -11);
 // everyday: sunrise, the calendar's pages, the post into the tray, a stretch
@@ -69,13 +71,16 @@ each(12, (i) => cue(S.sheet.a + 0.45 + i * 0.2, 'tap', -17)); each(6, (i) => cue
 each(7, (i) => cue(S.money.a + 0.35 + i * 0.18, 'tap', -17)); each(3, (i) => cue(S.money.a + 0.7 + i * 0.55, 'crumple', -10));
 cue(S.money.a + 1.65, 'slide', -8); cue(S.money.a + 2.25, 'soft', -8); cue(S.money.a + 2.9, 'confirm', -6);
 cue(S.wide.a, 'heavy', -12); cue(S.wide.a + 0.95, 'wheek', -12);
-// after: the desk at lunch, then the ball; the laptop shut, the lamp off, a wave, then dinner; breakfast
-{ const a = D('after-lunch').a, m = a + D('after-lunch').mid; cue(a + 0.6, 'crumple', -10); cue(a + 0.75, 'wheek', -12); cue(m + 0.45, 'swish', -7); cue(m + 1.3, 'soft', -8); cue(m + 1.5, 'soft', -12); }
-{ const a = D('after-evening').a, m = a + D('after-evening').mid; cue(a + 0.45, 'wood', -9); cue(a + 0.62, 'tap', -6); cue(a + 1.0, 'wheek', -10); cue(a + 1.15, 'wheek', -12); cue(m + 0.2, 'sparkle', -12); }
+// after (pass 2): the empty chair, then the ball (slower: thrown at 0.8 s, lands at 1.95 s);
+// the laptop shut (0.8 s), the lamp off (1.12 s), the cavies wave back, the owner gets up; dinner (its own shot); breakfast
+{ const a = D('after-lunch').a, m = a + D('after-lunch').mid; cue(a + 0.5, 'crumple', -10); cue(a + 0.6, 'wheek', -12); cue(m + 0.72, 'swish', -7); cue(m + 1.95, 'soft', -8); cue(m + 2.2, 'soft', -12); cue(m + 2.45, 'soft', -15); }
+{ const a = D('after-evening').a; cue(a + 0.78, 'wood', -9); cue(a + 1.12, 'tap', -6); cue(a + 1.65, 'wheek', -10); cue(a + 1.8, 'wheek', -12); cue(a + 2.1, 'soft', -11); }
+{ const a = D('after-dinner').a; cue(a + 0.25, 'sparkle', -12); cue(a + 0.9, 'tap', -15); cue(a + 1.7, 'tap', -16); }
 cue(S.night.a + 0.3, 'rumble', -12); each(3, (i) => { cue(S.night.a + 0.9 + i * 0.85, 'turn', -10); cue(S.night.a + 1.6 + i * 0.85, 'wood', -9); });
 cue(D('after-morning').a + 0.4, 'page', -9); cue(D('after-morning').a + 0.95, 'sparkle', -11);
-// the end: a new photo slides into the frame, then the pitch
-cue(S.end.a + 0.4, 'slide', -8); cue(S.end.a + 1.15, 'sparkle', -9); each(3, (i) => cue(S.end.a + 2.45 + i * 0.15, 'wheek', -12 - i));
+// the end (pass 2): close on the frame, the new photo slides in (0.25 s) and settles (1.3 s); then the card and the cavies
+cue(S.end.a + 0.25, 'slide', -8); cue(S.end.a + 1.3, 'sparkle', -9); cue(S.end.a + S.end.mid, 'light', -12);
+each(3, (i) => cue(S.end.a + S.end.mid + 0.3 + i * 0.15, 'wheek', -12 - i));
 
 const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(f));
 if (missing.length) { console.error('missing effect files:\n' + missing.join('\n')); process.exit(2); }
@@ -88,12 +93,15 @@ const inputs = ['-stream_loop', '-1', '-i', bedFile]; cues.forEach((c) => inputs
 const nightDuck = `volume='if(between(t,${S.night.a},${S.night.b}),0.5,1)':eval=frame`;
 const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? `highpass=f=70,${notch.map((f) => `equalizer=f=${f}:t=q:w=5:g=-9`).join(',')}${notch.length ? ',' : ''}equalizer=f=220:t=q:w=0.9:g=-4,highshelf=f=6000:g=-2,volume=-10dB` : launch ? 'highpass=f=35,volume=-6dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - 1.6).toFixed(2)}:d=1.6[bed]`];
 cues.forEach((c, i) => lines.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${c.db}dB,adelay=${Math.round(c.t * 1000)}:all=1[c${i}]`));
-lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[mix]`);
+lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,apad[mix]`);   // apad: never shorter than the picture
 writeFileSync('out/sound-graph.txt', lines.join(';\n'));
 const wav = out.replace(/\.mp4$/, '.wav');
 let r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-/filter_complex', 'out/sound-graph.txt', '-map', '[mix]', '-t', String(DURATION), wav], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);
-r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' });
+// the sound is cut to the picture's own length (pass 1 used -shortest, and the mix, 0.03 s short, cut the last frames)
+const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' });
+const vdur = Number((probe.stdout || '').trim()) || DURATION;
+r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-t', vdur.toFixed(3), '-movflags', '+faststart', out], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);
 writeFileSync(out.replace(/\.mp4$/, '.cues.json'), JSON.stringify({ bed: arg('bedfile', bed), duration: DURATION, cues: cues.map((c) => ({ t: +c.t.toFixed(2), effect: c.name, file: c.file.replace(LIB + '/', ''), db: c.db })) }, null, 1));
 console.log(`wrote ${out} (${cues.length} cues, bed ${arg('bedfile', bed)})`);
