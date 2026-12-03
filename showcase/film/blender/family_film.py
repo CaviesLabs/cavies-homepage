@@ -40,7 +40,7 @@ decay) at the rig's overall level (the Blender rig is about 1/1.5 of the browser
 What a family member takes from the state: the body matrix (place, heading, lean, hop, squash, scale; standing adds
 the feet), look (the head turns up to 30 degrees, the eyes the rest), face and blink, and each paw at the body point
 the state gives (`hands[].body`, already within the reach). The paw's grip follows what it holds: round a mug or a
-bowl (palms in, cupped), in front of the drawing's lower edge (palms and pads to the camera, a little up), on the laptop's keys (palms down, toe seams), a
+bowl (palms in, cupped), the edges of the drawing (palms in, flat), on the laptop's keys (palms down, toe seams), a
 ball on the palm (palm up); a paw the state marks as waving (`hands[].wave`, 0 to 1, set only in after-evening's wave;
 nothing is guessed from the paw's height) turns its palm and pads to the camera, the cheek's fur kept off the arm; an
 empty paw raised high without it is the throw's follow-through. The ears swing against a hop (they lag going up and flop on landing). The puppy: place,
@@ -174,9 +174,7 @@ def fam_kwargs(r, m, s, f):
         inward = inward.normalized() if inward.length > 1e-3 else Vector((0, 0, -1 if side == 'R' else 1))
         hold = h.get('holds'); spec = dict(at=tuple(at))
         if hold in ('mug', 'bowl'): spec.update(palm=tuple(inward), cup=GRIP[hold])
-        elif hold == 'drawing':                                            # render group 2: the paws in front of the paper's lower
-            fwd = ((cam_l - at).normalized() + up_l * 0.35).normalized()        # edge (day.js holdCard), palm and pads to us, a little up
-            spec.update(palm=tuple(fwd), cup=None, pads=True)
+        elif hold == 'drawing': spec.update(palm=tuple(inward), cup=None)
         elif hold == 'laptop': spec.update(palm=(0, -1, 0), toes=True)
         elif hold == 'ball':                                               # the state's point is the ball's middle: the paw goes under it
             caps.append((tuple(at), tuple(at), BALL_R - 0.03))               # and the body's fibres part round the ball (its rim still sits in the pile)

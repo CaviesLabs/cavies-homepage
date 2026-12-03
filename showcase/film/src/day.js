@@ -95,16 +95,6 @@ export function makeDay({ scene, G }) {
     if (scaleToHolder) obj.scale.setScalar(fig.userData.sc);
   }
   const both = (x, y, z) => [[x, y, -z], [x, y, z]];             // left and right paw, mirrored
-  // render group 2: a card held by its lower edge with the paws in front of its face (the child's drawing), as the
-  // helpers hold theirs, so the pink pads show over the paper. The card's middle is put so the paws' middle is e above
-  // its lower edge and d in front of its face (body units, unscaled), turned by yaw and tilt as holdBoth turns it.
-  const CARD_SKEW = (yaw, z) => z / Math.tan(yaw);                 // paws at +-z in front of a card turned by yaw stand
-  function holdCard(obj, fig, hgt, e, d, yaw, tilt, along = 0) {  // at the same depth when x differs by this (each way)
-    const sc = fig.userData.sc, q = new THREE.Quaternion().setFromAxisAngle(YAX, yaw).multiply(new THREE.Quaternion().setFromAxisAngle(XAX, tilt));
-    const o = V(along, -hgt / 2 / sc + e, d).applyQuaternion(q);   // along: the paws' middle this far along the card's width from its middle
-    holdBoth(obj, fig, null, [-o.x, -o.y, -o.z], yaw, tilt, false);
-  }
-  const cardHands = (x, y, z, yaw) => { const k = CARD_SKEW(yaw, z); return [[x + k, y, -z], [x - k, y, z]]; };
 
   // ================= O: the owner's office =================
   G.O.position.copy(O);
@@ -297,10 +287,7 @@ export function makeDay({ scene, G }) {
   const lampsOn = { office: 0, home: 0 };
   // where each head is at the table (for looks; fixed, so a look never depends on another frame)
   const headK = (nm) => { const [x, z, , sc] = PLACES[nm]; return V(K.x + x, seatY(sc) + BODY.eye[1] * sc, K.z + z); };
-  const CH_X = 1.58, CH_H = -1.7, CH_L = 0.35, OW_T = 0.06;   // sets r3, breakfast: the child's paws out, its turn and lean; the owner's turn
-  // render group 2: the drawing held by its lower edge, the paws in front (holdCard): CH_X (1.7 in r3) and CB_X (1.25)
-  // are the paws' middle forward, the left paw further and the right nearer by CARD_SKEW, inside the reach
-  const CB_X = 1.42, CARD_E = 0.05, CARD_D = 0.16, CH_Y = 1.85, CARD_A = 0.45;   // CH_Y: the paws' height at breakfast after (2.25 in r3; the card nearer the face would hide the eyes)
+  const CH_X = 1.7, CH_H = -1.7, CH_L = 0.35, OW_T = 0.06;   // sets r3, breakfast: the child's paws out, its turn and lean; the owner's turn
   const blinkAt = (t, seed) => Math.sin(t * 1.1 + seed * 2.3) > 0.985;
   // typing at the desk laptop: both paws on its keys, bobbing in turn
   const keysAt = (fig, s, t) => { const w = lapO.localToWorld(V(s * 0.33, 0.14 + 0.05 * Math.max(0, Math.sin(t * 19 + (s > 0 ? 2.4 : 0))), -0.08)); return toBody(fig, w); };
@@ -514,16 +501,16 @@ export function makeDay({ scene, G }) {
         // the owner never turns; the drawing sinks (2.3 to 3.3) and the child turns away
         const up = tw(lt, 0.3, 0.75), droop = tw(lt, 2.3, 3.3), hop = bump(lt, 1.1, 1.45) + bump(lt, 1.75, 2.1);
         const hy = lerp(1.2, 2.45, up) - droop * 1.0;
-        const hands = cardHands(lerp(1.15, CB_X, up), hy + Math.sin(t * 9) * 0.03 * up * (1 - droop), 0.48, HALF - 0.35);
+        const hands = both(lerp(1.15, 1.25, up), hy + Math.sin(t * 9) * 0.03 * up * (1 - droop), 0.48);
         poseFigure(child, { ...pC, heading: lerp(pC.heading, -2.15, up) + droop * 0.75, hop: hop * 0.25 * (1 - droop), hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: droop > 0.4 ? 'flat' : 'happy', blink: blinkAt(t, 4) });
-        holdCard(heldDrawing, child, 1.5, CARD_E, CARD_D, HALF - 0.35, -0.08 - droop * 1.1);
+        holdBoth(heldDrawing, child, null, [0.55, 0.75 - droop * 0.6, 0], HALF - 0.35, -0.08 - droop * 1.1, false);
       } else if (after) {
         // sets r3: held further forward (toward the camera and the owner: the paws out to 1.7, a lean in), so the
         // owner can look at it with its face still to the camera
         const up = tw(lt, 0.2, 0.6), hop = bump(lt, 1.0, 1.35);
-        const hands = cardHands(lerp(1.15, CH_X, up), lerp(1.2, CH_Y, up) + Math.sin(t * 7) * 0.03 * up, 0.48, HALF - 0.35);
+        const hands = both(lerp(1.15, CH_X, up), lerp(1.2, 2.25, up) + Math.sin(t * 7) * 0.03 * up, 0.48);
         poseFigure(child, { ...pC, heading: lerp(pC.heading, CH_H, up), lean: CH_L * up, hop: hop * 0.2, hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: 'happy', blink: blinkAt(t, 4) });
-        holdCard(heldDrawing2, child, 1.5, CARD_E, CARD_D, HALF - 0.35, -0.05, CARD_A);
+        holdBoth(heldDrawing2, child, null, [0.55, 0.75, 0], HALF - 0.35, -0.05, false);
       } else {
         const eat = bump(lt % 1.1, 0.1, 0.8), hands = both(1.4, lerp(1.45, 1.75, eat), 0.42);
         poseFigure(child, { ...pC, heading: pC.heading + 0.1, hands, holds: ['bowl', 'bowl'], look: headK('partner'), face: 'happy', blink: blinkAt(t, 4) });
