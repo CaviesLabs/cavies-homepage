@@ -15,6 +15,29 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press" in fur, group A: the pile to Send, eight helper shots: 3 December 2026
+
+**What shipped**
+- Nothing on the site. The seat moved to a new thread (studio-os `growth/showcase/SEAT.md`, "The third handover").
+- Rendered in fur: `pile`, `press`, `arrive`, `munch`, `enquiry`, `board`, `draft`, `send` (737 frames, 2 hours 5 minutes of wall time; 3.8 to 15.4 s a frame, the helpers' shots are quicker than the 16 s guessed). Clips and strips: `one-press-fur-<shot>*` in `Cavies Studio/output/showcase-2026-12/`.
+- Three fixes by the worker: Blender renders an empty corner when nobody is in view, as in `pile` (67a78c8); the join hides fur more than 0.1 under the floor, and with no family member in view the helpers keep their old floor rule for the contact shadow, which ends light saw teeth along card edges (b47112a). README timings (1da090e, 932de7f).
+- The new `munch` against the accepted clip: `one-press-fur-munch-vs-r2.jpg`. The seat's read: the same eating, a touch lighter.
+
+**Open**
+- 11 shots left, 1,287 frames: group B (`yes`, `won`, `job`, `everyday`, `inbox`, `report`, `sheet`), group C (`money`, `wide`, `night`, `end`), then the film assembled from `out/final/` with the sound.
+- A fault to fix in group B: `arrive` 500, 501, 507, 508, a rising helper's nose and lips (a tuft at 507) show through the in-tray's front (`one-press-fur-arrive-faults.jpg`).
+- Small faults left, the seat's to weigh on the whole film: `enquiry` 742, 749, 750, a card leaves through the top of the head with the tuft's fibres across it; `send` 988 to about 1010, the paw rests over "Fee" on the Sent card; `press` 433, the paw covers the label one frame before it lands.
+- The new contact-shadow rule would change the empty-chair part of `after-lunch` only if it were rendered again. It was not.
+
+**How to verify**
+- `python render_shot.py --shot munch --mp4 x.mp4` in `showcase/film/` (it skips finished frames).
+
+**Disk**: `showcase/film/out/final/` holds 1,426 finished PNGs of 15 shots (2.2 GB), kept until the film is assembled. The worker removed 249 MB of scratch.
+
+**Models and not verified**: Fable 5.2 (the seat: all eight strips, the two sheets, two frames at full size), Opus 5.5 (the worker). Most frames were seen only in strips. No agent has watched the film or a clip at speed, or heard it.
+
+---
+
 ## "One press" in fur, group 3: the drawing held at the chest, the ball, the glasses, four shots again: 3 December 2026
 
 **What shipped**
