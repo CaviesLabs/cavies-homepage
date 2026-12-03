@@ -33,7 +33,14 @@ muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the
 - `src/day.js`: the owner's day (the treatment of 2 Dec 2026): the owner's office (O), home (K), the bench outside
   (P), the end photo (Z), the in-tray, calendar and post at station A, their cameras, light and clock times, and
   every pose of the family. Each held prop is put at the hand points the pose gives (`holdBoth`), so the state's
-  hands and the props agree.
+  hands and the props agree. The child's drawing is the other way round (render group 3, `drawHold` and
+  `putDrawing`): the card is placed first, by its top edge's middle in the child's body frame, how far it lies back
+  and its turn, and the paws are put on its side edges. It is 1.58 body units tall and the teapot fills the space in
+  front of the child's chest, so it lies back about 64 degrees, face up to the camera and the owner, its top edge just
+  under the chin and its lower edge out past the teapot: lifted from flat over the teapot to the chin in
+  before-morning and let sink back as the face falls; held out at the chest, turned to the owner, in after-morning.
+  Measured on the stand-ins: the mouth at least 20 px clear of the paper, the paper 0.25 body units or more from the
+  body and 0.09 world units from the teapot.
 - `src/sets.js` (sets round 1, 2 Dec 2026): the real sets and props, in the desk set's material language (soft
   wood with a drawn grain, glazed ceramic, cushions, wicker, gingham): the home table brought to the accepted
   family still (oval wooden table, three chairs, a braided rug, a striped runner, teapot, toast basket, mugs,
@@ -157,6 +164,10 @@ longer: body x -0.85 to 0.85, nose x 1.25, head top 1.6, at 0.9). The lips' midd
   its y axis is dir, its scale is size, the mesh inside it is the owner's paw at 1.2). The palm faces -dir; the
   pad's face is at `at` minus 0.16 × 1.2 × size along dir, which is where it meets the button or the card.
 
+`frames[i].props` (render group 3, 3 Dec 2026): the held props on screen that the Blender side needs to know about, each
+`kind` (`drawing`), `holder` (the role), `size` ([width, height, thickness], world units) and `matrixWorld` (the card's
+middle; it faces its own +z). Today only the child's two drawings (`userData.prop` in `day.js`).
+
 `frames[i].light` (all shots, the helpers' night shot too):
 `set` (`desk`, `office`, `home` or `bench`); `night` (0 day to 1 night); `sun`: `dir` (unit, toward the sun),
 `color`, `intensity` (three.js units); `ambient`: `sky`, `ground` (hemisphere colours), `intensity`,
@@ -199,7 +210,7 @@ python render_shot.py --shot after-morning --mp4 <abs>/one-press-fur-after-morni
 ```
 
 It exports the whole shot's state, then takes the frames not yet in `out/final/<shot>/` in chunks of 16 (`--chunk`):
-the browser passes for the chunk (`passes.mjs --only plate,overlay,depth,mask --frames ...`, in the job slots), the
+the browser passes for the chunk (`passes.mjs --only plate,overlay,depth,mask,held --frames ...`, in the job slots), the
 fur and the contact layer (`family_film.py --layer both`, one Blender call a chunk, under the GPU lock), the join
 (`join.py --check`, in the job slots). The three overlap: the next chunk's passes and the last chunk's join run while
 Blender renders. Each joined frame is checked (a whole 1920x1080 PNG) and moved to `out/final/<shot>/NNNN.png`, and
@@ -281,8 +292,15 @@ about its Blender time: after-morning 23.8 s a frame of wall time. Finished fram
   same way; object indices: helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, paw 8. Same commands as above
   with `family_film.py` in place of `cavy_film.py`; also `--roles owner,pup`, `--nofur`, `--noset`, `--density`,
   `--preview`. A member whose pose has not changed since the last frame is not re-posed.
-  - Grips (`fam_kwargs`): a mug or bowl is held between two inward palms cupped round it; the drawing flat between
-    them; the laptop with palms down on the keys; the ball palm up. A paw the state marks as waving (`hands[].wave`; nothing
+  - Grips (`fam_kwargs`): a mug or bowl is held between two inward palms cupped round it; the laptop with palms down
+    on the keys; the ball palm up. The drawing (render group 3): each paw sits just past a side edge, just in front
+    of the paper (`day.js` `drawHold`), its palm and pink pads turned up off the paper toward the camera
+    (`DRAW_PALM`: the camera, the paper's normal and inward, weighted), and a sheet of keep-out capsules over the
+    paper (`PAPER_R` 0.07, from the state's `props`) keeps the body's fibres off it.
+  - The head in a forward tip (render group 3): leaning forward past `TIP_LEAN` (0.1, fully at 0.2) the head turns
+    the face at most `FACE_MAX` (35 degrees) from the camera and the eyes take the rest of the look. Only the throw's
+    follow-through (after-lunch 2035 to 2053) reaches it: there the owner's glasses, rigid with the face, stood out
+    past the head's outline as the body tipped and the head turned away toward the ball. A paw the state marks as waving (`hands[].wave`; nothing
     is guessed from the paw's height, which once turned the throw's release into a wave for five frames) is moved
     across the view by that amount and, past 0.6, turns its palm to the camera with its pink pads, the arm's fur
     parted from the cheek's, the ear on that side lifted clear. An empty paw raised high without it is the throw's
@@ -311,11 +329,28 @@ about its Blender time: after-morning 23.8 s a frame of wall time. Finished fram
     and 0.6 hours of joining (extrapolated). Keep each Blender call to about 16 frames (5 minutes) so a
     background job's time limit never cuts one off.
   - Held things: day.js puts a held ball's middle at the paw point, so the Blender paw goes under it, palm up, and
-    the body's fibres part round it. A waving paw moves 0.3 away from the head across the camera's view, the head
+    the body's fibres part round it. Since render group 3 the lap hold of the throw is out by the cheek, not at the
+    mouth, and the ball is a vessel in the `held` pass while it is held. A waving paw moves 0.3 away from the head across the camera's view, the head
     turns half toward the camera and the mouth smiles, eased in by the state's `wave`.
 - `blender/join.py`: cavy over set where the cavy is nearer (compared at twice the size, then averaged, so fur
   edges over a prop stay soft), the film's tone mapping and vignette applied to the cavy layer, a share of its
   tilt-shift (below), then the captions on top.
+- The `held` pass (render group 2, 3 Dec 2026): `film.pass(t, 'held')` draws the props marked `userData.vessel` in
+  `day.js` white where the plate shows them and the rest of the set black, the characters left out (1920x1080, read
+  as the mask is; `passes.mjs --only ...,held` writes `held/NNNN.rgba`). The vessels are the mugs and bowls at home
+  and, since render group 3, the thrown ball while the owner's paw holds it (after-lunch, before the release). For
+  the family `join.py` takes, inside a vessel, the depth of its front below each pixel in the same column as the
+  prop's depth (the camera looks down on them), so fur pressed into a mug, a bowl or the ball does not show through
+  it; and it keeps the half-size contact shadow off the vessels. A shot with no `held/` folder joins as before.
+- `join.py` at held props (render group 2): Cycles gives a pixel's depth from one sample, so single fibres round a
+  held prop won and lost the depth test pixel by pixel. `--zmed` (default 5): near a prop (within `--contest`, 1.0)
+  the fur's depth is the median of the fur depths over that many pixels across, its surface rather than single
+  fibres (1: off). For the family a prop wins a tie: fur shows only where its surface is more than `--hold-start`
+  (-0.02) in front of the prop, eased in over `--hold-soft` (0.08; 0 keeps the helpers' rule, `--near`).
+  `--vessel-depth` (1.0): how far behind a held vessel's front still counts as the vessel. `--edge` (4): where a prop
+  hides part of a pixel's fur, that part takes the prop's colour from the nearest pixel the prop covers whole, at
+  most this many pixels away (0: the plate, which showed a light fringe). `--debug` writes the visibility, the hidden
+  share, the prop colour and the fur alone beside each joined frame. The helpers' shots are unchanged by all of it.
 - `--cavy-blur` (0 to 1, default 0.3): the share of the plate's tilt-shift blur radius that the cavies receive.
   The plate (the set with the cavies' shadows) is blurred at full strength by the browser. The cavies sit above the
   sharp band, so at full strength they lose the fine fibres. At 0.3 the fur keeps its fibres and still sits in the
