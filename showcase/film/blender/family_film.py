@@ -40,7 +40,7 @@ decay) at the rig's overall level (the Blender rig is about 1/1.5 of the browser
 What a family member takes from the state: the body matrix (place, heading, lean, hop, squash, scale; standing adds
 the feet), look (the head turns up to 30 degrees, the eyes the rest), face and blink, and each paw at the body point
 the state gives (`hands[].body`, already within the reach). The paw's grip follows what it holds: round a mug or a
-bowl (palms in, cupped), the edges of the drawing (palms in, flat), on the laptop's keys (palms down, toe seams), a
+bowl (palms in, cupped), the side edges of the drawing (palm and pads turned up off the paper toward the camera, `DRAW_PALM`), on the laptop's keys (palms down, toe seams), a
 ball on the palm (palm up); a paw the state marks as waving (`hands[].wave`, 0 to 1, set only in after-evening's wave;
 nothing is guessed from the paw's height) turns its palm and pads to the camera, the cheek's fur kept off the arm; an
 empty paw raised high without it is the throw's follow-through. The ears swing against a hop (they lag going up and flop on landing). The puppy: place,

@@ -38,9 +38,11 @@ muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the
   and its turn, and the paws are put on its side edges. It is 1.58 body units tall and the teapot fills the space in
   front of the child's chest, so it lies back about 64 degrees, face up to the camera and the owner, its top edge just
   under the chin and its lower edge out past the teapot: lifted from flat over the teapot to the chin in
-  before-morning and let sink back as the face falls; held out at the chest, turned to the owner, in after-morning.
-  Measured on the stand-ins: the mouth at least 20 px clear of the paper, the paper 0.25 body units or more from the
-  body and 0.09 world units from the teapot.
+  before-morning and let sink, as the face falls, lower and flatter than it started (`DR_SINK`: the fur's mouth sits
+  lower than the stand-in's, and from the front camera the lap height hid it); held out at the chest, turned to the
+  owner, in after-morning. Measured on the stand-ins: the stand-in mouth at least 20 px clear of the paper (40 at the
+  end of the sink; the fur mouth needs about 35 more than the stand-in's), the paper 0.25 body units or more from
+  the body and 0.07 world units from the teapot.
 - `src/sets.js` (sets round 1, 2 Dec 2026): the real sets and props, in the desk set's material language (soft
   wood with a drawn grain, glazed ceramic, cushions, wicker, gingham): the home table brought to the accepted
   family still (oval wooden table, three chairs, a braided rug, a striped runner, teapot, toast basket, mugs,
