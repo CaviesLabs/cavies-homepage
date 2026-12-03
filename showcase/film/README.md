@@ -360,6 +360,14 @@ overlapped): pile 3.8 s (nobody in view), press 6.9, arrive 13.1, munch 13.2, en
 - The floor in the join (render group A, 3 Dec 2026): the depth pass leaves the floor out, so fur more than `--below`
   (0.1) under the floor (y = 0) is hidden, eased over `--below-soft` (0.1). In 'arrive' a helper waits under the desk
   until it pops out of the in-tray, and its feet showed under the tray.
+- Walls in the join (render group B, 3 Dec 2026): a helper wins a depth tie with a prop (`--near`, 0.03) only where the
+  prop's surface faces up, as a card lying under a foot does. On a wall the fur shows fully only `--wall-lead` (0.07)
+  in front of it, eased over `--near`. In 'arrive' the helpers rise behind the in-tray's back wall, and the Blender
+  nose, longer than the stand-in's, reached up to 0.034 into the wall's face: the nose and lips showed on the white
+  tray at 492, 493, 500, 501, 507 and 508. The surface's direction comes from the depth pass; a wall counts only where
+  it is more than a few pixels wide, so a card's thin edge is not one. `--wall-lead 0` is the old rule. Of the
+  finished frames it changes only those six and 509 (a few rows of chin at the rim); munch 620, 655 and 673 are the
+  same to the pixel.
 - The contact shadow for the helpers (render group A): with nobody of the family in view (the press paw does not
   count) `join.py` keeps the helpers' floor rule (the shadow hidden only under props more than `--lift` above the
   floor), as the accepted munch was joined. The shadow's own depth from the set mesh is used only with the family in

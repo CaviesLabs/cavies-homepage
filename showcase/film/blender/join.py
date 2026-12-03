@@ -45,6 +45,7 @@ ap.add_argument('--vessel-depth', type=float, default=1.0, help="family: the dep
 ap.add_argument('--debug', action='store_true', help='also write the visibility, hidden share, prop colour and fur pictures beside each frame')
 ap.add_argument('--below', type=float, default=0.1, help='fur more than this far under the floor (y = 0) is hidden: the depth pass has no floor')
 ap.add_argument('--below-soft', type=float, default=0.1, help='the height over which fur under the floor eases out')
+ap.add_argument('--wall-lead', type=float, default=0.07, help='helpers: on a prop surface that does not face up (a wall), how far in front of it the fur must be to show fully (0: the tie goes to the fur everywhere, as before)')
 ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
 D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
@@ -129,6 +130,23 @@ def floor_ray(f):
     c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; th = np.tan(np.radians(c['fov']) / 2)
     x = ((np.arange(W) + 0.5) / W * 2 - 1) * th * c['aspect']; y = (1 - (np.arange(H) + 0.5) / H * 2) * th
     return M[1, 3], M[1, 0] * x[None, :] + M[1, 1] * y[:, None] - M[1, 2]
+def prop_up(f, zb):
+    """How much the browser's prop surface faces up at each pixel of the depth pass (0: a wall, 1: a card lying flat),
+    from the world points the depth gives (the camera in the state). Where nothing is drawn, 1."""
+    c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; th = np.tan(np.radians(c['fov']) / 2)
+    h, w = zb.shape
+    x = ((np.arange(w) + 0.5) / w * 2 - 1) * th * c['aspect']; y = (1 - (np.arange(h) + 0.5) / h * 2) * th
+    z = np.where(np.isfinite(zb), zb, np.nan)
+    P = [M[i, 3] + z * (M[i, 0] * x[None, :] + M[i, 1] * y[:, None] - M[i, 2]) for i in range(3)]   # world x, y, z
+    def slope(p, ax):                                                                # the one-sided step with the smaller depth change, so
+        d = np.diff(p, axis=ax); pad = [(0, 0)] * 2                                  # a prop's edge does not take the jump behind it as a slope
+        pad[ax] = (1, 0); a_ = np.pad(d, pad, mode='edge'); pad[ax] = (0, 1); b_ = np.pad(d, pad, mode='edge')
+        dz = np.diff(z, axis=ax); pad[ax] = (1, 0); za = np.pad(dz, pad, mode='edge'); pad[ax] = (0, 1); zb_ = np.pad(dz, pad, mode='edge')
+        return np.where(np.abs(np.nan_to_num(za, nan=1e9)) <= np.abs(np.nan_to_num(zb_, nan=1e9)), a_, b_)
+    du = [slope(p, 1) for p in P]; dv = [slope(p, 0) for p in P]
+    n = np.stack([du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]], -1)
+    up = np.abs(n[..., 1]) / np.maximum(np.linalg.norm(n, axis=-1), 1e-12)
+    return np.where(np.isfinite(up), up, 1.0).astype(np.float32)
 def floor_depth(f):
     """Camera-axis distance to the floor (y = 0) through every pixel centre, from the camera in the state."""
     c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; th = np.tan(np.radians(c['fov']) / 2)
@@ -171,7 +189,17 @@ def cavy_layer(n, expo):
     def shown(z, tol, lead=0.0):
         z2 = up(z); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 - lead + tol) / tol, 0, 1))
         return v.reshape(H, SS, W, SS).mean((1, 3))
-    vis = shown(zcav, A.near)
+    # The tie goes to the fur only on a surface that faces up (a card lying under a foot). On a wall (the in-tray's back
+    # wall in 'arrive', which the Blender nose, longer than the stand-in's, reaches into as a helper rises behind it) the
+    # fur shows fully only --wall-lead in front of it, eased over --near (the in-tray's wall is 0.12 thick; the nose
+    # reached 0.034 through its face).
+    if A.wall_lead > 0 and np.isfinite(zcav).any():
+        wall = ndimage.grey_opening(1 - sstep(0.5, 0.8, prop_up(FRAME[n], zb)), size=(9, 9))   # only walls wider than a few pixels:
+                                                                                     # a card's thin edge is not one
+        lead = wall * A.wall_lead
+        z2 = up(zcav); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 - lead + A.near) / A.near, 0, 1))
+        vis = v.reshape(H, SS, W, SS).mean((1, 3))
+    else: vis = shown(zcav, A.near)
     # the family hold their props (mug, bowl, drawing) pressed into their fur, so where fur and prop meet, the prop
     # wins: the fur shows only where its surface is more than --hold-start in front of the prop, eased in over --hold-soft.
     # The helpers keep the rule above (a card lying under a foot does not cut the foot).
