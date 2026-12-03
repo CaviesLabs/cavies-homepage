@@ -15,6 +15,26 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press" in fur, group B: yes to the spreadsheet, and the in-tray fix: 3 December 2026
+
+**What shipped**
+- Nothing on the site. Rendered in fur: `yes`, `won`, `job`, `everyday`, `inbox`, `report`, `sheet` (737 frames, about 2 hours 25 minutes; 7.5 to 22.6 s a frame). Clips and strips: `one-press-fur-<shot>*` in `Cavies Studio/output/showcase-2026-12/`.
+- The `arrive` fault is fixed at its cause (70e8064, `blender/join.py`): a depth tie near a prop goes to the fur only where the prop faces up; on a wall the fur must be 0.07 in front (`--wall-lead`). Seven `arrive` frames rendered again; proof in `one-press-fur-arrive-fix.jpg`. `munch` 620, 655 and 673 come out the same under the old and the new rule. README times for group B (4bfabf1).
+
+**Open**
+- Four shots left, 550 frames: `money`, `wide`, `night`, `end`; then the film assembled from `out/final/` with the sound.
+- Two staging fixes, the seat's call, for group C: `yes` 1038 to 1044, the paper plane's wing passes through the teal helper's head; `enquiry` 742 to 750 and `inbox` 1470 to 1472 and from 1505, a filed card leaves through the top of a helper's head with the tuft across it (`one-press-fur-groupB-faults.jpg`).
+- Small faults left to weigh on the whole film: after the press the paw rests over a word of the next card's subtitle (`won` 1164 to 1184, `report` 1638 to 1653, `send` 988 to about 1010); `won`, a very faint outline of the helper hidden behind the card; `inbox` 1461, the lips' ends above the card in the mouth; `everyday`, the fur trails the wall by about eight frames as the light comes up.
+
+**How to verify**
+- `python render_shot.py --shot won --mp4 x.mp4` in `showcase/film/` (it skips finished frames).
+
+**Disk**: `showcase/film/out/final/` holds 2,163 finished PNGs of 22 shots (3.1 GB), kept until the film is assembled. The worker removed about 2.1 GB of scratch.
+
+**Models and not verified**: Fable 5.2 (the seat: all seven strips, the two sheets, one frame at full size), Opus 5.5 (the worker). Most frames were seen only in strips. No agent has watched the film or a clip at speed, or heard it.
+
+---
+
 ## "One press" in fur, group A: the pile to Send, eight helper shots: 3 December 2026
 
 **What shipped**
