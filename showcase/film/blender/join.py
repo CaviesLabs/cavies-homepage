@@ -41,6 +41,8 @@ ap.add_argument('--zmed', type=int, default=5, help='pixels across of the median
 ap.add_argument('--contest', type=float, default=1.0, help='how near a prop must be to the fur depth for the median to be used')
 ap.add_argument('--hold-start', type=float, default=-0.02, help="family: where the fur starts to show: its surface this far in front of the prop (- behind)")
 ap.add_argument('--hold-soft', type=float, default=0.08, help='family: the depth over which the fur eases from hidden to shown (0: the helpers rule)')
+ap.add_argument('--vessel-depth', type=float, default=1.0, help="family: the depth behind a held vessel's front still taken as the vessel (the wall beyond is not)")
+ap.add_argument('--debug', action='store_true', help='also write the visibility, hidden share, prop colour and fur pictures beside each frame')
 ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
 D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
@@ -98,6 +100,25 @@ NAMES = {1: 'cavy0', 2: 'cavy1', 3: 'cavy2', 4: 'owner', 5: 'partner', 6: 'child
 def mask_ids(n):
     m = np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3].astype(float)
     return np.argmin(((m[..., None, :] - MASKCOL[None, None]) ** 2).sum(-1), -1)
+def held_mask(n):
+    """The held vessels (mugs and bowls) where the plate shows them, from the 'held' pass; None if none."""
+    p = f'{D}/held/{n:04d}.rgba'
+    if not os.path.exists(p): return None
+    V = np.fromfile(p, np.uint8).reshape(H, W, 4)[::-1, :, 0] > 127
+    return V if V.any() else None
+def vessel_front(n, zb):
+    """Where the plate shows a held mug or bowl (the 'held' pass), the depth of its front: the nearest depth of the
+    vessel at or below each pixel in the same column (the camera looks down on them, so the rim and wall in front lie
+    below the mouth). Fur pressed into a vessel shows through its mouth by depth alone; this hides it. None if the
+    shot has no held pass or no vessel in frame; inf outside the vessels."""
+    V = held_mask(n)
+    if V is None: return None
+    z1 = zb.reshape(H, SS, W, SS).min((1, 3)); out = np.full((H, W), np.inf, np.float32)
+    ys, xs = np.nonzero(V); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    run = np.full(x1 - x0, np.inf, np.float32)
+    for r in range(y1 - 1, y0 - 1, -1):
+        v = V[r, x0:x1]; run = np.where(v, np.minimum(run, z1[r, x0:x1]), np.inf); out[r, x0:x1] = run
+    return out
 def rgb(p): return np.asarray(Image.open(p).convert('RGB'), np.float32) / 255
 def rgba(p): return np.asarray(Image.open(p).convert('RGBA'), np.float32) / 255
 
@@ -156,6 +177,9 @@ def cavy_layer(n, expo):
             ys, xs = np.nonzero(fam)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
             zs = zb[y0 * SS:y1 * SS, x0 * SS:x1 * SS]; z2 = up(zcav[y0:y1, x0:x1])
+            vz = vessel_front(n, zb)
+            if vz is not None:                                                       # inside a held mug or bowl: its front's depth
+                f2 = up(vz[y0:y1, x0:x1]); zs = np.where(np.isfinite(f2) & (zs < f2 + A.vessel_depth), np.minimum(zs, f2), zs)
             v = np.where(np.isinf(zs) | np.isinf(z2), 1.0, np.clip((zs - z2 - A.hold_start) / A.hold_soft, 0, 1))
             v = v.reshape(y1 - y0, SS, x1 - x0, SS).mean((1, 3))
             vis[y0:y1, x0:x1] = np.where(fam[y0:y1, x0:x1], v, vis[y0:y1, x0:x1])
@@ -176,6 +200,8 @@ def cavy_layer(n, expo):
         tol = 0.05 + 0.02 * np.where(np.isfinite(z2), z2, 0)
         v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 + tol) / tol, 0, 1))
         shade = sh * A.contact * v.reshape(H, SS, W, SS).mean((1, 3))
+    hm = held_mask(n)                                                                # no contact shadow on a held mug or bowl: the set mesh
+    if hm is not None: shade = shade * (1 - ndimage.gaussian_filter(ndimage.binary_dilation(hm, iterations=2).astype(np.float32), 1.0))   # carries them, and the half-size shadow fell on them in blocks
     shade = tilt(shade[..., None])[..., 0]
     # the prop's own colour at each pixel where it hides fur: the plate at the nearest pixel the prop covers whole
     # (all of the fur behind it hidden), at most --edge pixels away; elsewhere the plate itself
@@ -195,6 +221,10 @@ def composite(n, expo):
     plate = srgb_to_lin(rgb(f'{D}/plate/{n:04d}.png')) * (1 - shade[..., None])
     prop = plate.copy()
     if src is not None: sy, sx, iy, ix = src; prop[sy, sx] = plate[iy, ix]
+    if A.debug:
+        for k, im in (('vis', vis), ('hide', hide), ('a', a)): Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)).save(f'{COMP}/{n:04d}-{k}.png')
+        Image.fromarray((lin_to_srgb(prop) * 255).astype(np.uint8)).save(f'{COMP}/{n:04d}-prop.png')
+        Image.fromarray((lin_to_srgb(layer[..., :3] / np.maximum(layer[..., 3:4], 1e-3)) * 255).astype(np.uint8)).save(f'{COMP}/{n:04d}-fur.png')
     h = hide[..., None]                                                              # the fur's cover splits: shown (the cavy layer) and
     out = lin_to_srgb(layer[..., :3] + plate * (1 - layer[..., 3:4] - h) + prop * h)  # hidden (the prop's colour); the plate where no fur is
     ov = rgba(f'{D}/overlay/{n:04d}.png'); oa = ov[..., 3:4]

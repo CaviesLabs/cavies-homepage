@@ -1,5 +1,5 @@
 // The browser half of the Blender cavies: for every frame of one shot, write the passes the join needs.
-//   node passes.mjs --shot munch [--dir out/munch] [--ss 2] [--only plate,overlay,depth,mask,state,film] [--frames 333,360]
+//   node passes.mjs --shot munch [--dir out/munch] [--ss 2] [--only plate,overlay,depth,mask,held,state,film] [--frames 333,360]
 // Writes into <dir>:
 //   plate/NNNN.png    the set without the cavies' colour, with their shadows, no captions (1920x1080)
 //   overlay/NNNN.png  the captions alone, clear background
@@ -20,7 +20,7 @@ const dir = arg('dir', `out/${shot.name}`);
 const ss = arg('ss', '2');
 const only = new Set(arg('only', 'plate,overlay,depth,mask,state').split(','));
 mkdirSync(dir, { recursive: true });
-for (const k of ['plate', 'overlay', 'depth', 'mask', 'film']) if (only.has(k)) mkdirSync(`${dir}/${k}`, { recursive: true });
+for (const k of ['plate', 'overlay', 'depth', 'mask', 'held', 'film']) if (only.has(k)) mkdirSync(`${dir}/${k}`, { recursive: true });
 
 const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
@@ -46,6 +46,7 @@ for (const [k, n] of frames.entries()) {
   if (only.has('overlay')) { await pass(t, 'overlay'); await page.screenshot({ path: `${dir}/overlay/${id}.png`, clip, omitBackground: true }); }
   if (only.has('depth')) { await pass(t, 'depth'); writeFileSync(`${dir}/depth/${id}.f32`, await read()); }
   if (only.has('mask')) { await pass(t, 'mask'); writeFileSync(`${dir}/mask/${id}.rgba`, await read()); }
+  if (only.has('held')) { await pass(t, 'held'); writeFileSync(`${dir}/held/${id}.rgba`, await read()); }
   if (only.has('state')) { await pass(t, 'plate'); states.push(await page.evaluate(() => window.film.state())); }
   if (k % 20 === 0) console.log(`frame ${k + 1}/${frames.length}  ${((Date.now() - started) / 1000).toFixed(0)}s`);
 }

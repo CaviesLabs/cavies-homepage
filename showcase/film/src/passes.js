@@ -5,6 +5,8 @@
 //   film.pass(t, 'depth')    camera-space depth of the set without characters, at the render's size (SS times 1920x1080)
 //   film.pass(t, 'mask')     the characters alone as flat colour (1920x1080): cavies 0, 1, 2 red, green, blue; the owner
 //                            yellow, the partner magenta, the child cyan, the puppy orange, the pressing paw violet (MASK)
+//   film.pass(t, 'held')     the held vessels (mugs and bowls: userData.vessel) white where the plate shows them, the rest
+//                            of the set black, the characters left out (1920x1080, read as the mask is)
 //   film.read()              the last depth or mask pass as base64 (rows bottom up, as WebGL reads them)
 //   film.state()             the camera, the light, and every cavy's and family member's place and state for the posed frame
 // The characters are the helpers (cavies) and, since sets r1 (2 Dec 2026), the family's stand-ins (family.js): the
@@ -42,6 +44,8 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
   const maskMat = (c) => { const n = parseInt(c.slice(1), 16); return new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide }); };
   const cavyMasks = [MASK.cavy0, MASK.cavy1, MASK.cavy2].map(maskMat);
   const famMasks = Object.fromEntries(Object.keys(family).map((r) => [r, maskMat(MASK[r])]));
+  const heldWhite = maskMat('#ffffff'), heldBlack = maskMat('#000000');
+  const inVessel = (m) => { for (let p = m; p; p = p.parent) if (p.userData.vessel) return true; return false; };
   const rtDepth = new THREE.WebGLRenderTarget(W * SS, H * SS, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
   const rtMask = new THREE.WebGLRenderTarget(W, H, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
   let last = null;
@@ -77,7 +81,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
 
   function render(t, mode = 'film') {
     root.classList.toggle('pass-overlay', mode === 'overlay');
-    root.classList.toggle('pass-plate', mode === 'plate' || mode === 'depth' || mode === 'mask');
+    root.classList.toggle('pass-plate', mode === 'plate' || mode === 'depth' || mode === 'mask' || mode === 'held');
     pose(t);
     scene.updateMatrixWorld(true);
     if (mode === 'film') { composer.render(1 / FPS); return; }
@@ -108,6 +112,17 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
       scene.traverse((m) => { if (m.isMesh && !isCavy.has(m) && !isFam.has(m)) ch.push([m, 'visible', false]); });
       cavyMeshes.forEach((list, i) => list.forEach((m) => { ch.push(isShell(m) ? [m, 'visible', false] : [m, 'material', cavyMasks[i]]); }));
       famMeshes.forEach(({ role, list }) => list.forEach((m) => ch.push([m, 'material', famMasks[role]])));
+      toTarget(rtMask, ch);
+      return;
+    }
+    if (mode === 'held') {
+      const ch = [];
+      scene.traverse((m) => {
+        if (!m.isMesh) return;
+        if (isCavy.has(m) || isFam.has(m) || isFloor(m)) ch.push([m, 'visible', false]);
+        else if (matsOf(m).some((mt) => mt.depthWrite === false || mt.colorWrite === false || (mt.transparent && mt.opacity < 0.5))) ch.push([m, 'visible', false]);
+        else ch.push([m, 'material', inVessel(m) ? heldWhite : heldBlack]);
+      });
       toTarget(rtMask, ch);
       return;
     }

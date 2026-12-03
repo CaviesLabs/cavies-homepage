@@ -3,7 +3,7 @@
   python render_shot.py --shot after-morning [--chunk 16] [--mp4 <file>] [--strip <file>] [--frames 2405,2420]
 
 From this folder (showcase/film). For each chunk of frames not yet finished:
-  1. browser passes (passes.mjs: plate, overlay, depth, mask) for those frames, in the job slots;
+  1. browser passes (passes.mjs: plate, overlay, depth, mask, held) for those frames, in the job slots;
   2. Blender (blender/family_film.py --layer both: the fur and the contact layer from one scene build), under the GPU lock;
   3. the join (blender/join.py --check), in the job slots;
   4. each joined frame is checked (a whole 1920x1080 PNG), moved to out/final/<shot>/NNNN.png, and that frame's plates,
@@ -69,7 +69,7 @@ todo = [n for n in want if not png_ok(f'{FINAL}/{n:04d}.png')]
 say(f'{A.shot}: frames {allf[0]} to {allf[-1]} ({len(allf)}); finished {len(want) - len(todo)}, to do {len(todo)}')
 chunks = [todo[i:i + A.chunk] for i in range(0, len(todo), A.chunk)]
 fl = lambda ns: ','.join(map(str, ns))
-PASSES = ('plate', 'overlay', 'depth', 'mask'); EXT = dict(plate='png', overlay='png', depth='f32', mask='rgba')
+PASSES = ('plate', 'overlay', 'depth', 'mask', 'held'); EXT = dict(plate='png', overlay='png', depth='f32', mask='rgba', held='rgba')
 def scratch(n): return [f'{D}/{k}/{n:04d}.{EXT[k]}' for k in PASSES] + [f'{D}/blender/{n:04d}.exr', f'{D}/contact/{n:04d}.exr', f'{D}/comp/{n:04d}.png']
 
 # ---- the three stages, overlapped ----

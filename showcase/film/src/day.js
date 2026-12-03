@@ -188,6 +188,8 @@ export function makeDay({ scene, G }) {
   const heldDrawing = card(2.0, 1.5, { d: 0.02, r: 0.02, tex: T3.drawingTex('house') }); G.K.add(heldDrawing);
   const heldDrawing2 = card(2.0, 1.5, { d: 0.02, r: 0.02, tex: T3.drawingTex('park') }); G.K.add(heldDrawing2);
   const bowls = { owner: bowl(), partner: bowl(), child: bowl() }; for (const b of Object.values(bowls)) G.K.add(b);
+  // the held vessels: passes.js draws them alone in the 'held' pass, so join.py can hide fur inside them
+  for (const o of [mugOwnerK, mugPartnerK, ...Object.values(bowls)]) o.userData.vessel = true;
   // sets r2: the evening light is a floor lamp at the left, behind the owner's chair (it was a pendant over the table,
   // whose cord crossed the opening caption and whose shade sat on the child's drawing at dinner)
   const pendant = new THREE.Group(); pendant.position.set(-7.3, 0, -3.3); G.K.add(pendant);
