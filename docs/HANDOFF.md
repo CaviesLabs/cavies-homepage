@@ -15,6 +15,28 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press" in fur, group 2 of 4: the join at held props, the office shots and the bench: 3 December 2026
+
+**What shipped**
+- Nothing on the site. The join at held mugs and bowls is clean (a71c271, 3e29a4a): the depth test near a prop uses the fur's surface, a held prop wins a tie against family fur, a new browser pass `held` hides fur inside a vessel, and the contact shadow stays off held vessels. Proof: `one-press-fur-join-fix.jpg`.
+- Rendered in fur: `before-lunch`, `before-night`, `after-lunch` (the empty chair and the bench) and `after-evening` (395 frames). Clips and strips: `one-press-fur-<shot>*` in `Cavies Studio/output/showcase-2026-12/`.
+
+**Open**
+- The child's drawing still floats: the paws cannot come in front of the paper inside the arm's reach (tried in 1a5f7b9, reverted in c7a3b78). The seat's call.
+- The three home shots hold the old ragged edge and need a re-render (294 frames, about two hours).
+- Faults listed by the worker: the ball mottled with fibres while held (frames 2011 to 2020); the glasses stretch as the head tips in the throw (2035 to 2041); a foot off the bench (2035 to 2038); the lamp shade over the owner's head in the exit (2174 to 2180).
+- The README has no lines yet for the `held` pass and the new `join.py` options.
+- Groups 3 and 4: the helpers' shots, then the film assembled with the sound.
+
+**How to verify**
+- `python render_shot.py --shot after-evening --mp4 x.mp4` in `showcase/film/` (it skips finished frames).
+
+**Disk**: `showcase/film/out/final/` holds 690 finished PNGs (1.2 GB, seven shots), kept until the film is assembled. The worker removed about 455 MB of scratch.
+
+**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). 13 to 18 s a frame for these shots. No agent has watched the film or a clip at speed, or heard it.
+
+---
+
 ## "One press" in fur, group 1 of 4: the driver, the photos, the three home shots: 3 December 2026
 
 **What shipped**
