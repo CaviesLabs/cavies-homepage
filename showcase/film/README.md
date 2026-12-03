@@ -241,6 +241,10 @@ Measured on the helpers' shots (render group A, 3 Dec 2026, RTX 4090, 737 frames
 overlapped): pile 3.8 s (nobody in view), press 6.9, arrive 13.1, munch 13.2, enquiry 12.3, board 7.0, draft 9.1, send
 15.4; Blender alone 2.2 to 14.9 s a frame, the join 3.2 to 4.3 s. All eight took 2 hours 5 minutes of wall time.
 
+Measured on group B (render group B, 3 Dec 2026, RTX 4090, 737 frames, wall time a frame): yes 14.1, won 11.3, job
+16.1, everyday 22.6, inbox 7.9, report 8.5, sheet 7.5; Blender alone 6.7 to 21.5 s a frame, the join 5.5 to 6.4 s.
+All seven took about 2 hours 25 minutes of wall time.
+
 - `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
   materials draw no colour and no depth but still cast their shadows; the pile shells are hidden. The depth pass
   is the set without cavies and without the floor (the floor can never be in front of a cavy), as float32
