@@ -25,6 +25,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 import OpenEXR
+np.seterr(invalid="ignore")                                                          # inf - inf where neither fur nor prop is: masked out
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--dir', default='out/munch'); ap.add_argument('--exposure', type=float, default=1.0)
@@ -36,6 +37,11 @@ ap.add_argument('--contact', type=float, default=1.0, help='strength of the cont
 ap.add_argument('--cavies', default=None, help='where the Blender frames are (default <dir>/blender)')
 ap.add_argument('--comp', default=None, help='where the joined frames go (default <dir>/comp)')
 ap.add_argument('--cavy-blur', type=float, default=0.3, help="share (0 to 1) of the plate's tilt-shift blur radius the cavies receive")
+ap.add_argument('--zmed', type=int, default=5, help='pixels across of the median that gives the fur surface tested near a prop (1: off, one sample a pixel)')
+ap.add_argument('--contest', type=float, default=1.0, help='how near a prop must be to the fur depth for the median to be used')
+ap.add_argument('--hold-start', type=float, default=-0.02, help="family: where the fur starts to show: its surface this far in front of the prop (- behind)")
+ap.add_argument('--hold-soft', type=float, default=0.08, help='family: the depth over which the fur eases from hidden to shown (0: the helpers rule)')
+ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
 D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
 CAV = A.cavies or f'{D}/blender'; COMP = A.comp or f'{D}/comp'; os.makedirs(COMP, exist_ok=True)
@@ -116,21 +122,51 @@ def cavy_layer(n, expo):
     # tone map the straight colour, then premultiply again
     straight = c[..., :3] * expo / np.maximum(a, 1e-6)
     col = neutral(straight) * a
-    # the cavy's depth at every pixel it touches: Cycles takes depth from one sample, so a fur edge pixel can read
-    # "nothing" (1e10); those take the nearest fur depth round them
-    zcav = np.where((zc > 1e5) | (a[..., 0] <= 0), np.inf, zc)
-    hole = (a[..., 0] > 0) & ~np.isfinite(zcav)
-    if hole.any():
-        near = ndimage.minimum_filter(np.where(np.isfinite(zcav), zcav, 1e9), size=7)
-        zcav = np.where(hole, near, zcav)
+    # the cavy's depth at every pixel it touches. Cycles takes a pixel's depth from one sample, so where a fur's
+    # fibres stand round a held prop (a paw cupped round a mug) single fibres in front and behind it win and lose the
+    # depth test pixel by pixel: a speckled edge. So the depth tested is the fur's surface, not its single fibres:
+    # every pixel takes the nearest fur depth (an edge pixel that read "nothing", 1e10, too), and where a prop is near
+    # the fur's depth (--contest) the median of the fur depths round it (--zmed pixels across). Elsewhere a prop is
+    # well in front or behind and nothing changes.
+    zf = np.where((zc > 1e5) | (a[..., 0] <= 0), np.inf, zc); fin = np.isfinite(zf)
     zb = browser_depth(n); up = lambda z: np.repeat(np.repeat(z, SS, 0), SS, 1)
-    def shown(z, tol):
-        z2 = up(z); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 + tol) / tol, 0, 1))
+    zcav = zf
+    if fin.any():
+        _, (iy, ix) = ndimage.distance_transform_edt(~fin, return_indices=True); zfill = zf[iy, ix]
+        zb1 = zb.reshape(H, SS, W, SS).min((1, 3))
+        cont = (a[..., 0] > 0) & np.isfinite(zb1) & (np.abs(zb1 - zfill) < A.contest)
+        if A.zmed > 1 and cont.any():
+            ys, xs = np.nonzero(cont); r = A.zmed
+            y0, y1, x0, x1 = max(ys.min() - r, 0), min(ys.max() + r + 1, H), max(xs.min() - r, 0), min(xs.max() + r + 1, W)
+            zfill = zfill.copy(); zfill[y0:y1, x0:x1] = ndimage.median_filter(zfill[y0:y1, x0:x1], size=A.zmed, mode='nearest')
+        zcav = np.where(a[..., 0] > 0, zfill, np.inf)
+    def shown(z, tol, lead=0.0):
+        z2 = up(z); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 - lead + tol) / tol, 0, 1))
         return v.reshape(H, SS, W, SS).mean((1, 3))
-    vis = shown(zcav, A.near)[..., None]
+    vis = shown(zcav, A.near)
+    # the family hold their props (mug, bowl, drawing) pressed into their fur, so where fur and prop meet, the prop
+    # wins: the fur shows only where its surface is more than --hold-start in front of the prop, eased in over --hold-soft.
+    # The helpers keep the rule above (a card lying under a foot does not cut the foot).
+    lab = np.rint(idx).astype(int)
+    if (lab >= 4).any() and A.hold_soft > 0:
+        if ((a[..., 0] > 0) & (lab == 0)).any():                                     # the index is one sample a pixel too
+            _, (iy, ix) = ndimage.distance_transform_edt(lab == 0, return_indices=True); lab = lab[iy, ix]
+        fam = lab >= 4
+        if fam.any():
+            ys, xs = np.nonzero(fam)
+            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            zs = zb[y0 * SS:y1 * SS, x0 * SS:x1 * SS]; z2 = up(zcav[y0:y1, x0:x1])
+            v = np.where(np.isinf(zs) | np.isinf(z2), 1.0, np.clip((zs - z2 - A.hold_start) / A.hold_soft, 0, 1))
+            v = v.reshape(y1 - y0, SS, x1 - x0, SS).mean((1, 3))
+            vis[y0:y1, x0:x1] = np.where(fam[y0:y1, x0:x1], v, vis[y0:y1, x0:x1])
+    vis = vis[..., None]
     layer = np.concatenate([col, a], -1)
-    if A.cavy_blur >= 1: layer = tilt(layer * vis)                                  # the earlier join: everything at full blur
-    else: layer = tilt(layer, A.cavy_blur) * tilt(vis, 1.0)                         # soft fur; the cut at a prop's edge as soft as the plate's
+    # where a prop hides part of the fur's cover of a pixel (hide), that part takes the prop's colour, not the plate's:
+    # at the prop's edge the plate is the prop mixed with what is behind the character (the wall), which showed as a
+    # light fringe round the prop
+    if A.cavy_blur >= 1: layer = tilt(layer * vis); hide = tilt(a * (1 - vis))[..., 0]   # the earlier join: everything at full blur
+    else:                                                                             # soft fur; the cut at a prop's edge as soft as the plate's
+        vt = tilt(vis, 1.0); at = tilt(a, A.cavy_blur); layer = tilt(layer, A.cavy_blur) * vt; hide = (at * (1 - vt))[..., 0]
     layer[..., :3] *= VIG
     # the contact shadow lies on the floor: hidden only under props well above the floor (A.lift), so it still
     # darkens the cards lying on the floor round the cavy
@@ -141,12 +177,26 @@ def cavy_layer(n, expo):
         v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 + tol) / tol, 0, 1))
         shade = sh * A.contact * v.reshape(H, SS, W, SS).mean((1, 3))
     shade = tilt(shade[..., None])[..., 0]
-    return layer, a[..., 0], idx, vis[..., 0], shade
+    # the prop's own colour at each pixel where it hides fur: the plate at the nearest pixel the prop covers whole
+    # (all of the fur behind it hidden), at most --edge pixels away; elsewhere the plate itself
+    src = None; hz = hide > 2e-3
+    if hz.any():
+        pure = (a[..., 0] > 0.5) & (vis[..., 0] < 0.01)
+        ys, xs = np.nonzero(hz); r = A.edge + 2
+        y0, y1, x0, x1 = max(ys.min() - r, 0), min(ys.max() + r + 1, H), max(xs.min() - r, 0), min(xs.max() + r + 1, W)
+        if pure[y0:y1, x0:x1].any():
+            dist, (iy, ix) = ndimage.distance_transform_edt(~pure[y0:y1, x0:x1], return_indices=True)
+            yy, xx = np.mgrid[y0:y1, x0:x1]; ok = dist <= A.edge
+            src = (slice(y0, y1), slice(x0, x1), np.where(ok, iy + y0, yy), np.where(ok, ix + x0, xx))
+    return layer, a[..., 0], idx, vis[..., 0], shade, hide, src
 
 def composite(n, expo):
-    layer, a, idx, vis, shade = cavy_layer(n, expo)
+    layer, a, idx, vis, shade, hide, src = cavy_layer(n, expo)
     plate = srgb_to_lin(rgb(f'{D}/plate/{n:04d}.png')) * (1 - shade[..., None])
-    out = lin_to_srgb(layer[..., :3] + plate * (1 - layer[..., 3:4]))
+    prop = plate.copy()
+    if src is not None: sy, sx, iy, ix = src; prop[sy, sx] = plate[iy, ix]
+    h = hide[..., None]                                                              # the fur's cover splits: shown (the cavy layer) and
+    out = lin_to_srgb(layer[..., :3] + plate * (1 - layer[..., 3:4] - h) + prop * h)  # hidden (the prop's colour); the plate where no fur is
     ov = rgba(f'{D}/overlay/{n:04d}.png'); oa = ov[..., 3:4]
     out = ov[..., :3] * oa + out * (1 - oa)
     img = (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
