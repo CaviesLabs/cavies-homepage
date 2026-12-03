@@ -334,7 +334,8 @@ export function makeDay({ scene, G }) {
     // At the lap, out to the side under the cheek and up beside the head on the camera's side (out past the cheek, forward of the body's middle), a dip
     // back, then up and forward at the release, still beside the head; down at that side after it, back to the lap
     // (all within the Blender arm's 1.35 of the shoulder's root)
-    const lap = [1.3, 1.45, -0.5], side = [1.15, 1.6, -1.55], back = [0.85, 2.3, -1.75], rel = [1.1, 2.55, -1.5], follow = [1.5, 1.55, -0.95];
+    // render group 3: the lap hold a little forward, lower and out (it was [1.3, 1.45, -0.5]: the ball sat against the chin)
+    const lap = [1.45, 1.3, -0.75], side = [1.15, 1.6, -1.55], back = [0.85, 2.3, -1.75], rel = [1.1, 2.55, -1.5], follow = [1.5, 1.55, -0.95];
     const L3 = (p, q, k) => p.map((x, j) => lerp(x, q[j], k));
     // out to the side below the cheek first, then up past it (straight from the lap it crossed the cheek)
     const left = l < 0.6 ? (wind < 0.4 ? L3(lap, side, wind / 0.4) : L3(side, back, (wind - 0.4) / 0.6)) : l < RELEASE ? L3(back, rel, thr) : L3(L3(rel, follow, fol), lap, settle);
@@ -584,6 +585,9 @@ export function makeDay({ scene, G }) {
       bench.sky.material.map = skies.day;
       const ballFly = throwAt(lt2);
       ball.visible = true; putWorld(ball, ballFly);
+      // render group 3: while the paw holds it the ball is a held prop, as the mugs and bowls are (the 'held' pass and
+      // join.py hide the fur behind its front, so no fibres show through it)
+      ball.userData.vessel = lt2 >= 0 && lt2 < RELEASE - 1e-6;
     }
     // ---- A: the in-tray, the calendar, the post (hidden in the wide shot, pass 2) ----
     { const ev = view === 'everyday';
