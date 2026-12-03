@@ -15,6 +15,26 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press" in fur, group 1 of 4: the driver, the photos, the three home shots: 3 December 2026
+
+**What shipped**
+- Nothing on the site. Meow, 3 Dec, on poses round 2: "good, please go ahead, i like it". Every look is accepted; the whole film is now being rendered in fur, in four groups.
+- Group 1 (8812ab3 to b9a2374): `film.state()` gives each hand a `wave` amount and `family_film.py` no longer guesses a wave; `blender/photo_stills.py` makes the frame's two photos (`public/photo-old.jpg`, `public/photo-new.jpg`; row in `docs/PROVENANCE.md`); `render_shot.py --shot <name>` renders a shot end to end, resumes, and keeps finished frames in `showcase/film/out/final/<shot>/`; `family_film.py --layer both` renders fur and contact in one call.
+- Rendered in fur: `before-morning`, `after-dinner`, `after-morning` (294 frames). Clips and strips: `one-press-fur-<shot>*` in `Cavies Studio/output/showcase-2026-12/`.
+
+**Open**
+- Groups 2 to 4: the office shots with the owner and the bench; the helpers' shots; then the film assembled with the sound.
+- Faults listed by the worker, for the seat: a ragged edge where paw fur meets a held mug or bowl; the child's paws not seen on the drawing; the owner in profile from frame 2423 of `after-morning`.
+
+**How to verify**
+- `python render_shot.py --shot after-morning --mp4 x.mp4` in `showcase/film/` (it skips finished frames); `node check-reach.mjs`.
+
+**Disk**: `showcase/film/out/final/` holds 294 finished PNGs (637 MB) and is kept until the film is assembled; EXRs and plates are deleted frame by frame. The worker removed 240 MB of scratch.
+
+**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). About 24 s a frame for the home shots. No agent has watched the film or a clip at speed, or heard it.
+
+---
+
 ## "One press": sets round 3, five staging fixes in the stand-ins: 3 December 2026
 
 **What shipped**
