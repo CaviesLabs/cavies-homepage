@@ -160,6 +160,8 @@ def ears_at(r, n):
 GRIP = dict(mug=0.35, bowl=0.42, ball=0.36); BALL_R = 0.24                  # day.js: the ball's radius
 WAVE_HEAD = Vector((0.3, 1.9, 0.0)); WAVE_OUT = 0.3   # a waving paw is moved this far from the head, across the camera's view
 WAVE_PALM = 0.6   # the state's wave amount past which the palm turns to the camera (about where the paw passes the shoulder)
+FACE_MAX = math.radians(35); TIP_LEAN = (0.1, 0.2)   # render group 3: leaning forward past TIP_LEAN (eased between the two), the
+                                                     # head turns the face at most FACE_MAX from the camera (only the throw, 2035 to 2051)
 DRAW_PALM = (0.6, 0.6, 0.3)   # render group 3: a paw at the drawing's edge turns its palm toward us, off the paper's face, a little in
 PAPER_R = 0.07                # the keep-out capsules that keep the body's fibres off a held drawing: radius (body units), rows
 def paper_in_body(f, r, Mi):
@@ -223,7 +225,12 @@ def fam_kwargs(r, m, s, f):
         yaw, pitch = look['yaw'], look['pitch']
         ht = 0.35 * yaw
         if waving: ht += wave_w * (0.5 * math.atan2(-cam_l.z, cam_l.x) - ht)   # waving: the face turns half toward us, the eyes keep the look
-        ht = max(-HEAD_MAX[0], min(HEAD_MAX[0], ht)); hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
+        ht = max(-HEAD_MAX[0], min(HEAD_MAX[0], ht))
+        tip = max(0.0, min(1.0, (float(s.get('lean', 0.0)) - TIP_LEAN[0]) / (TIP_LEAN[1] - TIP_LEAN[0])))
+        if tip > 0:                                                      # render group 3: tipped forward (the throw's follow-through), the
+            ca = math.atan2(-cam_l.z, cam_l.x); lim = max(FACE_MAX, abs(ca))   # head does not turn the face further than FACE_MAX from us
+            ht += (max(ca - lim, min(ca + lim, ht)) - ht) * tip         # (the glasses' far rim stood out past the head); the eyes take the rest
+        hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
         gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
         head = (round(ht, 4), round(hn, 4), 0.0)
     e = ears_at(r, f['frame'])
