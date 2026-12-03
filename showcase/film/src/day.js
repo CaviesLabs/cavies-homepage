@@ -95,6 +95,30 @@ export function makeDay({ scene, G }) {
     if (scaleToHolder) obj.scale.setScalar(fig.userData.sc);
   }
   const both = (x, y, z) => [[x, y, -z], [x, y, z]];             // left and right paw, mirrored
+  // Render group 3: the child's drawing at its chest (the seat's restage, 3 Dec 2026). Held up beside the head the paper
+  // stood about 0.55 past the arm's reach and floated; pulled back to the paws it hid the face (1a5f7b9, reverted). The
+  // paper is 1.58 body units tall, as tall as the chest to the eyes, so held upright at the chest it always reaches the
+  // face: it lies back instead, face up toward the camera and the owner (as a tray is shown), its top edge in front of
+  // the chest below the chin, its lower edge out over the table. The paws grip its two side edges a little below the
+  // top corners, each paw's middle just past the edge and just in front of the paper, so the pads (family_film.py turns
+  // them to the camera) show on its front; the arms come in under the paper, hidden by it.
+  // drawHold(d) takes, in body units of the holder: top = [x, y, z] the top edge's middle, phi the lie back from
+  // upright (radians), psi the turn toward the holder's right (+z), and gives the card's middle and turn in the body
+  // frame and the two paws ([left, right], body frame) for poseFigure; putDrawing then sets the card in the world.
+  const DRW = { hw: 1.0, hh: 0.75, d: 0.02, grip: 0.32, past: 0.04, out: 0.07 };   // world units on the card: half sizes, thickness, the paws' grip below the top edge, past the side edge, in front of the face
+  function drawHold(fig, { top, phi, psi = 0 }) {
+    const sc = fig.userData.sc, q = new THREE.Quaternion().setFromAxisAngle(YAX, HALF - psi).multiply(new THREE.Quaternion().setFromAxisAngle(XAX, -phi));
+    const ex = V(1, 0, 0).applyQuaternion(q), ey = V(0, 1, 0).applyQuaternion(q), ez = V(0, 0, 1).applyQuaternion(q);
+    const mid = V(...top).addScaledVector(ey, -DRW.hh / sc);
+    const paw = (s) => mid.clone().addScaledVector(ex, s * (DRW.hw + DRW.past) / sc).addScaledVector(ey, (DRW.hh - DRW.grip) / sc).addScaledVector(ez, (DRW.d + DRW.out) / sc).toArray();
+    const a = paw(1), b = paw(-1);
+    return { q, mid, hands: a[2] < b[2] ? [a, b] : [b, a] };
+  }
+  function putDrawing(obj, fig, h) {
+    const m = fig.userData.body.localToWorld(h.mid.clone()); putWorld(obj, m);
+    fig.userData.lean.getWorldQuaternion(bq); obj.quaternion.copy(bq).multiply(h.q); obj.scale.setScalar(1);
+  }
+  const lerp3 = (p, q, k) => p.map((x, j) => lerp(x, q[j], k));
 
   // ================= O: the owner's office =================
   G.O.position.copy(O);
@@ -190,6 +214,9 @@ export function makeDay({ scene, G }) {
   const bowls = { owner: bowl(), partner: bowl(), child: bowl() }; for (const b of Object.values(bowls)) G.K.add(b);
   // the held vessels: passes.js draws them alone in the 'held' pass, so join.py can hide fur inside them
   for (const o of [mugOwnerK, mugPartnerK, ...Object.values(bowls)]) o.userData.vessel = true;
+  // render group 3: the held drawings go into the state (passes.js propState: the card's middle is its origin, it faces
+  // its own +z, size is [width, height, thickness]), so family_film.py keeps the child's fur clear of the paper
+  for (const o of [heldDrawing, heldDrawing2]) o.userData.prop = { kind: 'drawing', holder: 'child', size: [2.0, 1.5, 0.02] };
   // sets r2: the evening light is a floor lamp at the left, behind the owner's chair (it was a pendant over the table,
   // whose cord crossed the opening caption and whose shade sat on the child's drawing at dinner)
   const pendant = new THREE.Group(); pendant.position.set(-7.3, 0, -3.3); G.K.add(pendant);
@@ -287,7 +314,11 @@ export function makeDay({ scene, G }) {
   const lampsOn = { office: 0, home: 0 };
   // where each head is at the table (for looks; fixed, so a look never depends on another frame)
   const headK = (nm) => { const [x, z, , sc] = PLACES[nm]; return V(K.x + x, seatY(sc) + BODY.eye[1] * sc, K.z + z); };
-  const CH_X = 1.7, CH_H = -1.7, CH_L = 0.35, OW_T = 0.06;   // sets r3, breakfast: the child's paws out, its turn and lean; the owner's turn
+  const CH_H = -1.7, CH_L = 0.12, OW_T = 0.06;   // sets r3, breakfast after: the child's turn and lean; the owner's turn
+  // render group 3, the drawing (drawHold): its top edge's middle (body units), how far it lies back, its turn to the right
+  const DR_LAP = [1.37, 1.64, 0], DR_LAP_PHI = 1.45;                  // in the lap, nearly flat
+  const DR_SHOW = [1.5, 1.76, 0], DR_SHOW_PHI = 1.12, DR_SHOW_PSI = 0; // before: up at the chin, shown
+  const DR_OUT = [1.4, 1.76, 0.35], DR_OUT_PHI = 1.12, DR_OUT_PSI = 0.22;   // after: out at the chest, turned to the owner
   const blinkAt = (t, seed) => Math.sin(t * 1.1 + seed * 2.3) > 0.985;
   // typing at the desk laptop: both paws on its keys, bobbing in turn
   const keysAt = (fig, s, t) => { const w = lapO.localToWorld(V(s * 0.33, 0.14 + 0.05 * Math.max(0, Math.sin(t * 19 + (s > 0 ? 2.4 : 0))), -0.08)); return toBody(fig, w); };
@@ -497,20 +528,21 @@ export function makeDay({ scene, G }) {
       }
       // -- the child: holds up a drawing to the owner (before: no look, it sinks; after: the owner looks)
       if (morning) {
-        // before (3.57 s): up toward the owner (0.3 to 0.75), held up, a little hop for a look (1.1, 1.75);
-        // the owner never turns; the drawing sinks (2.3 to 3.3) and the child turns away
+        // before (3.57 s): from the lap up to the chin to show it (0.3 to 0.75), held up, a little hop for a look (1.1,
+        // 1.75); the owner never turns; the drawing sinks back to the lap (2.3 to 3.3), the face falls, the child turns away
         const up = tw(lt, 0.3, 0.75), droop = tw(lt, 2.3, 3.3), hop = bump(lt, 1.1, 1.45) + bump(lt, 1.75, 2.1);
-        const hy = lerp(1.2, 2.45, up) - droop * 1.0;
-        const hands = both(lerp(1.15, 1.25, up), hy + Math.sin(t * 9) * 0.03 * up * (1 - droop), 0.48);
-        poseFigure(child, { ...pC, heading: lerp(pC.heading, -2.15, up) + droop * 0.75, hop: hop * 0.25 * (1 - droop), hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: droop > 0.4 ? 'flat' : 'happy', blink: blinkAt(t, 4) });
-        holdBoth(heldDrawing, child, null, [0.55, 0.75 - droop * 0.6, 0], HALF - 0.35, -0.08 - droop * 1.1, false);
+        const k = up * (1 - droop), wob = Math.sin(t * 9) * 0.03 * k;
+        const dh = drawHold(child, { top: lerp3(DR_LAP, DR_SHOW, k).map((x, j) => x + (j === 1 ? wob : 0)), phi: lerp(DR_LAP_PHI, DR_SHOW_PHI, k), psi: DR_SHOW_PSI * k });
+        const cp = { ...pC, heading: lerp(pC.heading, -2.15, up) + droop * 0.75, hop: hop * 0.25 * (1 - droop), hands: dh.hands, holds: ['drawing', 'drawing'], face: droop > 0.4 ? 'flat' : 'happy', blink: blinkAt(t, 4) };
+        poseFigure(child, cp); putDrawing(heldDrawing, child, dh);
+        // render group 3: as it sinks the child looks down at its drawing (it looked at the owner throughout)
+        poseFigure(child, { ...cp, look: headK('owner').lerp(heldDrawing.getWorldPosition(V()), E.io(droop)) });
       } else if (after) {
-        // sets r3: held further forward (toward the camera and the owner: the paws out to 1.7, a lean in), so the
-        // owner can look at it with its face still to the camera
-        const up = tw(lt, 0.2, 0.6), hop = bump(lt, 1.0, 1.35);
-        const hands = both(lerp(1.15, CH_X, up), lerp(1.2, 2.25, up) + Math.sin(t * 7) * 0.03 * up, 0.48);
-        poseFigure(child, { ...pC, heading: lerp(pC.heading, CH_H, up), lean: CH_L * up, hop: hop * 0.2, hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: 'happy', blink: blinkAt(t, 4) });
-        holdBoth(heldDrawing2, child, null, [0.55, 0.75, 0], HALF - 0.35, -0.05, false);
+        // sets r3: a lean in toward the camera and the owner; render group 3: held out at the chest, turned to the owner
+        const up = tw(lt, 0.2, 0.6), hop = bump(lt, 1.0, 1.35), wob = Math.sin(t * 7) * 0.03 * up;
+        const dh = drawHold(child, { top: lerp3(DR_LAP, DR_OUT, up).map((x, j) => x + (j === 1 ? wob : 0)), phi: lerp(DR_LAP_PHI, DR_OUT_PHI, up), psi: DR_OUT_PSI * up });
+        poseFigure(child, { ...pC, heading: lerp(pC.heading, CH_H, up), lean: CH_L * up, hop: hop * 0.2, hands: dh.hands, holds: ['drawing', 'drawing'], look: headK('owner'), face: 'happy', blink: blinkAt(t, 4) });
+        putDrawing(heldDrawing2, child, dh);
       } else {
         const eat = bump(lt % 1.1, 0.1, 0.8), hands = both(1.4, lerp(1.45, 1.75, eat), 0.42);
         poseFigure(child, { ...pC, heading: pC.heading + 0.1, hands, holds: ['bowl', 'bowl'], look: headK('partner'), face: 'happy', blink: blinkAt(t, 4) });

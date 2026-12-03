@@ -182,6 +182,16 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
     }
     return out;
   }
+  // render group 3: the props the family hold that are on screen (day.js userData.prop: kind, holder, size), each with
+  // its world matrix. family_film.py keeps the fur clear of a held drawing with them.
+  function propState() {
+    const out = [];
+    scene.traverse((o) => {
+      const p = o.userData.prop; if (!p || !shown(o)) return;
+      out.push({ kind: p.kind, holder: p.holder, size: p.size, matrixWorld: o.matrixWorld.elements.map(r4) });
+    });
+    return out;
+  }
   function lightState() {
     const L = getLight(); const hex = (c) => '#' + c.getHexString();
     const d = new THREE.Vector3(...L.dir).normalize();
@@ -208,6 +218,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
         coat: o.userData.coat, ...(o.visible ? o.userData.state : {}),
       })),
       family: familyState(),
+      props: propState(),
     };
   }
   return { render, read, state };

@@ -160,6 +160,21 @@ def ears_at(r, n):
 GRIP = dict(mug=0.35, bowl=0.42, ball=0.36); BALL_R = 0.24                  # day.js: the ball's radius
 WAVE_HEAD = Vector((0.3, 1.9, 0.0)); WAVE_OUT = 0.3   # a waving paw is moved this far from the head, across the camera's view
 WAVE_PALM = 0.6   # the state's wave amount past which the palm turns to the camera (about where the paw passes the shoulder)
+DRAW_PALM = (0.6, 0.6, 0.3)   # render group 3: a paw at the drawing's edge turns its palm toward us, off the paper's face, a little in
+PAPER_R = 0.07                # the keep-out capsules that keep the body's fibres off a held drawing: radius (body units), rows
+def paper_in_body(f, r, Mi):
+    """The drawing role r holds (the state's props, day.js drawHold), in r's body frame: its normal and a sheet of
+    keep-out capsules (rows across its width, PAPER_R apart) for the body's fibres. None if the state has none."""
+    pr = next((p for p in f.get('props', []) if p.get('kind') == 'drawing' and p.get('holder') == r), None)
+    if pr is None: return None
+    P = m4(pr['matrixWorld']); w, h, d = pr['size']
+    loc = lambda x, y, z: from_bl(Mi @ to_bl(P @ Vector((x, y, z))))
+    n = (loc(0, 0, 1) - loc(0, 0, 0)).normalized()
+    caps = []
+    for k in range(int(h / (PAPER_R * 0.95)) + 1):
+        y = -h / 2 + min(h, k * PAPER_R * 0.95)
+        caps.append((tuple(loc(-w / 2, y, d / 2)), tuple(loc(w / 2, y, d / 2)), PAPER_R))
+    return dict(n=n, caps=caps)
 def fam_kwargs(r, m, s, f):
     M = bl_m(s['body']); seated = bool(s.get('seated', True)); lift = 0.0 if seated else LIFT_STAND
     Mi = (M @ Matrix.Translation((0, 0, lift))).inverted()
@@ -167,6 +182,10 @@ def fam_kwargs(r, m, s, f):
     up_l = from_bl((Mi.to_3x3() @ Vector((0, 0, 1))).normalized())
     hands = {('L' if h['side'] == 'left' else 'R'): h for h in s.get('hands', [])}
     arms = {}; raised = False; waving = False; wave_w = 0.0; caps = []; ear_up = {'R': 0.0, 'L': 0.0}
+    paper = None
+    if any(h.get('holds') == 'drawing' for h in hands.values()):
+        paper = paper_in_body(f, r, Mi)
+        if paper: caps += paper['caps']
     for side, h in hands.items():
         at = Vector(h['body']); at.y -= lift
         o = hands.get('R' if side == 'L' else 'L'); other = Vector(o['body']) - Vector((0, lift, 0)) if o else at + Vector((0, 0, -1 if side == 'R' else 1))
@@ -174,7 +193,10 @@ def fam_kwargs(r, m, s, f):
         inward = inward.normalized() if inward.length > 1e-3 else Vector((0, 0, -1 if side == 'R' else 1))
         hold = h.get('holds'); spec = dict(at=tuple(at))
         if hold in ('mug', 'bowl'): spec.update(palm=tuple(inward), cup=GRIP[hold])
-        elif hold == 'drawing': spec.update(palm=tuple(inward), cup=None)
+        elif hold == 'drawing':                                            # render group 3: the paw at the paper's side edge, just in
+            n_d = paper.get('n') if paper else None                          # front of it (day.js drawHold); palm and pads up off the
+            pv = (cam_l - at).normalized() * DRAW_PALM[0] + (n_d or up_l) * DRAW_PALM[1] + inward * DRAW_PALM[2]   # paper's face, to us
+            spec.update(palm=tuple(pv.normalized()), cup=None, pads=True)
         elif hold == 'laptop': spec.update(palm=(0, -1, 0), toes=True)
         elif hold == 'ball':                                               # the state's point is the ball's middle: the paw goes under it
             caps.append((tuple(at), tuple(at), BALL_R - 0.03))               # and the body's fibres part round the ball (its rim still sits in the pile)
