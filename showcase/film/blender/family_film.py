@@ -480,7 +480,8 @@ def set_border(f):
                     p = world_to_camera_view(scene, co, q)
                     if p.z > 0: xs.append(p.x); ys.append(p.y)
     r = scene.render
-    if not xs: r.use_border = True; r.border_min_x = r.border_max_x = 0; r.border_min_y = r.border_max_y = 0; return
+    if not xs:   # nobody in view: a tiny corner, empty (a zero border stops Blender with "Image too small")
+        r.use_border = True; r.use_crop_to_border = False; r.border_min_x = r.border_min_y = 0; r.border_max_x = r.border_max_y = 0.01; return
     r.use_border = True; r.use_crop_to_border = False
     r.border_min_x, r.border_max_x = max(0, min(xs) - 0.01), min(1, max(xs) + 0.01)
     r.border_min_y, r.border_max_y = max(0, min(ys) - 0.01), min(1, max(ys) + 0.01)
