@@ -377,7 +377,15 @@ async function boot() {
   const arc = (from, to, k, lift) => v3.set(lerp(from.x, to.x, k), lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * lift, lerp(from.z, to.z, k));
   const pop = (o, t, a, dur = 0.35, s = 1) => { const k = seg(t, a, a + dur); o.visible = k > 0; o.scale.setScalar(Math.max(0.0001, E.back(k) * s)); return k; };
   const hover = (o, at, t, a, yaw = -0.14) => { const kin = seg(t, a, a + 0.35); o.visible = kin > 0; o.position.set(at.x, at.y + Math.sin(t * 1.7) * 0.05, at.z); o.quaternion.copy(hoverQ(yaw, 0)); o.scale.setScalar(Math.max(0.0001, E.back(kin))); };
-  const fly = (o, from, to, t, a, dur, lift = 1.4, s0 = 0.9, s1 = 0.35) => { const k = tw(t, a, a + dur, E.io); o.visible = k > 0 && k < 1; o.position.copy(arc(from, to, k, lift)); o.rotation.set(lerp(-1.3, 0, k), 0.2, (1 - k) * 0.7); o.scale.setScalar(lerp(s0, s1, k)); };
+  // rise (render group C): a card filed out of a helper's head comes up from behind the head as the camera sees it. It
+  // starts CARD_BACK further from the camera along the view and CARD_DROP lower, so the fur hides it, and that offset
+  // eases out by CARD_JOIN of the flight, when the card is above the tuft; from there the path is the old one. The
+  // Blender helper's head is bigger than the stand-in's, and the old start put the card through the tuft.
+  const CARD_BACK = 1.3, CARD_DROP = 0.3, CARD_JOIN = 0.3, flyF = new THREE.Vector3();
+  const fly = (o, from, to, t, a, dur, lift = 1.4, s0 = 0.9, s1 = 0.35, rise = false) => {
+    const k = tw(t, a, a + dur, E.io); o.visible = k > 0 && k < 1; o.position.copy(arc(from, to, k, lift));
+    if (rise && k < CARD_JOIN) { const w = 1 - E.smooth(k / CARD_JOIN); camera.getWorldDirection(flyF); o.position.addScaledVector(flyF, CARD_BACK * w); o.position.y -= CARD_DROP * w; }
+    o.rotation.set(lerp(-1.3, 0, k), 0.2, (1 - k) * 0.7); o.scale.setScalar(lerp(s0, s1, k)); };
   // where a press's forearm leaves the frame: the point at screen position edge (NDC) and camera depth near times the paw's
   const ndcV = new THREE.Vector3(), camF = new THREE.Vector3();
   const elbowFor = (at, edge, near) => {
@@ -436,7 +444,7 @@ async function boot() {
     { const a = S.enquiry.a + 1.05; const k = pop(leadFolder, t, a, 0.4);
       leadFolder.scale.set(1, Math.max(0.0001, E.back(k)) * (1 + bump(t, a + 1.1, a + 1.35) * 0.06 + bump(t, a + 1.35, a + 1.6) * 0.05), 1);
       const l = leadFolder.userData.label; const lk = seg(t, a + 0.3, a + 0.62); l.visible = lk > 0; l.scale.setScalar(Math.max(0.0001, E.back(lk)));
-      attach.forEach((s, i) => fly(s, P(0.5, 1.2, -3.4), P(FOLDER.x, 1.5, FOLDER.z + 0.15), t, a + 0.65 + i * 0.25, 0.5, 1.5)); }
+      attach.forEach((s, i) => fly(s, P(0.5, 1.2, -3.4), P(FOLDER.x, 1.5, FOLDER.z + 0.15), t, a + 0.65 + i * 0.25, 0.5, 1.5, 0.9, 0.35, true)); }
     // --- A: the button, the press, the ripple ---
     const HIT1 = S.press.a + 1.2;
     bCap.position.y = 0.2 - bump(t, HIT1 - 0.02, HIT1 + 0.3) * 0.15;
@@ -526,7 +534,7 @@ async function boot() {
         const a0 = a + 0.3 + i * 1.15;
         if (t < a0 + 0.6) { const k = tw(t, a0, a0 + 0.6, E.out); m.visible = k > 0; m.position.copy(arc(P(OE.x + 10, 3.5, OE.z + 1.5), LAND, k, 0.8)); m.rotation.set(-HALF, 0.3 * (1 - k), 0, 'YXZ'); m.scale.setScalar(1); }
         else feed(m, t, a0 + 0.6, 0.62, 1, LAND, { s0: 1, s1: 0.38, len: 1.0 });   // 0.57 wide in the paws (sets r1)
-        fly(recvDocs[i], P(OE.x + 0.4, 1.3, OE.z + 0.6), P(OE.x - 2.5, 1.4, OE.z - 0.65), t, a0 + 1.12, 0.5, 1.5);
+        fly(recvDocs[i], P(OE.x + 0.4, 1.3, OE.z + 0.6), P(OE.x - 2.5, 1.4, OE.z - 0.65), t, a0 + 1.12, 0.5, 1.5, 0.9, 0.35, true);
       });
       const n = (t > a + 1.42 ? 1 : 0) + (t > a + 2.57 ? 1 : 0) + (t > a + 3.0 ? 1 : 0); waitTex.set(n / 3);
       waitCard.scale.multiplyScalar(1 + (bump(t, a + 1.42, a + 1.7) + bump(t, a + 2.57, a + 2.85) + bump(t, a + 3.0, a + 3.3)) * 0.05);

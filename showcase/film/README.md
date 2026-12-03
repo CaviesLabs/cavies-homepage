@@ -377,6 +377,14 @@ All seven took about 2 hours 25 minutes of wall time.
   `PL_LIFT` (1.4) higher, flies level above the tufts and meets its old path at `PL_JOIN` (0.27 of its eased flight,
   frame 1048) with the same place and heading (`day.js`). Same timing and size. Only the plates of 1038 to 1047
   changed; those ten frames were rendered again.
+- The filed card (render group C, 3 Dec 2026): after a helper eats a document, a card is filed out of its head
+  (`fly(..., rise = true)` in `main.js`: the two in 'enquiry', the two in 'inbox'). It used to start inside the
+  Blender head, and the tuft was drawn across it with a ragged edge. Now it starts `CARD_BACK` (1.3) further from the
+  camera along the view and `CARD_DROP` (0.3) lower, hidden by the fur, and the offset eases out by `CARD_JOIN` (0.3)
+  of its flight, when it is above the tuft; from there the path is the old one. Same timing, same folder. Plates
+  changed only at enquiry 742 to 747 and 749 to 754, inbox 1470 to 1475 and 1505 to 1510; those 24 frames were
+  rendered again. No other shot files a card out of a head: the invoice in 'money' flies from the invoice card, the
+  template in 'report' from the left, the templates in 'job' drop from above.
 - The contact shadow for the helpers (render group A): with nobody of the family in view (the press paw does not
   count) `join.py` keeps the helpers' floor rule (the shadow hidden only under props more than `--lift` above the
   floor), as the accepted munch was joined. The shadow's own depth from the set mesh is used only with the family in
