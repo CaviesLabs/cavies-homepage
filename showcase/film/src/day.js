@@ -22,6 +22,7 @@ export const TRAY = V(9.0, 0, -9.0); // the in-tray at station A
 const FZ = V(66.0, 0, 29.0), FYAW = 0.32; // the end's photo frame and the way it faces
 
 // times of day, as the clocks show them
+const PL_JOIN = 0.27, PL_LIFT = 1.4; // yes: where the paper plane's raised take-off meets its old path, and how far up it starts
 const CLOCK = { 'before-lunch': [1, 5], 'before-night': [9, 47], yes: [10, 20], 'after-lunch': [1, 5], 'after-evening': [5, 2], 'before-morning': [6, 40], 'after-morning': [6, 40], 'after-dinner': [6, 30] };
 // light for each view; the night shot keeps main.js's own
 const LIGHT = {
@@ -486,7 +487,18 @@ export function makeDay({ scene, G }) {
         const out = seg(lt, 0.15, 1.0), back = seg(lt, 1.1, 1.75);
         if (out > 0 && out < 1) {
           plane.visible = true; const kk = E.io(out);
-          const pos = (q) => (q < 0.6 ? arc(V(2.7, DH + 1.4, -0.4), WIN, q / 0.6, 1.0).clone() : arc(WIN, V(OWIN[0] + 1.4, 6.4, -7.2), (q - 0.6) / 0.4, 0.2).clone());
+          const path = (q) => (q < 0.6 ? arc(V(2.7, DH + 1.4, -0.4), WIN, q / 0.6, 1.0).clone() : arc(WIN, V(OWIN[0] + 1.4, 6.4, -7.2), (q - 0.6) / 0.4, 0.2).clone());
+          // render group C: the take-off clears the fur heads. Up to PL_JOIN the plane flies level from PL_LIFT above the old
+          // start (above the tufts, not between the helpers) and meets the old path there with its place and heading, so
+          // from frame 1048 on nothing changes. The Blender helpers are taller than the stand-ins: the old start went
+          // through the teal helper's head.
+          const pos = (q) => {
+            if (q >= PL_JOIN) return path(q);
+            const s = q / PL_JOIN, P0 = V(2.7, DH + 1.4 + PL_LIFT, -0.4), P1 = path(PL_JOIN);
+            const m1 = path(PL_JOIN + 1e-4).sub(path(PL_JOIN - 1e-4)).multiplyScalar(PL_JOIN / 2e-4), m0 = P1.clone().sub(P0).setY(0);
+            return P0.multiplyScalar(2 * s ** 3 - 3 * s ** 2 + 1).addScaledVector(m0, s ** 3 - 2 * s ** 2 + s)
+              .addScaledVector(P1, -2 * s ** 3 + 3 * s ** 2).addScaledVector(m1, s ** 3 - s ** 2);
+          };
           const a = pos(kk), b = pos(Math.min(1, kk + 0.02)); plane.position.copy(a); plane.lookAt(b.add(G.O.position)); plane.rotateY(-HALF);
           plane.scale.setScalar(lerp(3.4, 0.6, seg(kk, 0.45, 1)));
         }

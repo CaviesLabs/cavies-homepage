@@ -372,6 +372,11 @@ All seven took about 2 hours 25 minutes of wall time.
   it is more than a few pixels wide, so a card's thin edge is not one. `--wall-lead 0` is the old rule. Of the
   finished frames it changes only those six and 509 (a few rows of chin at the rim); munch 620, 655 and 673 are the
   same to the pixel.
+- The paper plane in 'yes' (render group C, 3 Dec 2026): the Blender helpers are taller than the stand-ins, and the
+  plane took off from between their heads, its wing through the teal helper's head (1038 to 1044). Now it starts
+  `PL_LIFT` (1.4) higher, flies level above the tufts and meets its old path at `PL_JOIN` (0.27 of its eased flight,
+  frame 1048) with the same place and heading (`day.js`). Same timing and size. Only the plates of 1038 to 1047
+  changed; those ten frames were rendered again.
 - The contact shadow for the helpers (render group A): with nobody of the family in view (the press paw does not
   count) `join.py` keeps the helpers' floor rule (the shadow hidden only under props more than `--lift` above the
   floor), as the accepted munch was joined. The shadow's own depth from the set mesh is used only with the family in
