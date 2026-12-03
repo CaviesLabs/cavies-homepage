@@ -239,7 +239,7 @@ about its Blender time: after-morning 23.8 s a frame of wall time. Finished fram
 
 Measured on the helpers' shots (render group A, 3 Dec 2026, RTX 4090, 737 frames, wall time a frame with the stages
 overlapped): pile 3.8 s (nobody in view), press 6.9, arrive 13.1, munch 13.2, enquiry 12.3, board 7.0, draft 9.1, send
-15.4; Blender alone 2.2 to 14.9 s a frame, the join 3.2 to 4.3 s. All eight took 1 hour 56 minutes.
+15.4; Blender alone 2.2 to 14.9 s a frame, the join 3.2 to 4.3 s. All eight took 2 hours 5 minutes of wall time.
 
 - `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
   materials draw no colour and no depth but still cast their shadows; the pile shells are hidden. The depth pass
