@@ -317,6 +317,7 @@ export function makeDay({ scene, G }) {
   const CH_H = -1.7, CH_L = 0.12, OW_T = 0.06;   // sets r3, breakfast after: the child's turn and lean; the owner's turn
   // render group 3, the drawing (drawHold): its top edge's middle (body units), how far it lies back, its turn to the right
   const DR_LAP = [1.37, 1.64, 0], DR_LAP_PHI = 1.45;                  // in the lap, nearly flat
+  const DR_SINK = [1.45, 1.5, 0], DR_SINK_PHI = 1.57;                  // before: where it sinks to, flat and low, under the mouth
   const DR_SHOW = [1.5, 1.76, 0], DR_SHOW_PHI = 1.12, DR_SHOW_PSI = 0; // before: up at the chin, shown
   const DR_OUT = [1.4, 1.76, 0.35], DR_OUT_PHI = 1.12, DR_OUT_PSI = 0.22;   // after: out at the chest, turned to the owner
   const blinkAt = (t, seed) => Math.sin(t * 1.1 + seed * 2.3) > 0.985;
@@ -533,7 +534,7 @@ export function makeDay({ scene, G }) {
         // 1.75); the owner never turns; the drawing sinks back to the lap (2.3 to 3.3), the face falls, the child turns away
         const up = tw(lt, 0.3, 0.75), droop = tw(lt, 2.3, 3.3), hop = bump(lt, 1.1, 1.45) + bump(lt, 1.75, 2.1);
         const k = up * (1 - droop), wob = Math.sin(t * 9) * 0.03 * k;
-        const dh = drawHold(child, { top: lerp3(DR_LAP, DR_SHOW, k).map((x, j) => x + (j === 1 ? wob : 0)), phi: lerp(DR_LAP_PHI, DR_SHOW_PHI, k), psi: DR_SHOW_PSI * k });
+        const dh = drawHold(child, { top: lerp3(lerp3(DR_LAP, DR_SINK, droop), DR_SHOW, k).map((x, j) => x + (j === 1 ? wob : 0)), phi: lerp(lerp(DR_LAP_PHI, DR_SINK_PHI, droop), DR_SHOW_PHI, k), psi: DR_SHOW_PSI * k });
         const cp = { ...pC, heading: lerp(pC.heading, -2.15, up) + droop * 0.75, hop: hop * 0.25 * (1 - droop), hands: dh.hands, holds: ['drawing', 'drawing'], face: droop > 0.4 ? 'flat' : 'happy', blink: blinkAt(t, 4) };
         poseFigure(child, cp); putDrawing(heldDrawing, child, dh);
         // render group 3: as it sinks the child looks down at its drawing (it looked at the owner throughout)
