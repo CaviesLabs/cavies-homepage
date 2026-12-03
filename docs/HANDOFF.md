@@ -15,6 +15,27 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the whole film in fur with the sound, put to Meow: 3 December 2026
+
+**What shipped**
+- Nothing on the site. The film is whole in fur: `Cavies Studio/output/showcase-2026-12/one-press-fur-r1.mp4` (2,713 frames, 90.43 s, 1920x1080, Stylin' from 9 s under the house effects, -16.0 LUFS) and `one-press-fur-r1-sheet.jpg` (one frame a shot, 28 cells). Put to Meow as the round of goal 6 (studio-os `growth/showcase/ROUNDS.md`, row 4). No verdict yet.
+- Group C rendered `money`, `wide`, `night` and `end` (550 frames, 7.5 to 10.8 s a frame). `assemble.py` checks that frames 0 to 2712 are each there once in the right shot folder and encodes the silent film (2d449ef); `sound.mjs --launch --bedfile` lays the sound, unchanged.
+- Two staging fixes, the seat's calls, told to Meow: the paper plane in `yes` takes off above the fur heads (0314060; frames 1038 to 1047 rendered again); a filed card comes up from behind the helper's head (342676c; `enquiry` 742 to 754 and `inbox` 1470 to 1475, 1505 to 1510 rendered again). Four plain stills in other shots are identical before and after.
+
+**Open**
+- Meow's one watch of the film. Only he accepts it. PR #53 stays a draft until then.
+- Small faults told to him, left as they are: after each press the paw rests over a word of the next card's small line (`send` 988 to 1010, `won` 1164 to 1184, `report` 1638 to 1653); `everyday`, the caption crosses the ginger helper's feet and the fur trails the room's light by about eight frames; `money` about 1860, a tuft over "INV-0231" at the top of a hop; `end` 2683 to 2688, the ginger helper's tuft under the cavies.studio pill; `yes` 1038, the plane appears at full size; `wide`, the helpers small and close together; `won`, a very faint outline of the helper behind the card; the family faults of group 3's entry.
+- After the accept: the page and the clips (studio-os `growth/showcase/page/TARGET.md`, `clips/TARGET.md`), and the credit line for Stylin' wherever the film is posted (`docs/PROVENANCE.md`).
+
+**How to verify**
+- In `showcase/film/`: `python assemble.py --help`, then the two sound commands in the README. `python render_shot.py --shot <name> --mp4 x.mp4` remakes a shot's clip from its finished frames.
+
+**Disk**: `showcase/film/out/` holds 3.8 GB, kept until Meow's verdict: `final/` (2,713 PNGs, 3.6 GB; about seven hours of card time to make again), the silent film, the mix and `stylin-from-9s.wav`. The worker removed 247 MB of scratch. In the output folder the 26 per-shot clips, their strips and four fix sheets moved to `fur-shots/`; `one-press-sets-r3.mp4` (47 MB, superseded) deleted.
+
+**Models and not verified**: Fable 5.2 (the seat: the film's sheet, the fixes sheet, three frames at full size, ffprobe and loudness), Opus 5.5 (three workers, groups A to C). Most frames were seen only in strips. Nothing was simulated; the renders took about seven hours of real card time. No agent has watched the film at speed or heard it.
+
+---
+
 ## "One press" in fur, group B: yes to the spreadsheet, and the in-tray fix: 3 December 2026
 
 **What shipped**
