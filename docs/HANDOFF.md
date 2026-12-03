@@ -15,6 +15,25 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press" in fur, group 3: the drawing held at the chest, the ball, the glasses, four shots again: 3 December 2026
+
+**What shipped**
+- Nothing on the site. The seat's restage: the child holds the drawing at chest height inside the arm's reach, paws on its side edges, lifts it to the chin and lets it sink (9453c39, 79cbff4). The ball is a held prop while a paw has it (e8a8340). In a forward tip the head keeps its face within 35 degrees of the camera, which ends the stretched glasses (666192d). README lines for the `held` pass and `join.py`'s options (66a6432, de6a6bb).
+- Rendered again in fur with the clean join: `before-morning`, `after-dinner`, `after-morning` and the bench part of `after-lunch`. Clips and strips replaced in `Cavies Studio/output/showcase-2026-12/`.
+
+**Open**
+- The helpers' shots: 19 shots, 2,024 frames, about nine hours of card time, in two groups; then the film assembled from `out/final/` with the sound.
+- Small faults left, the seat's to weigh: after-lunch 2034, the ball a dark disc inside the paw's fur for one frame; 2035 to 2043, the feet off the bench's front edge; 2036 to 2041, the far arm of the glasses across the cheek; after-evening 2174 to 2180, the lamp shade over the owner's head.
+
+**How to verify**
+- `python render_shot.py --shot before-morning --mp4 x.mp4` in `showcase/film/` (it skips finished frames); `node check-reach.mjs` (passes, 1.328 of 1.35).
+
+**Disk**: `showcase/film/out/final/` holds 689 finished PNGs of seven shots (1.2 GB), kept until the film is assembled. The worker removed 354 MB of scratch.
+
+**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). No agent has watched the film or a clip at speed, or heard it. Background jobs stop at two hours; one job per shot.
+
+---
+
 ## "One press" in fur, group 2 of 4: the join at held props, the office shots and the bench: 3 December 2026
 
 **What shipped**
