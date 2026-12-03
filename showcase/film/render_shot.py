@@ -36,8 +36,8 @@ LOG = os.path.join(FINAL, 'log.jsonl'); lock = threading.Lock()
 def log(**kw):
     with lock:
         with open(LOG, 'a') as f: f.write(json.dumps(dict(t=time.strftime('%Y-%m-%d %H:%M:%S'), **kw)) + '\n')
-def say(*a):
-    with lock: print(time.strftime('%H:%M:%S'), *a, flush=True)
+def say(*a, sep=' '):
+    with lock: print(time.strftime('%H:%M:%S'), *a, sep=sep, flush=True)
 
 def run(cmd, tag):
     """Run a command, keep its output; returns (seconds, seconds waited for the slot or the GPU, output lines)."""

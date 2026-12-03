@@ -218,6 +218,12 @@ joined frame matches the two separate runs to at most 7 of 255 (mean 0.03), as t
 On after-morning (all three at the table, two frames each way) 20.5 s a frame against 18.9 + 8.4 s for the two runs,
 and one scene build (about 30 s) a chunk instead of two.
 
+Measured on the three home shots (render group 1, 3 Dec 2026, RTX 4090, 294 frames, all three at the table, the puppy
+too at dinner): browser passes 1.3 to 1.4 s a frame, Blender 22.4 s (before-morning), 25.3 s (after-dinner), 23.5 s
+(after-morning) a frame including each call's scene build of 31 to 38 s and its first pose of about 30 s (the
+frames after a call's first: 18.7, 20.8 and 14.5 s), the join 3.0 to 3.5 s. With the stages overlapped a shot takes
+about its Blender time: after-morning 23.8 s a frame of wall time. Finished frames are about 2.2 MB each.
+
 - `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
   materials draw no colour and no depth but still cast their shadows; the pile shells are hidden. The depth pass
   is the set without cavies and without the floor (the floor can never be in front of a cavy), as float32
