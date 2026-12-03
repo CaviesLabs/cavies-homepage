@@ -353,6 +353,15 @@ about its Blender time: after-morning 23.8 s a frame of wall time. Finished fram
   hides part of a pixel's fur, that part takes the prop's colour from the nearest pixel the prop covers whole, at
   most this many pixels away (0: the plate, which showed a light fringe). `--debug` writes the visibility, the hidden
   share, the prop colour and the fur alone beside each joined frame. The helpers' shots are unchanged by all of it.
+- The floor in the join (render group A, 3 Dec 2026): the depth pass leaves the floor out, so fur more than `--below`
+  (0.1) under the floor (y = 0) is hidden, eased over `--below-soft` (0.1). In 'arrive' a helper waits under the desk
+  until it pops out of the in-tray, and its feet showed under the tray.
+- The contact shadow for the helpers (render group A): with nobody of the family in view (the press paw does not
+  count) `join.py` keeps the helpers' floor rule (the shadow hidden only under props more than `--lift` above the
+  floor), as the accepted munch was joined. The shadow's own depth from the set mesh is used only with the family in
+  view: on the helpers' cards its cut every fourth pixel left saw teeth along each card's edge.
+- With nobody in view (the pile shot) `family_film.py` renders an empty corner of the frame; a zero border stopped
+  Blender with "Image too small".
 - `--cavy-blur` (0 to 1, default 0.3): the share of the plate's tilt-shift blur radius that the cavies receive.
   The plate (the set with the cavies' shadows) is blurred at full strength by the browser. The cavies sit above the
   sharp band, so at full strength they lose the fine fibres. At 0.3 the fur keeps its fibres and still sits in the

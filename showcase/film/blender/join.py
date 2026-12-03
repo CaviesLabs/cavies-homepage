@@ -43,6 +43,8 @@ ap.add_argument('--hold-start', type=float, default=-0.02, help="family: where t
 ap.add_argument('--hold-soft', type=float, default=0.08, help='family: the depth over which the fur eases from hidden to shown (0: the helpers rule)')
 ap.add_argument('--vessel-depth', type=float, default=1.0, help="family: the depth behind a held vessel's front still taken as the vessel (the wall beyond is not)")
 ap.add_argument('--debug', action='store_true', help='also write the visibility, hidden share, prop colour and fur pictures beside each frame')
+ap.add_argument('--below', type=float, default=0.1, help='fur more than this far under the floor (y = 0) is hidden: the depth pass has no floor')
+ap.add_argument('--below-soft', type=float, default=0.1, help='the height over which fur under the floor eases out')
 ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
 D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
@@ -122,6 +124,11 @@ def vessel_front(n, zb):
 def rgb(p): return np.asarray(Image.open(p).convert('RGB'), np.float32) / 255
 def rgba(p): return np.asarray(Image.open(p).convert('RGBA'), np.float32) / 255
 
+def floor_ray(f):
+    """Per pixel, the camera's world y and how world y grows per unit of camera-axis depth: y = y0 + d * wy."""
+    c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; th = np.tan(np.radians(c['fov']) / 2)
+    x = ((np.arange(W) + 0.5) / W * 2 - 1) * th * c['aspect']; y = (1 - (np.arange(H) + 0.5) / H * 2) * th
+    return M[1, 3], M[1, 0] * x[None, :] + M[1, 1] * y[:, None] - M[1, 2]
 def floor_depth(f):
     """Camera-axis distance to the floor (y = 0) through every pixel centre, from the camera in the state."""
     c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; th = np.tan(np.radians(c['fov']) / 2)
@@ -183,6 +190,12 @@ def cavy_layer(n, expo):
             v = np.where(np.isinf(zs) | np.isinf(z2), 1.0, np.clip((zs - z2 - A.hold_start) / A.hold_soft, 0, 1))
             v = v.reshape(y1 - y0, SS, x1 - x0, SS).mean((1, 3))
             vis[y0:y1, x0:x1] = np.where(fam[y0:y1, x0:x1], v, vis[y0:y1, x0:x1])
+    # the floor is left out of the depth pass (it is never in front of a character standing on it), so a character
+    # under the floor (a helper waiting under the desk to pop out of the in-tray, 'arrive') would show wherever no prop
+    # covers it: fur more than --below under the floor is hidden, eased over --below-soft
+    if A.below >= 0 and np.isfinite(zcav).any():
+        y0, wy = floor_ray(FRAME[n]); yc = np.where(np.isfinite(zcav), y0 + np.where(np.isfinite(zcav), zcav, 0) * wy, 0.0)
+        vis = vis * np.clip((yc + A.below + A.below_soft) / max(A.below_soft, 1e-6), 0, 1)
     vis = vis[..., None]
     layer = np.concatenate([col, a], -1)
     # where a prop hides part of the fur's cover of a pixel (hide), that part takes the prop's colour, not the plate's:
@@ -194,7 +207,11 @@ def cavy_layer(n, expo):
     layer[..., :3] *= VIG
     # the contact shadow lies on the floor: hidden only under props well above the floor (A.lift), so it still
     # darkens the cards lying on the floor round the cavy
-    if zsh is None: shade = sh * A.contact * shown(np.where(sh > 0, floor_depth(FRAME[n]), np.inf), A.lift)
+    # The helpers keep the floor rule (the accepted munch): with nobody of the family in view (the press paw does not
+    # count) the shadow's own depth is not used. It comes from the set mesh, cut every fourth pixel where the depth
+    # jumps, and at a card's edge that cut left a band of saw teeth with no shadow on the card.
+    fam_in = any(FRAME[n].get('family', {}).get(r, {}).get('visible') for r in ('owner', 'partner', 'child', 'pup'))
+    if zsh is None or not fam_in: shade = sh * A.contact * shown(np.where(sh > 0, floor_depth(FRAME[n]), np.inf), A.lift)
     else:                                                                            # a shadow on the set or the floor: hidden only by what
         z2 = up(np.where((sh > 0) & (zsh < 1e5), zsh, np.inf))                       # is clearly in front of the surface it lies on
         tol = 0.05 + 0.02 * np.where(np.isfinite(z2), z2, 0)
