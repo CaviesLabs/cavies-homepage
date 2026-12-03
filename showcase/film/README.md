@@ -237,6 +237,10 @@ too at dinner): browser passes 1.3 to 1.4 s a frame, Blender 22.4 s (before-morn
 frames after a call's first: 18.7, 20.8 and 14.5 s), the join 3.0 to 3.5 s. With the stages overlapped a shot takes
 about its Blender time: after-morning 23.8 s a frame of wall time. Finished frames are about 2.2 MB each.
 
+Measured on the helpers' shots (render group A, 3 Dec 2026, RTX 4090, 737 frames, wall time a frame with the stages
+overlapped): pile 3.8 s (nobody in view), press 6.9, arrive 13.1, munch 13.2, enquiry 12.3, board 7.0, draft 9.1, send
+15.4; Blender alone 2.2 to 14.9 s a frame, the join 3.2 to 4.3 s. All eight took 1 hour 56 minutes.
+
 - `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
   materials draw no colour and no depth but still cast their shadows; the pile shells are hidden. The depth pass
   is the set without cavies and without the floor (the floor can never be in front of a cavy), as float32
