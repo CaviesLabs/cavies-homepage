@@ -224,6 +224,12 @@ the job slots, and `join.py`'s alignment numbers; a flag (a visible character wi
 or fur off its mask) is printed and logged, not fixed. `--frames a,b` renders only those (a trial). `out/final/` is
 what the film is assembled from: keep it.
 
+The whole film in fur (render group C, 3 Dec 2026): when every shot is in `out/final/`, `python assemble.py` checks that
+each frame from 0 to 2712 is there once, in the folder of the shot `src/shots.js` gives it, as a whole 1920x1080 PNG,
+then encodes them in order as the clips are (x264 crf 15, preset slow, yuv420p, faststart) to
+`out/one-press-fur-silent.mp4`. `--check` only checks. The sound goes on with `sound.mjs` as in "Run it", with
+`--video out/one-press-fur-silent.mp4`.
+
 `family_film.py --layer both` renders the two layers from one scene build and one pose a frame, with each layer's own
 settings (128 samples full size with the border; 16 samples half size, whole frame). Blender's persistent data is
 off in that mode: with it on, the contact layer kept the set mesh from the fur render and came out different. The
