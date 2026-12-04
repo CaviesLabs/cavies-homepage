@@ -263,9 +263,13 @@ async function boot() {
     const Y0 = sp.y || 0;                                     // the story cut: the arrive and the scoot on the owner's desk
     for (const p of sp.pop || []) { const k = seg(lt, p, p + 0.5); if (k > 0 && k < 1) pop = k; }
     if (sp.arrive) {
-      const A = sp.arrive, rise = seg(lt, A.t0, A.t0 + 0.28), jump = seg(lt, A.t0 + 0.34, A.t0 + 0.94), land = bump(lt, A.t0 + 0.94, A.t0 + 1.2);
-      const x = lerp(A.from[0], A.to[0], E.io(jump)), z = lerp(A.from[1], A.to[1], E.io(jump));
-      const y = jump > 0 ? Math.sin(jump * Math.PI) * 2.0 + (1 - jump) * 0.75 : lerp(-1.3, 0.75, E.out(rise));
+      // the story cut's pop-up sets its own rise, jump start, jump length and arc height (the old cut: 0.28, 0.34, 0.6, 2.0)
+      // and `fast`: away from the in-tray at once, so the next one up has room
+      const A = sp.arrive, R = A.rise ?? 0.28, J0 = A.t0 + (A.jumpAt ?? 0.34), J1 = J0 + (A.jumpDur ?? 0.6), HH = A.h ?? 2.0;
+      const rise = seg(lt, A.t0, A.t0 + R), jump = seg(lt, J0, J1), land = bump(lt, J1, J1 + 0.26);
+      const ex = A.fast ? 1 - (1 - jump) * (1 - jump) : E.io(jump);
+      const x = lerp(A.from[0], A.to[0], ex), z = lerp(A.from[1], A.to[1], ex);
+      const y = jump > 0 ? Math.sin(jump * Math.PI) * HH + (1 - jump) * 0.75 : lerp(-1.3, 0.75, E.out(rise));
       return { x, z, y: Y0 + Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: 0, roll: -E.io(jump) * Math.PI * 2 };
     }
     if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, sleep: !!sp.sleep }; }
@@ -605,7 +609,7 @@ async function boot() {
   // ================= passes for the Blender cavies (blender/README in showcase/film/README.md) =================
   // the family for the passes and the state: one entry per role, each a list of its stand-ins (one per set)
   const family = { ...day.family, paw: [ownerPaw, cardPaw] };
-  const lamps = [...day.lamps,
+  const lamps = [...day.lamps, ...(story ? story.lamps : []),
     { name: 'night desk lamp', set: 'desk', light: lampLight, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) },
     { name: 'night monitor glow', set: 'desk', light: glow, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) }];
   const getLight = () => ({ ...lightNow, lamps });
