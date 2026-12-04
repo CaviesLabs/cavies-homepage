@@ -131,6 +131,9 @@ node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out
   - Shot 7 (eat): the teal helper eats the enquiry, not the middle one. The middle one stands behind the pile, and the
     envelope went into its mouth out of sight. Teal is turned 0.35 more to the camera (heading -0.6), so the cards it
     holds come out in front of the pile instead of inside it.
+  - Shots 1 and 3 (typing at night): the owner leans 0.1, not 0.2, and looks at the top of the laptop's screen
+    (`SCR_UP`, 0.45 over its middle). The Blender head also nods toward what it looks at, and the face went down
+    behind the lid; now the eyes and glasses clear it. The slump at 9:48 PM ends where it did (lean 0.38).
   - Shot 13 (Send): ginger 0.55 right, wholly in the frame (the left edge cut it).
   - Shot 16: teal 0.25 further back. The Blender teal is bigger than its stand-in and its chest came through the
     in-tray's back wall. The bounce lamp moved from 0.9 over the desk's front to past its front edge and higher

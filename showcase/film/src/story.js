@@ -275,20 +275,22 @@ export function makeStory({ scene, office }) {
     }
 
     // ---- the owner ----
-    const H0 = -HALF + 0.08, scr = () => lapO.userData.screen.getWorldPosition(V());
+    // (fur pass, 4 Dec 2026: typing, the owner leans 0.1, not 0.2, and looks at the top of the screen, SCR_UP above
+    // its middle. The Blender head also nods toward what it looks at, and its face went down behind the laptop's lid.)
+    const H0 = -HALF + 0.08, SCR_UP = 0.45, LEAN0 = 0.1, scr = () => lapO.userData.screen.getWorldPosition(V()).add(V(0, SCR_UP, 0));
     const phoneW = phone.localToWorld(V(0, 1.0, 0)), pileTop = enqLie(), btnW = BTN.clone().add(V(0, 0.3, 0));
     if (view === 'night-desk' || view === 'photo') {
       // typing; the phone lights up (1.55 s), a look at it (2.0 to 3.2), back to the screen
       const glance = view === 'night-desk' ? tw(lt, 1.95, 2.35) * (1 - tw(lt, 3.1, 3.6)) : 0;
       const look = scr().lerp(phoneW, glance);
-      poseFigure(owner, { at: OWNER_O, heading: H0 + 0.25 * glance, lean: 0.2 });
-      poseFigure(owner, { at: OWNER_O, heading: H0 + 0.25 * glance, lean: 0.2, hands: [keysAt(owner, 1, t), keysAt(owner, -1, t)], holds: [null, null], look, face: 'tired', blink: blinkAt(t, 1) });
+      poseFigure(owner, { at: OWNER_O, heading: H0 + 0.25 * glance, lean: LEAN0 });
+      poseFigure(owner, { at: OWNER_O, heading: H0 + 0.25 * glance, lean: LEAN0, hands: [keysAt(owner, 1, t), keysAt(owner, -1, t)], holds: [null, null], look, face: 'tired', blink: blinkAt(t, 1) });
     } else if (view === 'one-more') {
       // typing; the ping and the enquiry lands (0.55 to 1.0); the owner stops and looks at it (0.95 to 1.35); the
       // head sinks: a slow lean down toward the desk and a slump (1.55 to 2.7), the paws come off the keys
       const look1 = tw(lt, 0.95, 1.35), sink = tw(lt, 1.55, 2.7, E.io), off = tw(lt, 1.4, 1.9);
       // (pass 2: a bigger slump, so it reads past the laptop lid: the whole body sinks lower and the ears droop)
-      const lean = 0.2 + 0.18 * sink, squash = 1 - 0.12 * sink, heading = H0 + 0.18 * look1 * (1 - sink);
+      const lean = LEAN0 + 0.28 * sink, squash = 1 - 0.12 * sink, heading = H0 + 0.18 * look1 * (1 - sink);
       poseFigure(owner, { at: OWNER_O, heading, lean });
       const keyL = keysAt(owner, 1, look1 > 0 ? t * 0 + 0.13 : t), keyR = keysAt(owner, -1, look1 > 0 ? 0.13 : t);
       const hands = [REST(-1).map((r, j) => lerp(keyL[j], r, off)), REST(1).map((r, j) => lerp(keyR[j], r, off))];
