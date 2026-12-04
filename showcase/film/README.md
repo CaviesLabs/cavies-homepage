@@ -106,7 +106,7 @@ node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out
   in the browser for every frame (`passes.mjs --only overlay`, in the job slots, into `out/story-overlay/`, removed
   after) and lays it on each frame as the join did (sRGB over sRGB, on top of the tone mapping, the vignette and the
   tilt-shift). So a new wording costs a new assembly, not Blender. Plain `python` re-runs the story assembly through
-  `uv` for numpy and Pillow. Proof (1416, one Blender render joined both ways): see "Measured" below.
+  `uv` for numpy and Pillow. Proof (1416, one Blender render joined both ways): "Measured on the story cut's trial" below.
 - `render_shot.py --keep` also keeps each frame's passes and EXRs, to join a frame again.
 - The helpers stand on the owner's desk (its top at y = 2.6), not on the old desk set's floor. The state gives each
   helper `ground`, the height it stands on (`main.js` `cavyBase`: 2.6 on the desk, 0 elsewhere). With nobody of the
@@ -370,6 +370,23 @@ All seven took about 2 hours 25 minutes of wall time.
 Measured on group C (render group C, 3 Dec 2026, RTX 4090, 550 frames, wall time a frame): money 9.5, wide 7.5, night
 10.3, end 10.8; Blender alone 5.6 to 10.1 s a frame, the join 5.0 to 6.3. All four took about 1 hour 30 minutes of wall
 time, of which about 24 minutes were waits for the job slots.
+
+Measured on the story cut's trial (4 Dec 2026, RTX 4090, 128 samples, 19 frames, calls of one to three frames).
+Blender a frame, render only: helpers on the desk 6.0 (press, the paw) to 19.9 (eat, three helpers close); the owner
+at night 10.9 to 12.4, plus 4.2 to pose the first frame of a call and about 1.7 each frame after; night-desk-2 8.0
+to 10.6; the end card 12.1; the plates (shots 2 and 17a) 1.8 to 3.2. Dinner 13.9, plus 22.4 to pose its first frame.
+Each call builds its scene in 1 to 28 s (5 to 7 for most). The browser passes 2.4 to 6.6 s a frame in one-frame
+calls (the browser's start included; about 1.3 in a whole shot). The join 3.0 to 5.8 s a frame in the job slots.
+The overlay at assembly: 18 frames drawn in 5.2 s, laid on 19 frames in 4.2 s. Extrapolated with the stages
+overlapping (wall about the larger of Blender and the join, plus 1 s): about 6.5 hours of card time for the 1,633
+frames. Shots 1, 2, 5, 7 and 17 about 2 hours; the five list shots, 14 and 15 about 2 hours; shots 3, 4, 6, 13 and
+16 about 2 hours 15 minutes.
+
+Overlay proof (frame 1416, one Blender EXR joined twice). The old path (the join lays the overlay) against the new
+(the join leaves it off, `assemble.py --cut story --png` lays it on): at most 1 of 255, mean 0.0045, on 23,078
+pixels, all inside the caption's soft edges (rounding where the overlay is partly clear). The same join run again
+against the finished frame: 0. Old-cut check (two frames rendered again to scratch, against `out/final/`): munch 620
+and after-evening 2138, at most 6 of 255, no pixel over 7.
 
 - `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
   materials draw no colour and no depth but still cast their shadows; the pile shells are hidden. The depth pass
