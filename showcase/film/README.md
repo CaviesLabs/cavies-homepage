@@ -96,8 +96,24 @@ python render_shot.py --cut story --shot eat --frames 585,639      # a trial: on
 python assemble.py --cut story --check                             # every frame 0 to 1632 once, in its shot's folder
 python assemble.py --cut story                                     # out/story/one-press-story-fur-silent.mp4
 python assemble.py --cut story --frames 126,1416 --png <dir>       # those frames with the overlay, as PNGs
-node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-silent.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-silent.mp4   --out out/story/one-press-story-fur-r1.mp4
 ```
+
+The whole story cut was assembled on 4 Dec 2026 like this. The overlay was drawn first in the job slots, then the
+assembly found it there and only laid it on:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --cut story --shot night-desk --dir out/story-overlay --only overlay --frames 0..1632
+python assemble.py --cut story --check
+python ~/.cavies/job_slots.py --who "cavies-film assemble story" --units 4 -- python assemble.py --cut story
+node sound.mjs --launch --cut story --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-silent.mp4 --out out/story/one-press-story-fur-r1.mp4
+```
+
+The overlay took 205 s for 1,633 frames. Laying it on and the encode took 225 s. The sound took about 3 s (99 cues).
+The silent film: H.264 High, x264 crf 15, preset slow, yuv420p, faststart, 1920 by 1080, 30 fps, 1,633 frames,
+54.433 s, about 5.1 Mb/s, 34.7 MB. With sound: AAC 48 kHz stereo, about 192 kb/s, 54.433 s, 36.1 MB. Loudness
+-16.4 LUFS integrated (the animatic's too), range 6.2 LU, true peak -2.4 dBFS. Every cut was checked against the
+finished frames: each first and last frame in the film matches its own shot's PNG.
 
 - Folders. Finished frames go to `out/final-story/<shot>/`, the scratch to `out/story-work/<shot>/`. `out/final/` is the
   old cut's 2,713 finished frames and is never written by `--cut story`. The default of every tool is still the old cut.
@@ -134,13 +150,22 @@ node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out
   - Shots 1 and 3 (typing at night): the owner leans 0.1, not 0.2, and looks at the top of the laptop's screen
     (`SCR_UP`, 0.45 over its middle). The Blender head also nods toward what it looks at, and the face went down
     behind the lid; now the eyes and glasses clear it. The slump at 9:48 PM ends where it did (lean 0.38).
-  - Shot 13 (Send): ginger 0.55 right, wholly in the frame (the left edge cut it).
+  - Shot 13 (Send), group 3: the Blender helpers are bigger than the stand-ins, and the send paw came up from below
+    through them. Now both helpers stand right of the card, whole and turned toward it (ginger at `ow(3.9, -0.7)`,
+    lavender at `ow(2.85, -0.35)`), and each hops once as the card comes in. The card sits 0.5 further left and a bit
+    smaller (`SEND_AT`, `SEND_S` 0.8). The paw comes in from the left edge, level and flatter (`edge: [-1.25, -0.35]`,
+    `near: 0.8`, `dip: 0.08`). The laptop's lid is half shut behind the card, so its dark face no longer fights the
+    caption, and the caption moved to the bottom left (`overlay.js`, no `br`).
   - The list shots (8 to 12): the left edge cut the helper's face at the eye. Each helper now stands 0.5 to 0.6
     further back, turned to the camera (heading -1.25 to -1.4, was -0.5 to -0.55), so its whole face is in the frame
     and above the caption (`LH` in `story.js`; across the shots it moved from 0.15 left to 0.35 right, with its prop). It stood inside the in-tray's walls, which then
     hid its mouth, so the in-tray is off the desk in these five shots. The sheet is 0.35 right, the folder of shot 9
     0.1 right and the invoices folder 0.5 further left and 0.7 further back, so no face or tab is covered.
-  - Shot 16: teal 0.25 further back. The Blender teal is bigger than its stand-in and its chest came through the
+  - Shot 16, group 3: the three helpers stand side by side behind the in-tray, each face clear: teal on the left with
+    its three hops, ginger in the middle, lavender asleep on the right and turned to us (`night-desk-2` in `story.js`).
+    The run board sits 0.3 further left and smaller (`LAY.run`, `runScale` 0.42). Each result card arcs higher (lift
+    1.3) and files into the in-tray, not past the helpers' faces. The bounce lamp is unchanged.
+  - Shot 16, before group 3: teal 0.25 further back. The Blender teal is bigger than its stand-in and its chest came through the
     in-tray's back wall. The bounce lamp moved from 0.9 over the desk's front to past its front edge and higher
     (`BOUNCE` in `story.js`: 1.2 up, 3.9 forward, intensity 13.6, distance 10), so the helpers get the same light and
     the warm spot it left on the desk under the screen is gone; a faint warmth stays on the desk's front.
@@ -390,6 +415,11 @@ frames. Shots 1, 2, 5, 7 and 17 about 2 hours; the five list shots, 14 and 15 ab
 Measured on group 2 of the story cut (4 Dec 2026, RTX 4090, 480 frames, wall time a frame with the stages overlapped):
 the five list shots 11.5 to 12.7 s (50 minutes in all, not the 62 extrapolated), done 13.0 (22 minutes), dinner
 20.6 (41 minutes); Blender alone 9.9 to 20.1 s a frame, the join 4.6 to 5.0.
+
+Measured on group 3 of the story cut (4 Dec 2026, RTX 4090, 531 frames, wall time a frame with the stages overlapped):
+one-more 14.1 s (103 frames, 24 minutes), morning-desk 14.0 (103, 24 minutes), pop-up 16.5 (68, 19 minutes), send-one
+16.0 (120, 32 minutes), night-desk-2 10.0 (137, 23 minutes). Blender alone 9.6 to 15.9 s a frame, the join 4.8 to 6.5.
+All five took 2 hours 2 minutes of wall time, against the 2 hours 15 minutes extrapolated.
 
 Overlay proof (frame 1416, one Blender EXR joined twice). The old path (the join lays the overlay) against the new
 (the join leaves it off, `assemble.py --cut story --png` lays it on): at most 1 of 255, mean 0.0045, on 23,078
