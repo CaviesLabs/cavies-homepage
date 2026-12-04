@@ -15,6 +15,29 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the fur pipeline for the story cut, and a trial sheet: 4 December 2026
+
+**What shipped**
+- Nothing on the site. The fur pipeline takes the story cut (6674e9c to 40ae212): `render_shot.py --cut story` writes finished frames with no captions and no clock to `out/final-story/<shot>/` (scratch in `out/story-work/`); `assemble.py --cut story` checks frames 0 to 1632, has the browser draw the overlay again and lays it on, so a change of wording costs an assembly and no Blender. The old cut is the default of every tool and `out/final/` was not touched.
+- Blender side: each helper has a standing height in the state (`ground`, 2.6 on the office desk), used by the contact catcher and the join; `family_film.py` reads the owner's `ears`; `join.py --matte-fill` (story cut only) takes a faint dark fur line off props below the sharp band; the bounce lamp of shot 16 moved past the desk's front edge.
+- Staging: shot 13, the ginger helper wholly in frame; shot 6, all three faces clear at the end; shot 7, the teal helper eats the envelope in view.
+- The trial: 19 frames in fur at final quality, one or two a shot, in `Cavies Studio/output/showcase-2026-12/one-press-story-fur-trial.jpg` and `-trial-crops.jpg`. Shown to Meow.
+
+**Open**
+- The shots in three groups, about 6.5 hours of card time (extrapolated from single frames): group 1, shots 1, 2, 5, 7 and 17; group 2, the five list shots, 14 and 15; group 3, shots 3, 4, 6, 13 and 16. Then `assemble.py --cut story` (its mp4 encode has not run yet) and the sound.
+- The seat's fixes from the trial, to go in before their shots render: shot 13, the pressing paw crosses two helpers and the ginger one sits under the card; shot 16, the ginger helper is hidden behind the teal one and the lavender one reads dark violet; the list shots, a helper's face cut at the eye by the left edge.
+- Small faults left: shot 3 at 300, a thin gold line of the glasses' arm at the ear; shot 7 at 585, the envelope's words upside down as it is lifted; the paw check flags shots 5 and 13 against the stand-in's mask (nothing shows).
+- PR #53 stays a draft until Meow accepts a film.
+
+**How to verify**
+- In `showcase/film/`: `python assemble.py --cut story --check` (the frames there so far), `python assemble.py --check` (the old cut: 0 faults), `node check-reach.mjs --cut story` (worst reach 1.345 of 1.35).
+
+**Disk**: `out/final-story/` holds 30 MB (19 frames); it will reach about 3.6 GB. `out/final/` and `out/story/` kept. The worker removed 337 MB of scratch. C: has 917 GB free.
+
+**Models and not verified**: Fable 5.2 (the seat: both trial sheets), Opus 5.5 (one worker, all of the build). Proofs by the worker: the overlay laid at assembly differs from the old path by at most 1 of 255; two old-cut frames rendered again are within 6 of 255 of `out/final/`. Not verified: whole-shot runs and the story cut's encode. Nothing was simulated. No agent has watched the film at speed or heard it.
+
+---
+
 ## "One press": the story accepted as the plan; the animatic's pass 2: 4 December 2026
 
 **What shipped**
