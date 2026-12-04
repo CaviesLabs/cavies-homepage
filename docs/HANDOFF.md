@@ -15,6 +15,28 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the story cut whole in fur with the sound, put to Meow: 4 December 2026
+
+**What shipped**
+- Nothing on the site. The story cut is whole in fur: `Cavies Studio/output/showcase-2026-12/one-press-story-fur-r1.mp4` (17 shots, 1,633 frames, 54.43 s, 1920x1080, Stylin' from 9 s under the house effects, -16.4 LUFS), `-r1-sheet.jpg` (one frame a shot, 18 cells) and `-r1-pairs.jpg` (shots 1 and 16; 2 and 17; 3 and 4). Put to Meow as row 3 of goal 7. No verdict yet.
+- Rendered in three groups by three Opus 5.5 workers, about 5 hours 50 minutes of card time: group 1 (shots 1, 2, 5, 7, 17; no code change), group 2 (the five list shots, 14, 15; 6a2cdb1, 09c3036), group 3 with the assembly and the sound (shots 3, 4, 6, 13, 16; 469b99e, 96a2a1d, b316b19).
+- Staging changed on the way, the seat's calls: the list shots, each helper stands further back and faces the camera so its whole face is in frame, and the in-tray is off the desk in those five shots only; shot 13, two helpers whole at the right of the card, the paw from the left edge, the caption at the bottom left; shot 16, the three helpers side by side behind the in-tray, the lavender one asleep at the left, the result cards filed into the tray.
+
+**Open**
+- Meow's one watch of the film. Only he accepts it. PR #53 stays a draft until then.
+- Small faults told to him, left as they are: shot 3 about 290 to 312, a thin gold line of the glasses' arm at the ear; shot 4 from 395, the owner's nose and mouth behind the laptop lid and the envelope across the right lens; shot 7 at 585, the envelope's words upside down as it is lifted; shot 12 about 934 to 943, the ginger helper hides the "Invoices" folder in its hop; shot 13, 947 to 958, the half-shut lid shows before the card arrives, and a lime sliver of the laptop's logo under the card at the press; shot 14 about 1098 to 1104, the owner's glasses over the lid as it closes; shot 16, the teal helper's hops cover the ginger one's ear.
+- Each assembly logs one browser "404 Not Found" while the page loads; not traced, every frame is written.
+- After the accept: the page and the clips (studio-os `growth/showcase/page/TARGET.md`, `clips/TARGET.md`), which use the old cut's shots in `out/final/`, and the credit line for Stylin' wherever the film is posted (`docs/PROVENANCE.md`).
+
+**How to verify**
+- In `showcase/film/`: `python assemble.py --cut story --check` (17 shots, 0 faults), `python assemble.py --check` (the old cut, 0 faults). `python assemble.py --cut story`, then the story sound command in the README, makes the film again from `out/final-story/` in minutes.
+
+**Disk**: `showcase/film/out/final-story/` 2.5 GB (the 1,633 finished frames, no captions on them), `out/story/` 153 MB (the silent film, the film with sound, the mix), `out/final/` and the rest of `out/` 3.8 GB (the old cut, kept for the clips). The workers removed their scratch. In the output folder the animatic's pass 2 film was deleted (34 MB; cc91ab5 renders it again) and its sheets and the trial sheets moved to `old-rounds/`. C: has 915 GB free.
+
+**Models and not verified**: Fable 5.2 (the seat: the film's sheet, the pairs, the fixes sheets, the strips of ten shots), Opus 5.5 (three workers, all of the build and the renders). The workers compared each frame with the one before it and stepped through all 34 cut frames. Nothing was simulated; the renders ran in real time on the card. No agent has watched the film at speed or heard it.
+
+---
+
 ## "One press": the fur pipeline for the story cut, and a trial sheet: 4 December 2026
 
 **What shipped**
