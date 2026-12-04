@@ -49,6 +49,22 @@ export const photoTex = (kind) => canvasTex(768, 960, (ctx, w, h) => {
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 29; ctx.strokeRect(14.5, 14.5, w - 29, h - 29);
 });
 
+// The Cavies mark, for the story cut's phone (round 3: the call). Read before the film is ready, like the photos.
+let MARK = null;
+export const loadMark = () => new Promise((res, rej) => { const im = new Image(); im.onload = () => { MARK = im; res(); }; im.onerror = () => rej(new Error('mark')); im.src = `${import.meta.env.BASE_URL}cavies-mark.png`; });
+// The phone at 9:00 AM (round 3): the owner calls Cavies. The words sit in the middle of the screen, inside the film's
+// sharp band; the time at the top and the red button at the bottom may go soft.
+export const callTex = () => canvasTex(440, 800, (ctx, w, h) => {
+  ctx.fillStyle = '#231a1e'; ctx.fillRect(0, 0, w, h);
+  txt(ctx, '9:00', w / 2, 92, f(600, 44), '#cfc6c9', 'center');
+  ctx.fillStyle = '#f7f7f2'; ctx.beginPath(); ctx.arc(w / 2, 250, 98, 0, 7); ctx.fill();
+  if (MARK) ctx.drawImage(MARK, w / 2 - 74, 250 - 66, 148, 132);
+  txt(ctx, 'Cavies Studio', w / 2, 430, f(400, 60, SERIF), '#f7f7f2', 'center');
+  txt(ctx, 'Calling', w / 2, 498, f(700, 44), C.lime, 'center');
+  ctx.fillStyle = '#e0574f'; ctx.beginPath(); ctx.arc(w / 2, 672, 54, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(w / 2 - 24, 676); ctx.quadraticCurveTo(w / 2, 656, w / 2 + 24, 676); ctx.stroke();
+});
+
 // The phone: dark until it lights up with one message.
 export function phoneTex() {
   let on = 0;

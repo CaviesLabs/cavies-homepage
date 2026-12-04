@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { BODY, PUP } from './family.js';
 
-export const MASK = { cavy0: '#ff0000', cavy1: '#00ff00', cavy2: '#0000ff', owner: '#ffff00', partner: '#ff00ff', child: '#00ffff', pup: '#ff8000', paw: '#8000ff' };
+export const MASK = { cavy0: '#ff0000', cavy1: '#00ff00', cavy2: '#0000ff', owner: '#ffff00', partner: '#ff00ff', child: '#00ffff', pup: '#ff8000', paw: '#8000ff', rep: '#80ff80' };   // rep: the story cut's Cavies rep (round 3)
 
 const DEPTH_VS = `varying float vZ;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`;

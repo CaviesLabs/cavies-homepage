@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { C, mat, shadowed } from './kit.js';
 
-export const SCALE = { owner: 1.2, partner: 1.2, child: 0.95 };
+export const SCALE = { owner: 1.2, partner: 1.2, child: 0.95, rep: 1.2 };   // rep: the Cavies rep (story cut round 3), the owner's size
 // Measured from family_still.py on 2 Dec 2026 (unscaled body units; see README.md).
 export const BODY = {
   bottom: 0.04, top: 3.28, back: -1.01, front: 1.25, halfWidth: 1.4,      // front: the muzzle's tip; widest at the cheeks, y 2.0
@@ -30,7 +30,10 @@ export const BODY = {
   mugHold: [1.49, 1.31, 0.42],                                              // the still's paws round the owner's mug (z: times the side)
 };
 // The clay: a muted tint of each coat, so who is who reads in the animatic. Not the coats themselves.
-export const CLAY = { owner: '#8f6a55', partner: '#c9905e', child: '#a9a3a0', pup: '#a3826a', pupCream: '#eadbc6', pad: '#e7a6b1', ink: '#1a1114' };
+export const CLAY = { owner: '#8f6a55', partner: '#c9905e', child: '#a9a3a0', pup: '#a3826a', pupCream: '#eadbc6', pad: '#e7a6b1', ink: '#1a1114',
+  // the rep (story cut round 3): the coat of the Cavies mark (studio/public/brand/cavies-mark.png): teal on its right
+  // side (+z, the viewer's left when it faces us), lilac on its left, a cream blaze down the middle of the face
+  rep: '#3fc2b6', repLilac: '#d6a7e3', repCream: '#f4e7c9' };
 const clay = (c) => mat(c, { roughness: 1 });
 
 // ---- the body: family_still.py's bshape ----
@@ -58,6 +61,24 @@ function bodyGeo() {
 }
 const onBody = (dx, dy, dz, out = 0) => { const l = Math.hypot(dx, dy, dz); const v = bshape(dx / l, dy / l, dz / l); const c = new THREE.Vector3(v[0], v[1] - CYB, v[2]); const len = c.length(); return c.multiplyScalar((len + out) / len).add(new THREE.Vector3(0, CYB, 0)); };
 
+// The rep's body: the same shape, coloured per vertex as the mark: teal (+z), lilac (-z), a soft seam between, and a
+// cream blaze from the forehead down over the muzzle and chin.
+let REP_GEO = null;
+function repGeo() {
+  if (REP_GEO) return REP_GEO;
+  const g = bodyGeo().clone(), p = g.attributes.position, col = new Float32Array(p.count * 3);
+  const T = new THREE.Color(CLAY.rep), Lc = new THREE.Color(CLAY.repLilac), Cr = new THREE.Color(CLAY.repCream), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    c.copy(Lc).lerp(T, Math.min(1, Math.max(0, (z + 0.06) / 0.12)));
+    // the blaze: a band down the face's middle that widens over the muzzle, front only
+    const front = Math.min(1, Math.max(0, (x - 0.35) / 0.25)), w = y > 2.35 ? 0.2 : 0.2 + (2.35 - y) * 0.45;
+    const blaze = front * Math.min(1, Math.max(0, (w - Math.abs(z)) / 0.06)) * Math.min(1, Math.max(0, (y - 1.35) / 0.15)) * Math.min(1, Math.max(0, (3.05 - y) / 0.15));
+    c.lerp(Cr, blaze); col.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); REP_GEO = g; return g;
+}
+
 // An arm: a tapered tube from the shoulder (local y 0) to the wrist (local y 1), scaled to length along y.
 const ARM_GEO = new THREE.CylinderGeometry(BODY.armR[1], BODY.armR[0], 1, 28, 1); ARM_GEO.translate(0, 0.5, 0);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -68,13 +89,13 @@ export function figure(role) {
   const g = new THREE.Group(); g.name = role;
   const lean = new THREE.Group(); g.add(lean);
   const body = new THREE.Group(); body.scale.setScalar(sc); lean.add(body);
-  body.add(new THREE.Mesh(bodyGeo(), clay(col)));
+  body.add(new THREE.Mesh(role === 'rep' ? repGeo() : bodyGeo(), role === 'rep' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }) : clay(col)));
   const ink = mat(CLAY.ink, { roughness: 0.3 });
   const eyes = [1, -1].map((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 16), ink); e.scale.set(0.55, 1.05, 0.9); e.position.set(BODY.eye[0] + 0.02, BODY.eye[1], BODY.eye[2] * s); body.add(e); return e; });
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), mat('#e98fa3', { roughness: 0.6 })); nose.scale.set(0.7, 0.75, 1.2); nose.position.set(BODY.nose[0] + 0.03, BODY.nose[1], 0); body.add(nose);
   for (const s of [1, -1]) {   // the ears: soft petals high on the sides, hanging out and down
     const at = onBody(0.12, 0.8, 0.72 * s, 0.06);
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), clay(col)); ear.scale.set(0.42, 0.11, 0.5);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), clay(role === 'rep' ? (s > 0 ? CLAY.rep : CLAY.repLilac) : col)); ear.scale.set(0.42, 0.11, 0.5);
     const piv = new THREE.Group(); piv.position.copy(at); piv.rotation.set(0.8 * s, 0.3 * s, 0); ear.position.set(0, 0, 0.36 * s); piv.add(ear); body.add(piv);
     (body.userData.ears ||= []).push([piv, s]);
   }
@@ -99,7 +120,7 @@ export function figure(role) {
   // the arms: arms[0] is the left (-z), arms[1] the right (+z)
   const arms = [-1, 1].map((s) => {
     const sh = new THREE.Vector3(BODY.shoulder[0], BODY.shoulder[1], BODY.shoulder[2] * s);
-    const tube = new THREE.Mesh(ARM_GEO, clay(col)); tube.position.copy(sh); body.add(tube);
+    const tube = new THREE.Mesh(ARM_GEO, clay(role === 'rep' ? (s > 0 ? CLAY.rep : CLAY.repLilac) : col)); tube.position.copy(sh); body.add(tube);
     const paw = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), clay(CLAY.pad)); paw.scale.set(...BODY.paw); body.add(paw);
     return { s, sh, tube, paw, at: new THREE.Vector3(), world: new THREE.Vector3() };
   });

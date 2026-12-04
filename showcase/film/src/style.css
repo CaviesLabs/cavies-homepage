@@ -41,3 +41,6 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .cap.list .head { font-size: 74px; white-space: nowrap; }
 .cap.br { left: auto; right: 104px; text-align: right; }
 .scrim.br { left: auto; right: 0; background: radial-gradient(ellipse 100% 100% at 100% 100%, var(--scrim) 0%, var(--scrim) 38%, transparent 72%); }
+/* the story cut, round 3: the end card has two lines; the second ("You make the calls.") in the caption's serif */
+.end.story .calls { margin-top: 34px; font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 76px; letter-spacing: -0.01em; }
+.end.story .url { margin-top: 36px; }

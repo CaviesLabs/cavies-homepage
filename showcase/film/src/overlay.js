@@ -3,7 +3,7 @@
 // (the three full-screen cards became the scenes arrive, yes and everyday on 2 Dec 2026).
 import { E, seg } from './kit.js';
 import { SHOTS as S, STORY } from './shots.js';
-import { STORY_CLOCK } from './story.js';
+import { storyClock } from './story.js';
 
 // A line is { text, t: seconds after the shot starts (optional), em: italic accent, join: stay on this line }.
 // shot: one shot, or a list of shots the caption is held across (its words count from the first one's start).
@@ -35,24 +35,26 @@ const OLD_CAPS = [
   { shot: 'after-dinner', e: '6:30 PM', lines: [{ text: 'Home for dinner.', t: 0.35 }] },
   { shot: 'after-morning', e: '6:40 AM', lines: [{ text: 'Breakfast.', t: 0.4 }] },
 ];
-// The story cut (TREATMENT-2.md): the captions carry no time; the corner clock does. The list is one line that
-// gains a word at each of its five cuts (each word counts from the list's first shot).
+// The story cut (TREATMENT-3.md, round 3): the captions carry no time; the corner clock does. The list is one line that
+// gains a word at each of its five cuts (each word counts from the list's first shot). tl: top left, where the clock
+// is not shown (shots 6 to 17), so the caption is clear of the people and the desk.
 const LIST = ['list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice'];
 const STORY_CAPS = STORY ? [
-  { shot: ['photo', 'one-more'], br: true, lines: [{ text: 'Every business runs on work', t: 0.3 }, { text: 'nobody was hired to do.', em: true, t: 0.85 }] },
-  { shot: 'morning-desk', lines: [{ text: 'Next morning.', t: 0.35 }] },
+  { shot: 'all-night', lines: [{ text: 'Every business runs on work', t: 1.25 }, { text: 'nobody was hired to do.', em: true, t: 1.8 }] },
+  { shot: 'call', lines: [{ text: 'Then you call Cavies.', t: 0.45 }] },
+  { shot: 'handshake', tl: true, lines: [{ text: 'We learn how', t: 0.45 }, { text: 'your work runs.', t: 0.75 }] },
+  { shot: 'handover', tl: true, lines: [{ text: 'We build a system', t: 0.35 }, { text: 'that fits.', t: 0.65 }] },
   { shot: 'press-one', lines: [{ text: 'You press one button.', t: 0.3 }] },
-  { shot: 'pop-up', lines: [{ text: 'The cavies do the rest.', t: 0.25 }] },
-  { shot: 'eat', lines: [{ text: 'They eat paperwork.', t: 0.9 }] },
-  { shot: LIST, list: true, lines: [{ text: ['Proposals.', 'Filing.', 'Reports.', 'Spreadsheets.', 'Invoices.'].map((w) => w).join(' '), words: LIST.map((n) => S[n].a - S[LIST[0]].a + 0.08), join: true }] },
-  { shot: 'send-one', lines: [{ text: 'Nothing goes out', t: 0.3 }, { text: 'until you say so.', t: 0.6 }] },
-  { shot: 'done', lines: [{ text: 'Done for the day.', t: 0.95 }] },
+  { shot: 'go', tl: true, lines: [{ text: 'The cavies do the rest.', t: 0.2 }] },
+  { shot: LIST, list: true, lines: [{ text: ['Proposals.', 'Filing.', 'Reports.', 'Spreadsheets.', 'Invoices.'].join(' '), words: LIST.map((n) => S[n].a - S[LIST[0]].a + 0.08), join: true }] },
+  { shot: 'send-one', lines: [{ text: 'Everything is one click.', t: 0.3 }] },
+  { shot: 'overnight', lines: [{ text: 'The long runs go overnight.', t: 0.4 }] },
+  { shot: 'done', lines: [{ text: 'Done for the day.', t: 0.75 }] },
   { shot: 'dinner', lines: [{ text: 'Home for dinner.', t: 0.35 }] },
-  { shot: 'night-desk-2', lines: [{ text: 'The long runs go overnight.', t: 0.9 }, { text: 'Without you.', em: true, t: 2.1 }] },
 ] : [];
 const CAPS = STORY ? STORY_CAPS : OLD_CAPS;
 // the corner clock (story cut only): which shots make it land larger for a moment (the 9:47 PM mirror)
-const CLOCK_BIG = ['night-desk', 'night-desk-2'];
+const CLOCK_BIG = ['night-desk'];
 // Chips that tick as the job sets itself up: [label, seconds into the job shot]
 const CHIPS = [['Job J-0188', 0.5], ['Folders', 1.6], ['Your templates', 2.9], ['Fees locked', 3.4]];
 const STEP = 0.08; // seconds between words
@@ -83,16 +85,21 @@ export function buildOverlay(root) {
   const chips = CHIPS.map(([label]) => { const el = document.createElement('div'); el.className = 'check'; el.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="#39292d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>${label}</span>`; list.appendChild(el); return el; });
   root.appendChild(list);
   const end = document.createElement('div'); end.className = 'end';
-  end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems</span><br><span>that</span> <span>do</span> <span>the</span> <span class="em">boring</span> <span class="em">work.</span></div><div class="calls">You make the calls.</div><div class="day">${STORY ? 'Get your evenings back.' : 'Get your day back.'}</div><div class="url">cavies.studio</div>`;
+  end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems</span><br><span>that</span> <span>do</span> <span>the</span> <span class="em">boring</span> <span class="em">work.</span></div><div class="calls">You make the calls.</div>${STORY ? '' : '<div class="day">Get your day back.</div>'}<div class="url">cavies.studio</div>`;
   root.appendChild(end);
+  if (STORY) end.classList.add('story');   // round 3: two lines only, the second as large as a caption
   const brand = end.querySelector('.brand'), url = end.querySelector('.url'), calls = end.querySelector('.calls'), dayLine = end.querySelector('.day'), pw = [...end.querySelectorAll('.pitch span')];
+  // night (0 to 1) sets the caption's colours (lerped in a short crossover for the night running into day, all-night)
+  const mix = (a, b, k) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - k) + parseInt(b.slice(1 + i, 3 + i), 16) * k).toString(16).padStart(2, '0')).join('');
   const word = (el, k) => { el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 0.35}em)`; };
 
   return {
     update(t, night, shot, view) {
-      root.style.setProperty('--fg', night ? '#f7f7f2' : '#39292d');
-      root.style.setProperty('--scrim', night ? '#1d1720' : '#eeeee7');
-      root.style.setProperty('--accent', night ? '#dcf59b' : '#69313e');
+      // a fractional night (all-night) crosses over quickly in the middle, so the caption never sits mid-grey on a mid-grey room
+      const n0 = Math.min(1, Math.max(0, ((Number(night) || 0) - 0.42) / 0.16)), nk = n0 * n0 * (3 - 2 * n0);
+      root.style.setProperty('--fg', mix('#39292d', '#f7f7f2', nk));
+      root.style.setProperty('--scrim', mix('#eeeee7', '#1d1720', nk));
+      root.style.setProperty('--accent', mix('#69313e', '#dcf59b', nk));
       let side = '', fadeK = 1;
       for (const c of CAPS) {
         const span = Array.isArray(c.shot) ? c.shot : [c.shot];
@@ -112,11 +119,11 @@ export function buildOverlay(root) {
       const END = STORY ? 'photo-end' : 'end';
       const on = view === `${END}:2`; end.style.visibility = on ? 'visible' : 'hidden';
       // the corner clock: the same corner in every shot of the story cut but the end card; it changes hard at a cut
-      const ck = STORY && !on && STORY_CLOCK[shot.name];
+      const ck = STORY && !on && storyClock(shot.name, t - shot.a);
       clock.style.visibility = ck ? 'visible' : 'hidden';
       if (ck) {
         clock.textContent = `${ck[0]}:${String(ck[1]).padStart(2, '0')} ${ck[2]}`;
-        clock.className = 'clock' + (night ? ' night' : '');
+        clock.className = 'clock' + (night > 0.5 ? ' night' : '');
         const big = CLOCK_BIG.includes(shot.name) ? 1 - E.io(seg(t - shot.a, 0.5, 1.15)) : 0;
         clock.style.transform = `scale(${1 + 0.75 * big})`;
       }
@@ -125,7 +132,7 @@ export function buildOverlay(root) {
         word(brand, E.out5(seg(lt, 0.25, 0.7)));
         pw.forEach((el, i) => word(el, E.out5(seg(lt, 0.45 + i * 0.09, 0.9 + i * 0.09))));
         word(calls, E.out5(seg(lt, 1.6, 2.05)));
-        word(dayLine, E.out5(seg(lt, 2.15, 2.6)));
+        if (dayLine) word(dayLine, E.out5(seg(lt, 2.15, 2.6)));
         word(url, E.out5(seg(lt, 2.7, 3.15)));
       }
     },

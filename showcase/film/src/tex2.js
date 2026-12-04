@@ -69,8 +69,9 @@ export function reportTex() {
 }
 
 // A calculation sheet: the cells fill row by row, and each row's check turns green.
-export function gridTex() {
-  const cols = ['Item', 'Input', 'Factor', 'Result', 'Check'], rows = 6;
+// totals (the story cut, round 3): five rows and a totals row under them, the Result column summed
+export function gridTex({ totals = false } = {}) {
+  const cols = ['Item', 'Input', 'Factor', 'Result', 'Check'], rows = totals ? 5 : 6;
   const val = (r, c) => (((r * 37 + c * 53 + 11) % 89) / 7 + 1.2).toFixed(2);
   const draw = (k) => (ctx, w, h) => {
     ctx.fillStyle = C.white; ctx.fillRect(0, 0, w, h);
@@ -87,6 +88,11 @@ export function gridTex() {
       const done = cells > r * 4 + 4;
       ctx.fillStyle = done ? C.lime : '#e9e8df'; rr(ctx, x0 + 4 * cw + 18, y + 2, cw - 44, rh - 26, 26); ctx.fill();
       if (done) { tick(ctx, x0 + 4 * cw + 60, y + 32, 26, C.ink, 7); txt(ctx, 'pass', x0 + 4 * cw + 90, y + 44, f(750, 30), C.ink); }
+    }
+    if (totals && cells > rows * 4 + 1) {
+      const y = y0 + rh + rows * rh, sum = Array.from({ length: rows }, (_, r) => Number(val(r, 3))).reduce((a, b) => a + b, 0);
+      ctx.fillStyle = C.ink; ctx.fillRect(x0, y - 8, w - 100, 4);
+      txt(ctx, 'Total', x0 + 24, y + 44, f(800, 34), C.ink); txt(ctx, sum.toFixed(2), x0 + 3 * cw + 24, y + 44, f(800, 36), C.ink);
     }
     if (k >= 1) { ctx.fillStyle = C.lime; rr(ctx, x0, h - 108, w - 100, 78, 39); ctx.fill(); txt(ctx, 'All checks pass', w / 2, h - 56, f(800, 38), C.ink, 'center'); }
   };

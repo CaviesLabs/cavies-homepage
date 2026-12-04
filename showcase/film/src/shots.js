@@ -10,7 +10,7 @@
 // [name, beats, { mid: beats into the shot, cam: borrow another shot's camera }]
 export const BEAT0 = 0.1457, BEAT = 0.57147;
 // Two cuts. The default is the cut above (26 shots, 90 s, the one rendered in fur on 3 Dec 2026). The story cut
-// (TREATMENT-2.md, 4 Dec 2026: one evening, lost and given back) is chosen by ?cut=story on the page and by
+// (TREATMENT-3.md, 5 Dec 2026; TREATMENT-2.md before it: one evening, lost and given back) is chosen by ?cut=story on the page and by
 // --cut story on render.mjs, passes.mjs, sound.mjs and check-reach.mjs.
 export const CUT = (() => {
   if (typeof location !== 'undefined' && location.search) { const c = new URLSearchParams(location.search).get('cut'); if (c) return c; }
@@ -46,28 +46,34 @@ const oldList = [
   ['after-morning', 6],      // home, 6:40 am: no laptop; the owner looks at the drawing
   ['end', 12, { mid: 4 }],   // close on the frame as the new photo settles | the pitch (10 beats in pass 1)
 ];
-// The story cut (95 beats, 54.43 s, 1,633 frames). Its shots have their own names, so nothing of the old cut's
-// timeline fires in it. `cam` borrows a view of the old cut whole (its set, camera, poses and light): the 5:02 exit
-// and the dinner. `lead`: the borrowed action starts that many seconds into the shot (the shot is longer than the old
-// one, and the extra time is a hold at its start).
+// The story cut, round 3 (studio-os growth/showcase/TREATMENT-3.md, 5 Dec 2026: the family waiting, the night into
+// day, the call, the Cavies rep who hands over the button and the helpers): 19 shots, 116 beats, 66.44 s, 1,993
+// frames. Its shots have their own names, so nothing of the old cut's timeline fires in it. `cam` borrows a view of
+// the old cut whole (its set, camera, poses and light): the 5:02 exit and the dinner. `lead`: the borrowed action
+// starts that many seconds into the shot.
+// `was`: a shot kept from round 2 (commit 2b62868) is posed at its round 2 time. The beat it started on then is given,
+// and main.js poses the shot as if it still started there (the overlay keeps the new time), so its picture under the
+// overlay is round 2's frame for frame, and its fur frames (out/final-story/<shot>/) can be used again.
 const storyList = [
-  ['night-desk', 8],         // 1   9:47 PM  the owner types alone; the phone: "Dinner's getting cold"
-  ['photo', 4],              // 2   9:47 PM  close on the frame: the family without the owner
-  ['one-more', 6],           // 3   9:48 PM  a ping, one more enquiry on the pile, the owner's head sinks
-  ['morning-desk', 6],       // 4   9:02 AM  the same framing in daylight; a button beside the pile
-  ['press-one', 5],          // 5   9:02 AM  the paw presses it
-  ['pop-up', 4],             // 6   9:02 AM  three cavies pop up from behind the in-tray
-  ['eat', 7],                // 7   9:03 AM  they eat the pile
-  ['list-draft', 3],         // 8   9:10 AM  Proposals.
-  ['list-file', 3],          // 9   11:03 AM Filing.
-  ['list-report', 3],        // 10  12:55 PM Reports.
-  ['list-sheet', 3],         // 11  2:48 PM  Spreadsheets.
-  ['list-invoice', 3],       // 12  4:40 PM  Invoices.
-  ['send-one', 7],           // 13  4:45 PM  "Send P-0412 to Dana?" and the paw presses Send
-  ['done', 6, { cam: 'after-evening', lead: 0.57 }],   // 14  5:02 PM  the old exit, a beat of clear desk first
-  ['dinner', 7, { cam: 'after-dinner' }],              // 15  6:30 PM  home
-  ['night-desk-2', 8],       // 16  9:47 PM  the framing of shot 1: the chair empty, the cavies at work
-  ['photo-end', 12, { mid: 4 }],                       // 17  the framing of shot 2, the new photo | the end card
+  ['night-desk', 8],                     // 1   9:47 PM  the owner types alone; the phone: "Dinner's getting cold"
+  ['home-wait', 6],                      // 2   9:47 PM  home, the dinner shot's camera: full plates, the owner's chair empty
+  ['photo', 4, { was: 8 }],              // 3   9:47 PM  close on the frame: the family without the owner
+  ['all-night', 12],                     // 4   9:48 PM to 9:00 AM  one more enquiry; the night runs into day
+  ['call', 5],                           // 5   9:00 AM  the paw holds the phone: "Cavies Studio", "Calling"
+  ['handshake', 6],                      // 6   the Cavies rep and the owner shake paws
+  ['handover', 6],                       // 7   the case on the desk: the button and three helpers come out
+  ['press-one', 5, { was: 24 }],         // 8   the paw presses the button
+  ['go', 4],                             // 9   the helpers run to the pile
+  ['list-draft', 4],                     // 10  Proposals.
+  ['list-file', 4],                      // 11  Filing.
+  ['list-report', 4],                    // 12  Reports.
+  ['list-sheet', 4],                     // 13  Spreadsheets.
+  ['list-invoice', 4],                   // 14  Invoices.
+  ['send-one', 7, { was: 55 }],          // 15  "Send P-0412 to Dana?" and the paw presses Send
+  ['overnight', 7],                      // 16  late afternoon: "Overnight runs", the paw presses Run overnight
+  ['done', 7, { cam: 'after-evening', lead: 0.3 }],    // 17  the laptop shut, a wave, the owner leaves; the lamp stays on
+  ['dinner', 7, { cam: 'after-dinner', was: 68 }],     // 18  6:30 PM  home
+  ['photo-end', 12, { mid: 4, was: 83 }],              // 19  the framing of shot 3, the new photo | the end card
 ];
 const list = STORY ? storyList : oldList;
 export const SHOTS = {};
@@ -78,6 +84,7 @@ export const ORDER = list.map(([name, n, o = {}]) => {
   const s = { name, a, b: fr(BEAT0 + (beats + n) * BEAT), beats: n, cam: o.cam };
   if (o.mid) s.mid = fr(BEAT0 + (beats + o.mid) * BEAT) - a;   // seconds into the shot
   if (o.lead) s.lead = o.lead;
+  if (o.was !== undefined) { s.was = fr(BEAT0 + o.was * BEAT); s.wasB = fr(BEAT0 + (o.was + n) * BEAT); }   // the story cut: where a kept shot started and ended in round 2
   beats += n; SHOTS[name] = s; return s;
 });
 // In the story cut the old cut's shots exist only as stubs far past the end, so every old timeline (main.js) stays

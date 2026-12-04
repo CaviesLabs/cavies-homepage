@@ -19,7 +19,7 @@ import * as T from './tex.js';
 import * as T2 from './tex2.js';
 import { buildOverlay } from './overlay.js';
 import { SHOTS, DURATION, shotAt, viewOf, STORY } from './shots.js';
-import { makeStory, STORY_OFFICE, STORY_LIGHT } from './story.js';
+import { makeStory, STORY_OFFICE, STORY_LIGHT, STORY_RAMP } from './story.js';
 import { makeDay } from './day.js';
 import { pressPaw, posePaw, BODY as FBODY, ARM } from './family.js';
 import * as T3 from './tex3.js';
@@ -38,7 +38,7 @@ async function boot() {
     document.fonts.load('500 40px "Manrope Variable"'), document.fonts.load('800 40px "Manrope Variable"'),
   ]);
   await document.fonts.ready;
-  await T3.loadPhotos();   // the two photos in the frame (Blender stills, public/photo-*.jpg)
+  await Promise.all([T3.loadPhotos(), T3.loadMark()]);   // the two photos in the frame (Blender stills, public/photo-*.jpg); the mark (the story cut's phone)
 
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('gl');
@@ -251,7 +251,7 @@ async function boot() {
     // 'end:2' (after the photo): pops count from the start of the whole shot, so they add the photo's 2.3 s
     'end:2': [{ p: [68.4, 30], f: -HALF + 0.25, pop: [2.6, 4.1, 5.6] }, { p: [70.3, 30.5], f: -HALF, pop: [2.75, 4.25, 5.75] }, { p: [72.2, 30], f: -HALF - 0.25, pop: [2.9, 4.4, 5.9] }],
   };
-  const day = makeDay({ scene, G, story: STORY ? { views: STORY_OFFICE, light: STORY_LIGHT } : null });
+  const day = makeDay({ scene, G, story: STORY ? { views: STORY_OFFICE, light: STORY_LIGHT, ramp: STORY_RAMP } : null });
   Object.assign(POSE, day.POSE); Object.assign(SHOWN, day.SHOWN);
   const cavies = makeCavies(); cavies.forEach((c) => scene.add(c));
   const base = [null, null, null], nom = [0, 0, 0];
@@ -270,7 +270,18 @@ async function boot() {
       const ex = A.fast ? 1 - (1 - jump) * (1 - jump) : E.io(jump);
       const x = lerp(A.from[0], A.to[0], ex), z = lerp(A.from[1], A.to[1], ex);
       const y = jump > 0 ? Math.sin(jump * Math.PI) * HH + (1 - jump) * 0.75 : lerp(-1.3, 0.75, E.out(rise));
-      return { x, z, y: Y0 + Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: 0, ground: Y0, roll: -E.io(jump) * Math.PI * 2 };
+      return { x, z, y: Y0 + Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: lt > J1 + 0.26 ? pop : 0, ground: Y0, roll: -E.io(jump) * Math.PI * 2 };   // pop: the story cut's handover waves after landing (no pops in the old cut's arrive)
+    }
+    if (sp.path) {
+      // the story cut, round 3 ('go', 'handover'): a run along a list of points [x, z], from t0 to t1 (eased), with
+      // the scoot's hop; it faces the way it runs and turns to f at the end
+      const P = sp.path, segL = P.slice(1).map((q, j) => Math.hypot(q[0] - P[j][0], q[1] - P[j][1])), L = segL.reduce((s, x) => s + x, 0);
+      const k = E.io(seg(lt, sp.t0, sp.t1)); let d = k * L, j = 0; while (j < segL.length - 1 && d > segL[j]) { d -= segL[j]; j++; }
+      const u = segL[j] ? Math.min(1, d / segL[j]) : 1, a = P[j], b = P[j + 1];
+      const moving = k > 0.002 && k < 0.998, ph = (k * L) / 0.95 + i * 0.37, travel = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+      const f0 = sp.f0 ?? sp.f, fN = travel + Math.atan2(Math.sin(sp.f - travel), Math.cos(sp.f - travel)), hd = lt < sp.t0 ? f0 : lt > sp.t1 ? sp.f : lerp(travel, fN, tw(lt, sp.t1 - 0.3, sp.t1));   // fN: f by the shorter turn
+      const sN = travel + Math.atan2(Math.sin(f0 - travel), Math.cos(f0 - travel)), hd2 = lt < sp.t0 + 0.25 ? lerp(sN, hd, tw(lt, sp.t0, sp.t0 + 0.25)) : hd;   // and from f0 into the run
+      return { x: lerp(a[0], b[0], u), z: lerp(a[1], b[1], u), y: Y0, ground: Y0, heading: lt < sp.t0 ? f0 : hd2, hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.25 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
     }
     if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, sleep: !!sp.sleep, ground: Y0 }; }
     const k = E.out(seg(lt, 0, sp.t1));
@@ -422,7 +433,11 @@ async function boot() {
   // pose(t) sets every object for second t; update(t) poses and draws.
   function pose(t) {
     t = clamp(t, 0, DURATION - 0.001);
-    const shot = shotAt(t), view = viewOf(shot, t);
+    const shot0 = shotAt(t), view = viewOf(shot0, t), tFilm = t;
+    // the story cut, round 3: a shot kept from round 2 (`was`) is posed at its round 2 time, so its picture is round
+    // 2's frame for frame (every t-driven wobble, blink and wag included); only the overlay takes the new time
+    let shot = shot0;
+    if (shot0.was !== undefined) { t = t - shot0.a + shot0.was; shot = { ...shot0, a: shot0.was, b: shot0.wasB }; }   // b: round 2's end, so a camera move runs at round 2's pace (shot 3 is one frame longer now)
     const night = shot.name === 'night' ? 1 : 0;
     const lp = night ? null : day.light(view, t - shot.a, shot);
     setCamera(t, shot, view, lp ? lp.dir : SUN);
@@ -578,7 +593,14 @@ async function boot() {
     // --- the owner's day: the desk, home, outside, the in-tray, the end photo ---
     day.pose(t, shot, view, { camera, feed });
     // --- the story cut: the owner's desk, the helpers' props on it, its two presses ---
-    if (story) { story.pose(t, shot, view, { camera, feed }); for (const a of story.presses()) doPress({ ...a, paw: a.paw === 'owner' ? ownerPaw : cardPaw }, t); }
+    if (story) {
+      story.pose(t, shot, view, { camera, feed });
+      for (const a of story.presses()) {
+        const paw = a.paw === 'owner' ? ownerPaw : cardPaw;
+        // a held paw (the call): placed, not pressing; dir runs from the paw toward the elbow
+        if (a.hold) { paw.visible = true; posePaw(paw, a.at, a.dir, a.size, 0, a.fore); } else doPress({ ...a, paw }, t);
+      }
+    }
 
     // --- the cavies: place them, wobble while they eat, pick a face ---
     const nightAll = night;
@@ -600,15 +622,15 @@ async function boot() {
     });
     placeFed();
 
-    overlay.update(t, dark, shot, view);
-    poseInfo = { t, shot: shot.name, view };
+    overlay.update(tFilm, dark, shot0, view);
+    poseInfo = { t: tFilm, shot: shot.name, view };
   }
   let poseInfo = null, lightNow = null;
   function update(t) { pose(t); composer.render(1 / FPS); }
 
   // ================= passes for the Blender cavies (blender/README in showcase/film/README.md) =================
   // the family for the passes and the state: one entry per role, each a list of its stand-ins (one per set)
-  const family = { ...day.family, paw: [ownerPaw, cardPaw] };
+  const family = { ...day.family, paw: [ownerPaw, cardPaw], ...(story ? { rep: [story.rep] } : {}) };
   const lamps = [...day.lamps, ...(story ? story.lamps : []),
     { name: 'night desk lamp', set: 'desk', light: lampLight, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) },
     { name: 'night monitor glow', set: 'desk', light: glow, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) }];

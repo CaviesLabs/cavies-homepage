@@ -32,6 +32,8 @@ const LIGHT = {
   late: { sun: 1.0, col: '#ffc48a', hemi: 0.4, env: 0.16, dark: 0, dir: [-80, 30, 26], sky: 'late', bloom: 0.3 },
   dinner: { sun: 0.8, col: '#ffb27a', hemi: 0.42, env: 0.13, dark: 0, dir: [-80, 28, 14], sky: 'dusk' },
   night: { sun: 0.4, col: '#8fa0ff', hemi: 0.15, env: 0.05, dark: 1, dir: [-38, 80, 46], sky: 'night', bloom: 0.55 },
+  // the story cut, round 3: home at 9:47 PM (home-wait), lit by the floor lamp, a little more fill than the office night
+  homeNight: { sun: 0.35, col: '#8fa0ff', hemi: 0.22, env: 0.07, dark: 1, dir: [-38, 80, 46], sky: 'night', bloom: 0.45 },
 };
 const VIEW_LIGHT = { 'before-morning': 'morning', 'after-morning': 'morning', 'before-night': 'night', 'after-evening': 'late', 'after-dinner': 'dinner' };
 
@@ -216,6 +218,12 @@ export function makeDay({ scene, G, story = null }) {
   const bowls = { owner: bowl(), partner: bowl(), child: bowl() }; for (const b of Object.values(bowls)) G.K.add(b);
   // the held vessels: passes.js draws them alone in the 'held' pass, so join.py can hide fur inside them
   for (const o of [mugOwnerK, mugPartnerK, ...Object.values(bowls)]) o.userData.vessel = true;
+  // the story cut, round 3 (home-wait): the partner's phone, and the steam over the pot and the plates
+  const phoneK = card(0.36, 0.66, { d: 0.04, r: 0.06, color: '#2a2226' }); G.K.add(phoneK); phoneK.visible = false;
+  { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.58), new THREE.MeshStandardMaterial({ color: '#cfe0ff', emissive: '#cfe0ff', emissiveIntensity: 0.9, roughness: 0.4 })); f.position.z = 0.045; f.userData.noCast = true; phoneK.add(f); phoneK.userData.face = f; }
+  const steamT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; })();
+  const steam = [[-0.4, TH + 0.6, -1.5], [-2.0, TH + 0.15, -0.6], [1.9, TH + 0.15, -0.7], [0.5, TH + 0.15, -2.0]].flatMap(([x, y, z], si) => [0, 1, 2].map((j) => {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamT, transparent: true, depthWrite: false, opacity: 0 })); m.userData = { at: V(K.x + x, y, K.z + z), ph: (j / 3 + si * 0.17) % 1 }; m.visible = false; scene.add(m); return m; }));
   // render group 3: the held drawings go into the state (passes.js propState: the card's middle is its origin, it faces
   // its own +z, size is [width, height, thickness]), so family_film.py keeps the child's fur clear of the paper
   for (const o of [heldDrawing, heldDrawing2]) o.userData.prop = { kind: 'drawing', holder: 'child', size: [2.0, 1.5, 0.02] };
@@ -282,7 +290,8 @@ export function makeDay({ scene, G, story = null }) {
     arrive: [[TRAY.x - 0.4, 0.8, TRAY.z + 1.6, 14.5, 0.1, 0.36], [TRAY.x - 0.4, 0.8, TRAY.z + 1.6, 13.6, 0.1, 0.36]],
     everyday: [[TRAY.x - 0.2, 0.8, TRAY.z + 1.0, 13.4, -0.12, 0.3], [TRAY.x - 0.1, 0.8, TRAY.z + 1.0, 12.6, -0.12, 0.3]],
   };
-  const SHOWN = { 'before-morning': 'K', 'after-morning': 'K', 'after-dinner': 'K', 'before-lunch': 'O', 'before-night': 'O', yes: 'O', 'after-lunch': 'O', 'after-evening': 'O', 'after-lunch:2': 'P', arrive: 'A', everyday: 'A', end: 'Z', 'end:2': 'Z' };
+  if (story) CAM['home-wait'] = HOME;   // the story cut, round 3: home at 9:47 PM, the dinner shot's own camera
+  const SHOWN = { ...(story ? { 'home-wait': 'K' } : {}), 'before-morning': 'K', 'after-morning': 'K', 'after-dinner': 'K', 'before-lunch': 'O', 'before-night': 'O', yes: 'O', 'after-lunch': 'O', 'after-evening': 'O', 'after-lunch:2': 'P', arrive: 'A', everyday: 'A', end: 'Z', 'end:2': 'Z' };
 
   // ================= where the cavies are in the new shots (world x, z; y: standing height) =================
   const ow = (x, z) => [O.x + x, O.z + z];
@@ -304,6 +313,13 @@ export function makeDay({ scene, G, story = null }) {
     if (view === 'everyday') {   // sunrise sweeps the desk: a low red-orange sun with long shadows climbs to day (pass 2: stronger)
       const k = E.io(seg(lt, 0.1, shot.b - shot.a - 0.2)), a = { sun: 1.0, col: '#ff8a3c', hemi: 0.42, env: 0.1, dir: [-96, 6, 34] }, b = LIGHT.day;
       return { sun: lerp(a.sun, b.sun, k), col: new THREE.Color(a.col).lerp(new THREE.Color(b.col), k), hemi: lerp(a.hemi, b.hemi, k), env: lerp(a.env, b.env, k), dark: 0, dir: a.dir.map((v, j) => lerp(v, b.dir[j], k)), bloom: 0.25 * (1 - k), hemiCol: new THREE.Color('#ffb98a').lerp(new THREE.Color('#ffffff'), k) };
+    }
+    // the story cut, round 3: a view whose light runs from one preset to another inside the shot (all-night: the night
+    // into the morning); story.ramp[view](lt) gives [from, to, k]
+    const ramp = story && story.ramp && story.ramp[view];
+    if (ramp) {
+      const [a, b, k] = ramp(lt), A = LIGHT[a], B = LIGHT[b];
+      return { sun: lerp(A.sun, B.sun, k), col: new THREE.Color(A.col).lerp(new THREE.Color(B.col), k), hemi: lerp(A.hemi, B.hemi, k), env: lerp(A.env, B.env, k), dark: lerp(A.dark, B.dark, k), dir: A.dir.map((v, j) => lerp(v, B.dir[j], k)), bloom: lerp(A.bloom || 0, B.bloom || 0, k), sky: k < 0.5 ? A.sky : B.sky };
     }
     const L = LIGHT[VIEW_LIGHT[view] || (story && story.light[view]) || 'day']; return { ...L, col: new THREE.Color(L.col) };
   }
@@ -410,7 +426,7 @@ export function makeDay({ scene, G, story = null }) {
         yes: { pile: 0, stack: 0, sandwich: 0, owner: null, pup: 0, lamp: 0, phone: 0, mug: 0 },
         'after-lunch': { pile: 3, stack: 0, sandwich: 0, owner: null, pup: 0, lamp: 0, phone: 0, mug: 1 },
         // 5:02 (sets r1): only what the moment needs: the laptop, the lamp, the owner, the cavies, the photo
-        'after-evening': { pile: 0, stack: 0, sandwich: 0, owner: 'leave', pup: 0, lamp: lt < 1.12 ? 1 : 0, phone: 0, mug: 0 },
+        'after-evening': { pile: 0, stack: 0, sandwich: 0, owner: 'leave', pup: 0, lamp: story || lt < 1.12 ? 1 : 0, phone: 0, mug: 0 },   // (the story cut, round 3: the lamp stays on for the helpers)
       }[view];
       pileO.forEach((c, i) => { c.visible = i < s.pile; }); stackO.forEach((c, i) => { c.visible = i < s.stack; });
       sandwich.visible = !!s.sandwich; const top = pileO[Math.max(0, s.pile - 1)].position; sandwich.position.set(top.x + 0.05, DH + s.pile * 0.04 + 0.03, top.z);
@@ -444,12 +460,14 @@ export function makeDay({ scene, G, story = null }) {
         const turn = tw(lt, 1.15, 1.45), bye = tw(lt, 2.05, 2.4, E.io), leave = tw(lt, 2.25, 2.8, E.io);
         const jump = seg(lt, 2.5, 2.87), go = E.out(jump), down = E.in(jump);
         const heading = lerp(lerp(-HALF + 0.08, -1.82, turn), DOOR_H, leave);   // r2: a small turn, so the face stays to the camera
-        const at = [OWNER_O[0] + DOOR_D[0] * go * 2.2, lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] + DOOR_D[1] * go * 2.2];
+        // the story cut, round 3: the shot runs on after the leap; the owner hops on toward the door (1.3 a hop)
+        const on = story ? Math.max(0, lt - 2.87) : 0, more = Math.min(on / 0.42, 3) * 1.3;
+        const at = [OWNER_O[0] + DOOR_D[0] * (go * 2.2 + more), lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] + DOOR_D[1] * (go * 2.2 + more)];
         const up = seg(lt, 1.38, 1.58) * (1 - tw(lt, 2.05, 2.4, E.io));      // the paw up and the lean, 0..1
         // the swivel chair turns nearly side on as it is left, its back swinging away from the owner (to the right)
         if (lt > 2.5) { const k = E.io(tw(lt, 2.55, 2.87)); chair.rotation.y = -1.1 * k; chair.position.set(CHAIR_O.x + 0.4 * k, 0, CHAIR_O.z - 0.3 * k); }
         const rock = Math.sin((lt - 1.5) * Math.PI * 2 * 1.75) * seg(lt, 1.5, 1.62) * (1 - seg(lt, 2.08, 2.25));
-        const hop = bump(lt, 1.4, 1.78) * 0.6 + Math.sin(jump * HALF) * 1.0;   // the leap rises while the root comes down off the seat
+        const hop = bump(lt, 1.4, 1.78) * 0.6 + Math.sin(jump * HALF) * 1.0 * (on > 0 ? 1 - seg(on, 0, 0.2) : 1) + (on > 0.2 && on < 1.26 ? Math.abs(Math.sin(((on - 0.2) / 0.42) * Math.PI)) * 0.7 : 0);   // the leap rises while the root comes down off the seat
         const squash = 1 - bump(lt, 1.3, 1.44) * 0.1 + bump(lt, 1.46, 1.66) * 0.06 - bump(lt, 1.74, 1.86) * 0.06 - bump(lt, 2.4, 2.54) * 0.09 + bump(lt, 2.52, 2.7) * 0.05;   // and a crouch before the leap
         // sets r2: it leans in to the lid (the lid's near corner was 1.84 from the shoulder's root in r1, past the
         // Blender arm's 1.35) and sits back as the lid shuts
@@ -458,7 +476,7 @@ export function makeDay({ scene, G, story = null }) {
         // desk lamp) and the rock from side to side
         // sets r3: the lamp stands further left (x -2.3, it was -1.6, and its shade crossed the face in the wave), so the
         // owner leans to its right, toward the lamp, and a little forward as it reaches for the switch
-        const reachSw = tw(lt, 0.8, 1.05) * (1 - tw(lt, 1.15, 1.32));
+        const reachSw = story ? 0 : tw(lt, 0.8, 1.05) * (1 - tw(lt, 1.15, 1.32));   // (the story cut, round 3: the lamp is left on)
         const lean = 0.1 * (1 - turn) + 0.3 * lidLean + 0.16 * E.io(up) + SW_F * reachSw, leanSide = 0.12 * rock + SW_S * reachSw;
         poseFigure(owner, { at, heading, lean, leanSide }); // first place the body, then aim the paws from it
         let left = REST(-1), right = REST(1), holds = [null, null], waves = [0, 0];
@@ -476,6 +494,7 @@ export function makeDay({ scene, G, story = null }) {
         const deskAhead = V(eyeW.x + Math.cos(heading) * 4, G.O.position.y + DH, eyeW.z - Math.sin(heading) * 4);
         const look = deskAhead.lerp(sw, reachSw).lerp(V(O.x - 3.3, DH + 0.6, O.z + 0.6), E.io(turn)).lerp(camW, bye).lerp(V(O.x - 6.6, eyeW.y, O.z - 4.8), leave);
         poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.5, hands: [left, right], holds, waves, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
+        if (on > 1.4) owner.visible = false;   // (story: through the door)
       }
       const lampOn = s.lamp; lampO.userData.set(lampOn); lampsOn.office = lampOn;
       lampO.updateMatrixWorld(true); lampO.userData.lightAt.getWorldPosition(lampOL.position);
@@ -520,18 +539,36 @@ export function makeDay({ scene, G, story = null }) {
     // ---- K: home ----
     if (SHOWN[view] === 'K') {
       homeSky.material.map = sky; homeClock.userData.set(hh, mm);
-      const morning = view === 'before-morning', after = view === 'after-morning', dine = view === 'after-dinner';
+      const morning = view === 'before-morning', after = view === 'after-morning', wait = view === 'home-wait', dine = view === 'after-dinner' || wait;
       home.breakfast.visible = !dine; home.dinner.visible = dine;
+      // the story cut, round 3 (home-wait, 9:47 PM): the same table set for dinner, the owner's chair empty with its
+      // plate, steam that thins and stops, the partner lowers a phone, the child's head sinks onto its paws, the puppy
+      // looks off to the left, the way in
+      ownerK.visible = !wait; steam.forEach((m) => { m.visible = false; }); phoneK.visible = false;
       lapK.visible = morning; papersK.forEach((c) => { c.visible = morning; });
       wallDrawing.visible = !morning;
-      pupK.visible = dine; if (dine) posePup(pupK, t, { rig: pupRig('sit', { mouth: 'smile' }), preset: 'sit', wag: 1.4, look: [0.4 + Math.sin(t * 2.4) * 0.12, 0.38] });
+      pupK.visible = dine;
+      if (wait) { pupK.position.set(-2.2, 0, 2.3); pupK.rotation.y = Math.PI + 0.45; posePup(pupK, t, { rig: pupRig('sit', { mouth: 'smile', ears: [12, 8] }), preset: 'sit', wag: 0.35 * (1 - seg(lt, 1.2, 2.4)), look: [0.12, 0.12] }); }
+      else if (dine) { pupK.position.set(2.7, 0, 1.8); pupK.rotation.y = -1.25; posePup(pupK, t, { rig: pupRig('sit', { mouth: 'smile' }), preset: 'sit', wag: 1.4, look: [0.4 + Math.sin(t * 2.4) * 0.12, 0.38] }); }
       pendant.userData.bulb.material.emissiveIntensity = dine ? 3 : 0; pendant.userData.shadeM.emissiveIntensity = dine ? 1.1 : 0; pendant.userData.shadeM.color.set(dine ? '#fff1d6' : '#d9cdb6'); pendant.updateMatrixWorld(true); pendant.userData.bulb.getWorldPosition(pendantL.position); pendantL.intensity = dine ? 18 : 0; lampsOn.home = dine ? 1 : 0;
-      Object.values(bowls).forEach((b) => { b.visible = dine; });
+      Object.values(bowls).forEach((b) => { b.visible = dine && !wait; });
+      // the steam over the pot and the plates: thins out and stops (home-wait only)
+      if (wait) steam.forEach((m) => { const u = m.userData, k = ((lt * 0.45 + u.ph) % 1), fade = 1 - seg(lt, 0.4, 2.6);
+        m.visible = fade > 0.01; m.position.set(u.at.x + Math.sin(k * 5 + u.ph * 9) * 0.12, u.at.y + k * 1.5, u.at.z); m.material.opacity = Math.sin(k * Math.PI) * 0.55 * fade; m.scale.setScalar(0.45 + k * 0.6); });
       mugPartnerK.visible = !dine; mugOwnerK.visible = !dine;
       heldDrawing.visible = morning; heldDrawing2.visible = after;
       const pO = atPlace('owner'), pP = atPlace('partner'), pC = atPlace('child');
       // -- the partner: a mug at breakfast (the still's hold, a sip), a bowl at dinner
-      if (!dine) {
+      if (wait) {
+        // the partner: the phone up at the chest, eyes on it (no answer); lowered to the table (1.3 to 2.2); a look to
+        // the empty chair
+        const down = tw(lt, 1.3, 2.2), hands = both(lerp(1.5, 1.62, down), lerp(1.78, 1.36, down), lerp(0.3, 0.36, down));
+        poseFigure(partner, { ...pP, lean: 0.04 + 0.06 * down, hands, holds: ['phone', 'phone'] });
+        phoneK.visible = true; holdBoth(phoneK, partner, null, [0.06, 0.06, 0], -HALF, -0.5 - 0.9 * down, false);
+        phoneK.userData.face.material.emissiveIntensity = 0.9 * (1 - seg(lt, 2.0, 2.4));
+        const look = phoneK.getWorldPosition(V()).lerp(headK('owner'), tw(lt, 2.2, 2.9));
+        poseFigure(partner, { ...pP, lean: 0.04 + 0.06 * down, hands, holds: ['phone', 'phone'], look, face: 'flat', blink: blinkAt(t, 2) });
+      } else if (!dine) {
         const sip = bump(lt, 0.8, 2.2), hy = lerp(1.2, 1.62, sip);
         const hands = both(lerp(1.49, 1.42, sip), hy - 0.05, 0.42);
         poseFigure(partner, { ...pP, lean: -0.05 * sip, hands, holds: ['mug', 'mug'], look: after || morning ? headK('child') : headK('owner'), face: after ? 'happy' : 'flat', blink: blinkAt(t, 2) });
@@ -542,7 +579,11 @@ export function makeDay({ scene, G, story = null }) {
         holdBoth(bowls.partner, partner, null, [0.05, 0.12, 0]);
       }
       // -- the child: holds up a drawing to the owner (before: no look, it sinks; after: the owner looks)
-      if (morning) {
+      if (wait) {
+        // the child: chin down on its paws, the head sinking lower, the eyes closing
+        const sink = tw(lt, 0.2, 2.6, E.io);
+        poseFigure(child, { ...pC, lean: 0.18 + 0.2 * sink, hop: -0.12 * sink, hands: both(1.32, 1.72 - 0.06 * sink, 0.4), holds: [null, null], look: V(K.x, TH, K.z - 1.6), face: 'tired', blink: lt > 2.7 ? true : blinkAt(t, 4) });
+      } else if (morning) {
         // before (3.57 s): from the lap up to the chin to show it (0.3 to 0.75), held up, a little hop for a look (1.1,
         // 1.75); the owner never turns; the drawing sinks back to the lap (2.3 to 3.3), the face falls, the child turns away
         const up = tw(lt, 0.3, 0.75), droop = tw(lt, 2.3, 3.3), hop = bump(lt, 1.1, 1.45) + bump(lt, 1.75, 2.1);
@@ -566,7 +607,7 @@ export function makeDay({ scene, G, story = null }) {
       // -- the owner: eyes on the laptop on its lap at breakfast; after, the still's mug and a turn to the drawing;
       //    at dinner, a bowl, eating with them
       const drawingW = (after ? heldDrawing2 : heldDrawing).getWorldPosition(V());   // placed above, this frame
-      if (morning) {
+      if (wait) { /* the owner's chair is empty */ } else if (morning) {
         const hands = [[1.42, 1.32 + 0.04 * Math.max(0, Math.sin(t * 19)), -0.46], [1.42, 1.32 + 0.04 * Math.max(0, Math.sin(t * 19 + 2.4)), 0.46]];
         poseFigure(ownerK, { ...pO, lean: 0.12, hands, holds: ['laptop', 'laptop'], face: 'tired', blink: blinkAt(t, 1) });
         holdBoth(lapK, ownerK, [[1.42, 1.32, -0.46], [1.42, 1.32, 0.46]], [0.4, -0.12, 0], HALF, 0, false);
@@ -628,7 +669,7 @@ export function makeDay({ scene, G, story = null }) {
     { name: 'home floor lamp', set: 'home', light: pendantL, on: () => lampsOn.home },
   ];
   // the office's things, for the story cut (story.js poses them in its own office views)
-  const office = { desk, mugO, owner, chair, CHAIR_O, OWNER_O, lapO, lampO, lampOL, lampsOn, phone, phoneT, phoneCard, photoO, officeClock, officeSky, skies, keysAt, blinkAt,
+  const office = { G: G.O, door, desk, mugO, owner, chair, CHAIR_O, OWNER_O, lapO, lampO, lampOL, lampsOn, phone, phoneT, phoneCard, photoO, officeClock, officeSky, skies, keysAt, blinkAt,
     hideOld: () => { for (const x of [...pileO, ...stackO, sandwich, pupO, lead, plane, tick, snack]) x.visible = false; } };
   return { CAM, SHOWN, POSE, light, pose, family, lamps, setOf, office };
 }
