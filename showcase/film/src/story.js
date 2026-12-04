@@ -151,7 +151,8 @@ export function makeStory({ scene, office }) {
   const sendCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: sendTex }); S.add(sendCard);
   // pass 2: seen from higher, so the "New proposal" button at the front right is under the frame's bottom edge and only
   // the card's Send is pressed; the card hangs left of middle with the photo frame beside it on the right
-  const SEND_AT = L(0.95, DH + 1.95, 0.4), SEND_S = 0.8;
+  // (group 3, 4 Dec 2026: 0.5 further left, to make room for the helpers between the card and the photo frame)
+  const SEND_AT = L(0.45, DH + 1.95, 0.4), SEND_S = 0.8;
 
   // ---- the overnight runs, under the lamp ----
   const runT = runTex();
@@ -196,7 +197,7 @@ export function makeStory({ scene, office }) {
     'press-one': [[...o(LAY.button[0] - 0.1, DH + 0.5, LAY.button[1] - 0.3), 7.4, 0.32, 0.42], [...o(LAY.button[0] - 0.1, DH + 0.5, LAY.button[1] - 0.3), 6.9, 0.32, 0.41]],
     'pop-up': [[...o(0.9, DH + 0.95, 0.75), 12.6, -0.08, 0.24], [...o(0.9, DH + 0.95, 0.75), 12.0, -0.08, 0.24]],
     eat: [[...o(P0[0] - 0.1, DH + 0.6, P0[1] + 0.2), 10.4, -0.22, 0.3], [...o(P0[0] - 0.1, DH + 0.6, P0[1] + 0.2), 9.7, -0.22, 0.29]],
-    'send-one': [[...o(1.8, DH + 1.35, -0.8), 9.3, -0.1, 0.5], [...o(1.8, DH + 1.35, -0.8), 8.9, -0.1, 0.5]],   // (the caption at the bottom right: the laptop is behind the bottom left)
+    'send-one': [[...o(1.8, DH + 1.35, -0.8), 9.3, -0.1, 0.5], [...o(1.8, DH + 1.35, -0.8), 8.9, -0.1, 0.5]],   // (the caption at the bottom left since group 3; the laptop's lid is half shut behind the card)
     'photo-end:2': 'end:2',
   };
   for (const v of LIST) CAM[v] = LISTCAM;
@@ -227,7 +228,10 @@ export function makeStory({ scene, office }) {
     'list-report': [null, null, { p: ow(LAY.work[0] - LH.report[0], LAY.work[1] + LH.report[1]), y: DH, f: LH.report[2], pop: [1.15] }],
     'list-sheet': [{ p: ow(LAY.work[0] - LH.sheet[0], LAY.work[1] + LH.sheet[1]), y: DH, f: LH.sheet[2], pop: [1.15] }, null, null],
     'list-invoice': [null, { p: ow(LAY.work[0] - LH.invoice[0], LAY.work[1] + LH.invoice[1]), y: DH, f: LH.invoice[2], pop: [1.2] }, null],
-    'send-one': [{ p: ow(1.35, -0.6), y: DH, f: -HALF + 0.45 }, { p: ow(-0.15, -0.75), y: DH, f: -HALF + 0.4 }, null],   // (fur pass: ginger 0.55 right, wholly in frame; it was cut by the left edge)
+    // (group 3, 4 Dec 2026: teal and ginger stand right of the card, in front of the photo frame's lower half, turned to the
+    // card, and hop at "Sent". The paw comes in from the left, so it crosses no fur, and the caption is at the bottom left.
+    // Under the card the Blender helpers were cut by it and the paw came up through them.)
+    'send-one': [{ p: ow(3.9, -0.7), y: DH, f: -HALF - 0.75, pop: [2.25] }, { p: ow(2.85, -0.35), y: DH, f: -HALF - 0.7, pop: [2.32] }, null],
     // the night (pass 2): all three left of the empty chair, in the lamp's light, turned so their own coats face us
     // (teal, ginger, lavender). Teal files the results that come off the screen, ginger keeps watch by the lamp,
     // lavender is asleep at the desk's left end. (Fur pass: teal 0.25 further back; the Blender teal is bigger than the
@@ -268,7 +272,8 @@ export function makeStory({ scene, office }) {
       chair.position.copy(CHAIR_O); chair.rotation.y = 0;
       // the laptop: open while the owner works, shut once the owner has gone home
       const shut = view === 'night-desk-2' || view === 'photo-end';
-      lapO.userData.hinge.rotation.x = shut ? -1.52 : 0.22; lapO.userData.screen.material.emissiveIntensity = shut ? 0 : 0.5; lapO.updateMatrixWorld(true);
+      // (shot 13, group 3: the lid half shut, so it hides behind the card and the caption at the bottom left is on light desk)
+      lapO.userData.hinge.rotation.x = shut ? -1.52 : view === 'send-one' ? -0.5 : 0.22; lapO.userData.screen.material.emissiveIntensity = shut ? 0 : 0.5; lapO.updateMatrixWorld(true);
       // the lamp: on at night
       const lampOn = night ? 1 : 0; lampO.userData.set(lampOn); lampsOn.office = lampOn;
       lampO.updateMatrixWorld(true); lampO.userData.lightAt.getWorldPosition(lampOL.position); lampOL.intensity = lampOn * 16;
@@ -371,7 +376,7 @@ export function makeStory({ scene, office }) {
       hover(sendCard, SEND_AT, t, shot.a + 0.05, ctx.camera, SEND_S);
       sendCard.scale.multiplyScalar(1 - bump(t, SHIT - 0.04, SHIT + 0.2) * 0.05); sendTex.set(t >= SHIT + 0.05 ? 1 : 0);
       sendCard.updateMatrixWorld(true);
-      presses.push({ paw: 'card', in: shot.a + 0.9, hit: SHIT, out: SHIT + 1.3, at: sendCard.localToWorld(V(-0.72, -0.3, 0.06)), size: 1.25 * SEND_S, edge: 'below', dx: 0.3, near: 0.6, dip: 0.08 });
+      presses.push({ paw: 'card', in: shot.a + 0.9, hit: SHIT, out: SHIT + 1.3, at: sendCard.localToWorld(V(-0.72, -0.3, 0.06)), size: 1.25 * SEND_S, edge: [-1.25, -0.35], near: 0.8, dip: 0.08 });   // (group 3: from the left edge, level and flatter; from below it came up through the helpers)
     }
 
     // ---- the overnight runs ----
