@@ -163,7 +163,10 @@ export function makeStory({ scene, office }) {
     const foot = new THREE.Mesh(box(0.9, 0.08, 0.5, 0.03), mat(C.tower)); foot.position.y = 0.04; runG.add(foot); shadowed(runG); }
   // shot 16: the lamp's light thrown back off the white desk top onto the helpers' fronts (the lamp is behind them,
   // so without it their faces and coats were nearly black). In the state's lamps, so the fur gets it too.
-  const bounce = new THREE.PointLight('#ffdcae', 0, 6.5, 1.6); bounce.position.copy(L(-2.6, DH + 0.9, 2.3)); S.add(bounce);
+  // (fur pass, 4 Dec 2026: from 0.9 over the desk's front to past its front edge and higher, BOUNCE, so it lights the
+  // helpers as before and the warm spot it left on the desk under the screen is broad and faint)
+  const BOUNCE = { at: [-2.6, 1.2, 3.9], I: 13.6, D: 10 };
+  const bounce = new THREE.PointLight('#ffdcae', 0, BOUNCE.D, 1.6); bounce.position.copy(L(BOUNCE.at[0], DH + BOUNCE.at[1], BOUNCE.at[2])); S.add(bounce);
   let bounceOn = 0;
   const lamps = [{ name: 'office desk lamp bounce', set: 'office', light: bounce, on: () => bounceOn }];
   const stampT = T.stampTex();
@@ -202,7 +205,7 @@ export function makeStory({ scene, office }) {
   const ow = (x, z) => [O.x + x, O.z + z];
   const TB = (i) => ow(LAY.tray[0] - 0.9 + i * 0.9, LAY.tray[1] - 1.25);         // behind the in-tray, under the desk top (pass 2: 0.9 apart, was 0.75)
   // eating places round the pile: left of it facing right, behind it facing us, right of it facing left
-  const EAT = [{ p: ow(P0[0] - 1.35, P0[1] + 0.35), f: -0.25 }, { p: ow(P0[0] - 0.05, P0[1] - 1.15), f: -HALF }, { p: ow(P0[0] + 1.35, P0[1] + 0.45), f: Math.PI + 0.25 }];
+  const EAT = [{ p: ow(P0[0] - 1.35, P0[1] + 0.35), f: -0.6 }, { p: ow(P0[0] - 0.05, P0[1] - 1.15), f: -HALF }, { p: ow(P0[0] + 1.35, P0[1] + 0.45), f: Math.PI + 0.25 }];
   const POSE = {
     // pass 2: the one that pops first goes furthest (lavender, to the right of the pile), then ginger, then teal, so no
     // path crosses another helper; ginger lands in front of the pile (behind it, its face was hidden) and is behind it
@@ -222,8 +225,9 @@ export function makeStory({ scene, office }) {
     'send-one': [{ p: ow(1.35, -0.6), y: DH, f: -HALF + 0.45 }, { p: ow(-0.15, -0.75), y: DH, f: -HALF + 0.4 }, null],   // (fur pass: ginger 0.55 right, wholly in frame; it was cut by the left edge)
     // the night (pass 2): all three left of the empty chair, in the lamp's light, turned so their own coats face us
     // (teal, ginger, lavender). Teal files the results that come off the screen, ginger keeps watch by the lamp,
-    // lavender is asleep at the desk's left end.
-    'night-desk-2': [{ p: ow(-1.75, 0.55), y: DH, f: -0.45, pop: [1.6, 2.45, 3.3] }, { p: ow(-2.75, -0.85), y: DH, f: -0.6 }, { p: ow(-4.7, -0.6), y: DH, f: -0.35, sleep: true }],
+    // lavender is asleep at the desk's left end. (Fur pass: teal 0.25 further back; the Blender teal is bigger than the
+    // stand-in and its chest came through the in-tray's back wall.)
+    'night-desk-2': [{ p: ow(-1.75, 0.3), y: DH, f: -0.45, pop: [1.6, 2.45, 3.3] }, { p: ow(-2.75, -0.85), y: DH, f: -0.6 }, { p: ow(-4.7, -0.6), y: DH, f: -0.35, sleep: true }],
     'photo-end:2': 'end:2',
   };
 
@@ -317,8 +321,9 @@ export function makeStory({ scene, office }) {
       enq.rotation.set(-HALF + ENQ_TILT * k + (1 - k) * 0.5 + bump(lt, 1.0, 1.22) * 0.12, ENQ_YAW - (1 - k) * 0.6, -wob * 0.05, 'YXZ'); enq.scale.setScalar(ENQ_S);
     } else if (enqOn) { enq.visible = true; enq.position.copy(enqLie()); enq.rotation.set(-HALF + ENQ_TILT, ENQ_YAW, 0, 'YXZ'); enq.scale.setScalar(ENQ_S); }
     if (view === 'eat') {
-      // the enquiry first (the middle helper), then the pile from the top, three at a time
-      ctx.feed(enq, t, shot.a + 0.3, 0.8, 1, enqLie(), { s0: ENQ_S, s1: 0.19, len: 2.0, yaw0: ENQ_YAW });
+      // the enquiry first, then the pile from the top, three at a time. (Fur pass, 4 Dec 2026: the teal helper at the
+      // pile's left eats the enquiry. The middle one, behind the pile, ate it out of sight: its mouth is behind the pile.)
+      ctx.feed(enq, t, shot.a + 0.3, 0.8, 0, enqLie(), { s0: ENQ_S, s1: 0.19, len: 2.0, yaw0: ENQ_YAW });
       const n = PILE_N - PILE_LEFT['list-draft'];
       for (let j = 0; j < n; j++) { const i = PILE_N - 1 - j; ctx.feed(pile[i], t, shot.a + 1.0 + Math.floor(j / 3) * 0.27 + (j % 3) * 0.06, 0.52, j % 3, pile[i].userData.from, { len: 1.4, yaw0: pile[i].userData.yaw, s1: 0.5 }); }
     }
@@ -364,7 +369,7 @@ export function makeStory({ scene, office }) {
 
     // ---- the overnight runs ----
     runG.visible = view === 'night-desk-2';
-    bounceOn = view === 'night-desk-2' ? 1 : 0; bounce.intensity = bounceOn * 5.5;
+    bounceOn = view === 'night-desk-2' ? 1 : 0; bounce.intensity = bounceOn * BOUNCE.I;
     results.forEach((s) => { s.visible = false; }); zs.forEach((z) => { z.visible = false; });
     if (view === 'night-desk-2') {
       runT.set(lerp(0.15, 1.0, seg(lt, 0.3, 3.9)));

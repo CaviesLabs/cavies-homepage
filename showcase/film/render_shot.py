@@ -31,7 +31,7 @@ UV = ['uv', 'run', '--with', 'numpy', '--with', 'pillow', '--with', 'scipy', '--
 ap = argparse.ArgumentParser()
 ap.add_argument('--shot', required=True); ap.add_argument('--chunk', type=int, default=16)
 ap.add_argument('--mp4'); ap.add_argument('--strip'); ap.add_argument('--frames', help='only these frames (a trial)')
-ap.add_argument('--keep', action='store_true', help='keep out/<shot>/ when done')
+ap.add_argument('--keep', action='store_true', help='keep out/<shot>/ when done, and the passes and EXRs (to join again)')
 ap.add_argument('--cut', default='old', choices=('old', 'story'), help='story: the story cut (no overlay on the frames; out/final-story/)')
 A = ap.parse_args()
 os.chdir(HERE)
@@ -76,7 +76,7 @@ todo = [n for n in want if not png_ok(f'{FINAL}/{n:04d}.png')]
 say(f'{A.shot}: frames {allf[0]} to {allf[-1]} ({len(allf)}); finished {len(want) - len(todo)}, to do {len(todo)}')
 chunks = [todo[i:i + A.chunk] for i in range(0, len(todo), A.chunk)]
 fl = lambda ns: ','.join(map(str, ns))
-PASSES = ('plate', 'depth', 'mask', 'held') if STORY else ('plate', 'overlay', 'depth', 'mask', 'held') EXT = dict(plate='png', overlay='png', depth='f32', mask='rgba', held='rgba')
+PASSES = ('plate', 'depth', 'mask', 'held') if STORY else ('plate', 'overlay', 'depth', 'mask', 'held'); EXT = dict(plate='png', overlay='png', depth='f32', mask='rgba', held='rgba')
 def scratch(n): return [f'{D}/{k}/{n:04d}.{EXT[k]}' for k in PASSES] + [f'{D}/blender/{n:04d}.exr', f'{D}/contact/{n:04d}.exr', f'{D}/comp/{n:04d}.png']
 
 # ---- the three stages, overlapped ----
@@ -131,7 +131,7 @@ def stage_join():
                 if not png_ok(src): raise RuntimeError(f'joined frame {n} is not a whole PNG')
                 os.replace(src, f'{FINAL}/{n:04d}.png')
                 for p in scratch(n):
-                    if os.path.exists(p): os.remove(p)
+                    if os.path.exists(p) and not A.keep: os.remove(p)
             for fl_ in flags: say('[check]', fl_)
             log(stage='join', frames=ch, s=round(t, 1), waited=round(w, 1), per_frame=round((t - w) / len(ch), 2), flags=flags, checks=chk)
             say(f'finished {ch[0]} to {ch[-1]}')

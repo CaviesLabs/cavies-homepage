@@ -163,7 +163,7 @@ WAVE_PALM = 0.6   # the state's wave amount past which the palm turns to the cam
 FACE_MAX = math.radians(35); TIP_LEAN = (0.1, 0.2)   # render group 3: leaning forward past TIP_LEAN (eased between the two), the
                                                      # head turns the face at most FACE_MAX from the camera (only the throw, 2035 to 2051)
 DRAW_PALM = (0.6, 0.6, 0.3)   # render group 3: a paw at the drawing's edge turns its palm toward us, off the paper's face, a little in
-EAR_DROOP = 0.6               # story cut: the state's ears 1 (drooped flat) swings each ear this far (radians) down against the head
+EAR_DROOP = float(arg('ear-droop', 0.6))              # story cut: the state's ears 1 (drooped flat) swings each ear this far (radians) down against the head
 PAPER_R = 0.07                # the keep-out capsules that keep the body's fibres off a held drawing: radius (body units), rows
 def paper_in_body(f, r, Mi):
     """The drawing role r holds (the state's props, day.js drawHold), in r's body frame: its normal and a sheet of

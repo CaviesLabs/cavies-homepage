@@ -46,7 +46,7 @@ ap.add_argument('--debug', action='store_true', help='also write the visibility,
 ap.add_argument('--below', type=float, default=0.1, help='fur more than this far under the floor (y = 0) is hidden: the depth pass has no floor')
 ap.add_argument('--below-soft', type=float, default=0.1, help='the height over which fur under the floor eases out')
 ap.add_argument('--wall-lead', type=float, default=0.07, help='helpers: on a prop surface that does not face up (a wall), how far in front of it the fur must be to show fully (0: the tie goes to the fur everywhere, as before)')
-ap.add_argument('--ground-back', type=float, default=0.15, help='helpers on a raised surface (the story cut's desk top): no contact shadow where the set seen is more than this far behind the surface the shadow lies on (past its edge)')
+ap.add_argument('--ground-back', type=float, default=0.15, help='helpers on a raised surface (the desk top in the story cut): no contact shadow where the set seen is more than this far behind the surface the shadow lies on (past its edge)')
 ap.add_argument('--no-overlay', action='store_true', help='leave the captions and the clock off (the story cut: assemble.py lays them on)')
 ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
