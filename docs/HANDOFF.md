@@ -15,6 +15,28 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the story cut in fur not accepted; the reworked cut as an animatic, put to Meow: 5 December 2026
+
+**What shipped**
+- Nothing on the site. Meow and his partner watched the story cut in fur. Not accepted, 5 Dec: "the storyline still needs more works or reworks". His nine notes, in his words, and the seat's new plan are in studio-os `growth/showcase/TREATMENT-3.md`.
+- The story cut is changed in place to that plan, as an animatic with stand-ins, by one Opus 5.5 worker (9d6824a to 0d752b8): 19 shots, 116 beats, 1,993 frames, 66.43 s. New shots: `home-wait`, `all-night`, `call`, `handshake`, `handover`, `go`, `overnight`. Out: `one-more`, `morning-desk`, `pop-up`, `eat`, `night-desk-2`. The list shots are 4 beats each and the eating is inside them. The corner clock shows on shots 1 to 5 and 18 only. The end card has two lines. The old story cut is at 2b62868. The old 26-shot cut is still the default and its stills are identical.
+- Output, in `Cavies Studio/output/showcase-2026-12/`: `one-press-story-animatic-r3.mp4` (with the sound, 137 cues, -15.7 LUFS), `-r3-sheet.jpg`, `-r3-pairs.jpg`, `-r3-new.jpg`. Put to Meow as row 4 of goal 7.
+
+**Open**
+- Meow's and his partner's watch of the animatic. No fur before his yes. PR #53 stays a draft.
+- The seat's fault list for the next pass, held for his notes: `all-night`, a drawer handle reads as a dash after "work" in the caption, the clock is a blur in the small hours, and the moon and sun are small; `call`, the caption's end over the forearm; `go`, the ginger helper's face hidden; `done`, the small "Overnight runs" screen hidden; `press-one`, the paw rests on the label (kept so its fur can be used again).
+- The Cavies rep is a clay stand-in. Its look in fur is new: Meow's yes on the look first, then a `Member` in `blender/family_lib.py`, then one still at the handshake framing.
+- Fur after his yes: `home-wait`, `all-night`, `call`, `handshake`, `handover`, `go`, the five list shots, `overnight`, `done`. The worker measured the plates of `night-desk`, `photo`, `press-one`, `send-one`, `dinner` and the photo part of `photo-end` as unchanged (within 1 of 255), so their frames in `out/final-story/` can be used again. `photo` is one frame longer (frame 312 has no fur frame).
+
+**How to verify**
+- `showcase/film/README.md`, the story cut's sections: the render, the checks (`check-reach.mjs --cut story`, worst 1.345 against 1.35) and the sound as run.
+
+**Disk**
+- The worker removed its scratch (169 MB), a silent film, a duplicate and a wav (87 MB). Kept: `out/final-story/` 2.5 GB (the fur frames of the old story cut, for the kept shots), `out/story/` 153 MB, `out/final/` and the rest 3.8 GB (the old cut, for the clips). C: 878 GB free.
+
+**Models and what was not verified**
+- Fable 5.2 (the seat) wrote the plan and checked the three sheets. Opus 5.5 built the animatic. No agent has watched the film at speed or heard it. Motion between the sampled frames, the sound's sync and readability at half size are unchecked.
+
 ## "One press": the story cut whole in fur with the sound, put to Meow: 4 December 2026
 
 **What shipped**
