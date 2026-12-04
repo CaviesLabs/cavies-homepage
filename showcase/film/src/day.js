@@ -628,7 +628,7 @@ export function makeDay({ scene, G, story = null }) {
     { name: 'home floor lamp', set: 'home', light: pendantL, on: () => lampsOn.home },
   ];
   // the office's things, for the story cut (story.js poses them in its own office views)
-  const office = { desk, owner, chair, CHAIR_O, OWNER_O, lapO, lampO, lampOL, lampsOn, phone, phoneT, phoneCard, photoO, officeClock, officeSky, skies, keysAt, blinkAt,
+  const office = { desk, mugO, owner, chair, CHAIR_O, OWNER_O, lapO, lampO, lampOL, lampsOn, phone, phoneT, phoneCard, photoO, officeClock, officeSky, skies, keysAt, blinkAt,
     hideOld: () => { for (const x of [...pileO, ...stackO, sandwich, pupO, lead, plane, tick, snack]) x.visible = false; } };
   return { CAM, SHOWN, POSE, light, pose, family, lamps, setOf, office };
 }

@@ -69,7 +69,7 @@ function runTex() {
 
 export function makeStory({ scene, office }) {
   const S = new THREE.Group(); S.name = 'story'; scene.add(S);   // at the world origin: the children are in world units
-  const { owner, chair, CHAIR_O, OWNER_O, lapO, lampO, lampOL, lampsOn, phone, phoneT, phoneCard, photoO, officeClock, officeSky, skies, keysAt, blinkAt } = office;
+  const { mugO, owner, chair, CHAIR_O, OWNER_O, lapO, lampO, lampOL, lampsOn, phone, phoneT, phoneCard, photoO, officeClock, officeSky, skies, keysAt, blinkAt } = office;
 
   // ---- the desk and what was on it, moved for this cut ----
   office.desk.scale.set(LAY.desk[0], 1, LAY.desk[1]); office.desk.position.z = 1.75 * (LAY.desk[1] - 1);
@@ -138,7 +138,7 @@ export function makeStory({ scene, office }) {
   // ---- the send card ----
   const sendTex = T.confirmTex('Send P-0412 to Dana?', 'Fee proposal · 14 Harbour Lane', 'Send', 'Sent');
   const sendCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: sendTex }); S.add(sendCard);
-  const SEND_AT = L(1.55, DH + 1.55, 1.2), SEND_S = 0.85;
+  const SEND_AT = L(2.55, DH + 1.6, 1.1), SEND_S = 0.85;   // right of middle: the paw comes up under Send, clear of the caption
 
   // ---- the overnight runs, under the lamp ----
   const runT = runTex();
@@ -162,8 +162,9 @@ export function makeStory({ scene, office }) {
   const FC = L(LAY.frame[0], DH + 0.82 * LAY.frameScale, LAY.frame[1]);
   // the frame sits left of the middle, so the pile (left of it on the desk) is out of the picture and the caption has
   // the right half; both shots of the pair use this one framing
-  const FR = (k) => [FC.x + Math.cos(LAY.frame[2]) * k, FC.y + 0.05, FC.z - Math.sin(LAY.frame[2]) * k];
-  const fr = [[...FR(0.95), 6.6, LAY.frame[2], 0.2], [...FR(0.95), 6.3, LAY.frame[2], 0.2]];
+  // (from a little to the right of square on, so the pile, in front of the frame on its left, is out of the picture)
+  const FAZ = LAY.frame[2] + 0.42, FR = (k) => [FC.x + Math.cos(FAZ) * k, FC.y + 0.05, FC.z - Math.sin(FAZ) * k];
+  const fr = [[...FR(1.6), 7.9, FAZ, 0.2], [...FR(1.6), 7.6, FAZ, 0.2]];
   const NIGHT = [[...o(0.5, 3.9, -0.6), 26.0, 0.06, 0.13], [...o(-0.9, 3.5, 0.45), 13.4, 0.07, 0.15]];   // shots 1 and 16
   const MID = [[...o(0.9, 3.75, 0.2), 15.0, 0.04, 0.15], [...o(0.9, 3.7, 0.25), 14.2, 0.04, 0.15]];      // shots 3 and 4
   const LISTCAM = [[...o(1.8, DH + 0.95, 0.85), 9.6, -0.12, 0.22], [...o(1.8, DH + 0.95, 0.85), 9.2, -0.12, 0.22]];
@@ -172,7 +173,7 @@ export function makeStory({ scene, office }) {
     'press-one': [[...o(LAY.button[0] - 0.1, DH + 0.5, LAY.button[1] - 0.3), 7.4, 0.32, 0.42], [...o(LAY.button[0] - 0.1, DH + 0.5, LAY.button[1] - 0.3), 6.9, 0.32, 0.41]],
     'pop-up': [[...o(0.9, DH + 0.95, 0.75), 12.6, -0.08, 0.24], [...o(0.9, DH + 0.95, 0.75), 12.0, -0.08, 0.24]],
     eat: [[...o(P0[0] - 0.1, DH + 0.6, P0[1] + 0.2), 10.4, -0.22, 0.3], [...o(P0[0] - 0.1, DH + 0.6, P0[1] + 0.2), 9.7, -0.22, 0.29]],
-    'send-one': [[...o(1.9, DH + 1.25, 0.6), 9.6, -0.06, 0.16], [...o(1.9, DH + 1.25, 0.6), 9.1, -0.06, 0.16]],
+    'send-one': [[...o(1.75, DH + 1.25, 0.6), 9.8, -0.06, 0.16], [...o(1.75, DH + 1.25, 0.6), 9.3, -0.06, 0.16]],
     'photo-end:2': 'end:2',
   };
   for (const v of LIST) CAM[v] = LISTCAM;
@@ -193,7 +194,7 @@ export function makeStory({ scene, office }) {
     'list-report': [null, null, { p: ow(LAY.work[0] - 1.45, LAY.work[1] + 0.35), y: DH, f: -0.55, pop: [1.15] }],
     'list-sheet': [{ p: ow(LAY.work[0] - 1.85, LAY.work[1] + 0.4), y: DH, f: -0.5, pop: [1.15] }, null, null],
     'list-invoice': [null, { p: ow(LAY.work[0] - 1.45, LAY.work[1] + 0.35), y: DH, f: -0.55, pop: [1.2] }, null],
-    'send-one': [{ p: ow(0.45, -0.25), y: DH, f: -HALF + 0.45 }, { p: ow(3.0, 0.6), y: DH, f: Math.PI + 0.5 }, null],
+    'send-one': [{ p: ow(-0.45, -0.25), y: DH, f: -HALF + 0.75 }, { p: ow(4.35, 0.75), y: DH, f: Math.PI + 0.6 }, null],
     // the night: one watches the runs, one files the results, one asleep under the lamp
     'night-desk-2': [{ p: ow(LAY.run[0] + 1.35, LAY.run[1] + 0.75), y: DH, f: Math.PI - 0.7 }, { p: ow(0.55, 1.2), y: DH, f: -0.35, pop: [1.6, 2.45, 3.3] }, { p: ow(-2.55, 0.05), y: DH, f: -0.4, sleep: true }],
     'photo-end:2': 'end:2',
@@ -220,7 +221,8 @@ export function makeStory({ scene, office }) {
       const [hh, mm] = STORY_CLOCK[name];
       officeSky.material.map = night ? skies.night : skies.day; officeClock.userData.set(hh + (STORY_CLOCK[name][2] === 'PM' && hh < 12 ? 12 : 0), mm);
       office.hideOld();
-      officeClock.visible = lapO.visible = lampO.visible = true; photoO.visible = true;
+      // (the borrowed 5:02 shot hides the phone and the mug; here they are always on the desk)
+      officeClock.visible = lapO.visible = lampO.visible = photoO.visible = phone.visible = mugO.visible = true;
       // the owner: at the desk at night and in the morning; at home (not here) once the cavies have the desk
       const atDesk = ['night-desk', 'one-more', 'morning-desk'].includes(view);
       owner.visible = atDesk; chair.visible = true;

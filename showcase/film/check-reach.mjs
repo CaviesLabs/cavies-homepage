@@ -3,12 +3,13 @@
 //          (poseFigure stops it short, so the paw would not meet what it reaches for)
 //   state: every hand in film.state() (its `body` point), measured from the shoulder's root; none may pass 1.35
 //   node check-reach.mjs [--shots after-evening,after-lunch]
+//   node check-reach.mjs --cut story    (the story cut's shots with the family in them)
 import { createServer } from 'vite';
 import { chromium } from 'playwright-core';
-import { SHOTS, ORDER } from './src/shots.js';
+import { SHOTS, ORDER, STORY } from './src/shots.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
-const FAMILY = ['before-morning', 'before-lunch', 'before-night', 'after-lunch', 'after-evening', 'after-dinner', 'after-morning'];
+const FAMILY = STORY ? ['night-desk', 'one-more', 'morning-desk', 'press-one', 'send-one', 'done', 'dinner'] : ['before-morning', 'before-lunch', 'before-night', 'after-lunch', 'after-evening', 'after-dinner', 'after-morning'];
 const shots = arg('shots', FAMILY.join(',')).split(',').map((n) => SHOTS[n]);
 const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
@@ -16,7 +17,7 @@ const port = server.httpServer.address().port;
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
-await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=1`);
+await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=1${STORY ? '&cut=story' : ''}`);
 await page.waitForFunction(() => window.film && window.film.ready, null, { timeout: 60000 });
 const REACH = 1.35, SH = [0.668, 1.55, 0.7875];
 let worstAsked = { d: 0 }, worstState = { d: 0 }, frames = 0;

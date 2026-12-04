@@ -26,6 +26,40 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## The story cut (animatic, 4 Dec 2026)
+
+The film was recut as one story: one evening, lost and given back (studio-os `growth/showcase/TREATMENT-2.md`,
+goal 7). It is 17 shots, 95 beats of Stylin', 54.43 s, 1,633 frames. The old 26-shot cut stays the default and is
+unchanged. The story cut is chosen by a flag:
+
+```
+pnpm dev                                    # then open http://localhost:5199/?cut=story
+node render.mjs --cut story --stills 2,20   # out/story/still-<n>.png
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story    # out/story/one-press-story.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav    # out/story/one-press-story-sound.mp4
+node passes.mjs --cut story --shot eat --only state                    # out/story/eat/state.json
+node check-reach.mjs --cut story
+```
+
+- `src/shots.js` reads the flag (`?cut=story` on the page, `--cut story` in node) and gives the story's shot list. The
+  old shots are kept only as stubs far past the end, so nothing of the old timeline fires in the story cut.
+- `src/story.js` builds and poses what is new: the pile, the one more enquiry, the in-tray, the button, the five list
+  props, the Send card, the overnight runs, and the new photo in the office frame. It also holds the layout of the
+  desk (`LAY`), the clock of every shot (`STORY_CLOCK`), and the cameras and helper places of its shots.
+- Two shots borrow the old cut's views whole with `cam`: 'done' is the old 5:02 exit ('after-evening'), started
+  0.57 s into the shot (`lead`), and 'dinner' is 'after-dinner'.
+- The corner clock is an HTML overlay at the top left of every shot but the end card (`overlay.js`, `.clock`). It is
+  the only place a time is written; the captions carry none. It changes hard at a cut. At 9:47 PM (shots 1 and 16) it
+  lands larger and settles in the first second. The wall clock and the phone agree with it.
+- Where the helpers work: every helper shot is on the owner's own desk in the office set (set O). For this cut the
+  desk is 1.2 times wider and 1.3 times deeper (10.3 by 4.55; its back edge stays put). The helpers keep their size
+  (about 1.1 tall; the owner is about 3.9). The pile stands to the right of the laptop, the photo frame at the back
+  right (scale 1.5), the in-tray at the front (0.6 of the old one), the button at the front right (0.72 of the old
+  one, with the Cavies mark on its base), and the list's props at the front, left of the pile (0.72 to 0.95 of the old
+  stations' size). The old white desk is not in this cut.
+- The sound: `sound.mjs --cut story` has its own cue list on the story's actions, and fades the music over the last
+  four beats to silence on the last frame.
+
 ## How it is put together
 
 - `src/shots.js`: the cut, as whole beats of the music, and the beat grid it was measured from (2 Dec 2026). A shot

@@ -1,17 +1,18 @@
 // Builds the film's sound from the studio's house library and lays it under a rendered picture.
 //   node sound.mjs --video out/one-press.mp4 --bed playful-104/take0 --out out/one-press-sound.mp4
+//   --cut story: the story cut's own cue list (below), its own end, and out/story/ for the files
 // The cue times come from the same shot list the picture uses (src/shots.js), so a recut moves the sound too.
 // Sources: studio-os/design/library (music beds by ACE-Step 1.5, effects by Stable Audio 3, all picked or kept
 // by Meow in November 2026). Nothing here is recorded from, or belongs to, a client.
 import { spawnSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { SHOTS as S, DURATION } from './src/shots.js';
+import { SHOTS as S, DURATION, STORY } from './src/shots.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
 const LIB = arg('lib', 'C:/Users/Meow/Documents/ChatGPT/Cavies Studio/studio-os/design/library');
 const bed = arg('bed', 'playful-104/take0');
-const video = arg('video', 'out/one-press.mp4');
-const out = arg('out', 'out/one-press-sound.mp4');
+const video = arg('video', STORY ? 'out/story/one-press-story.mp4' : 'out/one-press.mp4');
+const out = arg('out', STORY ? 'out/story/one-press-story-sound.mp4' : 'out/one-press-sound.mp4');
 const cosy = process.argv.includes('--cosy');   // warmer bed, softer clicks
 const launch = process.argv.includes('--launch');   // a beat-led bed that leads the mix: the soft clicks of --cosy, the bed left bright and louder
 const notch = (arg('notch', '') || '').split(',').filter(Boolean).map(Number);   // steady pad notes to take out of the bed, in Hz
@@ -37,6 +38,7 @@ const each = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
 // The owner's day (2 Dec 2026): the three old card swishes moved to the scenes that replaced the cards (arrive, yes,
 // everyday); the new shots take effects from the families above, no new files. Nobody has heard this mix yet.
 const D = (n) => S[n];
+if (!STORY) {
 // before: typing that does not stop; the drawing held up; the phone at 9:47
 cue(D('before-morning').a + 0.45, 'page', -9); each(8, (i) => cue(D('before-morning').a + 0.3 + i * 0.36, 'tap', -18)); cue(D('before-morning').a + 2.35, 'turn', -13);
 each(7, (i) => cue(D('before-lunch').a + 0.2 + i * 0.36, 'tap', -18)); cue(D('before-lunch').a + 1.3, 'page', -11);
@@ -81,6 +83,42 @@ cue(D('after-morning').a + 0.4, 'page', -9); cue(D('after-morning').a + 0.95, 's
 // the end (pass 2): close on the frame, the new photo slides in (0.25 s) and settles (1.3 s); then the card and the cavies
 cue(S.end.a + 0.25, 'slide', -8); cue(S.end.a + 1.3, 'sparkle', -9); cue(S.end.a + S.end.mid, 'light', -12);
 each(3, (i) => cue(S.end.a + S.end.mid + 0.3 + i * 0.15, 'wheek', -12 - i));
+} else {
+// ---- the story cut (TREATMENT-2.md, 4 Dec 2026): the same families, cues on the new shots' actions (src/story.js has
+// the picture's times). Nobody has heard this mix.
+const A = (n, s) => S[n].a + s;
+// 1: typing, the phone lights up at 1.55 s (a tap and a ping)
+each(11, (i) => cue(A('night-desk', 0.3 + i * 0.3), 'tap', -18)); cue(A('night-desk', 1.55), 'tap', -6); cue(A('night-desk', 1.58), 'confirm', -6); cue(A('night-desk', 1.65), 'light', -13);
+// 3: typing; the ping of the enquiry (0.55), it lands on the pile (1.0); the head sinks
+each(2, (i) => cue(A('one-more', 0.1 + i * 0.3), 'tap', -18)); cue(A('one-more', 0.55), 'confirm', -5); cue(A('one-more', 0.62), 'light', -11);
+cue(A('one-more', 0.98), 'page', -7); cue(A('one-more', 1.02), 'soft', -10); cue(A('one-more', 1.7), 'heavy', -18);
+// 4: the look to the button
+cue(A('morning-desk', 1.55), 'light', -15);
+// 5: the press at 1.75 s
+cue(A('press-one', 1.71), 'soft', -8); cue(A('press-one', 1.75), 'tap', -2); cue(A('press-one', 1.83), 'confirm', -5);
+// 6: up from behind the in-tray, a somersault each, a soft landing
+cue(A('pop-up', 0), 'swish', -10); each(3, (i) => { const t0 = A('pop-up', 0.15 + i * 0.24); cue(t0 + 0.05, 'pop', -9); cue(t0 + 0.94, 'soft', -7); }); cue(A('pop-up', 0.4), 'wheek', -10); cue(A('pop-up', 0.9), 'wheek', -12);
+// 7: the enquiry first, then the pile three at a time
+cue(A('eat', 0.15), 'wheek', -10); cue(A('eat', 0.66), 'crumple', -8); each(5, (i) => cue(A('eat', 1.25 + i * 0.27), 'crumple', -11 - (i % 3))); cue(A('eat', 2.9), 'wheek', -12);
+// 8 to 12: a light tick on each list cut, then that prop's one action, and the helper's hop
+for (const n of ['list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice']) cue(A(n, 0.0), 'tap', -9);
+each(5, (i) => cue(A('list-draft', 0.2 + i * 0.2), 'tap', -18)); cue(A('list-draft', 1.15), 'confirm', -12);
+cue(A('list-file', 0.08), 'soft', -10); cue(A('list-file', 0.85), 'slide', -10); cue(A('list-file', 1.1), 'slide', -11); cue(A('list-file', 1.2), 'wheek', -14);
+each(3, (i) => cue(A('list-report', 0.35 + i * 0.3), 'confirm', -14)); cue(A('list-report', 1.15), 'page', -11);
+each(5, (i) => cue(A('list-sheet', 0.15 + i * 0.22), 'tap', -18)); cue(A('list-sheet', 1.25), 'confirm', -10); cue(A('list-sheet', 1.15), 'wheek', -14);
+each(4, (i) => cue(A('list-invoice', 0.1 + i * 0.18), 'tap', -18)); cue(A('list-invoice', 1.35), 'slide', -9); cue(A('list-invoice', 1.42), 'soft', -10);
+// 13: the card, the paw presses Send at 2.1 s
+cue(A('send-one', 0.05), 'page', -7); cue(A('send-one', 2.1), 'tap', -2); cue(A('send-one', 2.18), 'confirm', -5); cue(A('send-one', 2.3), 'sparkle', -11);
+// 14: the old exit, 0.57 s later: the laptop shut, the lamp's click, the cavies answer the wave
+{ const a = S.done.a + S.done.lead; cue(a + 0.78, 'wood', -9); cue(a + 1.12, 'tap', -6); cue(a + 1.65, 'wheek', -10); cue(a + 1.8, 'wheek', -12); cue(a + 2.1, 'soft', -11); }
+// 15: dinner
+cue(A('dinner', 0.25), 'sparkle', -12); cue(A('dinner', 0.9), 'tap', -15); cue(A('dinner', 1.7), 'tap', -16);
+// 16: a sleeping rumble; three results out and stamped
+cue(A('night-desk-2', 0.3), 'rumble', -12); each(3, (i) => { cue(A('night-desk-2', 0.9 + i * 0.85), 'turn', -10); cue(A('night-desk-2', 1.6 + i * 0.85), 'wood', -9); });
+// 17: the new photo slides in (0.25 s) and settles (1.3 s); the end card and the cavies
+cue(A('photo-end', 0.25), 'slide', -8); cue(A('photo-end', 1.3), 'sparkle', -9); cue(A('photo-end', S['photo-end'].mid), 'light', -12);
+each(3, (i) => cue(A('photo-end', S['photo-end'].mid + 0.3 + i * 0.15), 'wheek', -12 - i));
+}
 
 const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(f));
 if (missing.length) { console.error('missing effect files:\n' + missing.join('\n')); process.exit(2); }
@@ -90,18 +128,24 @@ if (missing.length) { console.error('missing effect files:\n' + missing.join('\n
 const bedFile = arg('bedfile', `${LIB}/music/${bed}/preview.wav`);
 if (!existsSync(bedFile)) { console.error('no such bed: ' + bedFile); process.exit(2); }
 const inputs = ['-stream_loop', '-1', '-i', bedFile]; cues.forEach((c) => inputs.push('-i', c.file));
-const nightDuck = `volume='if(between(t,${S.night.a},${S.night.b}),0.5,1)':eval=frame`;
-const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? `highpass=f=70,${notch.map((f) => `equalizer=f=${f}:t=q:w=5:g=-9`).join(',')}${notch.length ? ',' : ''}equalizer=f=220:t=q:w=0.9:g=-4,highshelf=f=6000:g=-2,volume=-10dB` : launch ? 'highpass=f=35,volume=-6dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - 1.6).toFixed(2)}:d=1.6[bed]`];
+const DUCK = STORY ? S['night-desk-2'] : S.night;   // the bed is quieter under the long runs at night
+const nightDuck = `volume='if(between(t,${DUCK.a},${DUCK.b}),${STORY ? 0.6 : 0.5},1)':eval=frame`;
+// the end: the old cut fades the last 1.6 s; the story cut ends one beat short of the track's 96-beat phrase, so it
+// fades over the end card's last 4 beats (2.29 s) to silence on the last frame, not a dead stop
+const FADE = STORY ? 4 * 0.57147 : 1.6;
+const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? `highpass=f=70,${notch.map((f) => `equalizer=f=${f}:t=q:w=5:g=-9`).join(',')}${notch.length ? ',' : ''}equalizer=f=220:t=q:w=0.9:g=-4,highshelf=f=6000:g=-2,volume=-10dB` : launch ? 'highpass=f=35,volume=-6dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - FADE).toFixed(2)}:d=${FADE}[bed]`];
 cues.forEach((c, i) => lines.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${c.db}dB,adelay=${Math.round(c.t * 1000)}:all=1[c${i}]`));
 lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,apad[mix]`);   // apad: never shorter than the picture
-writeFileSync('out/sound-graph.txt', lines.join(';\n'));
+const GRAPH = STORY ? 'out/story/sound-graph.txt' : 'out/sound-graph.txt';
+if (STORY) mkdirSync('out/story', { recursive: true });
+writeFileSync(GRAPH, lines.join(';\n'));
 const wav = out.replace(/\.mp4$/, '.wav');
-let r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-/filter_complex', 'out/sound-graph.txt', '-map', '[mix]', '-t', String(DURATION), wav], { stdio: 'inherit' });
+let r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-/filter_complex', GRAPH, '-map', '[mix]', '-t', String(DURATION), wav], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);
 // the sound is cut to the picture's own length (pass 1 used -shortest, and the mix, 0.03 s short, cut the last frames)
 const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' });
 const vdur = Number((probe.stdout || '').trim()) || DURATION;
 r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-t', vdur.toFixed(3), '-movflags', '+faststart', out], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);
-writeFileSync(out.replace(/\.mp4$/, '.cues.json'), JSON.stringify({ bed: arg('bedfile', bed), duration: DURATION, cues: cues.map((c) => ({ t: +c.t.toFixed(2), effect: c.name, file: c.file.replace(LIB + '/', ''), db: c.db })) }, null, 1));
+writeFileSync(out.replace(/\.mp4$/, '.cues.json'), JSON.stringify({ bed: arg('bedfile', bed), duration: DURATION, cues: cues.map((c) => ({ t: +c.t.toFixed(2), ...(STORY ? { frame: +(c.t * 30).toFixed(1) } : {}), effect: c.name, file: c.file.replace(LIB + '/', ''), db: c.db })) }, null, 1));
 console.log(`wrote ${out} (${cues.length} cues, bed ${arg('bedfile', bed)})`);
