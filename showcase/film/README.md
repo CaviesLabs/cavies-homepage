@@ -98,8 +98,14 @@ Commands as run on 5 Dec 2026:
 python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --stills 5.0,7.5 --ss 1   # out/story/still-<n>.png
 python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --out out/story/one-press-story-r3-silent.mp4
 node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-r3-silent.mp4 --out out/story/one-press-story-r3.mp4
-node check-reach.mjs --cut story
+node check-reach.mjs --cut story    # (through the job queue) every family shot within 1.35, the worst 1.345
 ```
+
+The whole render took 497 s (1,993 frames, RTX 4090, 5 Dec 2026). The mix measured -15.7 LUFS integrated, true
+peak -1.7 dBFS, LRA 5.2 LU. The kept shots were checked against round 2 with `passes.mjs --only plate,film` on three
+frames each (night-desk 20, 80, 130; photo 252, 282, 307; press-one 824, 864, 894; send-one 1320, 1370, 1420; dinner
+1677, 1727, 1782; photo-end 1795, 1825, 1850, against round 2's frames 142, 416, 947, 1170 and 1427 later): every plate
+within 1 of 255. The old cut's stills at 3.3, 33.3 and 66.6 s are unchanged (0 of 255).
 
 ## The story cut, rounds 1 and 2 (animatic, 4 Dec 2026)
 
