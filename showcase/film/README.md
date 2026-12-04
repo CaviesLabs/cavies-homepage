@@ -387,6 +387,10 @@ overlapping (wall about the larger of Blender and the join, plus 1 s): about 6.5
 frames. Shots 1, 2, 5, 7 and 17 about 2 hours; the five list shots, 14 and 15 about 2 hours; shots 3, 4, 6, 13 and
 16 about 2 hours 15 minutes.
 
+Measured on group 2 of the story cut (4 Dec 2026, RTX 4090, 480 frames, wall time a frame with the stages overlapped):
+the five list shots 11.5 to 12.7 s (50 minutes in all, not the 62 extrapolated), done 13.0 (22 minutes), dinner
+20.6 (41 minutes); Blender alone 9.9 to 20.1 s a frame, the join 4.6 to 5.0.
+
 Overlay proof (frame 1416, one Blender EXR joined twice). The old path (the join lays the overlay) against the new
 (the join leaves it off, `assemble.py --cut story --png` lays it on): at most 1 of 255, mean 0.0045, on 23,078
 pixels, all inside the caption's soft edges (rounding where the overlay is partly clear). The same join run again
