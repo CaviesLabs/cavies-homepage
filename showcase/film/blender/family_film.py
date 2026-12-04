@@ -201,6 +201,10 @@ def fam_kwargs(r, m, s, f):
             pv = (cam_l - at).normalized() * DRAW_PALM[0] + (n_d or up_l) * DRAW_PALM[1] + inward * DRAW_PALM[2]   # paper's face, to us
             spec.update(palm=tuple(pv.normalized()), cup=None, pads=True)
         elif hold == 'laptop': spec.update(palm=(0, -1, 0), toes=True)
+        elif hold == 'paw':                                                # story cut round 3: a handshake (the owner and the rep). The
+            spec.update(palm=(0.0, -0.25, -1.0 if at.z > 0 else 1.0))      # palm to the body's middle, a little down, as a shake;
+                                                                           # not 'raised' (no open mouth), though it is high
+        elif hold == 'case': spec.update(palm=(0.0, -1.0, 0.0), toes=True) # the case's handle hangs under the paw
         elif hold == 'ball':                                               # the state's point is the ball's middle: the paw goes under it
             caps.append((tuple(at), tuple(at), BALL_R - 0.03))               # and the body's fibres part round the ball (its rim still sits in the pile)
             at = at - up_l * (BALL_R + 0.1); spec.update(at=tuple(at), palm=tuple(up_l), cup=GRIP['ball'])
