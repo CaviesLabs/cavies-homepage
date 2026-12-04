@@ -47,6 +47,7 @@ ap.add_argument('--below', type=float, default=0.1, help='fur more than this far
 ap.add_argument('--below-soft', type=float, default=0.1, help='the height over which fur under the floor eases out')
 ap.add_argument('--wall-lead', type=float, default=0.07, help='helpers: on a prop surface that does not face up (a wall), how far in front of it the fur must be to show fully (0: the tie goes to the fur everywhere, as before)')
 ap.add_argument('--ground-back', type=float, default=0.15, help='helpers on a raised surface (the desk top in the story cut): no contact shadow where the set seen is more than this far behind the surface the shadow lies on (past its edge)')
+ap.add_argument('--matte-fill', action='store_true', help='test the depth outside the fur too, at the nearest fur depth, so the blurred cut where a prop hides the fur follows the prop and not the fur outline (story cut)')
 ap.add_argument('--no-overlay', action='store_true', help='leave the captions and the clock off (the story cut: assemble.py lays them on)')
 ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
@@ -186,7 +187,7 @@ def cavy_layer(n, expo):
     # well in front or behind and nothing changes.
     zf = np.where((zc > 1e5) | (a[..., 0] <= 0), np.inf, zc); fin = np.isfinite(zf)
     zb = browser_depth(n); up = lambda z: np.repeat(np.repeat(z, SS, 0), SS, 1)
-    zcav = zf
+    zcav = zf; zm = None
     if fin.any():
         _, (iy, ix) = ndimage.distance_transform_edt(~fin, return_indices=True); zfill = zf[iy, ix]
         zb1 = zb.reshape(H, SS, W, SS).min((1, 3))
@@ -196,6 +197,11 @@ def cavy_layer(n, expo):
             y0, y1, x0, x1 = max(ys.min() - r, 0), min(ys.max() + r + 1, H), max(xs.min() - r, 0), min(xs.max() + r + 1, W)
             zfill = zfill.copy(); zfill[y0:y1, x0:x1] = ndimage.median_filter(zfill[y0:y1, x0:x1], size=A.zmed, mode='nearest')
         zcav = np.where(a[..., 0] > 0, zfill, np.inf)
+        # --matte-fill (story cut, 4 Dec 2026): outside the fur the test uses the nearest fur depth, not "nothing" (shown).
+        # The cut is blurred at the plate's full strength and the fur at --cavy-blur, so where a fur outline lies wholly
+        # behind a prop (the teal helper behind the in-tray in shot 16) a "shown" ring round the fur leaked a faint dark
+        # outline of it onto the prop, below the sharp band. With the fill the cut follows the prop's own edge.
+        if A.matte_fill: zm = zfill
     def shown(z, tol, lead=0.0):
         z2 = up(z); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 - lead + tol) / tol, 0, 1))
         return v.reshape(H, SS, W, SS).mean((1, 3))
@@ -203,13 +209,14 @@ def cavy_layer(n, expo):
     # wall in 'arrive', which the Blender nose, longer than the stand-in's, reaches into as a helper rises behind it) the
     # fur shows fully only --wall-lead in front of it, eased over --near (the in-tray's wall is 0.12 thick; the nose
     # reached 0.034 through its face).
+    zt = zm if zm is not None else zcav                                              # the depth the visibility is tested at
     if A.wall_lead > 0 and np.isfinite(zcav).any():
         wall = ndimage.grey_opening(1 - sstep(0.5, 0.8, prop_up(FRAME[n], zb)), size=(9, 9))   # only walls wider than a few pixels:
                                                                                      # a card's thin edge is not one
         lead = wall * A.wall_lead
-        z2 = up(zcav); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 - lead + A.near) / A.near, 0, 1))
+        z2 = up(zt); v = np.where(np.isinf(zb) | np.isinf(z2), 1.0, np.clip((zb - z2 - lead + A.near) / A.near, 0, 1))
         vis = v.reshape(H, SS, W, SS).mean((1, 3))
-    else: vis = shown(zcav, A.near)
+    else: vis = shown(zt, A.near)
     # the family hold their props (mug, bowl, drawing) pressed into their fur, so where fur and prop meet, the prop
     # wins: the fur shows only where its surface is more than --hold-start in front of the prop, eased in over --hold-soft.
     # The helpers keep the rule above (a card lying under a foot does not cut the foot).

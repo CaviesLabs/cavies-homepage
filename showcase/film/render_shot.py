@@ -115,7 +115,7 @@ def stage_blender():
 def stage_join():
     try:
         while (ch := q_join.get()) is not None:
-            t, w, _ = run(slots(2, 'cavies-film join', UV + ['blender/join.py', '--dir', D, '--frames', fl(ch), '--check'] + (['--no-overlay'] if STORY else [])), 'join')
+            t, w, _ = run(slots(2, 'cavies-film join', UV + ['blender/join.py', '--dir', D, '--frames', fl(ch), '--check'] + (['--no-overlay', '--matte-fill'] if STORY else [])), 'join')
             T['join'] += t - w; T['wait_slots'] += w
             chk = json.load(open(f'{D}/checks.json'))['frames']; flags = []
             byf = {f['frame']: f for f in st['frames']}

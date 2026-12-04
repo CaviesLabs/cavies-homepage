@@ -116,8 +116,15 @@ node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out
   still not used there: its saw teeth). Where the set seen is more than `--ground-back` (0.15) behind that plane (past
   the desk's edges, or nothing drawn) there is no shadow. Fur more than `--below` under the desk top is hidden. With the
   family in view (shot 14, the old 5:02 view) nothing changed: the shadow's depth comes from the set mesh, as accepted.
+- The cut where a prop hides fur (`join.py --matte-fill`, passed by `--cut story` only): outside the fur, the depth
+  test uses the nearest fur depth. The cut is blurred at the plate's full strength and the fur at `--cavy-blur`, so
+  below the sharp band a fur outline lying wholly behind a prop left a faint dark line of it on the prop (the teal
+  helper behind the in-tray in shot 16). With the fill the cut follows the prop's own edge. On 1416 it changed only
+  that line (139 pixels). The old cut joins without it, as it was rendered.
 - The owner's `ears` (the droop at 9:48 PM) is read: each ear swings `EAR_DROOP` (0.6 rad, `--ear-droop`) down against
-  the head at 1, on top of the hop's swing.
+  the head at 1. It is taken off after the hop's swing, which `max(e, 0)` keeps at 0 or above (so the hop's downward
+  flop never showed; the old cut was rendered so and is unchanged). At 1.0 a dark strand of the ear poked out of the
+  head; at 0.6 the ear tucks in and the glasses' arm it hid shows as a thin gold line.
 - Staging fixes of the fur pass (three.js; the cut, the beats, the cameras and the captions are unchanged):
   - Shot 6 (pop-up): ginger lands 0.3 further left; lavender lands 0.3 further back, turned 0.45 more to the camera.
     The Blender helpers are taller than the stand-ins, and ginger hid lavender's face at the end.
