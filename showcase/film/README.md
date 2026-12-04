@@ -135,6 +135,11 @@ node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out
     (`SCR_UP`, 0.45 over its middle). The Blender head also nods toward what it looks at, and the face went down
     behind the lid; now the eyes and glasses clear it. The slump at 9:48 PM ends where it did (lean 0.38).
   - Shot 13 (Send): ginger 0.55 right, wholly in the frame (the left edge cut it).
+  - The list shots (8 to 12): the left edge cut the helper's face at the eye. Each helper now stands 0.5 to 0.6
+    further back, turned to the camera (heading -1.25 to -1.4, was -0.5 to -0.55), so its whole face is in the frame
+    and above the caption (`LH` in `story.js`; across the shots it moved from 0.15 left to 0.35 right, with its prop). It stood inside the in-tray's walls, which then
+    hid its mouth, so the in-tray is off the desk in these five shots. The sheet is 0.35 right, the folder of shot 9
+    0.1 right and the invoices folder 0.5 further left and 0.7 further back, so no face or tab is covered.
   - Shot 16: teal 0.25 further back. The Blender teal is bigger than its stand-in and its chest came through the
     in-tray's back wall. The bounce lamp moved from 0.9 over the desk's front to past its front edge and higher
     (`BOUNCE` in `story.js`: 1.2 up, 3.9 forward, intensity 13.6, distance 10), so the helpers get the same light and

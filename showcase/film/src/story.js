@@ -137,11 +137,12 @@ export function makeStory({ scene, office }) {
   };
   const propTex = T.proposalTex(), repTex = T2.reportTex(), gridTex = T2.gridTex(), invTex = T2.invoiceTex();
   const draftS = stand(propTex, 1.62, 2.26, 0.95), reportS = stand(repTex, 1.9, 2.64, 0.82), sheetS = stand(gridTex, 3.3, 2.2, 0.72), invS = stand(invTex, 1.8, 2.18, 0.95);
-  const fileF = folder(2.5, 1.8, { frontTex: T.folderLabelTex('P-0412', '14 Harbour Lane'), tabX: -0.62, d: 0.1 }); fileF.position.copy(W); fileF.rotation.y = 0.12; fileF.scale.setScalar(0.75); S.add(fileF);
+  sheetS.position.x += 0.35;   // (fur pass: the sheet 0.35 right and the folder below 0.1 right, so the helper's face beside each is clear)
+  const fileF = folder(2.5, 1.8, { frontTex: T.folderLabelTex('P-0412', '14 Harbour Lane'), tabX: -0.62, d: 0.1 }); fileF.position.copy(W).add(V(0.1, 0, 0)); fileF.rotation.y = 0.12; fileF.scale.setScalar(0.75); S.add(fileF);
   const fileDocs = [0, 1].map((i) => { const a = card(0.7, 0.98, { d: 0.02, r: 0.03, tex: T.docTex(i ? 'Brief' : 'Plans', 3 + i) }); S.add(a); return a; });
   const invFolder = folder(2.2, 1.5, { color: '#8a4a5a', tabX: -0.5, tabW: 0.95, tabTex: T.tabTex('Invoices', C.wine, '#ffffff'), d: 0.1 });
   // (pass 2: further in and back, so its whole "Invoices" tab is in the frame; at -2.0 the edge cut it to "oices")
-  invFolder.position.copy(W).add(V(-1.4, 0, -0.9)); invFolder.rotation.y = 0.3; invFolder.scale.setScalar(0.7); S.add(invFolder);
+  invFolder.position.copy(W).add(V(-1.9, 0, -1.6)); invFolder.rotation.y = 0.3; invFolder.scale.setScalar(0.7); S.add(invFolder);
   const invCopy = card(0.8, 1.0, { d: 0.02, r: 0.03, tex: T.docTex('Invoice', 4) }); S.add(invCopy);
   const listProps = { 'list-draft': [draftS], 'list-file': [fileF], 'list-report': [reportS], 'list-sheet': [sheetS], 'list-invoice': [invS, invFolder] };
 
@@ -206,6 +207,10 @@ export function makeStory({ scene, office }) {
   const TB = (i) => ow(LAY.tray[0] - 0.9 + i * 0.9, LAY.tray[1] - 1.25);         // behind the in-tray, under the desk top (pass 2: 0.9 apart, was 0.75)
   // eating places round the pile: left of it facing right, behind it facing us, right of it facing left
   const EAT = [{ p: ow(P0[0] - 1.35, P0[1] + 0.35), f: -0.6 }, { p: ow(P0[0] - 0.05, P0[1] - 1.15), f: -HALF }, { p: ow(P0[0] + 1.35, P0[1] + 0.45), f: Math.PI + 0.25 }];
+  // the list's helper in each shot: how far left of the work spot, how far in front of it, heading
+  // (fur pass, 4 Dec 2026: the Blender helper is bigger than the stand-in and the left edge cut its face at the eye;
+  // pass 2 had 1.45 0.35 -0.55, file 1.6 0.3 -0.5, sheet 1.85 0.4 -0.5)
+  const LH = { draft: [1.5, -0.2, -1.25], file: [1.55, -0.2, -1.4], report: [1.5, -0.2, -1.25], sheet: [1.5, -0.2, -1.4], invoice: [1.6, -0.2, -1.35] };
   const POSE = {
     // pass 2: the one that pops first goes furthest (lavender, to the right of the pile), then ginger, then teal, so no
     // path crosses another helper; ginger lands in front of the pile (behind it, its face was hidden) and is behind it
@@ -217,11 +222,11 @@ export function makeStory({ scene, office }) {
     eat: EAT.map((e) => ({ ...e, y: DH })),
     // the list: one helper at each prop, a hop when it is done
     // (left of the prop, turned to it and to us, so the pile behind on the right stays in view)
-    'list-draft': [null, null, { p: ow(LAY.work[0] - 1.45, LAY.work[1] + 0.35), y: DH, f: -0.55, pop: [1.15] }],
-    'list-file': [{ p: ow(LAY.work[0] - 1.6, LAY.work[1] + 0.3), y: DH, f: -0.5, pop: [1.2] }, null, null],
-    'list-report': [null, null, { p: ow(LAY.work[0] - 1.45, LAY.work[1] + 0.35), y: DH, f: -0.55, pop: [1.15] }],
-    'list-sheet': [{ p: ow(LAY.work[0] - 1.85, LAY.work[1] + 0.4), y: DH, f: -0.5, pop: [1.15] }, null, null],
-    'list-invoice': [null, { p: ow(LAY.work[0] - 1.45, LAY.work[1] + 0.35), y: DH, f: -0.55, pop: [1.2] }, null],
+    'list-draft': [null, null, { p: ow(LAY.work[0] - LH.draft[0], LAY.work[1] + LH.draft[1]), y: DH, f: LH.draft[2], pop: [1.15] }],
+    'list-file': [{ p: ow(LAY.work[0] - LH.file[0], LAY.work[1] + LH.file[1]), y: DH, f: LH.file[2], pop: [1.2] }, null, null],
+    'list-report': [null, null, { p: ow(LAY.work[0] - LH.report[0], LAY.work[1] + LH.report[1]), y: DH, f: LH.report[2], pop: [1.15] }],
+    'list-sheet': [{ p: ow(LAY.work[0] - LH.sheet[0], LAY.work[1] + LH.sheet[1]), y: DH, f: LH.sheet[2], pop: [1.15] }, null, null],
+    'list-invoice': [null, { p: ow(LAY.work[0] - LH.invoice[0], LAY.work[1] + LH.invoice[1]), y: DH, f: LH.invoice[2], pop: [1.2] }, null],
     'send-one': [{ p: ow(1.35, -0.6), y: DH, f: -HALF + 0.45 }, { p: ow(-0.15, -0.75), y: DH, f: -HALF + 0.4 }, null],   // (fur pass: ginger 0.55 right, wholly in frame; it was cut by the left edge)
     // the night (pass 2): all three left of the empty chair, in the lamp's light, turned so their own coats face us
     // (teal, ginger, lavender). Teal files the results that come off the screen, ginger keeps watch by the lamp,
@@ -331,7 +336,7 @@ export function makeStory({ scene, office }) {
     }
 
     // ---- the in-tray and the button (the button is on the desk from the morning on) ----
-    tray.visible = view !== 'photo' && view !== 'photo-end';
+    tray.visible = view !== 'photo' && view !== 'photo-end' && !LIST.includes(view);
     button.visible = after('morning-desk') && view !== 'photo-end';
     const HIT = shot.a + 1.75;
     bCap.position.y = 0.28 - (name === 'press-one' ? bump(t, HIT - 0.02, HIT + 0.3) * 0.15 : 0);
@@ -348,7 +353,7 @@ export function makeStory({ scene, office }) {
     if (view === 'list-file') {
       const k = seg(lt, 0.05, 0.4); fileF.scale.set(0.75, 0.75 * Math.max(0.0001, E.back(k)) * (1 + bump(lt, 0.95, 1.15) * 0.06 + bump(lt, 1.2, 1.4) * 0.05), 0.75);
       fileF.userData.label.visible = true;
-      fileDocs.forEach((d, i) => fly(d, W.clone().add(V(1.6, 1.6, 0.4)), W.clone().add(V(0, 1.1, 0.12)), t, shot.a + 0.35 + i * 0.25, 0.55, 0.9, 0.85, 0.4));
+      fileDocs.forEach((d, i) => fly(d, W.clone().add(V(1.6, 1.6, 0.4)), fileF.position.clone().add(V(0, 1.1, 0.12)), t, shot.a + 0.35 + i * 0.25, 0.55, 0.9, 0.85, 0.4));
     }
     if (view === 'list-report') repTex.set(tw(lt, 0.05, 0.95, E.lin), tw(lt, 1.0, 1.4, E.io));
     if (view === 'list-sheet') gridTex.set(tw(lt, 0.05, 1.3, E.lin));
