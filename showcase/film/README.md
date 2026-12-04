@@ -85,6 +85,51 @@ Pass 2 of the animatic (4 Dec 2026, after Meow's yes to the cut) changed only st
 - Shot 4: the owner's look goes from the enquiry to the button in the state (`look.at`), and the stand-in's eyes
   follow it (`eyesFollow`, used only there).
 
+## The story cut in fur (4 Dec 2026)
+
+The story cut goes to fur with the same pipeline as the old cut ("The Blender cavies in the film", below). The looks
+are the accepted ones. What is new:
+
+```
+python render_shot.py --cut story --shot eat                      # out/final-story/eat/NNNN.png
+python render_shot.py --cut story --shot eat --frames 585,639      # a trial: only those frames
+python assemble.py --cut story --check                             # every frame 0 to 1632 once, in its shot's folder
+python assemble.py --cut story                                     # out/story/one-press-story-fur-silent.mp4
+python assemble.py --cut story --frames 126,1416 --png <dir>       # those frames with the overlay, as PNGs
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-silent.mp4
+```
+
+- Folders. Finished frames go to `out/final-story/<shot>/`, the scratch to `out/story-work/<shot>/`. `out/final/` is the
+  old cut's 2,713 finished frames and is never written by `--cut story`. The default of every tool is still the old cut.
+- No captions on the frames. The finished frames of the story cut carry no captions and no corner clock: no overlay
+  pass is made and the join leaves it off (`join.py --no-overlay`). `assemble.py --cut story` draws the overlay again
+  in the browser for every frame (`passes.mjs --only overlay`, in the job slots, into `out/story-overlay/`, removed
+  after) and lays it on each frame as the join did (sRGB over sRGB, on top of the tone mapping, the vignette and the
+  tilt-shift). So a new wording costs a new assembly, not Blender. Plain `python` re-runs the story assembly through
+  `uv` for numpy and Pillow. Proof (1416, one Blender render joined both ways): see "Measured" below.
+- `render_shot.py --keep` also keeps each frame's passes and EXRs, to join a frame again.
+- The helpers stand on the owner's desk (its top at y = 2.6), not on the old desk set's floor. The state gives each
+  helper `ground`, the height it stands on (`main.js` `cavyBase`: 2.6 on the desk, 0 elsewhere). With nobody of the
+  family in view (the press paw does not count), `family_film.py` puts its contact catcher and its bounce floor at that
+  height, and `join.py` uses it in place of y = 0: the contact shadow lies on the desk's plane and is hidden only by
+  props more than `--lift` above it, as on the old floor, so card edges keep a clean shadow (the set mesh's depth is
+  still not used there: its saw teeth). Where the set seen is more than `--ground-back` (0.15) behind that plane (past
+  the desk's edges, or nothing drawn) there is no shadow. Fur more than `--below` under the desk top is hidden. With the
+  family in view (shot 14, the old 5:02 view) nothing changed: the shadow's depth comes from the set mesh, as accepted.
+- The owner's `ears` (the droop at 9:48 PM) is read: each ear swings `EAR_DROOP` (0.6 rad, `--ear-droop`) down against
+  the head at 1, on top of the hop's swing.
+- Staging fixes of the fur pass (three.js; the cut, the beats, the cameras and the captions are unchanged):
+  - Shot 6 (pop-up): ginger lands 0.3 further left; lavender lands 0.3 further back, turned 0.45 more to the camera.
+    The Blender helpers are taller than the stand-ins, and ginger hid lavender's face at the end.
+  - Shot 7 (eat): the teal helper eats the enquiry, not the middle one. The middle one stands behind the pile, and the
+    envelope went into its mouth out of sight. Teal is turned 0.35 more to the camera (heading -0.6), so the cards it
+    holds come out in front of the pile instead of inside it.
+  - Shot 13 (Send): ginger 0.55 right, wholly in the frame (the left edge cut it).
+  - Shot 16: teal 0.25 further back. The Blender teal is bigger than its stand-in and its chest came through the
+    in-tray's back wall. The bounce lamp moved from 0.9 over the desk's front to past its front edge and higher
+    (`BOUNCE` in `story.js`: 1.2 up, 3.9 forward, intensity 13.6, distance 10), so the helpers get the same light and
+    the warm spot it left on the desk under the screen is gone; a faint warmth stays on the desk's front.
+
 ## How it is put together
 
 - `src/shots.js`: the cut, as whole beats of the music, and the beat grid it was measured from (2 Dec 2026). A shot
@@ -203,8 +248,8 @@ longer: body x -0.85 to 0.85, nose x 1.25, head top 1.6, at 0.9). The lips' midd
   matrix: root, lean, hop, squash and scale; body measures go through it); `look` (`at`: the world point looked
   at, `yaw` and `pitch` of the head from the body's forward, yaw + to the character's left, pitch + up; or null:
   straight ahead); `face` (`happy`, `flat` or `tired`); `blink` (true or false); `ears` (0 as built, 1 drooped flat
-  to the head; story pass 2, only the owner's slump at 9:48 PM uses it, 0 everywhere else; `family_film.py` does not
-  read it yet); `hands`: `[left, right]`, each
+  to the head; story pass 2, only the owner's slump at 9:48 PM uses it, 0 everywhere else; `family_film.py` reads it
+  since the fur pass, `EAR_DROOP`); `hands`: `[left, right]`, each
   `side`, `at` (the paw's middle, world), `body` (the same point in the unscaled body frame, already clamped to
   the reach), `holds` (`mug`, `drawing`, `ball`, `laptop`, `bowl` or null) and `wave` (0 to 1, how far into a wave
   the paw is; set only in the wave of `after-evening`, 0 everywhere else; since the render's group 1, 3 Dec 2026).

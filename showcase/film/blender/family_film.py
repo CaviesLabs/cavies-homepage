@@ -234,9 +234,11 @@ def fam_kwargs(r, m, s, f):
         hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
         gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
         head = (round(ht, 4), round(hn, 4), 0.0)
-    e = ears_at(r, f['frame']) - EAR_DROOP * float(s.get('ears') or 0.0)   # story pass 2: the owner's slump droops the ears
+    e = ears_at(r, f['frame']); dr = EAR_DROOP * float(s.get('ears') or 0.0)   # story pass 2: the owner's slump droops the ears
+    # (the droop is taken off after the max with ear_up: max(e, 0) drops any swing below 0, the hop's flop included,
+    # as the old cut was rendered; the old cut's state has ears 0 everywhere, so it is unchanged)
     return dict(matrix=M, seated=seated, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms, caps=tuple(caps),
-                ears=(round(max(e, ear_up['R']), 3), round(max(e, ear_up['L']), 3)))
+                ears=(round(max(e, ear_up['R']) - dr, 3), round(max(e, ear_up['L']) - dr, 3)))
 
 def blend(a, b, t):
     """Mix two puppy poses (dicts of numbers, tuples and dicts)."""
