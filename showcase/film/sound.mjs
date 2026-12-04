@@ -84,32 +84,33 @@ cue(D('after-morning').a + 0.4, 'page', -9); cue(D('after-morning').a + 0.95, 's
 cue(S.end.a + 0.25, 'slide', -8); cue(S.end.a + 1.3, 'sparkle', -9); cue(S.end.a + S.end.mid, 'light', -12);
 each(3, (i) => cue(S.end.a + S.end.mid + 0.3 + i * 0.15, 'wheek', -12 - i));
 } else {
-// ---- the story cut, round 3 (TREATMENT-3.md, 5 Dec 2026): the same families, no new files, cues on the new shots'
-// actions (src/story.js has the picture's times). The library has no phone ring and no door: the phone is the ping and
-// tones of ui/confirm, the door a soft wood knock. Nobody has heard this mix.
+// ---- the story cut, pass 4 of the animatic (TREATMENT-3.md, 5 Dec 2026): the same families, no new files, cues on
+// the shots' actions (src/story.js has the picture's times). The library has no phone ring and no door: the phone is
+// the ping and tones of ui/confirm, the door a soft wood knock. Nobody has heard this mix.
 const A = (n, s) => S[n].a + s;
 // 1: typing, the phone lights up at 1.55 s (a tap and a ping)
 each(11, (i) => cue(A('night-desk', 0.3 + i * 0.3), 'tap', -18)); cue(A('night-desk', 1.55), 'tap', -6); cue(A('night-desk', 1.58), 'confirm', -6); cue(A('night-desk', 1.65), 'light', -13);
-// 2: home, nobody moves much: the partner's phone put down (2.2 s)
-cue(A('home-wait', 2.2), 'soft', -15);
-// 4: the ping of the enquiry (0.2 s), it lands on the pile (0.7 s); the head sinks (1.4 s); typing through the night
-// (2.7 to 3.9 s and 5.3 s on); the morning comes up (6.3 s)
+// 2: the split: the photo's half slides in (0.29 s, story.js SPLIT); at home the partner's phone is put down (2.2 s)
+cue(A('split', 0.3), 'slide', -13); cue(A('split', 2.2), 'soft', -15);
+// 3: the ping of the enquiry (0.2 s), it lands on the pile (0.7 s); the head sinks (1.4 s); typing through the night
+// (2.7 to 3.9 s and 5.3 s on); "Life on hold?" joins (4.47 s, overlay.js ALL_NIGHT_TURN); 9:00 AM (6.12 s)
 cue(A('all-night', 0.2), 'confirm', -5); cue(A('all-night', 0.25), 'light', -11); cue(A('all-night', 0.7), 'page', -7); cue(A('all-night', 0.72), 'soft', -10);
 cue(A('all-night', 1.4), 'heavy', -18);
-each(4, (i) => cue(A('all-night', 2.75 + i * 0.3), 'tap', -19)); each(4, (i) => cue(A('all-night', 5.4 + i * 0.3), 'tap', -19)); cue(A('all-night', 6.3), 'sparkle', -14);
-// 5: the call: two ringing tones
+each(4, (i) => cue(A('all-night', 2.75 + i * 0.3), 'tap', -19)); each(4, (i) => cue(A('all-night', 5.4 + i * 0.3), 'tap', -19));
+cue(A('all-night', 4.47), 'light', -15); cue(A('all-night', 6.12), 'sparkle', -14);
+// 4: the call: two ringing tones
 cue(A('call', 0.35), 'confirm', -12); cue(A('call', 1.5), 'confirm', -13);
-// 6: the handshake: three soft shakes and a wheek
+// 5: the handshake: three soft shakes and a wheek
 each(3, (i) => cue(A('handshake', 0.75 + i * 0.5), 'soft', -11 - i)); cue(A('handshake', 1.05), 'wheek', -13);
-// 7: the case set down (0.55 s), the lid opens (0.8 s), the button out and over (1.3 s), it lands (2.35 s); three
+// 6: the case set down (0.55 s), the lid opens (0.8 s), the button out and over (1.3 s), it lands (2.35 s); three
 // helpers pop out of the case (1.55, 1.8, 2.05 s), land 0.7 s later, and hop
 cue(A('handover', 0.55), 'wood', -8); cue(A('handover', 0.8), 'flip', -8); cue(A('handover', 1.3), 'swish', -10); cue(A('handover', 2.35), 'soft', -7);
 each(3, (i) => { const t0 = A('handover', 1.55 + i * 0.25); cue(t0 + 0.05, 'pop', -9); cue(t0 + 0.7, 'soft', -10); }); cue(A('handover', 2.8), 'wheek', -11); cue(A('handover', 3.05), 'wheek', -13);
-// 8: the press at 1.75 s
+// 7: the press at 1.75 s
 cue(A('press-one', 1.71), 'soft', -8); cue(A('press-one', 1.75), 'tap', -2); cue(A('press-one', 1.83), 'confirm', -5);
-// 9: off they go
-cue(A('go', 0.1), 'swish', -12); cue(A('go', 0.3), 'wheek', -11); each(6, (i) => cue(A('go', 0.4 + i * 0.22), 'tap', -21));
-// 10 to 14: a light tick on each list cut, the munches (the first eats the enquiry), the thing being made, a hop
+// 8: off they go (ginger first, then lavender, then teal)
+cue(A('go', 0.05), 'swish', -12); cue(A('go', 0.3), 'wheek', -11); each(6, (i) => cue(A('go', 0.2 + i * 0.22), 'tap', -21));
+// 9 to 13: a light tick on each list cut, the munches (the first eats the enquiry), the thing being made, a hop
 for (const n of ['list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice']) {
   cue(A(n, 0.0), 'tap', -9); each(3, (i) => cue(A(n, (n === 'list-draft' ? [0.68, 0.85, 1.01] : [0.53, 0.69, 0.85])[i]), 'crumple', -10 - i)); cue(A(n, 1.42), 'wheek', -14);
 }
@@ -118,18 +119,25 @@ cue(A('list-file', 0.55), 'soft', -10); cue(A('list-file', 1.35), 'slide', -10);
 each(3, (i) => cue(A('list-report', 0.6 + i * 0.25), 'confirm', -14)); cue(A('list-report', 1.3), 'page', -11);
 each(5, (i) => cue(A('list-sheet', 0.55 + i * 0.18), 'tap', -18)); cue(A('list-sheet', 1.45), 'confirm', -10);
 each(4, (i) => cue(A('list-invoice', 0.55 + i * 0.15), 'tap', -18)); cue(A('list-invoice', 1.3), 'slide', -9); cue(A('list-invoice', 1.8), 'soft', -10);
-// 15: the card, the paw presses Send at 2.1 s
+// 14: the card, the paw presses Send at 2.1 s
 cue(A('send-one', 0.05), 'page', -7); cue(A('send-one', 2.1), 'tap', -2); cue(A('send-one', 2.18), 'confirm', -5); cue(A('send-one', 2.3), 'sparkle', -11);
-// 16: the card, the paw presses Run overnight at 2.1 s, a hop each, the first job starts
+// 15: the card, the paw presses Run overnight at 2.1 s, a hop each, the first job starts
 cue(A('overnight', 0.05), 'page', -7); cue(A('overnight', 2.1), 'tap', -2); cue(A('overnight', 2.18), 'confirm', -5); cue(A('overnight', 2.3), 'wheek', -12); cue(A('overnight', 3.1), 'turn', -12);
-// 17: the old exit, 0.3 s later: the laptop shut, the cavies answer the wave, the door; results out and stamped
+// 16: the old exit, 0.3 s later: the laptop shut, the cavies answer the wave, the door; results out and stamped
 { const a = S.done.a + S.done.lead; cue(a + 0.78, 'wood', -9); cue(a + 1.65, 'wheek', -10); cue(a + 1.8, 'wheek', -12); cue(a + 2.1, 'soft', -11); cue(a + 3.4, 'wood', -14); }
 each(3, (i) => { cue(A('done', 0.5 + i * 1.1), 'turn', -12); cue(A('done', 1.15 + i * 1.1), 'wood', -11); });
-// 18: dinner
+// 17: dinner
 cue(A('dinner', 0.25), 'sparkle', -12); cue(A('dinner', 0.9), 'tap', -15); cue(A('dinner', 1.7), 'tap', -16);
-// 19: the new photo slides in (0.25 s) and settles (1.3 s); the end card and the cavies
-cue(A('photo-end', 0.25), 'slide', -8); cue(A('photo-end', 1.3), 'sparkle', -9); cue(A('photo-end', S['photo-end'].mid), 'light', -12);
-each(3, (i) => cue(A('photo-end', S['photo-end'].mid + 0.3 + i * 0.15), 'wheek', -12 - i));
+// 18: the new photo slides in (0.25 s) and settles (1.3 s); the end card (10 beats) and the cavies; on the card each
+// element lands on a beat (overlay.js): the two lines (beats 1 and 3), the call to action (beat 5, the strongest
+// cue on the card), the address (beat 6). The music fades over the last four beats.
+cue(A('photo-end', 0.25), 'slide', -8); cue(A('photo-end', 1.3), 'sparkle', -9);
+const CARD = S['photo-end'].mid, BT = 0.57147;
+cue(A('photo-end', CARD), 'light', -12);
+each(3, (i) => cue(A('photo-end', CARD + 0.3 + i * 0.15), 'wheek', -12 - i));
+cue(A('photo-end', CARD + BT), 'light', -14); cue(A('photo-end', CARD + 3 * BT), 'light', -15);
+cue(A('photo-end', CARD + 5 * BT), 'pop', -5); cue(A('photo-end', CARD + 5 * BT + 0.04), 'sparkle', -8); cue(A('photo-end', CARD + 5 * BT + 0.25), 'wheek', -12);
+cue(A('photo-end', CARD + 6 * BT), 'tap', -12);
 }
 
 const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(f));

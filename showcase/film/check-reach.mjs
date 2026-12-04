@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 import { SHOTS, ORDER, STORY } from './src/shots.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
-const FAMILY = STORY ? ['night-desk', 'home-wait', 'all-night', 'handshake', 'handover', 'done', 'dinner'] : ['before-morning', 'before-lunch', 'before-night', 'after-lunch', 'after-evening', 'after-dinner', 'after-morning'];
+const FAMILY = STORY ? ['night-desk', 'split', 'all-night', 'handshake', 'handover', 'done', 'dinner'] : ['before-morning', 'before-lunch', 'before-night', 'after-lunch', 'after-evening', 'after-dinner', 'after-morning'];
 const shots = arg('shots', FAMILY.join(',')).split(',').map((n) => SHOTS[n]);
 const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
