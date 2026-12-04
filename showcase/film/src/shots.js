@@ -9,7 +9,16 @@
 // growth/showcase/TREATMENT.md, 2 Dec 2026). `mid` is an inner cut inside a shot, also on a beat.
 // [name, beats, { mid: beats into the shot, cam: borrow another shot's camera }]
 export const BEAT0 = 0.1457, BEAT = 0.57147;
-const list = [
+// Two cuts. The default is the cut above (26 shots, 90 s, the one rendered in fur on 3 Dec 2026). The story cut
+// (TREATMENT-2.md, 4 Dec 2026: one evening, lost and given back) is chosen by ?cut=story on the page and by
+// --cut story on render.mjs, passes.mjs, sound.mjs and check-reach.mjs.
+export const CUT = (() => {
+  if (typeof location !== 'undefined' && location.search) { const c = new URLSearchParams(location.search).get('cut'); if (c) return c; }
+  if (typeof process !== 'undefined' && process.argv) { const i = process.argv.indexOf('--cut'); if (i > 0) return process.argv[i + 1]; }
+  return 'old';
+})();
+export const STORY = CUT === 'story';
+const oldList = [
   ['before-morning', 6],     // home, 6:40 am: breakfast; the owner works through it; the drawing gets no look
   ['before-lunch', 5],       // the desk, 1:05 pm: the sandwich untouched; the puppy waits at the door
   ['before-night', 6],       // the desk, 9:47 pm: lamp on, pile higher; "Dinner's getting cold"
@@ -37,6 +46,30 @@ const list = [
   ['after-morning', 6],      // home, 6:40 am: no laptop; the owner looks at the drawing
   ['end', 12, { mid: 4 }],   // close on the frame as the new photo settles | the pitch (10 beats in pass 1)
 ];
+// The story cut (95 beats, 54.43 s, 1,633 frames). Its shots have their own names, so nothing of the old cut's
+// timeline fires in it. `cam` borrows a view of the old cut whole (its set, camera, poses and light): the 5:02 exit
+// and the dinner. `lead`: the borrowed action starts that many seconds into the shot (the shot is longer than the old
+// one, and the extra time is a hold at its start).
+const storyList = [
+  ['night-desk', 8],         // 1   9:47 PM  the owner types alone; the phone: "Dinner's getting cold"
+  ['photo', 4],              // 2   9:47 PM  close on the frame: the family without the owner
+  ['one-more', 6],           // 3   9:48 PM  a ping, one more enquiry on the pile, the owner's head sinks
+  ['morning-desk', 6],       // 4   9:02 AM  the same framing in daylight; a button beside the pile
+  ['press-one', 5],          // 5   9:02 AM  the paw presses it
+  ['pop-up', 4],             // 6   9:02 AM  three cavies pop up from behind the in-tray
+  ['eat', 7],                // 7   9:03 AM  they eat the pile
+  ['list-draft', 3],         // 8   9:10 AM  Proposals.
+  ['list-file', 3],          // 9   11:03 AM Filing.
+  ['list-report', 3],        // 10  12:55 PM Reports.
+  ['list-sheet', 3],         // 11  2:48 PM  Spreadsheets.
+  ['list-invoice', 3],       // 12  4:40 PM  Invoices.
+  ['send-one', 7],           // 13  4:45 PM  "Send P-0412 to Dana?" and the paw presses Send
+  ['done', 6, { cam: 'after-evening', lead: 0.57 }],   // 14  5:02 PM  the old exit, a beat of clear desk first
+  ['dinner', 7, { cam: 'after-dinner' }],              // 15  6:30 PM  home
+  ['night-desk-2', 8],       // 16  9:47 PM  the framing of shot 1: the chair empty, the cavies at work
+  ['photo-end', 12, { mid: 4 }],                       // 17  the framing of shot 2, the new photo | the end card
+];
+const list = STORY ? storyList : oldList;
 export const SHOTS = {};
 const fr = (s) => Math.round(s * 30) / 30;
 let beats = 0;
@@ -44,8 +77,12 @@ export const ORDER = list.map(([name, n, o = {}]) => {
   const a = beats === 0 ? 0 : fr(BEAT0 + beats * BEAT);
   const s = { name, a, b: fr(BEAT0 + (beats + n) * BEAT), beats: n, cam: o.cam };
   if (o.mid) s.mid = fr(BEAT0 + (beats + o.mid) * BEAT) - a;   // seconds into the shot
+  if (o.lead) s.lead = o.lead;
   beats += n; SHOTS[name] = s; return s;
 });
+// In the story cut the old cut's shots exist only as stubs far past the end, so every old timeline (main.js) stays
+// at its start and its stations stay hidden.
+if (STORY) for (const [name, n, o = {}] of oldList) SHOTS[name] = { name, a: 1e4, b: 1e4 + n * BEAT, beats: n, stub: true, ...(o.mid ? { mid: o.mid * BEAT } : {}) };
 export const DURATION = ORDER[ORDER.length - 1].b;
 export const shotAt = (t) => ORDER.find((s) => t < s.b - 1e-6) || ORDER[ORDER.length - 1];
 // Which set and camera a moment uses: a shot with an inner cut has two views, 'name' and 'name:2'.

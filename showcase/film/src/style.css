@@ -32,3 +32,12 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .end .calls { margin-top: 26px; font-weight: 700; font-size: 44px; letter-spacing: -0.005em; color: #39292d; }
 .end .day { margin-top: 18px; font-family: "DM Serif Display", Georgia, serif; font-style: italic; font-size: 64px; line-height: 1.05; color: #69313e; }
 .end .url { margin-top: 26px; font-weight: 750; font-size: 34px; letter-spacing: 0.04em; background: #dcf59b; padding: 14px 34px; border-radius: 999px; }
+
+/* the story cut: the corner clock, top left, the one place a time is written; the list caption on one line */
+.clock { position: absolute; left: 92px; top: 72px; transform-origin: 0 0; font-weight: 750; font-size: 44px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+  color: #39292d; background: rgba(250, 249, 244, 0.9); padding: 10px 26px; border-radius: 999px; box-shadow: 0 6px 22px rgba(57, 41, 45, 0.12); }
+.clock.night { color: #f7f7f2; background: rgba(29, 23, 32, 0.82); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
+.cap.list { max-width: 1760px; }
+.cap.list .head { font-size: 74px; white-space: nowrap; }
+.cap.br { left: auto; right: 104px; text-align: right; }
+.scrim.br { left: auto; right: 0; background: radial-gradient(ellipse 100% 100% at 100% 100%, var(--scrim) 0%, var(--scrim) 38%, transparent 72%); }

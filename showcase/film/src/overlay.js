@@ -2,12 +2,13 @@
 // transitions, so any frame can be drawn alone. No frame is type alone: every caption sits over a scene
 // (the three full-screen cards became the scenes arrive, yes and everyday on 2 Dec 2026).
 import { E, seg } from './kit.js';
-import { SHOTS as S } from './shots.js';
+import { SHOTS as S, STORY } from './shots.js';
+import { STORY_CLOCK } from './story.js';
 
 // A line is { text, t: seconds after the shot starts (optional), em: italic accent, join: stay on this line }.
 // shot: one shot, or a list of shots the caption is held across (its words count from the first one's start).
 // e: the small label line; for a held caption, one label per shot, each arriving at its own shot's start.
-const CAPS = [
+const OLD_CAPS = [
   // fade: [shot, from, to] (seconds into that shot): the opening line goes as the camera moves in on the phone (pass 2)
   { shot: ['before-morning', 'before-lunch', 'before-night'], tl: true, fade: ['before-night', 1.0, 1.35], e: { 'before-morning': '6:40 AM', 'before-lunch': '1:05 PM', 'before-night': '9:47 PM' },
     lines: [{ text: 'Every business runs on work', t: 0.4 }, { text: 'nobody was hired to do.', em: true, t: 1.2 }] },
@@ -34,6 +35,24 @@ const CAPS = [
   { shot: 'after-dinner', e: '6:30 PM', lines: [{ text: 'Home for dinner.', t: 0.35 }] },
   { shot: 'after-morning', e: '6:40 AM', lines: [{ text: 'Breakfast.', t: 0.4 }] },
 ];
+// The story cut (TREATMENT-2.md): the captions carry no time; the corner clock does. The list is one line that
+// gains a word at each of its five cuts (each word counts from the list's first shot).
+const LIST = ['list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice'];
+const STORY_CAPS = STORY ? [
+  { shot: ['photo', 'one-more'], br: true, lines: [{ text: 'Every business runs on work', t: 0.3 }, { text: 'nobody was hired to do.', em: true, t: 0.85 }] },
+  { shot: 'morning-desk', lines: [{ text: 'Next morning.', t: 0.35 }] },
+  { shot: 'press-one', lines: [{ text: 'You press one button.', t: 0.3 }] },
+  { shot: 'pop-up', lines: [{ text: 'The cavies do the rest.', t: 0.25 }] },
+  { shot: 'eat', lines: [{ text: 'They eat paperwork.', t: 0.9 }] },
+  { shot: LIST, list: true, lines: [{ text: ['Proposals.', 'Filing.', 'Reports.', 'Spreadsheets.', 'Invoices.'].map((w) => w).join(' '), words: LIST.map((n) => S[n].a - S[LIST[0]].a + 0.08), join: true }] },
+  { shot: 'send-one', lines: [{ text: 'Nothing goes out', t: 0.3 }, { text: 'until you say so.', t: 0.6 }] },
+  { shot: 'done', lines: [{ text: 'Done for the day.', t: 0.95 }] },
+  { shot: 'dinner', lines: [{ text: 'Home for dinner.', t: 0.35 }] },
+  { shot: 'night-desk-2', lines: [{ text: 'The long runs go overnight.', t: 0.9 }, { text: 'Without you.', em: true, t: 2.1 }] },
+] : [];
+const CAPS = STORY ? STORY_CAPS : OLD_CAPS;
+// the corner clock (story cut only): which shots make it land larger for a moment (the 9:47 PM mirror)
+const CLOCK_BIG = ['night-desk', 'night-desk-2'];
 // Chips that tick as the job sets itself up: [label, seconds into the job shot]
 const CHIPS = [['Job J-0188', 0.5], ['Folders', 1.6], ['Your templates', 2.9], ['Fees locked', 3.4]];
 const STEP = 0.08; // seconds between words
@@ -48,7 +67,7 @@ function build(parent, def, cls) {
     if (!line) { line = document.createElement('div'); line.className = 'line'; head.appendChild(line); }
     ln.text.split(' ').forEach((w, wi) => {
       const sp = document.createElement('span'); sp.className = 'w' + (ln.em ? ' em' : ''); sp.textContent = w; line.appendChild(sp); line.appendChild(document.createTextNode(' '));
-      def.words.push({ el: sp, t: (ln.t ?? li * 0.3) + wi * STEP });
+      def.words.push({ el: sp, t: ln.words ? ln.words[wi] : (ln.t ?? li * 0.3) + wi * STEP });
     });
     if (!ln.join) line = null;
   });
@@ -58,12 +77,13 @@ function build(parent, def, cls) {
 
 export function buildOverlay(root) {
   const scrim = document.createElement('div'); scrim.className = 'scrim'; root.appendChild(scrim);
-  CAPS.forEach((c) => build(root, c, 'cap' + (c.tr ? ' tr' : '') + (c.tl ? ' tl' : '')));
+  CAPS.forEach((c) => build(root, c, 'cap' + (c.tr ? ' tr' : '') + (c.tl ? ' tl' : '') + (c.br ? ' br' : '') + (c.list ? ' list' : '')));
+  const clock = document.createElement('div'); clock.className = 'clock'; root.appendChild(clock);
   const list = document.createElement('div'); list.className = 'checks';
   const chips = CHIPS.map(([label]) => { const el = document.createElement('div'); el.className = 'check'; el.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="#39292d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>${label}</span>`; list.appendChild(el); return el; });
   root.appendChild(list);
   const end = document.createElement('div'); end.className = 'end';
-  end.innerHTML = '<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems</span><br><span>that</span> <span>do</span> <span>the</span> <span class="em">boring</span> <span class="em">work.</span></div><div class="calls">You make the calls.</div><div class="day">Get your day back.</div><div class="url">cavies.studio</div>';
+  end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems</span><br><span>that</span> <span>do</span> <span>the</span> <span class="em">boring</span> <span class="em">work.</span></div><div class="calls">You make the calls.</div><div class="day">${STORY ? 'Get your evenings back.' : 'Get your day back.'}</div><div class="url">cavies.studio</div>`;
   root.appendChild(end);
   const brand = end.querySelector('.brand'), url = end.querySelector('.url'), calls = end.querySelector('.calls'), dayLine = end.querySelector('.day'), pw = [...end.querySelectorAll('.pitch span')];
   const word = (el, k) => { el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 0.35}em)`; };
@@ -79,19 +99,29 @@ export function buildOverlay(root) {
         const on = span.includes(shot.name); c.el.style.visibility = on ? 'visible' : 'hidden';
         if (!on) continue;
         const lt = t - S[span[0]].a, lts = t - shot.a;   // words count from the first shot; a label from its own shot
-        side = c.tr ? 'tr' : c.tl ? 'tl' : 'bl';
+        side = c.tr ? 'tr' : c.tl ? 'tl' : c.br ? 'br' : 'bl';
         fadeK = c.fade && shot.name === c.fade[0] ? 1 - seg(lts, c.fade[1], c.fade[2]) : 1; c.el.style.opacity = fadeK;
         if (c.eEl) { if (typeof c.e !== 'string') c.eEl.textContent = c.e[shot.name] || ''; word(c.eEl, E.out5(seg(lts, 0.05, 0.5))); }
         c.words.forEach((w) => word(w.el, E.out5(seg(lt, w.t, w.t + 0.45))));
         if (c.smallEl) word(c.smallEl, E.out5(seg(lt, 0.7, 1.15)));
       }
-      scrim.className = 'scrim ' + side; scrim.style.visibility = side === 'bl' || side === 'tl' ? 'visible' : 'hidden'; scrim.style.opacity = 0.85 * fadeK;
+      scrim.className = 'scrim ' + side; scrim.style.visibility = side === 'bl' || side === 'tl' || side === 'br' ? 'visible' : 'hidden'; scrim.style.opacity = 0.85 * fadeK;
       list.style.visibility = shot.name === 'job' ? 'visible' : 'hidden';
       if (shot.name === 'job') CHIPS.forEach(([, at], i) => { const lt = t - shot.a, k = seg(lt, at, at + 0.35), el = chips[i]; el.style.opacity = 0.34 + 0.66 * k; el.style.setProperty('--on', E.back(k)); el.style.transform = `translateX(${(1 - E.out5(seg(lt, 0.1 + i * 0.08, 0.6 + i * 0.08))) * 60}px)`; });
       // the end card comes in after the inner cut: the first view of 'end' is the photo, with no type over it
-      const on = view === 'end:2'; end.style.visibility = on ? 'visible' : 'hidden';
+      const END = STORY ? 'photo-end' : 'end';
+      const on = view === `${END}:2`; end.style.visibility = on ? 'visible' : 'hidden';
+      // the corner clock: the same corner in every shot of the story cut but the end card; it changes hard at a cut
+      const ck = STORY && !on && STORY_CLOCK[shot.name];
+      clock.style.visibility = ck ? 'visible' : 'hidden';
+      if (ck) {
+        clock.textContent = `${ck[0]}:${String(ck[1]).padStart(2, '0')} ${ck[2]}`;
+        clock.className = 'clock' + (night ? ' night' : '');
+        const big = CLOCK_BIG.includes(shot.name) ? 1 - E.io(seg(t - shot.a, 0.5, 1.15)) : 0;
+        clock.style.transform = `scale(${1 + 0.75 * big})`;
+      }
       if (on) {
-        const lt = t - S.end.a - S.end.mid;
+        const lt = t - S[END].a - S[END].mid;
         word(brand, E.out5(seg(lt, 0.25, 0.7)));
         pw.forEach((el, i) => word(el, E.out5(seg(lt, 0.45 + i * 0.09, 0.9 + i * 0.09))));
         word(calls, E.out5(seg(lt, 1.6, 2.05)));

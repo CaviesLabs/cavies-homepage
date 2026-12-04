@@ -35,7 +35,8 @@ const LIGHT = {
 };
 const VIEW_LIGHT = { 'before-morning': 'morning', 'after-morning': 'morning', 'before-night': 'night', 'after-evening': 'late', 'after-dinner': 'dinner' };
 
-export function makeDay({ scene, G }) {
+// story (the story cut only, story.js): { views: the story's office views, light: their light } 
+export function makeDay({ scene, G, story = null }) {
   const skies = {
     morning: T3.skyTex('#ffd9b0', '#fff3e2', '#cfe3b8'), day: T3.skyTex('#b9dcef', '#eef7fb', '#bfe0a6'),
     late: T3.skyTex('#ffcf98', '#fff0d8', '#cbd9a6'), dusk: T3.skyTex('#e9906a', '#ffd3a0', '#a98a86'), night: T3.skyTex('#171b36', '#343a63', '#24263f'),
@@ -304,7 +305,7 @@ export function makeDay({ scene, G }) {
       const k = E.io(seg(lt, 0.1, shot.b - shot.a - 0.2)), a = { sun: 1.0, col: '#ff8a3c', hemi: 0.42, env: 0.1, dir: [-96, 6, 34] }, b = LIGHT.day;
       return { sun: lerp(a.sun, b.sun, k), col: new THREE.Color(a.col).lerp(new THREE.Color(b.col), k), hemi: lerp(a.hemi, b.hemi, k), env: lerp(a.env, b.env, k), dark: 0, dir: a.dir.map((v, j) => lerp(v, b.dir[j], k)), bloom: 0.25 * (1 - k), hemiCol: new THREE.Color('#ffb98a').lerp(new THREE.Color('#ffffff'), k) };
     }
-    const L = LIGHT[VIEW_LIGHT[view] || 'day']; return { ...L, col: new THREE.Color(L.col) };
+    const L = LIGHT[VIEW_LIGHT[view] || (story && story.light[view]) || 'day']; return { ...L, col: new THREE.Color(L.col) };
   }
   const setOf = (view) => ({ O: 'office', K: 'home', P: 'bench' }[SHOWN[view]] || 'desk');
 
@@ -395,7 +396,7 @@ export function makeDay({ scene, G }) {
   }
 
   function pose(t, shot, view, ctx) {
-    const lt = t - shot.a, lt2 = shot.mid !== undefined ? lt - shot.mid : lt;
+    const lt = t - shot.a - (shot.lead || 0), lt2 = shot.mid !== undefined ? lt - shot.mid : lt;   // lead: the story cut's borrowed shots
     const L = light(view, lt, shot); const sky = skies[L.sky || 'day'];
     const [hh, mm] = CLOCK[view] || [9, 2];
     lampsOn.office = 0; lampsOn.home = 0;
@@ -609,8 +610,9 @@ export function makeDay({ scene, G }) {
       posts.forEach((c, i) => { const a0 = 0.85 + i * 0.22, k = ev ? tw(lt, a0, a0 + 0.42, E.in) : 1; c.visible = ev ? k > 0 : false;
         c.position.set(TRAY.x - 0.5 + i * 0.45, lerp(7.5, 1.12 + i * 0.05, k), TRAY.z + (i - 1) * 0.2); c.rotation.set(-HALF + (1 - k) * 0.9, 0.4 - i * 0.35 + (1 - k) * 1.5, 0, 'YXZ'); }); }
 
-    // ---- Z: the end photo: close on the frame, the new photo slides down into it and settles (pass 2) ----
-    { const k = view === 'end' ? E.out(seg(lt, 0.25, 1.3)) : view === 'end:2' ? 1 : 0, settle = view === 'end' ? bump(lt, 1.3, 1.6) : 0;
+    // ---- Z: the end photo: close on the frame, the new photo slides down into it and settles (pass 2); 'photo-end:2' is
+    // the story cut's end card ----
+    { const k = view === 'end' ? E.out(seg(lt, 0.25, 1.3)) : view.endsWith('end:2') ? 1 : 0, settle = view === 'end' ? bump(lt, 1.3, 1.6) : 0;
       newPhoto.visible = k > 0; newPhoto.position.set(0, 0.82 + (1 - k) * 1.7 - settle * 0.03, 0.12); }
     return { dark: L.dark };
   }
@@ -625,5 +627,8 @@ export function makeDay({ scene, G }) {
     { name: 'office desk lamp', set: 'office', light: lampOL, on: () => lampsOn.office },
     { name: 'home floor lamp', set: 'home', light: pendantL, on: () => lampsOn.home },
   ];
-  return { CAM, SHOWN, POSE, light, pose, family, lamps, setOf };
+  // the office's things, for the story cut (story.js poses them in its own office views)
+  const office = { desk, owner, chair, CHAIR_O, OWNER_O, lapO, lampO, lampOL, lampsOn, phone, phoneT, phoneCard, photoO, officeClock, officeSky, skies, keysAt, blinkAt,
+    hideOld: () => { for (const x of [...pileO, ...stackO, sandwich, pupO, lead, plane, tick, snack]) x.visible = false; } };
+  return { CAM, SHOWN, POSE, light, pose, family, lamps, setOf, office };
 }

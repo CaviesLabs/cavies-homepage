@@ -18,7 +18,8 @@ import { makeCavies } from './cavy.js';
 import * as T from './tex.js';
 import * as T2 from './tex2.js';
 import { buildOverlay } from './overlay.js';
-import { SHOTS, DURATION, shotAt, viewOf } from './shots.js';
+import { SHOTS, DURATION, shotAt, viewOf, STORY } from './shots.js';
+import { makeStory, STORY_OFFICE, STORY_LIGHT } from './story.js';
 import { makeDay } from './day.js';
 import { pressPaw, posePaw, BODY as FBODY, ARM } from './family.js';
 import * as T3 from './tex3.js';
@@ -250,7 +251,7 @@ async function boot() {
     // 'end:2' (after the photo): pops count from the start of the whole shot, so they add the photo's 2.3 s
     'end:2': [{ p: [68.4, 30], f: -HALF + 0.25, pop: [2.6, 4.1, 5.6] }, { p: [70.3, 30.5], f: -HALF, pop: [2.75, 4.25, 5.75] }, { p: [72.2, 30], f: -HALF - 0.25, pop: [2.9, 4.4, 5.9] }],
   };
-  const day = makeDay({ scene, G });
+  const day = makeDay({ scene, G, story: STORY ? { views: STORY_OFFICE, light: STORY_LIGHT } : null });
   Object.assign(POSE, day.POSE); Object.assign(SHOWN, day.SHOWN);
   const cavies = makeCavies(); cavies.forEach((c) => scene.add(c));
   const base = [null, null, null], nom = [0, 0, 0];
@@ -258,19 +259,20 @@ async function boot() {
   function cavyBase(i, t, shot, view) {
     const sp = POSE[view] && POSE[view][i];
     if (!sp) return null;
-    const lt = t - shot.a; let pop = 0;
+    const lt = t - shot.a - (shot.lead || 0); let pop = 0;   // lead: the story cut's borrowed shots
+    const Y0 = sp.y || 0;                                     // the story cut: the arrive and the scoot on the owner's desk
     for (const p of sp.pop || []) { const k = seg(lt, p, p + 0.5); if (k > 0 && k < 1) pop = k; }
     if (sp.arrive) {
       const A = sp.arrive, rise = seg(lt, A.t0, A.t0 + 0.28), jump = seg(lt, A.t0 + 0.34, A.t0 + 0.94), land = bump(lt, A.t0 + 0.94, A.t0 + 1.2);
       const x = lerp(A.from[0], A.to[0], E.io(jump)), z = lerp(A.from[1], A.to[1], E.io(jump));
       const y = jump > 0 ? Math.sin(jump * Math.PI) * 2.0 + (1 - jump) * 0.75 : lerp(-1.3, 0.75, E.out(rise));
-      return { x, z, y: Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: 0, roll: -E.io(jump) * Math.PI * 2 };
+      return { x, z, y: Y0 + Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: 0, roll: -E.io(jump) * Math.PI * 2 };
     }
-    if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop }; }
+    if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, sleep: !!sp.sleep }; }
     const k = E.out(seg(lt, 0, sp.t1));
     const dx = sp.p1[0] - sp.p0[0], dz = sp.p1[1] - sp.p0[1], L = Math.hypot(dx, dz);
     const moving = k < 0.995, ph = (L * k) / 0.95 + i * 0.37, travel = Math.atan2(-dz, dx);
-    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, y: 0, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
+    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, y: Y0, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
   }
   // A cavy eats a flat thing: it lifts to the mouth, then slides in and is gone.
   // The mouth is the middle of the Blender cavy's "w" lips, just below its nose (blender/cavy_lib.py: nose at
@@ -333,6 +335,11 @@ async function boot() {
     'end:2': [[70.3, 2.5, 30, 15.5, 0, 0.3], [70.3, 2.5, 30, 14.6, 0, 0.3]],
   };
   Object.assign(CAM, day.CAM);
+  // the story cut (story.js): its office views; a string borrows another view's entry ('photo-end:2' is the old end card)
+  const story = STORY ? makeStory({ scene, office: day.office }) : null;
+  if (story) {
+    for (const [dst, src] of [[CAM, story.CAM], [POSE, story.POSE], [SHOWN, story.SHOWN]]) for (const [k, v] of Object.entries(src)) dst[k] = typeof v === 'string' && dst !== SHOWN ? dst[v] : v;
+  }
   const camT = new THREE.Vector3();
   let camRig = null;
   const SUN = [-38, 80, 46];
@@ -416,7 +423,7 @@ async function boot() {
     const lp = night ? null : day.light(view, t - shot.a, shot);
     setCamera(t, shot, view, lp ? lp.dir : SUN);
     for (const k of 'ABCDEFGHOKPZ') G[k].visible = (SHOWN[view] || '').includes(k);
-    tilt.focusArea = view === 'end' ? 1.8 : 0.78;   // the photo close-up is sharp from top to bottom (pass 2)
+    tilt.focusArea = view === 'end' || view === 'photo' || view === 'photo-end' ? 1.8 : 0.78;   // ('photo', 'photo-end': the story cut's close-ups)   // the photo close-up is sharp from top to bottom (pass 2)
     hemi.color.set(lp && lp.hemiCol ? lp.hemiCol : '#ffffff');
     if (lp) { sun.intensity = lp.sun; sun.color.copy(lp.col); hemi.intensity = lp.hemi; scene.environmentIntensity = lp.env; bloom.intensity = lp.bloom || 0; }
     else { sun.intensity = lerp(2.05, 0.42, night); sun.color.copy(dayCol).lerp(nightCol, night); hemi.intensity = lerp(0.8, 0.16, night); scene.environmentIntensity = lerp(0.3, 0.05, night); bloom.intensity = night * 0.75; }
@@ -486,8 +493,9 @@ async function boot() {
       { paw: cardPaw, in: S.report.a + 2.75, hit: S.report.a + 3.55, out: S.report.a + 4.5, at: signCard.localToWorld(P(-0.72, -0.3, 0.06)), size: 1.25, edge: 'below', dx: 0.6, near: 0.6, dip: 0.08 },
     ];
     ownerPaw.visible = cardPaw.visible = false;
-    for (const a of presses) {
-      if (t < a.in || t > a.out) continue;
+    for (const a of presses) doPress(a, t);
+    function doPress(a, t) {
+      if (t < a.in || t > a.out) return;
       a.paw.visible = true;
       const elbow = elbowFor(a.at, edgeOf(a), a.near), D = elbow.clone().sub(a.at), len = D.length(); D.normalize();
       // in: slides in from the edge and slows to a hold a third of the way out (0.35), then strikes in the last 0.2 s,
@@ -565,19 +573,23 @@ async function boot() {
 
     // --- the owner's day: the desk, home, outside, the in-tray, the end photo ---
     day.pose(t, shot, view, { camera, feed });
+    // --- the story cut: the owner's desk, the helpers' props on it, its two presses ---
+    if (story) { story.pose(t, shot, view, { camera, feed }); for (const a of story.presses()) doPress({ ...a, paw: a.paw === 'owner' ? ownerPaw : cardPaw }, t); }
 
     // --- the cavies: place them, wobble while they eat, pick a face ---
+    const nightAll = night;
     cavies.forEach((o, i) => {
       const s = base[i]; o.visible = !!s; if (!s) return;
       const pk = s.pop; const eating = nom[i] > 0;
       const wob = eating ? Math.sin(t * Math.PI * 2 * 6.5 + i) : 0;
       const sq = s.sq * (pk ? 1 + 0.14 * Math.sin(pk * Math.PI * 2) : 1);
+      const night = nightAll || s.sleep ? 1 : 0;   // the story cut: one helper asleep while the others work
       const breathe = 1 + Math.sin(t * (night ? 1.6 : 3.2) + i * 1.7) * (night ? 0.035 : 0.015);
       o.position.set(s.x, s.y + s.hop + (pk ? Math.sin(pk * Math.PI) * 0.7 : 0), s.z);
       o.rotation.set(0, s.heading + (pk ? Math.sin(pk * Math.PI) * 0.35 : 0), (eating ? -0.05 + 0.035 * wob : 0) + (s.roll || 0));
       o.userData.b.scale.set((1 / Math.sqrt(sq)) * (1 + 0.03 * wob), sq * breathe * (night ? 0.92 : 1) * (1 - 0.03 * wob), 1 / Math.sqrt(sq));
       const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
-      const face = night ? 'sleep' : eating || pk || blink || view === 'end:2' && t - shot.a - shot.mid > 1.6 ? 'happy' : 'open';
+      const face = night ? 'sleep' : eating || pk || blink || (view === 'end:2' || view === 'photo-end:2') && t - shot.a - shot.mid > 1.6 ? 'happy' : 'open';
       o.userData.setFace(face);
       o.userData.state = { x: s.x, y: s.y, roll: s.roll || 0, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night,
         bite: bite[i] ? Number((bite[i].w / 2 / o.userData.b.scale.z).toFixed(4)) : null };   // half the held card's width, body frame

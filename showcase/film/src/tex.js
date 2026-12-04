@@ -4,7 +4,7 @@ import { C, SERIF, SANS, canvasTex, rr, bar, txt, tick, clamp } from './kit.js';
 
 const f = (w, px, fam = SANS) => `${w} ${px}px ${fam}`;
 
-export const emailTex = () => canvasTex(1200, 800, (ctx, w, h) => {
+export const emailTex = (when = '9:02 am') => canvasTex(1200, 800, (ctx, w, h) => {
   ctx.fillStyle = C.white; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = C.wine; ctx.fillRect(0, 0, w, 110);
   txt(ctx, 'New message', 56, 72, f(700, 40), '#ffffff');
@@ -12,7 +12,7 @@ export const emailTex = () => canvasTex(1200, 800, (ctx, w, h) => {
   ctx.fillStyle = C.lilac; ctx.beginPath(); ctx.arc(110, 215, 54, 0, 7); ctx.fill();
   txt(ctx, 'DW', 110, 232, f(800, 40), C.ink, 'center');
   txt(ctx, 'Dana Whitlock', 190, 205, f(750, 44), C.ink);
-  txt(ctx, 'to enquiries · 9:02 am', 190, 252, f(500, 30), C.muted);
+  txt(ctx, `to enquiries · ${when}`, 190, 252, f(500, 30), C.muted);
   txt(ctx, 'Fee proposal, please:', 56, 370, f(400, 66, SERIF), C.ink);
   txt(ctx, '14 Harbour Lane', 56, 446, f(400, 66, SERIF), C.ink);
   bar(ctx, 56, 500, 980, 20, '#d3d2c8'); bar(ctx, 56, 544, 860, 20, '#d3d2c8'); bar(ctx, 56, 588, 620, 20, '#d3d2c8');
