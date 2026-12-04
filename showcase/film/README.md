@@ -60,6 +60,31 @@ node check-reach.mjs --cut story
 - The sound: `sound.mjs --cut story` has its own cue list on the story's actions, and fades the music over the last
   four beats to silence on the last frame.
 
+Pass 2 of the animatic (4 Dec 2026, after Meow's yes to the cut) changed only staging:
+
+- Shot 16 (the mirror of shot 1): everything of shot 1 that is still there stands where it stood. The chair is back at
+  the desk, empty, its back plain to see. The pile is gone and so is the phone (the owner took it home). The laptop is
+  shut flat. The "Overnight runs" screen is small (the helpers' size) and stands at the front left, about where the
+  phone stood (`LAY.run`). The three helpers are all left of the chair, in the lamp's light: teal files the results
+  that come off the screen, ginger keeps watch by the lamp, lavender sleeps at the desk's left end and its z's drift
+  left, away from the shade. The lamp is behind them, so a warm light low at the front stands for its light thrown
+  back off the white desk ('office desk lamp bounce', on only in shot 16). It is in the state's lamps, so the fur
+  gets it too.
+- The one more enquiry is a teal envelope with "New enquiry" on it (`T.enquiryTex`). It drops in, lands with a bounce
+  and the pile wobbles. It lies tilted up toward the front so its words read. It is on top of the pile in shots 4 to
+  6 and is the first thing eaten in shot 7. The owner's slump at 9:48 PM sinks the whole body lower and droops the
+  ears.
+- Shot 13 (Send) is seen from higher, so the "New proposal" button at the front right is under the frame's bottom
+  edge. The card hangs left of middle, the photo frame beside it on the right. The caption moves to the bottom right
+  (the laptop is behind the bottom left). Its words are unchanged.
+- Shot 6 (the pop-up): lavender pops first and goes furthest, then ginger, then teal, each on its own arc, so no path
+  crosses another. Ginger lands in front of the pile, so all three faces are in view at the end. The pops keep their
+  cues; the landings are earlier and their cues moved with them (`POP_T0`, `POP_JUMP` in `story.js`).
+- Shot 12: the "Invoices" folder stands further in, so its whole tab shows, and the copy leaves from behind the
+  invoice, so nothing crosses its heading. Shot 2: the pile is kept out of the photo close-up, so 2 and 17a match.
+- Shot 4: the owner's look goes from the enquiry to the button in the state (`look.at`), and the stand-in's eyes
+  follow it (`eyesFollow`, used only there).
+
 ## How it is put together
 
 - `src/shots.js`: the cut, as whole beats of the music, and the beat grid it was measured from (2 Dec 2026). A shot
@@ -177,7 +202,9 @@ longer: body x -0.85 to 0.85, nose x 1.25, head top 1.6, at 0.9). The lips' midd
   x and z take 1/sqrt); `seated`; `matrixWorld` (the root: place and heading, no scale); `body` (the body's world
   matrix: root, lean, hop, squash and scale; body measures go through it); `look` (`at`: the world point looked
   at, `yaw` and `pitch` of the head from the body's forward, yaw + to the character's left, pitch + up; or null:
-  straight ahead); `face` (`happy`, `flat` or `tired`); `blink` (true or false); `hands`: `[left, right]`, each
+  straight ahead); `face` (`happy`, `flat` or `tired`); `blink` (true or false); `ears` (0 as built, 1 drooped flat
+  to the head; story pass 2, only the owner's slump at 9:48 PM uses it, 0 everywhere else; `family_film.py` does not
+  read it yet); `hands`: `[left, right]`, each
   `side`, `at` (the paw's middle, world), `body` (the same point in the unscaled body frame, already clamped to
   the reach), `holds` (`mug`, `drawing`, `ball`, `laptop`, `bowl` or null) and `wave` (0 to 1, how far into a wave
   the paw is; set only in the wave of `after-evening`, 0 everywhere else; since the render's group 1, 3 Dec 2026).
@@ -209,7 +236,7 @@ middle; it faces its own +z). Today only the child's two drawings (`userData.pro
 `color`, `intensity` (three.js units); `ambient`: `sky`, `ground` (hemisphere colours), `intensity`,
 `environment` (the room environment's strength); `lamps`: each `name`, `set`, `on` (0 to 1), `at` (world),
 `color`, `intensity` (three.js point light), `distance`, `decay`. The lamps are the office desk lamp (off at 5:02),
-the home floor lamp (`home floor lamp`, on at dinner; the home pendant until sets r2), and on the desk set the night desk lamp and the monitor's glow (on in 'night').
+the home floor lamp (`home floor lamp`, on at dinner; the home pendant until sets r2), and on the desk set the night desk lamp and the monitor's glow (on in 'night'). The story cut adds `office desk lamp bounce` (on only in shot 16, `night-desk-2`).
 
 The passes treat the stand-ins exactly as the helpers. Plate: no colour, still casting their shadows. Depth: left
 out (and so are the floors: the home floor and rug, the grass and the path). Mask: flat colour per character,
