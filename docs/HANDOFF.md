@@ -15,6 +15,27 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the fur film not accepted; a new story cut as an animatic, put to Meow: 4 December 2026
+
+**What shipped**
+- Nothing on the site. Verdict on the whole film in fur (the entry below), Meow, 4 Dec, his partner's notes: "it's not coherent"; the joins between the owner's day and the helpers' work are sudden; "clients don't really care about the 'how it works' stuffs"; the lunch break and the breakfast are out of place; "the pictures frames are good though". Meow: "pls think hard about the plot as the director, and replan it and rebuild it". Goal 6 closed; goal 7 is the film as one story (studio-os `growth/showcase/TREATMENT-2.md`, `TARGET.md`, `ROUNDS.md`).
+- The story cut as an animatic with the stand-ins and the sound (1ba20c6, aee39b9): 17 shots, 95 beats of Stylin', 54.43 s, 1,633 frames. One evening, lost and given back; one clock in the corner of every shot; the helpers on the owner's own desk in the office set; the work said once as a list of five words; 9:47 PM twice. Chosen by a flag: `?cut=story` on the page, `--cut story` on `render.mjs`, `passes.mjs`, `sound.mjs` and `check-reach.mjs`. Files: `Cavies Studio/output/showcase-2026-12/one-press-story-animatic-r1.mp4`, `-sheet.jpg`, `-pairs.jpg`. Put to Meow as round 1 of goal 7. No verdict yet.
+- The old 26-shot cut is the default and unchanged: six stills the same before and after (one differs by one level in 61 pixels in two of three renders of the same code), the old mix bit for bit the same, `python assemble.py --check` 0 faults.
+
+**Open**
+- Meow's watch of the animatic, and his word on the third end line ("Get your evenings back." in place of "Get your day back."). No fur is rendered before his yes. PR #53 stays a draft.
+- The seat's fault list for the next pass, by how much each hurts the story: shot 16 (the mirror), the "Overnight runs" screen covers the empty chair and the photo, the helpers are dark and the phone is a black slab; shot 3, the new enquiry is a white card on a white pile; shot 13, the "New proposal" button sits under the paw that presses Send; shot 6, the helpers pass through each other in flight; shot 12, a folder covers the invoice's heading; shot 4, the look is a head turn, the eyes do not move; shot 2, a sliver of the pile at the left edge that shot 17 does not have.
+- After the accept of the story: the fur (about 1,650 frames, about six hours of card time, extrapolated from 3 Dec), with the captions laid on at assembly. Then the page and the clips, which use the old cut's shots.
+
+**How to verify**
+- In `showcase/film/`: `pnpm dev`, then `http://localhost:5199/?cut=story`. `node render.mjs --cut story --stills 2,9,45`. `node check-reach.mjs --cut story` (worst reach 1.328 of 1.35, shot 14).
+
+**Disk**: `showcase/film/out/story/` holds 78 MB (the animatic silent and with sound, the mix, the cue list), kept until the verdict. `out/final/` and the rest of `out/` (3.8 GB, the old cut in fur) kept for the clips. The worker removed about 21 MB of scratch.
+
+**Models and not verified**: Fable 5.2 (the seat: the plan, the sheet, the pairs, 18 frames at half size), Opus 5.5 (one worker, all of the build). Nothing was simulated; the render took about six minutes. Sound: -16.4 LUFS, cue times measured against frame times, the music fades over the last four beats. No agent has watched the film at speed or heard it.
+
+---
+
 ## "One press": the whole film in fur with the sound, put to Meow: 3 December 2026
 
 **What shipped**
