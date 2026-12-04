@@ -76,6 +76,7 @@ export function figure(role) {
     const at = onBody(0.12, 0.8, 0.72 * s, 0.06);
     const ear = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), clay(col)); ear.scale.set(0.42, 0.11, 0.5);
     const piv = new THREE.Group(); piv.position.copy(at); piv.rotation.set(0.8 * s, 0.3 * s, 0); ear.position.set(0, 0, 0.36 * s); piv.add(ear); body.add(piv);
+    (body.userData.ears ||= []).push([piv, s]);
   }
   if (role === 'owner') {     // the glasses: two round rims in front of the eyes and a bridge
     const gold = mat('#b88c47', { roughness: 0.3, metalness: 0.7 });
@@ -120,7 +121,9 @@ export const ARM = { log: null };
 // ('happy' | 'flat' | 'tired'), blink }.
 export function poseFigure(fig, o) {
   const u = fig.userData;
-  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], waves = [0, 0], look = null, face = 'flat', blink = false } = o;
+  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], waves = [0, 0], look = null, face = 'flat', blink = false, ears = 0, eyesFollow = false } = o;
+  // ears (story pass 2): 0 as built, 1 drooped flat against the head (the owner's slump at 9:48 PM)
+  for (const [piv, s] of u.body.userData.ears || []) piv.rotation.set((0.8 + 0.75 * ears) * s, 0.3 * s * (1 - 0.5 * ears), 0);
   fig.position.set(at[0], at[1], at[2]); fig.rotation.set(0, heading, 0);
   u.lean.rotation.set(leanSide, 0, -lean);
   u.body.position.y = hop; const q = 1 / Math.sqrt(squash); u.body.scale.set(u.sc * q, u.sc * squash, u.sc * q);
@@ -136,8 +139,16 @@ export function poseFigure(fig, o) {
   const ey = blink ? 0.12 : face === 'happy' ? 0.3 : face === 'tired' ? 0.5 : 1;
   u.eyes.forEach((e) => { e.scale.y = 1.05 * ey; });
   fig.updateMatrixWorld(true);
+  // eyesFollow (story pass 2, the morning look from the pile to the button): the stand-in's eyes slide a little toward
+  // the look point (the state's look.at, which the fur's eyes take); off everywhere else, so nothing else changes
+  u.eyes.forEach((e, i) => {
+    const s = i ? -1 : 1; let dz = 0, dy = 0;
+    if (eyesFollow && look) { const d = u.body.worldToLocal(look.clone()).sub(tmpD.set(BODY.eye[0], BODY.eye[1], 0)); const yaw = Math.atan2(-d.z, d.x), pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+      dz = -Math.max(-0.6, Math.min(0.6, yaw)) * 0.12; dy = Math.max(-0.5, Math.min(0.5, pitch)) * 0.12; }
+    e.position.set(BODY.eye[0] + 0.02, BODY.eye[1] + dy, BODY.eye[2] * s + dz);
+  });
   u.arms.forEach((a) => u.body.localToWorld(a.world.copy(a.at)));
-  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, look: look ? look.clone() : null, holds: [...holds], waves: [...waves] };
+  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, ears, look: look ? look.clone() : null, holds: [...holds], waves: [...waves] };
   return u.arms.map((a) => a.world);
 }
 // A world point in a figure's body frame (unscaled), for aiming a paw at something in the set.
