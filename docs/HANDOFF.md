@@ -15,6 +15,27 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the story accepted as the plan; the animatic's pass 2: 4 December 2026
+
+**What shipped**
+- Nothing on the site. Meow, 4 Dec, on the story cut's animatic (the entry below): "the story is good now, and the joins are also better, ending line is also good, please proceed with your recommendations and updates, thanks!" The cut, the captions, the clock and the third end line ("Get your evenings back.") are settled.
+- Pass 2 of the animatic, the seat's seven staging fixes (8bb66ea to cc91ab5): shot 16, the chair stands empty where the owner sat, the phone and the pile are gone, a small "Overnight runs" screen at the front left, the helpers lit by a warm bounce of the lamp (in the state as the lamp `office desk lamp bounce`), the sleeper's z's over its own head; shot 3, the new enquiry is a teal envelope marked "New enquiry", the same item on top of the pile in shots 4 to 6 and the first thing eaten in shot 7, and the owner slumps further with drooping ears (`ears` in the state); shot 13, no "New proposal" button in frame, the caption at the bottom right; shot 6, each helper pops on its own arc to its own spot; shot 12, the invoice's heading whole; shot 4, the owner's look in the state (`look.at`), the stand-in's eyes follow; shot 2, no pile at the left edge. Same cut: 17 shots, 54.43 s, 1,633 frames.
+- Files: `Cavies Studio/output/showcase-2026-12/one-press-story-animatic-r2.mp4`, `-r2-fixes.jpg` (pass 1 beside pass 2), `-r2-sheet.jpg`, `-r2-pairs.jpg`. Shown to Meow.
+
+**Open**
+- The fur for the story cut, about 1,650 frames and about six hours of card time (extrapolated from 3 Dec). First the pipeline: joined frames kept without captions and the captions and clock laid on at assembly; the helpers on the office desk (their contact shadows on the desk top, the office light, the bounce lamp); `family_film.py` does not read the owner's `ears` yet. A trial sheet of a few frames before the groups.
+- Small faults left in the animatic: shot 13, the ginger helper cut by the left edge; shot 6, the lavender helper's face partly behind the ginger one at the end; shot 16, a warm spot on the desk under the screen, and the screen's stem near the caption at the close end.
+- PR #53 stays a draft until Meow accepts a film.
+
+**How to verify**
+- In `showcase/film/`: `pnpm dev`, then `http://localhost:5199/?cut=story&t=45`. `node check-reach.mjs --cut story` (777 frames, worst reach 1.328 of 1.35). `python assemble.py --check` (the old cut: 0 faults).
+
+**Disk**: `showcase/film/out/story/` holds 76 MB (pass 2 silent and with sound, the mix, the cues). `out/final/` and the rest of `out/` (3.8 GB) kept for the clips. In the output folder the pass 1 film was deleted (35 MB; aee39b9 renders it again) and its two sheets moved to `old-rounds/`. The worker removed about 117 MB of scratch.
+
+**Models and not verified**: Fable 5.2 (the seat: the fixes sheet, the sheet, the pairs), Opus 5.5 (one worker, all of the build). The old cut's four stills are the same to the pixel before and after. Nothing was simulated; the render took six minutes. Sound unchanged but three landing cues: -16.4 LUFS, measured. No agent has watched the film at speed or heard it.
+
+---
+
 ## "One press": the fur film not accepted; a new story cut as an animatic, put to Meow: 4 December 2026
 
 **What shipped**
