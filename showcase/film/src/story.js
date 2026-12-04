@@ -208,7 +208,9 @@ export function makeStory({ scene, office }) {
     // path crosses another helper; ginger lands in front of the pile (behind it, its face was hidden) and is behind it
     // at 9:03 in 'eat'. The pops stay on the sound's cues (t0 0.15, 0.39, 0.63).
     // Each rises in 0.2 s and is off at once on its own arc: the first longest and highest, the last short and low.
-    'pop-up': [0, 1, 2].map((i) => ({ y: DH, arrive: { from: TB(i), to: [EAT[0].p, ow(2.3, 1.35), EAT[2].p][i], t0: POP_T0[i], fast: true, rise: 0.2, jumpAt: 0.2, jumpDur: POP_JUMP[i], h: [1.0, 1.6, 2.0][i] }, f: [-0.7, -HALF + 0.35, EAT[2].f][i] })),
+    'pop-up': [0, 1, 2].map((i) => ({ y: DH, arrive: { from: TB(i), to: [EAT[0].p, ow(2.0, 1.4), ow(P0[0] + 1.5, P0[1] + 0.15)][i], t0: POP_T0[i], fast: true, rise: 0.2, jumpAt: 0.2, jumpDur: POP_JUMP[i], h: [1.0, 1.6, 2.0][i] }, f: [-0.7, -HALF + 0.35, EAT[2].f + 0.45][i] })),
+    // (fur pass, 4 Dec 2026: ginger lands 0.3 further left and lavender lands 0.3 further back, turned 0.45 more to the camera, so the
+    // taller Blender helpers' faces are all clear at the end; ginger was in front of lavender's face)
     eat: EAT.map((e) => ({ ...e, y: DH })),
     // the list: one helper at each prop, a hop when it is done
     // (left of the prop, turned to it and to us, so the pile behind on the right stays in view)
@@ -217,7 +219,7 @@ export function makeStory({ scene, office }) {
     'list-report': [null, null, { p: ow(LAY.work[0] - 1.45, LAY.work[1] + 0.35), y: DH, f: -0.55, pop: [1.15] }],
     'list-sheet': [{ p: ow(LAY.work[0] - 1.85, LAY.work[1] + 0.4), y: DH, f: -0.5, pop: [1.15] }, null, null],
     'list-invoice': [null, { p: ow(LAY.work[0] - 1.45, LAY.work[1] + 0.35), y: DH, f: -0.55, pop: [1.2] }, null],
-    'send-one': [{ p: ow(1.35, -0.6), y: DH, f: -HALF + 0.45 }, { p: ow(-0.7, -0.75), y: DH, f: -HALF + 0.4 }, null],
+    'send-one': [{ p: ow(1.35, -0.6), y: DH, f: -HALF + 0.45 }, { p: ow(-0.15, -0.75), y: DH, f: -HALF + 0.4 }, null],   // (fur pass: ginger 0.55 right, wholly in frame; it was cut by the left edge)
     // the night (pass 2): all three left of the empty chair, in the lamp's light, turned so their own coats face us
     // (teal, ginger, lavender). Teal files the results that come off the screen, ginger keeps watch by the lamp,
     // lavender is asleep at the desk's left end.

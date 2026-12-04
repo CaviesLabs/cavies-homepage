@@ -46,6 +46,8 @@ ap.add_argument('--debug', action='store_true', help='also write the visibility,
 ap.add_argument('--below', type=float, default=0.1, help='fur more than this far under the floor (y = 0) is hidden: the depth pass has no floor')
 ap.add_argument('--below-soft', type=float, default=0.1, help='the height over which fur under the floor eases out')
 ap.add_argument('--wall-lead', type=float, default=0.07, help='helpers: on a prop surface that does not face up (a wall), how far in front of it the fur must be to show fully (0: the tie goes to the fur everywhere, as before)')
+ap.add_argument('--ground-back', type=float, default=0.15, help='helpers on a raised surface (the story cut's desk top): no contact shadow where the set seen is more than this far behind the surface the shadow lies on (past its edge)')
+ap.add_argument('--no-overlay', action='store_true', help='leave the captions and the clock off (the story cut: assemble.py lays them on)')
 ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
 D = A.dir; st = json.load(open(f'{D}/state.json')); W, H = st['frames'][0]['width'], st['frames'][0]['height']; SS = st['ss']
@@ -147,12 +149,20 @@ def prop_up(f, zb):
     n = np.stack([du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]], -1)
     up = np.abs(n[..., 1]) / np.maximum(np.linalg.norm(n, axis=-1), 1e-12)
     return np.where(np.isfinite(up), up, 1.0).astype(np.float32)
-def floor_depth(f):
-    """Camera-axis distance to the floor (y = 0) through every pixel centre, from the camera in the state."""
+def ground_of(f):
+    """The height the helpers' contact shadow lies at and under which fur is hidden (story cut, 4 Dec 2026): with nobody
+    of the family in view (the press paw does not count), the surface the visible helpers stand on (the state's
+    `ground`: the owner's desk top, 2.6, in the story cut; 0 on the old desk set's floor); otherwise the floor, 0.
+    family_film.py puts its contact catcher at the same height."""
+    if any(f.get('family', {}).get(r, {}).get('visible') for r in ('owner', 'partner', 'child', 'pup')): return 0.0
+    gs = [float(c.get('ground') or 0.0) for c in f['cavies'] if c['visible']]
+    return min(gs) if gs else 0.0
+def floor_depth(f, g=0.0):
+    """Camera-axis distance to the floor (y = g, 0 by default) through every pixel centre, from the camera in the state."""
     c = f['camera']; M = np.array(c['matrixWorld']).reshape(4, 4).T; th = np.tan(np.radians(c['fov']) / 2)
     x = ((np.arange(W) + 0.5) / W * 2 - 1) * th * c['aspect']; y = (1 - (np.arange(H) + 0.5) / H * 2) * th
     wy = M[1, 0] * x[None, :] + M[1, 1] * y[:, None] - M[1, 2]                       # world y of the ray (x, y, -1)
-    return np.where(wy < 0, -M[1, 3] / np.minimum(wy, -1e-9), np.inf)
+    return np.where(wy < 0, (g - M[1, 3]) / np.minimum(wy, -1e-9), np.inf)
 FRAME = {f['frame']: f for f in st['frames']}
 
 def cavy_layer(n, expo):
@@ -222,7 +232,8 @@ def cavy_layer(n, expo):
     # under the floor (a helper waiting under the desk to pop out of the in-tray, 'arrive') would show wherever no prop
     # covers it: fur more than --below under the floor is hidden, eased over --below-soft
     if A.below >= 0 and np.isfinite(zcav).any():
-        y0, wy = floor_ray(FRAME[n]); yc = np.where(np.isfinite(zcav), y0 + np.where(np.isfinite(zcav), zcav, 0) * wy, 0.0)
+        y0, wy = floor_ray(FRAME[n]); g = ground_of(FRAME[n])                     # (the story cut: the desk top the helpers stand on)
+        yc = np.where(np.isfinite(zcav), y0 + np.where(np.isfinite(zcav), zcav, 0) * wy - g, 0.0)
         vis = vis * np.clip((yc + A.below + A.below_soft) / max(A.below_soft, 1e-6), 0, 1)
     vis = vis[..., None]
     layer = np.concatenate([col, a], -1)
@@ -239,7 +250,13 @@ def cavy_layer(n, expo):
     # count) the shadow's own depth is not used. It comes from the set mesh, cut every fourth pixel where the depth
     # jumps, and at a card's edge that cut left a band of saw teeth with no shadow on the card.
     fam_in = any(FRAME[n].get('family', {}).get(r, {}).get('visible') for r in ('owner', 'partner', 'child', 'pup'))
-    if zsh is None or not fam_in: shade = sh * A.contact * shown(np.where(sh > 0, floor_depth(FRAME[n]), np.inf), A.lift)
+    if zsh is None or not fam_in:
+        g = ground_of(FRAME[n]); zfl = np.where(sh > 0, floor_depth(FRAME[n], g), np.inf)
+        shade = sh * A.contact * shown(zfl, A.lift)
+        if g > 0:                                                                    # the story cut: the helpers stand on the desk top, so
+            z2 = up(zfl)                                                             # the shadow's plane runs on past the desk's edges; it
+            keep = np.where(np.isinf(z2) | np.isinf(zb), 0.0, np.clip((z2 + A.ground_back - zb) / A.ground_back, 0, 1))   # shows only where the
+            shade = shade * keep.reshape(H, SS, W, SS).mean((1, 3))                  # set seen is on it or in front (a prop), not far behind it
     else:                                                                            # a shadow on the set or the floor: hidden only by what
         z2 = up(np.where((sh > 0) & (zsh < 1e5), zsh, np.inf))                       # is clearly in front of the surface it lies on
         tol = 0.05 + 0.02 * np.where(np.isfinite(z2), z2, 0)
@@ -272,8 +289,9 @@ def composite(n, expo):
         Image.fromarray((lin_to_srgb(layer[..., :3] / np.maximum(layer[..., 3:4], 1e-3)) * 255).astype(np.uint8)).save(f'{COMP}/{n:04d}-fur.png')
     h = hide[..., None]                                                              # the fur's cover splits: shown (the cavy layer) and
     out = lin_to_srgb(layer[..., :3] + plate * (1 - layer[..., 3:4] - h) + prop * h)  # hidden (the prop's colour); the plate where no fur is
-    ov = rgba(f'{D}/overlay/{n:04d}.png'); oa = ov[..., 3:4]
-    out = ov[..., :3] * oa + out * (1 - oa)
+    if not A.no_overlay:                                                             # the story cut lays the captions on at assembly
+        ov = rgba(f'{D}/overlay/{n:04d}.png'); oa = ov[..., 3:4]
+        out = ov[..., :3] * oa + out * (1 - oa)
     img = (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(img).save(f'{COMP}/{n:04d}.png', compress_level=1)
     return img, layer, a, idx, vis

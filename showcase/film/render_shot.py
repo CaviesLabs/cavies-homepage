@@ -1,6 +1,7 @@
 """Renders one shot of the film in fur, end to end, and can be stopped and run again (render group 1, 3 Dec 2026).
 
   python render_shot.py --shot after-morning [--chunk 16] [--mp4 <file>] [--strip <file>] [--frames 2405,2420]
+  python render_shot.py --cut story --shot eat ...     (the story cut, 4 Dec 2026)
 
 From this folder (showcase/film). For each chunk of frames not yet finished:
   1. browser passes (passes.mjs: plate, overlay, depth, mask, held) for those frames, in the job slots;
@@ -15,6 +16,9 @@ where it left off; out/<shot>/ (the scratch) is removed when every frame is fini
 join's alignment numbers are appended to out/final/<shot>/log.jsonl; a flag (a character in the browser mask with no
 fur over it, or fur well off its mask) is printed and logged, never fixed here.
 --mp4 and --strip, once every frame is finished: the clip (no sound, as render.mjs encodes) and eight evenly spaced frames.
+--cut story (4 Dec 2026): a shot of the story cut (src/shots.js). Its finished frames go to out/final-story/<shot>/ (never
+out/final/, the old cut's), its scratch to out/story-work/<shot>/, and they carry no captions and no corner clock: no
+overlay pass is made and the join leaves it off (join.py --no-overlay). assemble.py --cut story lays the overlay on.
 """
 import argparse, json, os, queue, shutil, struct, subprocess, sys, threading, time
 
@@ -28,9 +32,12 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--shot', required=True); ap.add_argument('--chunk', type=int, default=16)
 ap.add_argument('--mp4'); ap.add_argument('--strip'); ap.add_argument('--frames', help='only these frames (a trial)')
 ap.add_argument('--keep', action='store_true', help='keep out/<shot>/ when done')
+ap.add_argument('--cut', default='old', choices=('old', 'story'), help='story: the story cut (no overlay on the frames; out/final-story/)')
 A = ap.parse_args()
 os.chdir(HERE)
-D = os.path.abspath(f'out/{A.shot}'); FINAL = os.path.abspath(f'out/final/{A.shot}')
+STORY = A.cut == 'story'; CUTARG = ['--cut', 'story'] if STORY else []
+if STORY: D = os.path.abspath(f'out/story-work/{A.shot}'); FINAL = os.path.abspath(f'out/final-story/{A.shot}')
+else: D = os.path.abspath(f'out/{A.shot}'); FINAL = os.path.abspath(f'out/final/{A.shot}')
 os.makedirs(D, exist_ok=True); os.makedirs(FINAL, exist_ok=True)
 LOG = os.path.join(FINAL, 'log.jsonl'); lock = threading.Lock()
 def log(**kw):
@@ -62,14 +69,14 @@ def png_ok(path):
     except OSError: return False
 
 # ---- the whole shot's state (cheap; always fresh, so it matches the source) ----
-t, w, _ = run(slots(4, 'cavies-film render', ['node', 'passes.mjs', '--shot', A.shot, '--dir', D, '--only', 'state']), 'state')
+t, w, _ = run(slots(4, 'cavies-film render', ['node', 'passes.mjs', '--shot', A.shot, '--dir', D, '--only', 'state'] + CUTARG), 'state')
 st = json.load(open(f'{D}/state.json')); allf = [f['frame'] for f in st['frames']]
 want = [int(x) for x in A.frames.split(',')] if A.frames else allf
 todo = [n for n in want if not png_ok(f'{FINAL}/{n:04d}.png')]
 say(f'{A.shot}: frames {allf[0]} to {allf[-1]} ({len(allf)}); finished {len(want) - len(todo)}, to do {len(todo)}')
 chunks = [todo[i:i + A.chunk] for i in range(0, len(todo), A.chunk)]
 fl = lambda ns: ','.join(map(str, ns))
-PASSES = ('plate', 'overlay', 'depth', 'mask', 'held'); EXT = dict(plate='png', overlay='png', depth='f32', mask='rgba', held='rgba')
+PASSES = ('plate', 'depth', 'mask', 'held') if STORY else ('plate', 'overlay', 'depth', 'mask', 'held') EXT = dict(plate='png', overlay='png', depth='f32', mask='rgba', held='rgba')
 def scratch(n): return [f'{D}/{k}/{n:04d}.{EXT[k]}' for k in PASSES] + [f'{D}/blender/{n:04d}.exr', f'{D}/contact/{n:04d}.exr', f'{D}/comp/{n:04d}.png']
 
 # ---- the three stages, overlapped ----
@@ -83,7 +90,7 @@ def stage_passes():
         for ch in chunks:
             need = [n for n in ch if not all(os.path.exists(f'{D}/{k}/{n:04d}.{EXT[k]}') for k in PASSES)]
             if need:
-                t, w, _ = run(slots(4, 'cavies-film render', ['node', 'passes.mjs', '--shot', A.shot, '--dir', D, '--only', ','.join(PASSES), '--frames', fl(need)]), 'passes')
+                t, w, _ = run(slots(4, 'cavies-film render', ['node', 'passes.mjs', '--shot', A.shot, '--dir', D, '--only', ','.join(PASSES), '--frames', fl(need)] + CUTARG), 'passes')
                 T['passes'] += t - w; T['wait_slots'] += w; log(stage='passes', frames=need, s=round(t, 1), waited=round(w, 1), per_frame=round((t - w) / len(need), 2))
             q_render.put(ch)
             if errors: return
@@ -108,7 +115,7 @@ def stage_blender():
 def stage_join():
     try:
         while (ch := q_join.get()) is not None:
-            t, w, _ = run(slots(2, 'cavies-film join', UV + ['blender/join.py', '--dir', D, '--frames', fl(ch), '--check']), 'join')
+            t, w, _ = run(slots(2, 'cavies-film join', UV + ['blender/join.py', '--dir', D, '--frames', fl(ch), '--check'] + (['--no-overlay'] if STORY else [])), 'join')
             T['join'] += t - w; T['wait_slots'] += w
             chk = json.load(open(f'{D}/checks.json'))['frames']; flags = []
             byf = {f['frame']: f for f in st['frames']}
@@ -150,5 +157,5 @@ if A.mp4:
     say('wrote', A.mp4)
 if A.strip:
     subprocess.run(UV + ['blender/sheets.py', '--evenstrip', A.strip, '--evenstrip-dir', FINAL, '--evenstrip-n', '8',
-                         '--evenstrip-title', f'one-press-fur-{A.shot} (frames {allf[0]} to {allf[-1]}), eight evenly spaced frames'], check=True)
+                         '--evenstrip-title', f'one-press-{"story-" if STORY else ""}fur-{A.shot} (frames {allf[0]} to {allf[-1]}), eight evenly spaced frames'], check=True)
     say('wrote', A.strip)

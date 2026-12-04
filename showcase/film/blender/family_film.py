@@ -163,6 +163,7 @@ WAVE_PALM = 0.6   # the state's wave amount past which the palm turns to the cam
 FACE_MAX = math.radians(35); TIP_LEAN = (0.1, 0.2)   # render group 3: leaning forward past TIP_LEAN (eased between the two), the
                                                      # head turns the face at most FACE_MAX from the camera (only the throw, 2035 to 2051)
 DRAW_PALM = (0.6, 0.6, 0.3)   # render group 3: a paw at the drawing's edge turns its palm toward us, off the paper's face, a little in
+EAR_DROOP = 0.6               # story cut: the state's ears 1 (drooped flat) swings each ear this far (radians) down against the head
 PAPER_R = 0.07                # the keep-out capsules that keep the body's fibres off a held drawing: radius (body units), rows
 def paper_in_body(f, r, Mi):
     """The drawing role r holds (the state's props, day.js drawHold), in r's body frame: its normal and a sheet of
@@ -233,7 +234,7 @@ def fam_kwargs(r, m, s, f):
         hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
         gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
         head = (round(ht, 4), round(hn, 4), 0.0)
-    e = ears_at(r, f['frame'])
+    e = ears_at(r, f['frame']) - EAR_DROOP * float(s.get('ears') or 0.0)   # story pass 2: the owner's slump droops the ears
     return dict(matrix=M, seated=seated, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms, caps=tuple(caps),
                 ears=(round(max(e, ear_up['R']), 3), round(max(e, ear_up['L']), 3)))
 
@@ -419,8 +420,17 @@ def char_points(f):
     if PAW and on(f, 'paw'): pts.append(Vector(f['family']['paw']['at']))
     return pts
 
+def ground_of(f):
+    """The height the contact shadow lies at (story cut, 4 Dec 2026): with nobody of the family in view (the press paw
+    does not count), the surface the helpers stand on (the state's `ground`: the owner's desk top, 2.6, in the story
+    cut's helper shots; 0 on the old desk set's floor); otherwise the floor. join.py takes the same height."""
+    if any(on(f, r) for r in ('owner', 'partner', 'child', 'pup')): return 0.0
+    gs = [float(c.get('ground') or 0.0) for c in f['cavies'] if c['visible']]
+    return min(gs) if gs else 0.0
+
 def pose(f):
     n = f['frame']; c = f['camera']; T = {}; t = time.time()
+    g = ground_of(f); floor.location.z = g; catcher.location.z = g + 0.001   # the bounce floor and the contact catcher
     cam.angle_y = math.radians(c['fov']); cam.clip_start = 0.05; cam.clip_end = c['far']; co.matrix_world = C4 @ m4(c['matrixWorld'])
     pts = char_points(f); centre = sum(pts, Vector()) / len(pts) if pts else Vector((0, 1, 0))
     Mi = m4(c['matrixWorld']).inverted(); CHAR_DEPTH[n] = max([-(Mi @ p).z for p in pts] or [10.0])

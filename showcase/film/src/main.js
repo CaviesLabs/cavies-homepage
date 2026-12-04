@@ -270,13 +270,13 @@ async function boot() {
       const ex = A.fast ? 1 - (1 - jump) * (1 - jump) : E.io(jump);
       const x = lerp(A.from[0], A.to[0], ex), z = lerp(A.from[1], A.to[1], ex);
       const y = jump > 0 ? Math.sin(jump * Math.PI) * HH + (1 - jump) * 0.75 : lerp(-1.3, 0.75, E.out(rise));
-      return { x, z, y: Y0 + Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: 0, roll: -E.io(jump) * Math.PI * 2 };
+      return { x, z, y: Y0 + Math.max(-1.3, y), heading: sp.f, hop: 0, sq: 1 - land * 0.22, pop: 0, ground: Y0, roll: -E.io(jump) * Math.PI * 2 };
     }
-    if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, sleep: !!sp.sleep }; }
+    if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, sleep: !!sp.sleep, ground: Y0 }; }
     const k = E.out(seg(lt, 0, sp.t1));
     const dx = sp.p1[0] - sp.p0[0], dz = sp.p1[1] - sp.p0[1], L = Math.hypot(dx, dz);
     const moving = k < 0.995, ph = (L * k) / 0.95 + i * 0.37, travel = Math.atan2(-dz, dx);
-    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, y: Y0, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
+    return { x: sp.p0[0] + dx * k, z: sp.p0[1] + dz * k, y: Y0, ground: Y0, heading: lerp(travel, sp.f, tw(lt, sp.t1 - 0.45, sp.t1)), hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.2 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
   }
   // A cavy eats a flat thing: it lifts to the mouth, then slides in and is gone.
   // The mouth is the middle of the Blender cavy's "w" lips, just below its nose (blender/cavy_lib.py: nose at
@@ -595,7 +595,7 @@ async function boot() {
       const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
       const face = night ? 'sleep' : eating || pk || blink || (view === 'end:2' || view === 'photo-end:2') && t - shot.a - shot.mid > 1.6 ? 'happy' : 'open';
       o.userData.setFace(face);
-      o.userData.state = { x: s.x, y: s.y, roll: s.roll || 0, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night,
+      o.userData.state = { x: s.x, y: s.y, ground: s.ground || 0, roll: s.roll || 0, z: s.z, heading: s.heading, hop: s.hop, pop: pk, squash: sq, breathe, wobble: wob, eating, blink, face, night: !!night,
         bite: bite[i] ? Number((bite[i].w / 2 / o.userData.b.scale.z).toFixed(4)) : null };   // half the held card's width, body frame
     });
     placeFed();
