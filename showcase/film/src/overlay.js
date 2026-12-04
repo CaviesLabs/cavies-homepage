@@ -53,7 +53,7 @@ const STORY_CAPS = STORY ? [
   { shot: 'send-one', lines: [{ text: 'Everything is one click.', t: 0.3 }] },
   { shot: 'overnight', lines: [{ text: 'The long runs go overnight.', t: 0.4 }] },
   { shot: 'done', lines: [{ text: 'No more late nights.', t: 0.75 }] },
-  { shot: 'dinner', lines: [{ text: 'No more skipped dinners.', t: 0.35 }] },
+  { shot: 'dinner', lines: [{ text: 'No more', t: 0.35 }, { text: 'skipped dinners.', t: 0.55 }] },   // two lines: on one the full stop met the puppy
   { shot: 'photo-end', view: 'photo-end', tr: true, lines: [{ text: 'No more photos', t: 1.35 }, { text: 'without you.', t: 1.6 }] },
 ] : [];
 const CAPS = STORY ? STORY_CAPS : OLD_CAPS;
