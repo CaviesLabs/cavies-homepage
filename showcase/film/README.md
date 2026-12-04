@@ -4,6 +4,9 @@ A 90 second film (26 shots, every cut on a beat of the music; animatic pass 2 of
 `studio/` does not read this folder. The target, the pitch and the round log are in the studio repo,
 `growth/showcase/`.
 
+The story cut (`--cut story`, pass 4 of 5 Dec 2026: 18 shots, 65.87 s) is described in "The story cut, pass 4"
+below; the Cavies rep's first fur still is under it.
+
 ## Run it
 
 ```
@@ -25,6 +28,137 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
+
+## The story cut, pass 4 (animatic, 5 Dec 2026)
+
+Pass 4 changes the story cut in place after Meow's notes on round 3 (studio-os `growth/showcase/TREATMENT-3.md`, "Pass 2:
+Meow's notes on the animatic"). It is 18 shots, 115 beats, 65.87 s, 1,976 frames (0 to 1975). Round 3 is commit
+3157a77. The old 26-shot cut stays the default and is unchanged (stills at 3.3, 33.3 and 66.6 s: 0 of 255).
+
+| # | shot | beats | frames | clock | caption |
+|---|------|-------|--------|-------|---------|
+| 1 | night-desk | 8 | 0-141 | 9:47 PM (large) | none |
+| 2 | split | 7 | 142-261 | 9:47 PM | none |
+| 3 | all-night | 12 | 262-466 | 9:48 PM to 9:00 AM, in steps | Work piling up? / Life on hold? |
+| 4 | call | 5 | 467-552 | 9:00 AM | It starts with one call. |
+| 5 | handshake | 6 | 553-655 | none | We learn how your work runs. |
+| 6 | handover | 6 | 656-758 | none | We build a system that fits. |
+| 7 | press-one | 5 | 759-843 | none | You press one button. |
+| 8 | go | 4 | 844-912 | none | The cavies do the rest. |
+| 9 | list-draft | 4 | 913-981 | none | Proposals. |
+| 10 | list-file | 4 | 982-1049 | none | Proposals. Filing. |
+| 11 | list-report | 4 | 1050-1118 | none | ... Reports. |
+| 12 | list-sheet | 4 | 1119-1186 | none | ... Spreadsheets. |
+| 13 | list-invoice | 4 | 1187-1255 | none | ... Invoices. |
+| 14 | send-one | 7 | 1256-1375 | none | Everything is one click. |
+| 15 | overnight | 7 | 1376-1495 | none | The long runs go overnight. |
+| 16 | done | 7 | 1496-1615 | none | No more late nights. |
+| 17 | dinner | 7 | 1616-1735 | 6:30 PM | No more skipped dinners. |
+| 18 | photo-end | 14 (4 + 10) | 1736-1975 (end card from 1805) | none | No more photos without you. / the end card |
+
+Every kept shot after the split starts 51 frames earlier than in round 3 (round 3's home-wait and photo were 10 beats,
+the split is 7).
+
+The split (shot 2):
+
+- One frame, two halves side by side, each 956 by 1080, with an 8 px paper gutter (`#f7f7f2`) between them. Left: home
+  at night (`home-wait`'s set, poses and light: the partner and the child at full plates, the owner's chair empty with
+  its plate, the steam thinning, the puppy). Right: the close view of the photo on the desk (`photo`). The left half
+  shows from the first frame; the right half is paper until 0.29 s, then slides in from 150 px to the right and fades
+  up over 0.75 s (`SPLIT` in `story.js`: `inAt`, `inDur`, `slide`). No caption; the corner clock reads 9:47 PM.
+- How it is drawn: a camera with the same vertical field of view sees, in a 956-wide frame, exactly the middle 956
+  columns of the full 1920 frame. So each half is posed and rendered full frame with its own camera (`home-wait` and
+  `photo` in `CAM`, framed so what matters sits in the middle 956 columns), and `main.js` copies the middle strip
+  (x 482 to 1438) of each into a 2D canvas (`canvas#split`) laid over the GL canvas and under the overlay. The left
+  half is the same room and seats as `dinner` (the home set at night).
+- Each half alone: `?half=left` or `?half=right` on the page, `--half left|right` in node, draws that half's view full
+  frame as a plain view, so its passes and `film.state()` are those of an ordinary shot. Its state also carries
+  `split`: `half`, `crop` [482, 0, 956, 1080], `at` (where the strip goes in the frame), `alpha` and the gutter and
+  paper colour.
+- The fur join (not built): render each half like any shot (`passes.mjs --cut story --shot split --half left`, then
+  `--half right`, each into its own folder; `family_film.py`; `join.py --no-overlay --matte-fill`), crop the middle
+  956 columns of each joined frame, put the left at x 0 and the right at `state.split.at[0]` with `state.split.alpha`
+  on the paper, and lay the overlay on top. The right half has no family in it, so it needs only the plate.
+
+All-night (shot 3):
+
+- The corner clock steps, each step held long enough to read: 9:47, 9:48, 10:00, 10:15, 10:30, 10:45 PM, then on the
+  hour to 8:00 AM, then 8:15, 8:30, 8:45 and 9:00 AM (`CLOCK_STEPS`, about 0.28 s each between 1.4 s and 6.4 s into
+  the shot). Quarter hours through the whole night would give 45 steps of 3 frames, which strobes; so the quarters are
+  kept at the ends and the night goes by the hour. The wall clock, the sky and the light follow a smooth hour.
+- The moon is larger and crosses the window from right to left; the sun rises at the right, warmer and stronger. A
+  window-shaped patch of light (a spot light with the window's pane map, outside the window) slides across the room:
+  moonlight, then sunlight (`winLight`, `placeWin`, light preset `sunup` in `day.js`). The camera is still.
+- The caption sits on its own dark chips at the top left, under the clock: "Work piling up?" lands with the teal
+  envelope (0.72 s), "Life on hold?" (lime) joins it as the night turns to day (4.47 s, `ALL_NIGHT_TURN`). The chips
+  never dip, so the caption stays readable as the room goes from dark to light behind it.
+
+The other changes:
+
+- call: "It starts with one call." in the top area, clear of the forearm and the phone (the camera aims 0.3 lower).
+- go: the three run in a loose line on their own lanes (`go` paths in `story.js`), the ginger face toward the camera,
+  every face clear for most of the shot. The caption is at the bottom left.
+- overnight: the camera is 1.9 further back and a little lower, and the helpers stand further apart; the "New
+  proposal" button is whole in frame.
+- done: the 5:02 view brought in closer (`after-evening` in `CAM`, story cut only). The little "Overnight runs"
+  screen is larger, its heading reads, the helpers stand apart, the lamp stays on, the chair is empty at the end.
+- photo-end: "No more photos without you." at the top right, clear of the picture. The end card is rebuilt, each part
+  on a beat: the mark, "We build the systems." (beat 1), "You make the calls." (beat 3), the lime button "Get your
+  time back now" (beat 5, the strongest thing on the card), "cavies.studio" as plain text under it (beat 6).
+- The corner clock shows only in shots 1 to 4 and in dinner (6:30 PM).
+- The sound (`sound.mjs --cut story`): the cue list follows the new cut (the split's slide, all-night's turn, the end
+  card's beats). The bed is the same, faded over the last 4 beats; the mix is padded to the picture.
+
+Kept plates: night-desk, press-one, send-one, dinner and the photo part of photo-end were checked against round 3
+with `passes.mjs --only plate,state` (night-desk 20, 80, 130; press-one 773, 813, 843; send-one 1269, 1319, 1369;
+dinner 1626, 1676, 1731; photo-end 1744, 1774, 1799, against round 3's frames 51 later): every plate identical (0 of
+255) and every state the same.
+
+Commands as run on 5 Dec 2026:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --out out/story/one-press-story-r4-silent.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-r4-silent.mp4 --out out/story/one-press-story-r4.mp4
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node check-reach.mjs --cut story
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --cut story --shot split --half left --dir out/story-work/split-left --frames 200 --only plate,state   # and --half right
+```
+
+The whole render took 411 s (1,976 frames, RTX 4090, 5 Dec 2026; the first run, before the dinner caption went to
+two lines, took 512 s). The mix measured -15.7 LUFS integrated, true peak -1.8 dBFS, LRA 5.3 LU (145 cues). The film:
+1920 by 1080, 30 fps, 1,976 frames, 65.867 s, AAC 48 kHz stereo. The reach check: every family shot within 1.35, the
+worst 1.345 (night-desk, the owner's left paw, frame 71; the split 1.061, the handshake 1.258). Each half of the split
+was drawn alone at frame 200 (`out/story-work/split-left|right`, removed after): the left with the partner, the
+child and the puppy in its state, the right with nobody, each with its `split` entry.
+
+### The Cavies rep in fur (still r1, 5 Dec 2026)
+
+The target is studio-os `growth/showcase/family/TARGET.md`, "The Cavies rep's look". One still first: the rep and the
+owner shaking paws at the handshake framing (frame 610 of pass 4).
+
+- `family_lib.py`: a new member `rep` (seed 24, size 1.2, the owner's), the same body and fur as the family. Its coat
+  is the mark's (`studio/public/brand/cavies-mark.png`): teal `#22c3b3` on its own right (+z, on the left as we face
+  it, as in the mark), lilac `#d99be0` on its left, the family's cream blaze, a cream tuft, one teal and one lilac
+  ear. It wears nothing. The owner, the partner, the child, the puppy and the helpers are unchanged.
+- `family_film.py`: the role `rep`, object index 9 (`join.py` reads the mask colour `#80ff80` as 9). Two grips: a
+  paw the state marks `holds: 'paw'` (the shake) turns its palm to the body's middle and a little down, and is not
+  taken as a raised paw (which opens the mouth); a paw that holds `'case'` turns its palm down onto the handle. The
+  case itself, with the small mark on the lid, is the browser's and is in the plate.
+
+Commands as run:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --cut story --shot handshake --dir out/story-work/rep-still --only plate,overlay,depth,mask,held,state --frames 590,610,630
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/family_film.py -- --state <abs>/out/story-work/rep-still/state.json --out <abs>/out/story-work/rep-still/blender --layer both --frames 610
+uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/story-work/rep-still --frames 610 --check --no-overlay --matte-fill
+```
+
+Blender took 33 s for the frame (both layers, the scene build included, RTX 4090); the join 7 s.
+
+What the still shows (for Meow's verdict; no agent accepts it): the rep's teal side faces the camera, as in the
+clay; the lilac shows on its shaking arm and the far cheek, the cream blaze down the muzzle and chest. The face is
+seen side-on, so the small smile reads only a little. The case hangs from the right paw with the mark toward us. The
+owner is the accepted owner, untouched: at this three-quarter view the far rim of the glasses stands out past the
+face, as noted for the throw (`FACE_MAX`).
 
 ## The story cut, round 3 (animatic, 5 Dec 2026)
 
@@ -562,7 +696,7 @@ and after-evening 2138, at most 6 of 255, no pixel over 7.
   character once (the helpers as `cavy_film.py` does, the owner, partner and child through `family_lib.py` with
   their held props left to the browser, the puppy, the press paw), then poses them per frame from `family`. It
   renders the same two layers as `cavy_film.py` (`--layer cavies`, `--layer contact`), so `join.py` joins it the
-  same way; object indices: helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, paw 8. Same commands as above
+  same way; object indices: helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, paw 8, the story cut's rep 9. Same commands as above
   with `family_film.py` in place of `cavy_film.py`; also `--roles owner,pup`, `--nofur`, `--noset`, `--density`,
   `--preview`. A member whose pose has not changed since the last frame is not re-posed.
   - Grips (`fam_kwargs`): a mug or bowl is held between two inward palms cupped round it; the laptop with palms down
