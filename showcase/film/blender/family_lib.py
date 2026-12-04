@@ -467,9 +467,13 @@ FAMILY = {
     'partner': dict(A='#cd8644', B='#764126', ears=('#c07a3c', '#6c3a21'), hold='mug', handle=-1, mug_y=1.2,
                     wear='scarf', happy=True, tuft='#d4914e', scarf_y=1.5, blaze=1.1),
     'child': dict(A='#8f8a8a', B='#9c9797', ears=('#7d7878', '#857f7f'), hold='toast', wear='bow', tuft='#efe3cf', tuftcream=1.0, blaze=0.9),
+    # the story cut's Cavies rep (round 3, 5 Dec 2026; studio-os growth/showcase/family/TARGET.md, "The Cavies rep's
+    # look"): the coat of the mark (studio/public/brand/cavies-mark.png), teal on its own right (+z, left as we face
+    # it, as in the mark), lilac on its left, the cream blaze. Nothing worn; the case is the browser's (the plate).
+    'rep': dict(A='#22c3b3', B='#d99be0', ears=('#1fb3a5', '#cf8fd8'), hold='mug', tuft='#f2e6cc', tuftcream=1.0),
 }
-SEEDS = {'owner': 21, 'partner': 22, 'child': 23}
-SIZE = {'owner': 1.2, 'partner': 1.2, 'child': 0.95}
+SEEDS = {'owner': 21, 'partner': 22, 'child': 23, 'rep': 24}
+SIZE = {'owner': 1.2, 'partner': 1.2, 'child': 0.95, 'rep': 1.2}
 FUR_ROOT, FUR_TIP = 0.0026, 0.0008                   # the family's fibre width, at the root and the tip
 HEAD_PIV = np.array([0.15, 1.5, 0.0])                # what the top of the body turns about (film coordinates of the body)
 HEAD_W = (1.3, 1.95)                                 # how much of a head turn each height takes: none below 1.3, all above 1.95 (the mouth)

@@ -99,10 +99,11 @@ def browser_depth(n):
     return np.where(np.isnan(z), np.inf, z)
 def browser_mask(n):
     return np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3] > 127
-# the mask's exact colours (src/passes.js MASK): helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, pressing paw 8,
+# the mask's exact colours (src/passes.js MASK): helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, pressing paw 8, the
+# story cut's Cavies rep 9,
 # the same numbers as the Blender object index (family_film.py)
-MASKCOL = np.array([(0, 0, 0), (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255), (0, 255, 255), (255, 128, 0), (128, 0, 255)], float)
-NAMES = {1: 'cavy0', 2: 'cavy1', 3: 'cavy2', 4: 'owner', 5: 'partner', 6: 'child', 7: 'pup', 8: 'paw'}
+MASKCOL = np.array([(0, 0, 0), (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255), (0, 255, 255), (255, 128, 0), (128, 0, 255), (128, 255, 128)], float)
+NAMES = {1: 'cavy0', 2: 'cavy1', 3: 'cavy2', 4: 'owner', 5: 'partner', 6: 'child', 7: 'pup', 8: 'paw', 9: 'rep'}
 def mask_ids(n):
     m = np.fromfile(f'{D}/mask/{n:04d}.rgba', np.uint8).reshape(H, W, 4)[::-1, :, :3].astype(float)
     return np.argmin(((m[..., None, :] - MASKCOL[None, None]) ** 2).sum(-1), -1)
@@ -155,7 +156,7 @@ def ground_of(f):
     of the family in view (the press paw does not count), the surface the visible helpers stand on (the state's
     `ground`: the owner's desk top, 2.6, in the story cut; 0 on the old desk set's floor); otherwise the floor, 0.
     family_film.py puts its contact catcher at the same height."""
-    if any(f.get('family', {}).get(r, {}).get('visible') for r in ('owner', 'partner', 'child', 'pup')): return 0.0
+    if any(f.get('family', {}).get(r, {}).get('visible') for r in ('owner', 'partner', 'child', 'rep', 'pup')): return 0.0
     gs = [float(c.get('ground') or 0.0) for c in f['cavies'] if c['visible']]
     return min(gs) if gs else 0.0
 def floor_depth(f, g=0.0):
@@ -256,7 +257,7 @@ def cavy_layer(n, expo):
     # The helpers keep the floor rule (the accepted munch): with nobody of the family in view (the press paw does not
     # count) the shadow's own depth is not used. It comes from the set mesh, cut every fourth pixel where the depth
     # jumps, and at a card's edge that cut left a band of saw teeth with no shadow on the card.
-    fam_in = any(FRAME[n].get('family', {}).get(r, {}).get('visible') for r in ('owner', 'partner', 'child', 'pup'))
+    fam_in = any(FRAME[n].get('family', {}).get(r, {}).get('visible') for r in ('owner', 'partner', 'child', 'rep', 'pup'))
     if zsh is None or not fam_in:
         g = ground_of(FRAME[n]); zfl = np.where(sh > 0, floor_depth(FRAME[n], g), np.inf)
         shade = sh * A.contact * shown(zfl, A.lift)
@@ -348,7 +349,7 @@ for k, n in enumerate(frames):
         # the index is one sample a pixel: fur edge pixels that read 0 take the nearest cavy's number
         if ((a > 0) & (lab == 0)).any():
             _, (iy, ix) = ndimage.distance_transform_edt(lab == 0, return_indices=True); lab = np.where(lab == 0, lab[iy, ix], lab)
-        for i in range(8):
+        for i in range(9):
             bm = mid == i + 1; ba = a * (lab == i + 1)
             if bm.sum() < 50 or ba.sum() < 50: continue
             yy, xx = np.mgrid[0:H, 0:W]

@@ -62,7 +62,7 @@ STATE = os.path.abspath(arg('state', 'out/shot/state.json')); OUT = os.path.absp
 LAYER = arg('layer', 'cavies'); SAMPLES = int(arg('samples', 16 if LAYER == 'contact' else 128)); BOTH = LAYER == 'both'
 CSAMPLES = int(arg('contact-samples', 16)); CRES = int(100 * float(arg('res', 0.5)))
 BORDER = '--noborder' not in argv; NOFUR = '--nofur' in argv; NOSET = '--noset' in argv; PREVIEW = '--preview' in argv
-ROLES = set(arg('roles', 'helpers,owner,partner,child,pup,paw').split(','))
+ROLES = set(arg('roles', 'helpers,owner,partner,child,rep,pup,paw').split(','))
 DEN = float(arg('density', 1.0)); cavy_lib.configure(density=DEN); family_lib.configure(density=DEN, nofur=NOFUR)
 SDIR = os.path.dirname(STATE)
 st = json.load(open(STATE))
@@ -86,14 +86,14 @@ C4 = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))); C4i = C4
 def m4(e): return Matrix([[e[c * 4 + r] for c in range(4)] for r in range(4)])          # three.js elements are by column
 def bl_m(e): return C4 @ m4(e) @ C4i
 def lin3(h): return np.array(hexcol(h)[:3])
-INDEX = dict(owner=4, partner=5, child=6, pup=7, paw=8)
+INDEX = dict(owner=4, partner=5, child=6, pup=7, paw=8, rep=9)   # rep: the story cut's Cavies rep (round 3)
 def tag(o, n):
     o.pass_index = n
     for ch in o.children: tag(ch, n)
 
 # ---------------- who is on screen ----------------
 on = lambda f, r: f['family'].get(r, {}).get('visible', False) if 'family' in f else False
-cast_roles = [r for r in ('owner', 'partner', 'child', 'pup', 'paw') if r in ROLES and any(on(f, r) for f in todo)]
+cast_roles = [r for r in ('owner', 'partner', 'child', 'rep', 'pup', 'paw') if r in ROLES and any(on(f, r) for f in todo)]
 shown_h = sorted({c['index'] for f in todo for c in f['cavies'] if c['visible']}) if 'helpers' in ROLES else []
 print('CAST', cast_roles, 'helpers', shown_h, 'frames', len(todo))
 
@@ -135,7 +135,7 @@ def pose_helper(i, s, n):
 
 # ---------------- the family ----------------
 FAM = {}
-for r in ('owner', 'partner', 'child'):
+for r in ('owner', 'partner', 'child', 'rep'):
     if r in cast_roles: FAM[r] = Member(r, props=False)
 PUP = Puppy() if 'pup' in cast_roles else None
 PAW = None
@@ -426,7 +426,7 @@ def ground_of(f):
     """The height the contact shadow lies at (story cut, 4 Dec 2026): with nobody of the family in view (the press paw
     does not count), the surface the helpers stand on (the state's `ground`: the owner's desk top, 2.6, in the story
     cut's helper shots; 0 on the old desk set's floor); otherwise the floor. join.py takes the same height."""
-    if any(on(f, r) for r in ('owner', 'partner', 'child', 'pup')): return 0.0
+    if any(on(f, r) for r in ('owner', 'partner', 'child', 'rep', 'pup')): return 0.0
     gs = [float(c.get('ground') or 0.0) for c in f['cavies'] if c['visible']]
     return min(gs) if gs else 0.0
 
