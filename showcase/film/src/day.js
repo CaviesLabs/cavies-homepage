@@ -460,14 +460,15 @@ export function makeDay({ scene, G, story = null }) {
         const turn = tw(lt, 1.15, 1.45), bye = tw(lt, 2.05, 2.4, E.io), leave = tw(lt, 2.25, 2.8, E.io);
         const jump = seg(lt, 2.5, 2.87), go = E.out(jump), down = E.in(jump);
         const heading = lerp(lerp(-HALF + 0.08, -1.82, turn), DOOR_H, leave);   // r2: a small turn, so the face stays to the camera
-        // the story cut, round 3: the shot runs on after the leap; the owner hops on toward the door (1.3 a hop)
-        const on = story ? Math.max(0, lt - 2.87) : 0, more = Math.min(on / 0.42, 3) * 1.3;
+        // the story cut, round 3: the shot runs on after the leap; the owner hops on to the door (1.35 a hop, 0.22 s each)
+        // and is through it before the cut
+        const HOPT = 0.22, on = story ? Math.max(0, lt - 2.87) : 0, more = Math.min(on / HOPT, 4) * 1.35;
         const at = [OWNER_O[0] + DOOR_D[0] * (go * 2.2 + more), lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] + DOOR_D[1] * (go * 2.2 + more)];
         const up = seg(lt, 1.38, 1.58) * (1 - tw(lt, 2.05, 2.4, E.io));      // the paw up and the lean, 0..1
         // the swivel chair turns nearly side on as it is left, its back swinging away from the owner (to the right)
         if (lt > 2.5) { const k = E.io(tw(lt, 2.55, 2.87)); chair.rotation.y = -1.1 * k; chair.position.set(CHAIR_O.x + 0.4 * k, 0, CHAIR_O.z - 0.3 * k); }
         const rock = Math.sin((lt - 1.5) * Math.PI * 2 * 1.75) * seg(lt, 1.5, 1.62) * (1 - seg(lt, 2.08, 2.25));
-        const hop = bump(lt, 1.4, 1.78) * 0.6 + Math.sin(jump * HALF) * 1.0 * (on > 0 ? 1 - seg(on, 0, 0.2) : 1) + (on > 0.2 && on < 1.26 ? Math.abs(Math.sin(((on - 0.2) / 0.42) * Math.PI)) * 0.7 : 0);   // the leap rises while the root comes down off the seat
+        const hop = bump(lt, 1.4, 1.78) * 0.6 + Math.sin(jump * HALF) * 1.0 * (on > 0 ? 1 - seg(on, 0, 0.2) : 1) + (on > 0.2 && on < 0.2 + 4 * HOPT ? Math.abs(Math.sin(((on - 0.2) / HOPT) * Math.PI)) * 0.7 : 0);   // the leap rises while the root comes down off the seat
         const squash = 1 - bump(lt, 1.3, 1.44) * 0.1 + bump(lt, 1.46, 1.66) * 0.06 - bump(lt, 1.74, 1.86) * 0.06 - bump(lt, 2.4, 2.54) * 0.09 + bump(lt, 2.52, 2.7) * 0.05;   // and a crouch before the leap
         // sets r2: it leans in to the lid (the lid's near corner was 1.84 from the shoulder's root in r1, past the
         // Blender arm's 1.35) and sits back as the lid shuts
@@ -494,7 +495,7 @@ export function makeDay({ scene, G, story = null }) {
         const deskAhead = V(eyeW.x + Math.cos(heading) * 4, G.O.position.y + DH, eyeW.z - Math.sin(heading) * 4);
         const look = deskAhead.lerp(sw, reachSw).lerp(V(O.x - 3.3, DH + 0.6, O.z + 0.6), E.io(turn)).lerp(camW, bye).lerp(V(O.x - 6.6, eyeW.y, O.z - 4.8), leave);
         poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.5, hands: [left, right], holds, waves, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
-        if (on > 1.4) owner.visible = false;   // (story: through the door)
+        if (on > 0.78) owner.visible = false;   // (story: through the door)
       }
       const lampOn = s.lamp; lampO.userData.set(lampOn); lampsOn.office = lampOn;
       lampO.updateMatrixWorld(true); lampO.userData.lightAt.getWorldPosition(lampOL.position);
