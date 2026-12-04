@@ -29,8 +29,8 @@ export const LAY = {
   button: [3.45, 1.8],           // the button, beside the pile at the front right
   buttonScale: 0.72,
   work: [1.15, 1.75],            // where the list's props stand, in front of and left of the pile
-  run: [-3.15, 1.6, 0.3],        // shot 16: the overnight runs' little screen, about where the phone stood in shot 1 (x, z, turn)
-  runScale: 0.5,                 //   at the helpers' scale
+  run: [-3.45, 1.6, 0.3],        // shot 16: the overnight runs' little screen, about where the phone stood in shot 1 (x, z, turn)
+  runScale: 0.42,                //   a little under the helpers' scale (group 3: 0.3 left and smaller, was -3.15 and 0.5, to make room for ginger)
 };
 const P0 = LAY.pile;
 
@@ -236,7 +236,11 @@ export function makeStory({ scene, office }) {
     // (teal, ginger, lavender). Teal files the results that come off the screen, ginger keeps watch by the lamp,
     // lavender is asleep at the desk's left end. (Fur pass: teal 0.25 further back; the Blender teal is bigger than the
     // stand-in and its chest came through the in-tray's back wall.)
-    'night-desk-2': [{ p: ow(-1.75, 0.3), y: DH, f: -0.45, pop: [1.6, 2.45, 3.3] }, { p: ow(-2.75, -0.85), y: DH, f: -0.6 }, { p: ow(-4.7, -0.6), y: DH, f: -0.35, sleep: true }],
+    // (Group 3, 4 Dec 2026: the camera is nearly level, so the helpers read only side by side, and the screen hides
+    // whatever stands behind it at face height. Ginger hid behind teal and the screen. Now, left to right: lavender asleep
+    // at the left end, turned to us and 0.2 further forward; the screen; ginger just right of it, watching it; teal
+    // behind the in-tray, its face on the right, clear of the chair. Teal files the results into the tray.)
+    'night-desk-2': [{ p: ow(-1.6, 0.05), y: DH, f: -0.6, pop: [1.6, 2.45, 3.3] }, { p: ow(-2.55, 0.45), y: DH, f: -HALF - 0.35 }, { p: ow(-4.75, -0.4), y: DH, f: -HALF + 0.3, sleep: true }],
     'photo-end:2': 'end:2',
   };
 
@@ -385,11 +389,12 @@ export function makeStory({ scene, office }) {
     results.forEach((s) => { s.visible = false; }); zs.forEach((z) => { z.visible = false; });
     if (view === 'night-desk-2') {
       runT.set(lerp(0.15, 1.0, seg(lt, 0.3, 3.9)));
-      // the results come off the screen onto a stack in front of the teal helper
+      // the results come off the screen and are filed into the in-tray, right of teal's face (group 3: they arc high, over
+      // the helpers' heads; they used to land on a stack in front of the teal helper, where ginger stands now)
       runG.updateMatrixWorld(true); const from = runG.localToWorld(V(0.3, 1.4, 0.2)), RS = 0.55;
       results.forEach((s, i) => {
         const a0 = 0.9 + i * 0.85, k = tw(lt, a0, a0 + 0.6, E.io); s.visible = k > 0;
-        s.position.copy(arc(from, L(-2.3 + i * 0.04, DH + 0.02 + i * 0.03, 1.2 + (i % 2) * 0.05), k, 0.6)); s.rotation.set(-HALF, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.5, 1, k) * RS);
+        s.position.copy(arc(from, L(-0.55 + i * 0.04, DH + 0.25 + i * 0.03, 1.35 + (i % 2) * 0.05), k, 1.3)); s.rotation.set(-HALF, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.5, 1, k) * RS);
         const sk = seg(lt, a0 + 0.65, a0 + 0.9); s.userData.stamp.visible = sk > 0; s.userData.stamp.scale.setScalar(Math.max(0.0001, lerp(2.2, 1, E.out5(sk)))); s.userData.stamp.material.opacity = sk;
       });
       const sl = POSE['night-desk-2'][2].p;
