@@ -20,6 +20,16 @@ export const emailTex = (when = '9:02 am') => canvasTex(1200, 800, (ctx, w, h) =
   chip(56, 'Plans.pdf'); chip(380, 'Brief.pdf');
 });
 
+// The story cut's one more enquiry (pass 2): a teal envelope, so it stands out on the white pile at night and is the
+// same thing on top of the pile in the morning. Its words face the camera.
+export const enquiryTex = () => canvasTex(1200, 800, (ctx, w, h) => {
+  ctx.fillStyle = C.teal; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#2a9e94'; ctx.lineWidth = 14; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(30, 30); ctx.lineTo(w / 2, h * 0.5); ctx.lineTo(w - 30, 30); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; rr(ctx, 120, 420, w - 240, 300, 34); ctx.fill();
+  txt(ctx, 'New enquiry', w / 2, 610, f(800, 120), C.ink, 'center');
+});
+
 export const buttonTex = (label, bg, fg) => canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   const parts = label.split('\n');
