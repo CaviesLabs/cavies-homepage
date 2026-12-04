@@ -97,7 +97,8 @@ cue(A('morning-desk', 1.55), 'light', -15);
 // 5: the press at 1.75 s
 cue(A('press-one', 1.71), 'soft', -8); cue(A('press-one', 1.75), 'tap', -2); cue(A('press-one', 1.83), 'confirm', -5);
 // 6: up from behind the in-tray, a somersault each, a soft landing
-cue(A('pop-up', 0), 'swish', -10); each(3, (i) => { const t0 = A('pop-up', 0.15 + i * 0.24); cue(t0 + 0.05, 'pop', -9); cue(t0 + 0.94, 'soft', -7); }); cue(A('pop-up', 0.4), 'wheek', -10); cue(A('pop-up', 0.9), 'wheek', -12);
+// (pass 2: story.js POP_T0 and POP_JUMP; each lands at t0 + 0.2 + its jump: 0.95, 1.14, 1.33 s, was 1.09, 1.33, 1.57)
+cue(A('pop-up', 0), 'swish', -10); each(3, (i) => { const t0 = A('pop-up', 0.15 + i * 0.24); cue(t0 + 0.05, 'pop', -9); cue(t0 + 0.2 + [0.6, 0.55, 0.5][i], 'soft', -7); }); cue(A('pop-up', 0.4), 'wheek', -10); cue(A('pop-up', 0.9), 'wheek', -12);
 // 7: the enquiry first, then the pile three at a time
 cue(A('eat', 0.15), 'wheek', -10); cue(A('eat', 0.66), 'crumple', -8); each(5, (i) => cue(A('eat', 1.25 + i * 0.27), 'crumple', -11 - (i % 3))); cue(A('eat', 2.9), 'wheek', -12);
 // 8 to 12: a light tick on each list cut, then that prop's one action, and the helper's hop

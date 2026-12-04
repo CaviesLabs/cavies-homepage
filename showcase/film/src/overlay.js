@@ -45,7 +45,7 @@ const STORY_CAPS = STORY ? [
   { shot: 'pop-up', lines: [{ text: 'The cavies do the rest.', t: 0.25 }] },
   { shot: 'eat', lines: [{ text: 'They eat paperwork.', t: 0.9 }] },
   { shot: LIST, list: true, lines: [{ text: ['Proposals.', 'Filing.', 'Reports.', 'Spreadsheets.', 'Invoices.'].map((w) => w).join(' '), words: LIST.map((n) => S[n].a - S[LIST[0]].a + 0.08), join: true }] },
-  { shot: 'send-one', lines: [{ text: 'Nothing goes out', t: 0.3 }, { text: 'until you say so.', t: 0.6 }] },
+  { shot: 'send-one', br: true, lines: [{ text: 'Nothing goes out', t: 0.3 }, { text: 'until you say so.', t: 0.6 }] },
   { shot: 'done', lines: [{ text: 'Done for the day.', t: 0.95 }] },
   { shot: 'dinner', lines: [{ text: 'Home for dinner.', t: 0.35 }] },
   { shot: 'night-desk-2', lines: [{ text: 'The long runs go overnight.', t: 0.9 }, { text: 'Without you.', em: true, t: 2.1 }] },
