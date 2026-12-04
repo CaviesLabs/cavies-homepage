@@ -15,6 +15,28 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the animatic's pass 4 on Meow's notes, and the Cavies rep in fur as a still, put to Meow: 5 December 2026 (evening)
+
+**What shipped**
+- Nothing on the site. Meow and his partner watched the animatic of 5 Dec (`-r3`) and sent notes, 5 Dec: the dinner table and the photo as one split frame; the opening line must name the pain; "done for the day / home for dinner" must prove the benefit ("no more late nights", "no more skipped dinner"); the end card as "We build the systems. You make the calls.", then "Get your time back now" as a highlight, then cavies.studio; the rep as a big cavy in the mark's colours: "good". His words are in studio-os `growth/showcase/TREATMENT-3.md`, "Pass 2".
+- The story cut is changed in place by one Opus 5.5 worker (55b346c to 77554cd): 18 shots, 115 beats, 1,976 frames, 65.87 s. New shot `split` (the home at night on the left half, the photo on the right) in place of `home-wait` and `photo`. Captions: `all-night` "Work piling up?" then "Life on hold?"; `call` "It starts with one call."; `done` "No more late nights."; `dinner` "No more skipped dinners."; the photo of `photo-end` "No more photos without you."; the end card as he asked. In `all-night` the clock steps (quarter hours in the first and last hour, hours between), the moon is larger and a patch of window light crosses the floor.
+- The Cavies rep is in the Blender family (8ffdf3d, 1dada2b: role `rep`, the mark's coat, a handshake grip and a case grip). One still at the handshake framing.
+- Output, in `Cavies Studio/output/showcase-2026-12/`: `one-press-story-animatic-r4.mp4` (137 cues or so, -15.7 LUFS), `-r4-sheet.jpg`, `-r4-changes.jpg`; `one-press-rep-fur-still-r1.jpg`, `-r1-sheet.jpg`. Put to Meow as row 5 of goal 7 (its third round) and row 1 of the rep's look.
+
+**Open**
+- Meow's verdict on the animatic and on the rep's still. No fur shot before his yes on both. PR #53 stays a draft.
+- For the fur: each half of `split` renders alone with `--half left|right` and its state carries the crop and the place; the join for it is planned in the README and not built. The window light of `all-night` is not in the state's lamps yet, so a fur render would miss it. The plates of `night-desk`, `press-one`, `send-one`, `dinner` and the photo part of `photo-end` are identical to the last pass, so their frames in `out/final-story/` can be used again (the pass 4 frame numbers are 51 lower than pass 3's for the same pictures).
+- Small faults left: in `done`, 1532 to 1609, the leaving owner passes partly behind the helpers; in the rep's still the far rim of the owner's glasses stands past the face at that angle; `press-one`, the paw rests on the label (kept for its fur).
+
+**How to verify**
+- `showcase/film/README.md`, the pass 4 section: the render, the checks, the halves of the split, the rep's still and the sound, as run.
+
+**Disk**
+- The worker removed its scratch and working folders (about 280 MB) and a compare worktree. Kept: `out/final-story/` 2.5 GB, `out/story/` 153 MB, `out/final/` and the rest 3.8 GB. The `-r3` film was deleted from the output folder and its sheets moved to `old-rounds/`. C: 847 GB free.
+
+**Models and what was not verified**
+- Fable 5.2 (the seat) wrote the captions and the plan and checked the sheet and the still. Opus 5.5 built both. No agent has watched the film at speed or heard it. The rep is one frame, not a moving shot. The split has not been joined in fur.
+
 ## "One press": the story cut in fur not accepted; the reworked cut as an animatic, put to Meow: 5 December 2026
 
 **What shipped**
