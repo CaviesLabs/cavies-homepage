@@ -26,9 +26,84 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
-## The story cut (animatic, 4 Dec 2026)
+## The story cut, round 3 (animatic, 5 Dec 2026)
 
-The film was recut as one story: one evening, lost and given back (studio-os `growth/showcase/TREATMENT-2.md`,
+Round 3 rebuilt the story cut in place (studio-os `growth/showcase/TREATMENT-3.md`): the family waits at home, the
+night runs into day at the desk, the owner calls Cavies, a Cavies rep shakes paws and hands over the button and the
+three helpers, the work gets done, the long runs are set going overnight, and the owner goes home. It is 19 shots,
+116 beats of Stylin', 66.43 s, 1,993 frames (0 to 1992). Round 2 is commit 2b62868. The old 26-shot cut stays the
+default and is unchanged. Round 3 is drawn with clay stand-ins and three.js sets only; no shot of it is in fur yet.
+
+| # | shot | beats | frames | clock | caption |
+|---|------|-------|--------|-------|---------|
+| 1 | night-desk | 8 | 0-141 | 9:47 PM (large) | none |
+| 2 | home-wait | 6 | 142-243 | 9:47 PM | none |
+| 3 | photo | 4 | 244-312 | 9:47 PM | none |
+| 4 | all-night | 12 | 313-518 | 9:48 PM to 9:00 AM | Every business runs on work nobody was hired to do. |
+| 5 | call | 5 | 519-603 | 9:00 AM | Then you call Cavies. |
+| 6 | handshake | 6 | 604-706 | none | We learn how your work runs. |
+| 7 | handover | 6 | 707-809 | none | We build a system that fits. |
+| 8 | press-one | 5 | 810-895 | none | You press one button. |
+| 9 | go | 4 | 896-963 | none | The cavies do the rest. |
+| 10 | list-draft | 4 | 964-1032 | none | Proposals. |
+| 11 | list-file | 4 | 1033-1101 | none | Proposals. Filing. |
+| 12 | list-report | 4 | 1102-1169 | none | ... Reports. |
+| 13 | list-sheet | 4 | 1170-1238 | none | ... Spreadsheets. |
+| 14 | list-invoice | 4 | 1239-1306 | none | ... Invoices. |
+| 15 | send-one | 7 | 1307-1426 | none | Everything is one click. |
+| 16 | overnight | 7 | 1427-1546 | none | The long runs go overnight. |
+| 17 | done | 7 | 1547-1666 | none | Done for the day. |
+| 18 | dinner | 7 | 1667-1786 | 6:30 PM | Home for dinner. |
+| 19 | photo-end | 12 (4 + 8) | 1787-1992 (end card from 1856) | none | We build the systems that do the boring work. / You make the calls. |
+
+How it is put together:
+
+- Kept shots. Shots 1, 3, 8, 15 and 18 and the photo half of 19 are round 2's, and keep their beats. Each of 3, 8,
+  15, 18 and 19 carries `was` in `shots.js`: the beat it started on in round 2. `main.js` poses such a shot as if it
+  still started there (the overlay keeps the new time), so the picture under the overlay is round 2's frame for frame
+  and its fur frames in `out/final-story/<shot>/` can be used again. Shot 3 is one frame longer than in round 2 (69
+  frames, was 68): its last frame, 312, has no fur frame yet.
+- The in-tray is on the desk at night and in the press close-up only: round 2's press-one has its corner at the left
+  edge, so it stays there to keep that shot's plate. The helpers wait where the tray would stand, out of the close-up.
+- All-night's caption: the room runs from dark to light behind it, so the caption dips out for about 0.4 s while the
+  room passes mid-grey and comes back in the day's colours (`overlay.js`, `dip`).
+- `story.js` stages every office shot of the cut: the pile and the teal "New enquiry" envelope, the in-tray (at night
+  only), the button (on the desk from the handover), the rep and its case, the phone in the owner's paw, the list's
+  props, the Send card, the "Overnight runs" card and the little overnight screen, and the new photo. `STORY_CLOCK` and
+  `storyClock()` give the corner clock; in all-night it runs from 9:48 PM to 9:00 AM between 1.8 s and 6.3 s into the
+  shot, and the wall clock runs with it. `STORY_RAMP` takes all-night's light from 'night' to 'morning' over the same
+  span; the sky in the window is drawn each step (`nightSkyTex`: the moon crosses and sets, the sun comes up) and the
+  desk lamp fades out as the daylight comes in.
+- The rep (`family.js`, role `rep`, mask colour `#80ff80`): a stand-in the owner's size in the mark's coat, teal on
+  its right side and lilac on its left with a cream blaze down the face. It carries a wine case with the small Cavies
+  mark on the lid. No name on screen.
+- Home (`day.js`, view `home-wait`): the dinner shot's camera at night (light `homeNight`). The owner's chair is
+  empty with a full plate at it, steam thins and stops over the pot, the partner lowers a phone and looks at the
+  empty place, the child rests its chin on its paws and its eyes close, the puppy looks off to the left. There is no
+  door in the home set, and adding one would change the kept dinner shot, so the puppy looks toward where it would be.
+- The helpers: they land out of the case in the handover at the front left (`LAY.wait`) and wait there through the
+  press, so the press close-up stays round 2's. In 'go' each runs its own lane to the pile (`path` in a helper's
+  pose, `main.js`): ginger behind, lavender in the middle, teal in front.
+- Two shots borrow the old cut's views with `cam`: 'done' is the old 5:02 exit ('after-evening', 0.3 s in), now with
+  the lamp left on, the helpers working by the little overnight screen and the owner going out of the door; 'dinner'
+  is 'after-dinner'.
+- The end card has two lines and no third: "We build the systems that do the boring work." and "You make the calls."
+- The sound: `sound.mjs --cut story` has round 3's cue list. The library has no phone ring and no door, so the phone
+  is the ping and tones of ui/confirm and the door is a soft wood knock. The bed is ducked under all-night and faded
+  over the last four beats; the mix is padded to the picture.
+
+Commands as run on 5 Dec 2026:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --stills 5.0,7.5 --ss 1   # out/story/still-<n>.png
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --out out/story/one-press-story-r3-silent.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-r3-silent.mp4 --out out/story/one-press-story-r3.mp4
+node check-reach.mjs --cut story
+```
+
+## The story cut, rounds 1 and 2 (animatic, 4 Dec 2026)
+
+Round 3 (above) replaced this shot list; the notes below are kept for the shots it kept. The film was recut as one story: one evening, lost and given back (studio-os `growth/showcase/TREATMENT-2.md`,
 goal 7). It is 17 shots, 95 beats of Stylin', 54.43 s, 1,633 frames. The old 26-shot cut stays the default and is
 unchanged. The story cut is chosen by a flag:
 

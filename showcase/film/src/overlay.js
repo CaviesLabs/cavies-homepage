@@ -89,14 +89,15 @@ export function buildOverlay(root) {
   root.appendChild(end);
   if (STORY) end.classList.add('story');   // round 3: two lines only, the second as large as a caption
   const brand = end.querySelector('.brand'), url = end.querySelector('.url'), calls = end.querySelector('.calls'), dayLine = end.querySelector('.day'), pw = [...end.querySelectorAll('.pitch span')];
-  // night (0 to 1) sets the caption's colours (lerped in a short crossover for the night running into day, all-night)
+  // night (0 or 1) sets the caption's colours; all-night's runs from 1 to 0 (see dip below)
   const mix = (a, b, k) => '#' + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - k) + parseInt(b.slice(1 + i, 3 + i), 16) * k).toString(16).padStart(2, '0')).join('');
   const word = (el, k) => { el.style.opacity = k; el.style.transform = `translateY(${(1 - k) * 0.35}em)`; };
 
   return {
     update(t, night, shot, view) {
-      // a fractional night (all-night) crosses over quickly in the middle, so the caption never sits mid-grey on a mid-grey room
-      const n0 = Math.min(1, Math.max(0, ((Number(night) || 0) - 0.42) / 0.16)), nk = n0 * n0 * (3 - 2 * n0);
+      // a fractional night (all-night): the caption dips out as the room passes mid-grey, its colours change at the
+      // bottom of the dip, and it comes back (about 0.4 s), so it is never mid-grey on a mid-grey room
+      const nv = Math.min(1, Math.max(0, Number(night) || 0)), nk = nv > 0.5 ? 1 : 0, dip = Math.min(1, Math.abs(nv - 0.5) / 0.07);
       root.style.setProperty('--fg', mix('#39292d', '#f7f7f2', nk));
       root.style.setProperty('--scrim', mix('#eeeee7', '#1d1720', nk));
       root.style.setProperty('--accent', mix('#69313e', '#dcf59b', nk));
@@ -107,7 +108,7 @@ export function buildOverlay(root) {
         if (!on) continue;
         const lt = t - S[span[0]].a, lts = t - shot.a;   // words count from the first shot; a label from its own shot
         side = c.tr ? 'tr' : c.tl ? 'tl' : c.br ? 'br' : 'bl';
-        fadeK = c.fade && shot.name === c.fade[0] ? 1 - seg(lts, c.fade[1], c.fade[2]) : 1; c.el.style.opacity = fadeK;
+        fadeK = c.fade && shot.name === c.fade[0] ? 1 - seg(lts, c.fade[1], c.fade[2]) : 1; fadeK *= dip; c.el.style.opacity = fadeK;
         if (c.eEl) { if (typeof c.e !== 'string') c.eEl.textContent = c.e[shot.name] || ''; word(c.eEl, E.out5(seg(lts, 0.05, 0.5))); }
         c.words.forEach((w) => word(w.el, E.out5(seg(lt, w.t, w.t + 0.45))));
         if (c.smallEl) word(c.smallEl, E.out5(seg(lt, 0.7, 1.15)));
