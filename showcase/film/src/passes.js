@@ -208,7 +208,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
     const p = info();
     const hex = (c) => '#' + c.getHexString();
     return {
-      t: p.t, frame: Math.round(p.t * FPS), shot: p.shot, view: p.view, width: W, height: H,
+      t: p.t, frame: Math.round(p.t * FPS), shot: p.shot, view: p.view, width: W, height: H, ...(p.split ? { split: p.split } : {}),
       camera: { matrixWorld: [...camera.matrixWorld.elements], fov: camera.fov, aspect: camera.aspect, near: camera.near, far: camera.far, rig: getCam() },
       sun: { position: sun.position.toArray(), target: sun.target.position.toArray(), color: hex(sun.color), intensity: sun.intensity },
       hemi: { sky: hex(hemi.color), ground: hex(hemi.groundColor), intensity: hemi.intensity },

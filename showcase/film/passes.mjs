@@ -1,6 +1,7 @@
 // The browser half of the Blender cavies: for every frame of one shot, write the passes the join needs.
 //   node passes.mjs --shot munch [--dir out/munch] [--ss 2] [--only plate,overlay,depth,mask,held,state,film] [--frames 333,360]
 //   --cut story: a shot of the story cut (src/shots.js); the default dir is out/story/<shot>
+//   --half left|right: one half of the split, full frame (out/story/split-<half>)
 // Writes into <dir>:
 //   plate/NNNN.png    the set without the cavies' colour, with their shadows, no captions (1920x1080)
 //   overlay/NNNN.png  the captions alone, clear background
@@ -18,7 +19,9 @@ const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return
 const shot = SHOTS[arg('shot', 'munch')];
 if (!shot) throw new Error('no such shot');
 const cut = arg('cut', null);
-const dir = arg('dir', cut ? `out/${cut}/${shot.name}` : `out/${shot.name}`);
+// --half left|right: the split's one half (story cut, pass 4), drawn full frame as a plain view; dir out/story/split-<half>
+const half = arg('half', null);
+const dir = arg('dir', cut ? `out/${cut}/${shot.name}${half ? `-${half}` : ''}` : `out/${shot.name}`);
 const ss = arg('ss', '2');
 const only = new Set(arg('only', 'plate,overlay,depth,mask,state').split(','));
 mkdirSync(dir, { recursive: true });
@@ -31,7 +34,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true, args:
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.error('console:', m.text()); });
-await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=${ss}${cut ? `&cut=${cut}` : ''}`);
+await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=${ss}${cut ? `&cut=${cut}` : ''}${half ? `&half=${half}` : ''}`);
 await page.waitForFunction(() => window.film && window.film.ready, null, { timeout: 60000 });
 const fps = await page.evaluate(() => window.film.fps);
 const clip = { x: 0, y: 0, width: 1920, height: 1080 };

@@ -34,6 +34,8 @@ const LIGHT = {
   night: { sun: 0.4, col: '#8fa0ff', hemi: 0.15, env: 0.05, dark: 1, dir: [-38, 80, 46], sky: 'night', bloom: 0.55 },
   // the story cut, round 3: home at 9:47 PM (home-wait), lit by the floor lamp, a little more fill than the office night
   homeNight: { sun: 0.35, col: '#8fa0ff', hemi: 0.22, env: 0.07, dark: 1, dir: [-38, 80, 46], sky: 'night', bloom: 0.45 },
+  // the story cut, pass 4: the end of all-night, 9 AM, a warmer and stronger sun than the morning's
+  sunup: { sun: 1.95, col: '#ffc98c', hemi: 0.6, env: 0.22, dark: 0, dir: [-70, 44, 40], sky: 'morning', bloom: 0.25 },
 };
 const VIEW_LIGHT = { 'before-morning': 'morning', 'after-morning': 'morning', 'before-night': 'night', 'after-evening': 'late', 'after-dinner': 'dinner' };
 

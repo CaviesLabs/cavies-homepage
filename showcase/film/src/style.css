@@ -44,3 +44,19 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 /* the story cut, round 3: the end card has two lines; the second ("You make the calls.") in the caption's serif */
 .end.story .calls { margin-top: 34px; font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 76px; letter-spacing: -0.01em; }
 .end.story .url { margin-top: 36px; }
+/* the story cut, pass 4: a caption on its own dark panel (all-night: the room runs from night to day behind it) */
+.cap.panel { top: 176px; left: 92px; }
+.cap.panel .head { font-size: 80px; color: #f7f7f2; }
+.cap.panel .line { display: flex; gap: 18px; }
+.cap.panel .chip { display: inline-block; background: rgba(29, 23, 32, 0.82); padding: 14px 40px 22px; border-radius: 30px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.25); will-change: transform, opacity; }
+.cap.panel .w.em { color: #dcf59b; }
+/* the story cut, pass 4: the end card. Two lines, the call to action (the strongest thing on the card), the address */
+.end.p4 { background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 58%, rgba(247, 247, 242, 0) 78%); }
+.end.p4 .brand { margin-top: 44px; }
+.end.p4 .mark { width: 76px; height: 76px; border-radius: 17px; }
+.end.p4 .word { font-size: 38px; }
+.end.p4 .pitch { font-size: 86px; margin-top: 24px; }
+.end.p4 .calls { margin-top: 6px; font-size: 56px; color: #68615f; }
+.end.p4 .cta { margin-top: 46px; font-weight: 800; font-size: 80px; letter-spacing: -0.015em; color: #2b1d21; background: #dcf59b; padding: 30px 84px 36px; border-radius: 999px;
+  border: 4px solid #39292d; box-shadow: 0 16px 0 -2px #a9d63f, 0 22px 48px rgba(57, 41, 45, 0.32); display: inline-block; will-change: transform, opacity; }
+.end.p4 .url { margin-top: 36px; background: none; padding: 0; font-weight: 700; font-size: 42px; letter-spacing: 0.03em; color: #39292d; }

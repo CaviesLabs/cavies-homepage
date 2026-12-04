@@ -54,27 +54,36 @@ const oldList = [
 // `was`: a shot kept from round 2 (commit 2b62868) is posed at its round 2 time. The beat it started on then is given,
 // and main.js poses the shot as if it still started there (the overlay keeps the new time), so its picture under the
 // overlay is round 2's frame for frame, and its fur frames (out/final-story/<shot>/) can be used again.
+// Pass 4 (TREATMENT-3.md, "Pass 2: Meow's notes on the animatic", 5 Dec 2026): 18 shots, 115 beats. The split
+// replaces home-wait and photo: one frame, two halves side by side (`split`: the view of each half, left and right).
 const storyList = [
   ['night-desk', 8],                     // 1   9:47 PM  the owner types alone; the phone: "Dinner's getting cold"
-  ['home-wait', 6],                      // 2   9:47 PM  home, the dinner shot's camera: full plates, the owner's chair empty
-  ['photo', 4, { was: 8 }],              // 3   9:47 PM  close on the frame: the family without the owner
-  ['all-night', 12],                     // 4   9:48 PM to 9:00 AM  one more enquiry; the night runs into day
-  ['call', 5],                           // 5   9:00 AM  the paw holds the phone: "Cavies Studio", "Calling"
-  ['handshake', 6],                      // 6   the Cavies rep and the owner shake paws
-  ['handover', 6],                       // 7   the case on the desk: the button and three helpers come out
-  ['press-one', 5, { was: 24 }],         // 8   the paw presses the button
-  ['go', 4],                             // 9   the helpers run to the pile
-  ['list-draft', 4],                     // 10  Proposals.
-  ['list-file', 4],                      // 11  Filing.
-  ['list-report', 4],                    // 12  Reports.
-  ['list-sheet', 4],                     // 13  Spreadsheets.
-  ['list-invoice', 4],                   // 14  Invoices.
-  ['send-one', 7, { was: 55 }],          // 15  "Send P-0412 to Dana?" and the paw presses Send
-  ['overnight', 7],                      // 16  late afternoon: "Overnight runs", the paw presses Run overnight
-  ['done', 7, { cam: 'after-evening', lead: 0.3 }],    // 17  the laptop shut, a wave, the owner leaves; the lamp stays on
-  ['dinner', 7, { cam: 'after-dinner', was: 68 }],     // 18  6:30 PM  home
-  ['photo-end', 12, { mid: 4, was: 83 }],              // 19  the framing of shot 3, the new photo | the end card
+  ['split', 7, { split: ['home-wait', 'photo'] }],   // 2   9:47 PM  the dinner table at home | the photo on the desk
+  ['all-night', 12],                     // 3   9:48 PM to 9:00 AM  one more enquiry; the night runs into day
+  ['call', 5],                           // 4   9:00 AM  the paw holds the phone: "Cavies Studio", "Calling"
+  ['handshake', 6],                      // 5   the Cavies rep and the owner shake paws
+  ['handover', 6],                       // 6   the case on the desk: the button and three helpers come out
+  ['press-one', 5, { was: 24 }],         // 7   the paw presses the button
+  ['go', 4],                             // 8   the helpers run to the pile
+  ['list-draft', 4],                     // 9   Proposals.
+  ['list-file', 4],                      // 10  Filing.
+  ['list-report', 4],                    // 11  Reports.
+  ['list-sheet', 4],                     // 12  Spreadsheets.
+  ['list-invoice', 4],                   // 13  Invoices.
+  ['send-one', 7, { was: 55 }],          // 14  "Send P-0412 to Dana?" and the paw presses Send
+  ['overnight', 7],                      // 15  late afternoon: "Overnight runs", the paw presses Run overnight
+  ['done', 7, { cam: 'after-evening', lead: 0.3 }],    // 16  the laptop shut, a wave, the owner leaves; the lamp stays on
+  ['dinner', 7, { cam: 'after-dinner', was: 68 }],     // 17  6:30 PM  home
+  ['photo-end', 14, { mid: 4, was: 83 }],              // 18  the photo, the new photo | the end card (10 beats)
 ];
+// The split's halves: `?half=left` or `?half=right` on the page (`--half left` in node) draws that half's view
+// full frame, as a plain view, so its passes and film.state() are those of an ordinary shot (the fur can follow).
+// Without it the page draws both halves and lays them side by side (main.js, SPLIT in story.js).
+export const HALF = (() => {
+  if (typeof location !== 'undefined' && location.search) { const h = new URLSearchParams(location.search).get('half'); if (h) return h; }
+  if (typeof process !== 'undefined' && process.argv) { const i = process.argv.indexOf('--half'); if (i > 0) return process.argv[i + 1]; }
+  return null;
+})();
 const list = STORY ? storyList : oldList;
 export const SHOTS = {};
 const fr = (s) => Math.round(s * 30) / 30;
@@ -82,6 +91,7 @@ let beats = 0;
 export const ORDER = list.map(([name, n, o = {}]) => {
   const a = beats === 0 ? 0 : fr(BEAT0 + beats * BEAT);
   const s = { name, a, b: fr(BEAT0 + (beats + n) * BEAT), beats: n, cam: o.cam };
+  if (o.split) s.split = o.split;
   if (o.mid) s.mid = fr(BEAT0 + (beats + o.mid) * BEAT) - a;   // seconds into the shot
   if (o.lead) s.lead = o.lead;
   if (o.was !== undefined) { s.was = fr(BEAT0 + o.was * BEAT); s.wasB = fr(BEAT0 + (o.was + n) * BEAT); }   // the story cut: where a kept shot started and ended in round 2
@@ -93,4 +103,5 @@ if (STORY) for (const [name, n, o = {}] of oldList) SHOTS[name] = { name, a: 1e4
 export const DURATION = ORDER[ORDER.length - 1].b;
 export const shotAt = (t) => ORDER.find((s) => t < s.b - 1e-6) || ORDER[ORDER.length - 1];
 // Which set and camera a moment uses: a shot with an inner cut has two views, 'name' and 'name:2'.
-export const viewOf = (shot, t) => (shot.mid !== undefined && t - shot.a >= shot.mid - 1e-6 ? `${shot.name}:2` : shot.cam || shot.name);
+// The split: `half` ('left' or 'right'; HALF when the page was asked for one half) picks the view of that half.
+export const viewOf = (shot, t, half = HALF) => (shot.split ? shot.split[half === 'right' ? 1 : 0] : shot.mid !== undefined && t - shot.a >= shot.mid - 1e-6 ? `${shot.name}:2` : shot.cam || shot.name);

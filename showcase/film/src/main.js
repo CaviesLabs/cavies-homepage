@@ -18,8 +18,8 @@ import { makeCavies } from './cavy.js';
 import * as T from './tex.js';
 import * as T2 from './tex2.js';
 import { buildOverlay } from './overlay.js';
-import { SHOTS, DURATION, shotAt, viewOf, STORY } from './shots.js';
-import { makeStory, STORY_OFFICE, STORY_LIGHT, STORY_RAMP } from './story.js';
+import { SHOTS, DURATION, shotAt, viewOf, STORY, HALF as HALF_SIDE } from './shots.js';
+import { makeStory, STORY_OFFICE, STORY_LIGHT, STORY_RAMP, SPLIT } from './story.js';
 import { makeDay } from './day.js';
 import { pressPaw, posePaw, BODY as FBODY, ARM } from './family.js';
 import * as T3 from './tex3.js';
@@ -431,9 +431,9 @@ async function boot() {
   const S = SHOTS;
 
   // pose(t) sets every object for second t; update(t) poses and draws.
-  function pose(t) {
+  function pose(t, half = HALF_SIDE) {
     t = clamp(t, 0, DURATION - 0.001);
-    const shot0 = shotAt(t), view = viewOf(shot0, t), tFilm = t;
+    const shot0 = shotAt(t), view = viewOf(shot0, t, half), tFilm = t;
     // the story cut, round 3: a shot kept from round 2 (`was`) is posed at its round 2 time, so its picture is round
     // 2's frame for frame (every t-driven wobble, blink and wag included); only the overlay takes the new time
     let shot = shot0;
@@ -623,10 +623,31 @@ async function boot() {
     placeFed();
 
     overlay.update(tFilm, dark, shot0, view);
-    poseInfo = { t: tFilm, shot: shot.name, view };
+    // the split: which half this is and where its middle strip goes in the frame (story.js SPLIT), for the fur's join
+    poseInfo = { t: tFilm, shot: shot.name, view, ...(shot0.split ? { split: SPLIT.state(tFilm - shot0.a, half || 'left') } : {}) };
   }
   let poseInfo = null, lightNow = null;
-  function update(t) { pose(t); composer.render(1 / FPS); }
+  // The split (story cut, pass 4): each half is drawn as a plain full frame of its own view, and the middle SPLIT.w
+  // pixels of it are laid into its half of the frame, on paper, with a thin gutter between (a full-frame picture's
+  // middle strip is exactly what a camera of the same vertical field of view and the half's aspect sees). With
+  // ?half=left or right the page draws only that half's view, full frame (shots.js HALF), and nothing is laid on.
+  const splitCv = document.createElement('canvas'); splitCv.width = W; splitCv.height = H; splitCv.id = 'split';
+  splitCv.style.cssText = 'position:absolute;inset:0;width:1920px;height:1080px;display:none;';
+  canvas.after(splitCv); const sctx = splitCv.getContext('2d'); sctx.imageSmoothingQuality = 'high';
+  function update(t) {
+    const shot = shotAt(clamp(t, 0, DURATION - 0.001));
+    if (!(STORY && shot.split && !HALF_SIDE)) { splitCv.style.display = 'none'; pose(t); composer.render(1 / FPS); return; }
+    const lt = t - shot.a, L = SPLIT.layout(lt);
+    sctx.fillStyle = SPLIT.paper; sctx.fillRect(0, 0, W, H);
+    for (const side of ['right', 'left']) {   // the left last: its pose (and its overlay) is the one left standing
+      pose(t, side); composer.render(1 / FPS);
+      const p = L[side]; if (p.alpha <= 0) continue;
+      sctx.globalAlpha = p.alpha;
+      sctx.drawImage(canvas, ((W - SPLIT.w) / 2) * SS, 0, SPLIT.w * SS, H * SS, p.x, 0, SPLIT.w, H);
+      sctx.globalAlpha = 1;
+    }
+    splitCv.style.display = 'block';
+  }
 
   // ================= passes for the Blender cavies (blender/README in showcase/film/README.md) =================
   // the family for the passes and the state: one entry per role, each a list of its stand-ins (one per set)

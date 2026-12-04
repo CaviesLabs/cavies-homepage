@@ -12,7 +12,7 @@ import * as T from './tex.js';
 import * as T2 from './tex2.js';
 import * as T3 from './tex3.js';
 import { figure, poseFigure, toBody, REST, BODY } from './family.js';
-import { O, DH } from './day.js';
+import { O, K, DH } from './day.js';
 
 const HALF = Math.PI / 2;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -31,8 +31,8 @@ export const LAY = {
   button: [3.45, 1.8],           // the button, beside the pile at the front right
   buttonScale: 0.72,
   work: [1.15, 1.75],            // where the list's props stand, in front of and left of the pile
-  run: [-3.45, 1.6, 0.3],        // the little "Overnight runs" screen at the front left (in 'done', round 3)
-  runScale: 0.42,
+  run: [-3.3, 0.15, 0.22],       // the "Overnight runs" screen on the desk's left half, behind the helpers ('done'; pass 4: larger, so its heading reads)
+  runScale: 0.9,
   // round 3: the case at the desk's left end, where the rep sets it down (it lies flat, its lid hinged at the back)
   case: [-4.3, 1.3],
   // round 3: where the three helpers land out of the case (teal, ginger, lavender). They wait there through the press,
@@ -41,57 +41,98 @@ export const LAY = {
 };
 const P0 = LAY.pile;
 
-// The corner clock (overlay.js), the only place a time is written: shots 1 to 5 and the dinner. storyClock gives
-// [h, m, 'AM' | 'PM'] or null (no clock). In all-night it runs from 9:48 PM to 9:00 AM (NIGHT_RUN, seconds into the
-// shot), eased, the minutes counted whole.
-export const STORY_CLOCK = { 'night-desk': [9, 47, 'PM'], 'home-wait': [9, 47, 'PM'], photo: [9, 47, 'PM'], 'all-night': [9, 48, 'PM'], call: [9, 0, 'AM'], dinner: [6, 30, 'PM'] };
-const NIGHT_RUN = [1.8, 6.3];
-const nightK = (lt) => E.io(seg(lt, NIGHT_RUN[0], NIGHT_RUN[1]));
-const minutesAt = (lt) => Math.round(lerp(21 * 60 + 48, 33 * 60, nightK(lt)));   // minutes from midnight, past 24:00 for the morning
+// The corner clock (overlay.js), the only place a time is written: shots 1 to 4 and the dinner. storyClock gives
+// [h, m, 'AM' | 'PM'] or null (no clock). Pass 4: in all-night it steps through the night on the quarter hours
+// (CLOCK_STEPS): every quarter for the first and the last hour, every hour between, each held the same time (about
+// eight frames) from RUN[0] to RUN[1] seconds into the shot, so each reads as a time. The wall clock's hands, the sky
+// and the light run smoothly through the same times (hoursAt).
+export const STORY_CLOCK = { 'night-desk': [9, 47, 'PM'], split: [9, 47, 'PM'], 'all-night': [9, 48, 'PM'], call: [9, 0, 'AM'], dinner: [6, 30, 'PM'] };
+const CLOCK_STEPS = [21.8, 22, 22.25, 22.5, 22.75, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 32.25, 32.5, 32.75, 33];   // hours from midnight (past 24 for the morning)
+const RUN = [1.4, 6.4], STEP_T = (RUN[1] - RUN[0]) / (CLOCK_STEPS.length - 1);
+const stepAt = (lt) => (lt < RUN[0] ? 0 : Math.min(CLOCK_STEPS.length - 1, 1 + Math.floor((lt - RUN[0]) / STEP_T)));
+// the smooth time: from one step's time to the next across that step's hold, eased, so the hands never jump
+const hoursAt = (lt) => { if (lt < RUN[0] - STEP_T) return CLOCK_STEPS[0]; const u = (lt - RUN[0] + STEP_T) / STEP_T, i = Math.min(CLOCK_STEPS.length - 2, Math.floor(u));
+  return lerp(CLOCK_STEPS[i], CLOCK_STEPS[i + 1], E.io(clamp(u - i))); };
+const minutesAt = (lt) => hoursAt(lt) * 60;
 export function storyClock(name, lt) {
   if (name !== 'all-night') return STORY_CLOCK[name] || null;
-  const m = minutesAt(lt) % (24 * 60), h24 = Math.floor(m / 60);
-  return [((h24 + 11) % 12) + 1, m % 60, h24 >= 12 ? 'PM' : 'AM'];
+  const hm = Math.round(CLOCK_STEPS[stepAt(lt)] * 60) % (24 * 60), h24 = Math.floor(hm / 60);
+  return [((h24 + 11) % 12) + 1, hm % 60, h24 >= 12 ? 'PM' : 'AM'];
 }
+// the night, by the hour (all-night): the moon crosses the window from 9:48 PM and sets about 4 AM; the room comes up
+// from 3:30 AM to 8:30 AM; the sun is up from about 6 AM and climbs to 9 AM
+const moonK = (lt) => seg(hoursAt(lt), 21.8, 28.2), sunK = (lt) => seg(hoursAt(lt), 29.8, 33), dayK = (lt) => E.io(seg(hoursAt(lt), 27.5, 32.5));
+// "Life on hold?" joins the caption as the night turns to day: the first moment the room is half way to the morning
+export const ALL_NIGHT_TURN = (() => { for (let lt = 0; lt < 7; lt += 1 / 30) if (dayK(lt) >= 0.5) return Math.round(lt * 30) / 30; return 5; })();
 // The wall clock's hands (24 h) where the corner clock is hidden; kept shots keep their round 2 time
 const WALL = { handshake: [9, 20], handover: [9, 24], 'press-one': [9, 2], go: [9, 31], 'list-draft': [10, 10], 'list-file': [11, 30], 'list-report': [12, 55],
   'list-sheet': [14, 48], 'list-invoice': [16, 20], 'send-one': [16, 45], overnight: [16, 55], 'photo-end': [21, 47] };
 
+// The split (pass 4, shot 2): two halves side by side, each the middle w pixels of its own full-frame view, with a thin
+// paper gutter between. The left half (home) is there from the first frame; the right half (the photo) slides in
+// softly from half a beat. layout(lt) gives each half's x in the frame and its opacity; state() goes into film.state().
+export const SPLIT = {
+  w: 956, gutter: 8, paper: '#f7f7f2', inAt: 0.29, inDur: 0.75, slide: 150,
+  layout(lt) {
+    const k = E.out(seg(lt, this.inAt, this.inAt + this.inDur));
+    return { left: { x: 0, alpha: 1 }, right: { x: this.w + this.gutter + (1 - k) * this.slide, alpha: k } };
+  },
+  state(lt, half) { const p = this.layout(lt)[half]; return { half, crop: [(1920 - this.w) / 2, 0, this.w, 1080], at: [Number(p.x.toFixed(2)), 0], alpha: Number(p.alpha.toFixed(4)), gutter: this.gutter, paper: this.paper }; },
+};
+
 const LIST = ['list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice'];
 export const STORY_OFFICE = ['night-desk', 'photo', 'all-night', 'call', 'handshake', 'handover', 'press-one', 'go', ...LIST, 'send-one', 'overnight', 'photo-end'];
-// the light of each office view (day.js LIGHT); all-night runs from the night to the morning (STORY_RAMP)
+// the light of each office view (day.js LIGHT); all-night runs from the night to the morning (STORY_RAMP), and ends on a
+// warmer, stronger sun than the morning's ('sunup', day.js)
 export const STORY_LIGHT = { 'night-desk': 'night', photo: 'night', 'photo-end': 'night', 'home-wait': 'homeNight', call: 'morning', handshake: 'morning', handover: 'morning', overnight: 'late' };
-// the light and the sky stay night for the first fifth of the clock's run (to about midnight), then come up to the morning
-const dayK = (lt) => seg(nightK(lt), 0.2, 1);
-export const STORY_RAMP = { 'all-night': (lt) => ['night', 'morning', dayK(lt)] };
+export const STORY_RAMP = { 'all-night': (lt) => ['night', 'sunup', dayK(lt)] };
 // how many cards of the pile are left at the start of each view (PILE_N until the list; the teal enquiry is on top of
 // it from its drop in all-night until the first list shot, where it is eaten first). Each list shot shows one helper
 // eat EAT_N cards from the top; the pile is lower again at the next cut (the other two eat off screen).
 const PILE_N = 26, EAT_N = 3;
 const PILE_LEFT = { 'list-draft': 26, 'list-file': 21, 'list-report': 16, 'list-sheet': 11, 'list-invoice': 6, 'send-one': 0, overnight: 0, 'photo-end': 0, 'after-evening': 0 };
 
-// A sky for the night running into day (all-night): a gradient from night through dawn to morning, the moon crossing
-// the window and setting, then the sun coming up. The window shows the middle third of the picture (day.js).
+// A sky for the night running into day (all-night), pass 4: the moon, larger, crosses the window from its right to
+// its left and sets behind the hills (km, 0 to 1); the sky comes up through dawn to morning (kc); the sun rises at the
+// window's right and climbs, large and warm (ks). The window shows the middle third of the picture (day.js): x and y
+// from about 171 to 341 of 512.
 function nightSkyTex() {
-  const stops = [[0, '#171b36', '#343a63', '#24263f'], [0.5, '#4a4a85', '#f0a47c', '#5d5a6e'], [1, '#ffd9b0', '#fff3e2', '#cfe3b8']];
+  const stops = [[0, '#171b36', '#343a63', '#24263f'], [0.5, '#4a4a85', '#f0a47c', '#5d5a6e'], [1, '#ffcf98', '#fff0d6', '#cfe3b8']];
   const hx = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   const at = (k, j) => { const a = k < 0.5 ? stops[0] : stops[1], b = k < 0.5 ? stops[1] : stops[2], u = k < 0.5 ? k / 0.5 : (k - 0.5) / 0.5;
     const A = hx(a[j]), B = hx(b[j]); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], u))).join(',')})`; };
-  const draw = (k) => (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, at(k, 1)); g.addColorStop(1, at(k, 2)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    // the moon: from the window's top left, across and down, set below the hills by k 0.5
-    const km = seg(k, 0, 0.5);
-    if (km < 1) { const x = lerp(200, 330, km), y = lerp(196, 372, km * km); ctx.fillStyle = 'rgba(255,250,232,0.95)'; ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fill();
-      ctx.fillStyle = at(k, 1); ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(x + 7, y - 5, 14, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-    // the sun: up from behind the hills at the window's left, from k 0.55
-    const ks = E.out(seg(k, 0.55, 1));
-    if (ks > 0) { const x = lerp(205, 228, ks), y = lerp(380, 232, ks), gl = ctx.createRadialGradient(x, y, 6, x, y, 60); gl.addColorStop(0, 'rgba(255,236,170,0.9)'); gl.addColorStop(1, 'rgba(255,236,170,0)');
-      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 60, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd87a'; ctx.beginPath(); ctx.arc(x, y, 21, 0, 7); ctx.fill(); }
-    ctx.fillStyle = at(k, 3); ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.6, h * 0.74); ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.7); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+  const draw = (km, kc, ks) => (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, at(kc, 1)); g.addColorStop(1, at(kc, 2)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    // stars, fading with the dawn
+    if (kc < 0.5) { ctx.fillStyle = `rgba(255,250,232,${0.8 * (1 - kc / 0.5)})`; for (const [x, y] of [[190, 200], [232, 186], [300, 214], [318, 182], [208, 252], [276, 240], [330, 262]]) { ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill(); } }
+    if (km < 1) {   // the moon: in at the window's top right, an arc over to the left, down behind the hills
+      const x = lerp(338, 178, km), y = 236 - Math.sin(km * Math.PI * 0.8) * 46 + Math.pow(km, 3) * 140;
+      const gl = ctx.createRadialGradient(x, y, 10, x, y, 62); gl.addColorStop(0, 'rgba(230,236,255,0.45)'); gl.addColorStop(1, 'rgba(230,236,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 62, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,250,232,0.98)'; ctx.beginPath(); ctx.arc(x, y, 27, 0, 7); ctx.fill();
+      ctx.fillStyle = at(kc, 1); ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.arc(x - 11, y - 8, 22, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if (ks > 0) {   // the sun: up from behind the hills at the window's right, climbing up and in
+      const x = lerp(322, 286, ks), y = lerp(372, 214, E.out(ks)), r = 30, gl = ctx.createRadialGradient(x, y, 8, x, y, 110);
+      gl.addColorStop(0, 'rgba(255,214,140,0.95)'); gl.addColorStop(1, 'rgba(255,214,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 110, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffc861'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = at(kc, 3); ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.6, h * 0.74); ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.7); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
   };
-  const t = canvasTex(512, 512, draw(0)); let cur = -1;
-  t.set = (k) => { const q = Math.round(clamp(k) * 400) / 400; if (q !== cur) { cur = q; t.redraw(draw(q)); } };
+  const t = canvasTex(512, 512, draw(0, 0, 0)); let cur = '';
+  t.set = (km, kc, ks) => { const q = [km, kc, ks].map((v) => Math.round(clamp(v) * 600) / 600); const key = q.join(); if (key !== cur) { cur = key; t.redraw(draw(...q)); } };
   return t;
+}
+// The light through the window (all-night, pass 4): a window-shaped patch, four panes with the bars between, thrown by a
+// spot light from outside the window (the wall casts no shadow, so the shape is the light's own map). Moonlight, cool
+// and soft, while the moon is up; then the sun's, warm and strong. It slides as the moon and the sun move.
+function paneTex() {
+  return canvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    ctx.filter = 'blur(3px)'; ctx.fillStyle = '#fff';
+    const m = 34, bar = 12, cw = (w - 2 * m - bar) / 2, ch = (h - 2 * m - bar) / 2;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) ctx.fillRect(m + i * (cw + bar), m + j * (ch + bar), cw, ch);
+    ctx.filter = 'none';
+  });
 }
 
 // The overnight runs on a little screen on a stand ('done'): three jobs, each bar fills and is ticked. No numbers on it.
@@ -99,13 +140,13 @@ const JOBS = ['Calculations', 'Report checks', 'Drawings'];
 function runTex() {
   const draw = (k) => (ctx, w, h) => {
     ctx.fillStyle = '#231a1e'; ctx.fillRect(0, 0, w, h);
-    txt(ctx, 'Overnight runs', 60, 110, `400 70px ${SERIF}`, '#f7f7f2');
+    txt(ctx, 'Overnight runs', 60, 140, `400 118px ${SERIF}`, '#f7f7f2');
     JOBS.forEach((n, i) => {
-      const y = 190 + i * 120, p = clamp(k * 3 - i);
-      txt(ctx, n, 60, y + 44, `600 40px ${SANS}`, '#cfc6c9');
-      ctx.fillStyle = '#3b2d33'; rr(ctx, 400, y + 14, 520, 40, 20); ctx.fill();
-      if (p > 0.02) { ctx.fillStyle = C.lime; rr(ctx, 400, y + 14, Math.max(40, 520 * p), 40, 20); ctx.fill(); }
-      if (p >= 1) tick(ctx, 990, y + 34, 40, C.lime, 9);
+      const y = 220 + i * 105, p = clamp(k * 3 - i);
+      txt(ctx, n, 60, y + 46, `600 40px ${SANS}`, '#cfc6c9');
+      ctx.fillStyle = '#3b2d33'; rr(ctx, 400, y + 16, 520, 40, 20); ctx.fill();
+      if (p > 0.02) { ctx.fillStyle = C.lime; rr(ctx, 400, y + 16, Math.max(40, 520 * p), 40, 20); ctx.fill(); }
+      if (p >= 1) tick(ctx, 990, y + 36, 40, C.lime, 9);
     });
   };
   const t = canvasTex(1100, 560, draw(0)); let cur = -1;
@@ -147,6 +188,18 @@ export function makeStory({ scene, office }) {
   // at night the lamp is far from the frame: the photos are lit a little from within so they read (both the same)
   for (const ph of [photoO.userData.ph, newPhoto]) { ph.material = ph.material.clone(); ph.material.emissive = new THREE.Color('#ffffff'); ph.material.emissiveMap = ph.material.map; ph.material.emissiveIntensity = 0; }
   const nightSky = nightSkyTex();
+  // the light through the window (all-night): a spot light outside the window with the panes as its map
+  const OWIN_C = L(6.6, 5.0, -5.0);
+  const winLight = new THREE.SpotLight('#cfd8ff', 0, 60, 0.2, 0.15, 0); winLight.map = paneTex(); winLight.castShadow = true;
+  winLight.shadow.mapSize.set(1024, 1024); winLight.shadow.bias = -0.0004; winLight.shadow.normalBias = 0.03; winLight.shadow.camera.near = 4; winLight.shadow.camera.far = 60;
+  S.add(winLight, winLight.target);
+  const moonCol = new THREE.Color('#c9d4ff'), sunCol = new THREE.Color('#ffc46e');
+  // where the light comes from, as seen out of the window: az + is to the window's right (the room's +x), el up
+  const placeWin = (az, el, col, k) => {
+    const s = V(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)), D = 14;
+    winLight.position.copy(OWIN_C).addScaledVector(s, D); winLight.target.position.copy(OWIN_C).addScaledVector(s, -6); winLight.target.updateMatrixWorld();
+    winLight.angle = Math.atan(2.1 / D); winLight.color.copy(col); winLight.intensity = k;
+  };
 
   // ---- the pile: in the scene itself, since feed() works in world space ----
   const R = rng(57);
@@ -269,11 +322,17 @@ export function makeStory({ scene, office }) {
   const NIGHT = [[...o(0.5, 3.9, -0.6), 26.0, 0.06, 0.13], [...o(-0.9, 3.5, 0.45), 13.4, 0.07, 0.15]];   // shot 1
   const LISTCAM = [[...o(1.8, DH + 0.95, 0.85), 9.6, -0.12, 0.22], [...o(1.8, DH + 0.95, 0.85), 9.2, -0.12, 0.22]];
   const CAM = {
-    'night-desk': NIGHT, photo: fr, 'photo-end': fr,
+    'night-desk': NIGHT, 'photo-end': fr,
+    // the split (pass 4): each half is the middle 956 pixels of its own full frame. The left: home at 9:47 PM, the
+    // dinner shot's room and side of the table (az 0), further back and higher so the empty chair, its plate, the
+    // child and the partner are all whole in the strip. The right: the photo, square on, whole and large.
+    'home-wait': [[K.x - 0.75, 2.4, K.z - 0.3, 39.5, 0.0, 0.5], [K.x - 0.75, 2.4, K.z - 0.3, 38.3, 0.0, 0.5]],
+    photo: [[...FR(0), 8.1, FAZ, 0.2], [...FR(0), 7.8, FAZ, 0.2]],
     // all-night: shot 1's first framing, held still (only the sky, the light and the clock run)
     'all-night': [NIGHT[0], NIGHT[0]],
     // the call: close on the phone in the paw, the photo frame behind it on the right
-    call: [[CALL_AT.x + 0.5, CALL_AT.y - 0.05, CALL_AT.z, 6.9, 0.22, 0.1], [CALL_AT.x + 0.5, CALL_AT.y - 0.05, CALL_AT.z, 6.6, 0.22, 0.1]],
+    // (pass 4: aimed 0.25 lower, so the phone sits higher and the caption under it is clear of it and the forearm)
+    call: [[CALL_AT.x + 0.5, CALL_AT.y - 0.3, CALL_AT.z, 6.9, 0.22, 0.1], [CALL_AT.x + 0.5, CALL_AT.y - 0.3, CALL_AT.z, 6.6, 0.22, 0.1]],
     // the handshake: in front of the desk's left half, the pile and its envelope at the right
     handshake: [[...o(-1.4, 2.7, 3.4), 23.5, 0.04, 0.1], [...o(-1.4, 2.7, 3.4), 22.8, 0.04, 0.1]],
     // the handover: the desk's left end (the rep and the case) to the button's place at the front right
@@ -282,7 +341,11 @@ export function makeStory({ scene, office }) {
     // go: the helpers at the left, the pile and the button at the right
     go: [[...o(-0.2, DH + 0.5, 1.1), 13.8, -0.03, 0.32], [...o(-0.2, DH + 0.5, 1.1), 13.3, -0.03, 0.32]],
     'send-one': [[...o(1.8, DH + 1.35, -0.8), 9.3, -0.1, 0.5], [...o(1.8, DH + 1.35, -0.8), 8.9, -0.1, 0.5]],
-    overnight: [[...o(0.7, DH + 1.45, 0.4), 12.0, 0.02, 0.27], [...o(0.7, DH + 1.45, 0.4), 11.5, 0.02, 0.27]],
+    // (pass 4: further back and aimed lower, so the three have room and the button is whole in the frame)
+    overnight: [[...o(0.95, DH + 1.2, 0.5), 13.9, 0.02, 0.27], [...o(0.95, DH + 1.2, 0.5), 13.4, 0.02, 0.27]],
+    // done (pass 4): the old 5:02 view brought in on the desk's left half, the door, the lamp and the chair, so the
+    // overnight screen's heading reads and each helper can be told apart
+    'after-evening': [[...o(-2.35, DH + 1.05, 0.2), 17.6, 0.05, 0.15], [...o(-2.35, DH + 1.05, 0.2), 17.0, 0.05, 0.15]],
     'photo-end:2': 'end:2',
   };
   for (const v of LIST) CAM[v] = LISTCAM;
@@ -302,22 +365,27 @@ export function makeStory({ scene, office }) {
     handover: [0, 1, 2].map((i) => ({ y: DH, arrive: { from: ow(LAY.case[0] + HO_FROM[i][0], LAY.case[1] + HO_FROM[i][1]), to: WT[i], t0: HO_T0[i], fast: true, rise: 0.2, jumpAt: 0.2, jumpDur: 0.5, h: [1.0, 1.2, 1.5][i] }, f: [-0.9, -0.6, -0.35][i], pop: [[3.05], [2.9], [2.75]][i] })),
     // the press: they wait where they landed, out of the close-up, turned toward the button
     'press-one': [0, 1, 2].map((i) => ({ p: WT[i], y: DH, f: [-0.45, -0.25, -0.15][i] })),
-    // go: each on its own lane to the pile, lavender first (the middle lane), ginger (the back lane), teal last (the front
-    // lane, round behind where lavender started)
+    // go (pass 4): the three run in a loose line from the left to the pile, the line slanting from the front left
+    // to the back right. The one in front of each is to its left and nearer, so it covers only that one's back, never
+    // its face (each faces its way, to the right and a little to the camera). Ginger leads, at the back; lavender in
+    // the middle; teal last, in front. They start a little apart (the press close-up did not show them).
     go: [
-      { y: DH, path: [WT[0], ow(-1.4, 2.45), ow(1.55, 1.8)], t0: 0.3, t1: 1.8, f0: -0.45, f: -HALF + 0.6 },
-      { y: DH, path: [WT[1], ow(-1.2, 0.4), ow(0.95, 0.1)], t0: 0.15, t1: 1.4, f0: -0.25, f: -0.3 },
-      { y: DH, path: [WT[2], ow(1.0, 1.15), ow(2.95, 0.75)], t0: 0.0, t1: 1.3, f0: -0.15, f: -HALF - 0.6 },
+      { y: DH, path: [ow(-4.6, 2.1), ow(-3.1, 2.25), ow(-1.6, 2.1)], t0: 0.3, t1: 1.75, f0: -0.45, f: -0.75 },
+      { y: DH, path: [ow(-1.7, 0.3), ow(-0.2, 0.42), ow(1.3, 0.3)], t0: 0.0, t1: 1.4, f0: -0.4, f: -0.75 },
+      { y: DH, path: [ow(-3.15, 1.2), ow(-1.65, 1.35), ow(-0.15, 1.2)], t0: 0.15, t1: 1.6, f0: -0.42, f: -0.75 },
     ],
     'list-draft': listPose('list-draft', 'draft', 1.4), 'list-file': listPose('list-file', 'file', 1.45), 'list-report': listPose('list-report', 'report', 1.4),
     'list-sheet': listPose('list-sheet', 'sheet', 1.4), 'list-invoice': listPose('list-invoice', 'invoice', 1.45),
     // (round 2, group 3) teal and ginger right of the card, turned to it, a hop at "Sent"
     'send-one': [{ p: ow(3.9, -0.7), y: DH, f: -HALF - 0.75, pop: [2.25] }, { p: ow(2.85, -0.35), y: DH, f: -HALF - 0.7, pop: [2.32] }, null],
     // overnight: all three right of the card, turned to it; a hop each at the press, then off to the first job
-    overnight: [{ p: ow(1.75, -0.35), y: DH, f: -HALF - 0.8, pop: [2.25, 3.1] }, { p: ow(2.75, 0.0), y: DH, f: -HALF - 0.7, pop: [2.35, 3.2] }, { p: ow(3.75, 0.35), y: DH, f: -HALF - 0.6, pop: [2.45, 3.3] }],
+    // (pass 4: further apart, a loose slant, not a tight row)
+    overnight: [{ p: ow(1.6, -0.75), y: DH, f: -HALF - 0.8, pop: [2.25, 3.1] }, { p: ow(2.95, -0.1), y: DH, f: -HALF - 0.65, pop: [2.35, 3.2] }, { p: ow(4.25, 0.6), y: DH, f: -HALF - 0.5, pop: [2.45, 3.3] }],
     // done (the old 5:02 view): they work at the front left by the overnight screen and answer the owner's wave with a
     // hop each (the old timing, half a beat apart)
-    'after-evening': [{ p: ow(-2.35, 1.75), y: DH, f: -0.75, pop: [1.72, 3.0] }, { p: ow(-4.6, 0.2), y: DH, f: -0.35, pop: [2.0] }, { p: ow(-0.95, 0.85), y: DH, f: -0.9, pop: [2.29] }],
+    // (pass 4: spread round the larger screen: teal at its right filing the results, ginger at its left, lavender
+    // further right; each clear of the others)
+    'after-evening': [{ p: ow(-1.75, 1.75), y: DH, f: -0.85, pop: [1.72, 3.0] }, { p: ow(-4.85, 1.25), y: DH, f: -0.3, pop: [2.0] }, { p: ow(-0.2, 0.6), y: DH, f: -1.0, pop: [2.29] }],
     'photo-end:2': 'end:2',
   };
 
@@ -342,8 +410,16 @@ export function makeStory({ scene, office }) {
 
     // ---- the office as the story has it (the 5:02 exit is day.js's own, 'after-evening') ----
     const nk = view === 'all-night' ? dayK(lt) : 0;
+    winLight.intensity = 0; winLight.visible = view === 'all-night';
+    if (view === 'all-night') {
+      // the moon's light: from the window's right, high, swinging over to the left as the moon crosses; gone as it sets.
+      // The sun's: from low at the right, climbing, warm and strong by 9 AM.
+      const km = moonK(lt), ks = sunK(lt), moonOn = (1 - seg(km, 0.78, 0.98)) * seg(lt, 0.0, 0.6);
+      if (ks > 0.02) placeWin(lerp(0.62, 0.38, ks), lerp(0.3, 0.55, E.out(ks)), sunCol, 95 * E.out(seg(ks, 0, 0.7)));
+      else placeWin(lerp(0.7, -0.55, km), 0.62 + Math.sin(km * Math.PI) * 0.12, moonCol, 7 * moonOn);
+    }
     if (view !== 'after-evening') {
-      if (view === 'all-night') { nightSky.set(nk); officeSky.material.map = nightSky; }
+      if (view === 'all-night') { nightSky.set(moonK(lt), nk, sunK(lt)); officeSky.material.map = nightSky; }
       else officeSky.material.map = night ? skies.night : light === 'morning' ? skies.morning : light === 'late' ? skies.late : skies.day;
       // the wall clock: the corner clock's time where it shows (it runs in all-night), else WALL
       const ck = storyClock(name, lt);
@@ -534,7 +610,7 @@ export function makeStory({ scene, office }) {
       runG.updateMatrixWorld(true); const src = runG.localToWorld(V(0.3, 1.4, 0.2)), RS = 0.55;
       results.forEach((s, i) => {
         const a0 = 0.5 + i * 1.1, k = tw(lt2 + 0.3, a0, a0 + 0.6, E.io); s.visible = k > 0;
-        s.position.copy(arc(src, L(-1.45 + i * 0.05, DH + 0.03 + i * 0.03, 2.25 + (i % 2) * 0.05), k, 1.2)); s.rotation.set(-HALF, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.5, 1, k) * RS);
+        s.position.copy(arc(src, L(-2.75 + i * 0.05, DH + 0.03 + i * 0.03, 2.3 + (i % 2) * 0.05), k, 1.2)); s.rotation.set(-HALF, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.5, 1, k) * RS);
         const sk = seg(lt2 + 0.3, a0 + 0.65, a0 + 0.9); s.userData.stamp.visible = sk > 0; s.userData.stamp.scale.setScalar(Math.max(0.0001, lerp(2.2, 1, E.out5(sk)))); s.userData.stamp.material.opacity = sk;
       });
     }
