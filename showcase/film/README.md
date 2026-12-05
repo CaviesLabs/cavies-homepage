@@ -52,6 +52,10 @@ changes (the seat's two from the trial, and Meow's two notes of 6 Dec):
 - The end card: the address in a pill again, smaller than the lime "Get your time back now". `?url=1` a lime pill (as
   before pass 4), `?url=2` a wine pill with paper-coloured text (the default), `?url=3` an ink outline, `?url=0` pass 4's
   plain text (`overlay.js`, `.end.p4.u1|u2|u3 .url` in `style.css`). It comes in where the address came in. Overlay only.
+  Later on 6 Dec, on Meow's word ("perhaps we don't need cavies.studio at the bottom, instead cavies studio at the top
+  becomes cavies.studio"): `?url=4` the lockup at the top reads "cavies.studio" and nothing stands under the call to
+  action, `?url=5` the same with a larger lockup, `?url=6` larger with ".studio" in ink (the default now, the seat's
+  pick until he points). Sheet: `one-press-endcard-r2-sheet.jpg`.
 
 Sheets in the studio's showcase output folder: `one-press-story-fur-r2-fixes-a.jpg` (the call, the handshake and the
 press before and after, in fur) and `one-press-endcard-r1-sheet.jpg` (the end card's last frame with each address).

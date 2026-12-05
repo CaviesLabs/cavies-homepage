@@ -97,11 +97,11 @@ export function buildOverlay(root) {
     // pass 4: two lines, then the call to action, then the address; each lands on a beat of the card
     end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems.</span></div><div class="calls">You make the calls.</div><div class="cta">Get your time back now</div><div class="url">cavies.studio</div>`;
     // story fur r2 (Meow: "cavies.studio should be highlighted a bit more"): the address in a pill again, smaller than the
-    // call to action. ?url=1 lime (as before pass 4), 2 wine with paper text (the default), 3 an ink outline, 0 pass 4's plain text
-    const UV = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('url')) || '2';
+    // call to action. ?url=1 lime (as before pass 4), 2 wine with paper text, 3 an ink outline, 0 pass 4's plain text
+    const UV = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('url')) || '6';
     end.classList.add('story', 'p4'); if (UV !== '0') end.classList.add(`u${UV}`);
     // 6 Dec, Meow: "perhaps we don't need cavies.studio at the bottom, instead cavies studio at the top becomes cavies.studio".
-    // ?url=4 the lockup reads cavies.studio and no address stands under the call to action; 5 the same, larger; 6 larger, all in ink
+    // ?url=4 the lockup reads cavies.studio and no address stands under the call to action; 5 the same, larger; 6 larger, all in ink (the default)
     if (+UV >= 4) end.querySelector('.word').innerHTML = '<b>cavies</b>.studio';
   } else end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems</span><br><span>that</span> <span>do</span> <span>the</span> <span class="em">boring</span> <span class="em">work.</span></div><div class="calls">You make the calls.</div><div class="day">Get your day back.</div><div class="url">cavies.studio</div>`;
   root.appendChild(end);
