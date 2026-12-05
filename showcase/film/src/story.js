@@ -298,7 +298,7 @@ export function makeStory({ scene, office }) {
   const callPhone = card(0.86, 1.56, { d: 0.08, r: 0.13, tex: callT, color: '#2a2226' }); S.add(callPhone); callPhone.visible = false;
   callPhone.userData.face.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: callT, emissive: '#ffffff', emissiveMap: callT, emissiveIntensity: 0.85, roughness: 0.4 });
   const CALL_AT = L(1.7, DH + 1.55, 2.0), CALL_YAW = 0.2;
-  const CALL_PAW = [0.2, -0.68, -0.48], CALL_DIR = [0.8, -1.38, 0.82];   // the holding paw in the phone's frame, and its forearm's way
+  const CALL_PAW = [0.06, -0.48, -0.68], CALL_DIR = [0.8, -1.38, 0.82];   // the holding paw in the phone's frame, and its forearm's way
 
   // ---- the list: the five stations' props, one at a time, at the work spot ----
   const W = L(LAY.work[0], DH, LAY.work[1]);
