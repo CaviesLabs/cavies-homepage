@@ -139,10 +139,11 @@ export const ARM = { log: null };
 // x and z take 1/sqrt), seated, hands: [left, right] (body frame, unscaled, [x, y, z]; null: at rest), holds: [left,
 // right] (what each paw holds: 'mug', 'drawing', 'ball', 'laptop', ... or null), waves: [left, right] (0 to 1: how far
 // into a wave each paw is; only the wave of after-evening sets it), look (a world point or null), face
-// ('happy' | 'flat' | 'tired'), blink }.
+// ('happy' | 'flat' | 'tired'), blink, faceCam (0 to 1, the fur only: how far the head turns its face toward the camera,
+// at most FACE_MAX from it, as family_film.py's throw does; story fur r2, the handshake, so the glasses sit on the face) }.
 export function poseFigure(fig, o) {
   const u = fig.userData;
-  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], waves = [0, 0], look = null, face = 'flat', blink = false, ears = 0, eyesFollow = false } = o;
+  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], waves = [0, 0], look = null, face = 'flat', blink = false, ears = 0, eyesFollow = false, faceCam = 0 } = o;
   // ears (story pass 2): 0 as built, 1 drooped flat against the head (the owner's slump at 9:48 PM)
   for (const [piv, s] of u.body.userData.ears || []) piv.rotation.set((0.8 + 0.75 * ears) * s, 0.3 * s * (1 - 0.5 * ears), 0);
   fig.position.set(at[0], at[1], at[2]); fig.rotation.set(0, heading, 0);
@@ -169,7 +170,7 @@ export function poseFigure(fig, o) {
     e.position.set(BODY.eye[0] + 0.02, BODY.eye[1] + dy, BODY.eye[2] * s + dz);
   });
   u.arms.forEach((a) => u.body.localToWorld(a.world.copy(a.at)));
-  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, ears, look: look ? look.clone() : null, holds: [...holds], waves: [...waves] };
+  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, ears, faceCam, look: look ? look.clone() : null, holds: [...holds], waves: [...waves] };
   return u.arms.map((a) => a.world);
 }
 // A world point in a figure's body frame (unscaled), for aiming a paw at something in the set.

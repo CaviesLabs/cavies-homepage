@@ -262,12 +262,14 @@ export function makeStory({ scene, office }) {
     for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 + HALF, r = i % 2 ? ri : ro; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
     return sh; })();
   const starGeo = new THREE.ShapeGeometry(starShape);
-  const SPARK_N = 8, SR = rng(88);
+  // story fur r2 (Meow: "the press magic can be slightly more visible"): ten sparkles, half as large again, each alive
+  // about 0.8 s (was eight, about 0.47 s)
+  const SPARK_N = 10, SR = rng(88);
   const sparks = Array.from({ length: SPARK_N }, (_, i) => {
     const m = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: i % 3 === 1 ? '#fffbe8' : C.lime, side: THREE.DoubleSide, toneMapped: false }));
     m.userData.noCast = true; m.visible = false; S.add(m);
     const ang = (i / SPARK_N) * Math.PI * 2 + (SR() - 0.5) * 0.5;
-    m.userData.s = { ang, r: BS * (0.95 + SR() * 0.35), y0: 0.3 + SR() * 0.2, rise: 0.35 + SR() * 0.25, t0: 0.03 + SR() * 0.1, life: 0.42 + SR() * 0.1, size: 0.062 + SR() * 0.035, spin: (SR() - 0.5) * 1.2 };
+    m.userData.s = { ang, r: BS * (0.95 + SR() * 0.35), y0: 0.3 + SR() * 0.2, rise: 0.35 + SR() * 0.25, t0: 0.03 + SR() * 0.1, life: 0.72 + SR() * 0.16, size: 1.5 * (0.062 + SR() * 0.035), spin: (SR() - 0.5) * 1.2 };
     return m;
   });
 
@@ -296,6 +298,7 @@ export function makeStory({ scene, office }) {
   const callPhone = card(0.86, 1.56, { d: 0.08, r: 0.13, tex: callT, color: '#2a2226' }); S.add(callPhone); callPhone.visible = false;
   callPhone.userData.face.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: callT, emissive: '#ffffff', emissiveMap: callT, emissiveIntensity: 0.85, roughness: 0.4 });
   const CALL_AT = L(1.7, DH + 1.55, 2.0), CALL_YAW = 0.2;
+  const CALL_PAW = [0.2, -0.68, -0.48], CALL_DIR = [0.8, -1.38, 0.82];   // the holding paw in the phone's frame, and its forearm's way
 
   // ---- the list: the five stations' props, one at a time, at the work spot ----
   const W = L(LAY.work[0], DH, LAY.work[1]);
@@ -511,13 +514,16 @@ export function makeStory({ scene, office }) {
       // standing on the floor in front of the desk's left half, facing the rep; paws meet (0.2 to 0.7), three shakes
       // (0.7 to 2.2), let go (2.45 to 2.9)
       const OH = [-0.6, 0, 4.3], RH = [-5.0, 0, 4.3], hO = Math.PI + 0.3, hR = -0.3;
+      // story fur r2: in profile the owner's glasses stood off the face; the fur's head turns the face toward the camera
+      // (to FACE_MAX from it), the eyes keep the rep, the body and the paws as they were
+      const HS_FACE = 1;
       const meet = L(-2.8, 2.35, 4.4); meet.y += 0.11 * Math.sin((lt - 0.7) * Math.PI * 2 * 2.0) * seg(lt, 0.7, 0.8) * (1 - seg(lt, 2.1, 2.25));
       const reach = tw(lt, 0.2, 0.7) * (1 - tw(lt, 2.45, 2.9));
       const bob = Math.sin(lt * 3.1) * 0.015;
       const eyeO = L(OH[0] + Math.cos(hO) * 1.0, BODY.eye[1] * 1.2, OH[2] - Math.sin(hO) * 1.0), eyeR = L(RH[0] + Math.cos(hR) * 1.0, BODY.eye[1] * 1.2, RH[2] - Math.sin(hR) * 1.0);
       poseFigure(owner, { at: OH, heading: hO, seated: false });
       const mO = toBody(owner, meet), oR = REST(1).map((r, j) => lerp(r, mO[j], reach));
-      poseFigure(owner, { at: OH, heading: hO, seated: false, squash: 1 + bob, hands: [null, oR], holds: [null, reach > 0.9 ? 'paw' : null], look: eyeR, face: 'happy', blink: blinkAt(t, 1) });
+      poseFigure(owner, { at: OH, heading: hO, seated: false, squash: 1 + bob, hands: [null, oR], holds: [null, reach > 0.9 ? 'paw' : null], look: eyeR, face: 'happy', blink: blinkAt(t, 1), faceCam: HS_FACE });
       rep.visible = true;
       poseFigure(rep, { at: RH, heading: hR, seated: false });
       const mR = toBody(rep, meet), rL = REST(-1).map((r, j) => lerp(r, mR[j], reach));
@@ -592,15 +598,16 @@ export function makeStory({ scene, office }) {
     // the mark upright to the camera: the cap's top turned so the mark's top points away from the camera
     { const dx = button.position.x - ctx.camera.position.x, dz = button.position.z - ctx.camera.position.z;
       capTop.rotation.z = Math.atan2(-dx, -dz) - button.rotation.y; }
-    // the magic (pass 5): at the hit the rim glows lime (up in 0.15 s, settling to a soft glow by 0.9 s, which stays on
-    // through 'go'); one ring runs out across the desk (1.1 s); the sparkles rise and are gone within about half a second
+    // the magic (pass 5): at the hit the rim glows lime (up in 0.15 s, and at full strength to the cut; story fur r2, it
+    // settled to a soft glow by 0.9 s); a soft glow stays on through 'go'; one ring runs out across the desk (1.1 s); the
+    // sparkles rise and are gone within about 0.8 s
     const tH = t - HIT, pressed = name === 'press-one' && tH >= 0;
-    const glow = view === 'go' ? 0.45 : pressed ? lerp(0.45, 1, 1 - E.io(seg(tH, 0.15, 0.9))) * E.out(seg(tH, 0, 0.15)) : 0;
+    const glow = view === 'go' ? 0.45 : pressed ? E.out(seg(tH, 0, 0.15)) : 0;
     rimM.color.copy(rimCol).lerp(limeCol, clamp(glow * 2)); rimM.emissiveIntensity = glow * 1.1;
     pool.visible = glow > 0; pool.material.opacity = glow * 0.4;
     glowL.intensity = name === 'press-one' ? glow * GLOW_I : 0; glowL.position.set(BTN.x, DH + (bCap.position.y + 0.343) * BS + 0.08, BTN.z); glowL.updateMatrixWorld();
     { const k = pressed ? seg(tH, 0.02, 1.12) : 0; magicRing.visible = k > 0 && k < 1;
-      magicRing.scale.setScalar(BS * (1.0 + E.out(k) * 4.2)); magicRing.material.opacity = 0.95 * Math.pow(1 - k, 1.3) * E.out(seg(k, 0, 0.06)); }
+      magicRing.scale.setScalar(BS * (1.0 + E.out(k) * 4.2)); magicRing.material.opacity = Math.pow(1 - k, 0.95) * E.out(seg(k, 0, 0.06)); }   // (story fur r2: a little brighter; was 0.95 (1 - k)^1.3)
     for (const sp of sparks) {
       const u = sp.userData.s, k = pressed ? (tH - u.t0) / u.life : -1;
       sp.visible = k > 0 && k < 1; if (!sp.visible) continue;
@@ -619,9 +626,11 @@ export function makeStory({ scene, office }) {
     if (view === 'call') {
       callPhone.visible = true; callPhone.position.copy(CALL_AT); callPhone.position.y += Math.sin(lt * 2.1) * 0.012;
       callPhone.rotation.set(-0.08, CALL_YAW, 0.04); callPhone.scale.setScalar(1); callPhone.updateMatrixWorld(true);
-      // the paw holds its right edge from behind, the forearm down and out to the bottom right of the frame
-      const at = callPhone.localToWorld(V(0.4, -0.38, -0.12)), dir = callPhone.localToWorld(V(0.6, -1.6, 0.25)).sub(callPhone.localToWorld(V(0, 0, 0))).normalize();
-      presses.push({ paw: 'owner', hold: true, at, dir, size: 1.25, fore: 4.5 });
+      // the paw holds it from behind (story fur r2): the paw behind the phone's lower third, the forearm up from below
+      // and behind it, so the phone covers the paw and only the forearm shows under it (was: the pad in front, by the
+      // red button, and the phone seemed to float)
+      const at = callPhone.localToWorld(V(CALL_PAW[0], CALL_PAW[1], CALL_PAW[2])), dir = callPhone.localToWorld(V(CALL_DIR[0], CALL_DIR[1], CALL_DIR[2])).sub(callPhone.localToWorld(V(0, 0, 0))).normalize();
+      presses.push({ paw: 'owner', hold: true, at, dir, size: 1.25, fore: 9 });
     }
 
     // ---- the list ----

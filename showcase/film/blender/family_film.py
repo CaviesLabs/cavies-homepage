@@ -235,6 +235,10 @@ def fam_kwargs(r, m, s, f):
         if tip > 0:                                                      # render group 3: tipped forward (the throw's follow-through), the
             ca = math.atan2(-cam_l.z, cam_l.x); lim = max(FACE_MAX, abs(ca))   # head does not turn the face further than FACE_MAX from us
             ht += (max(ca - lim, min(ca + lim, ht)) - ht) * tip         # (the glasses' far rim stood out past the head); the eyes take the rest
+        fc = float(s.get('faceCam') or 0.0)
+        if fc > 0:                                                       # story fur r2 (the handshake): the state asks the head to turn its
+            ca = math.atan2(-cam_l.z, cam_l.x)                           # face to FACE_MAX from the camera (in profile the glasses stood off
+            ht += (max(ca - FACE_MAX, min(ca + FACE_MAX, ht)) - ht) * fc  # the face); the eyes take the rest of the look
         hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
         gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
         head = (round(ht, 4), round(hn, 4), 0.0)
