@@ -504,8 +504,10 @@ def set_border(f):
     if not xs:   # nobody in view: a tiny corner, empty (a zero border stops Blender with "Image too small")
         r.use_border = True; r.use_crop_to_border = False; r.border_min_x = r.border_min_y = 0; r.border_max_x = r.border_max_y = 0.01; return
     r.use_border = True; r.use_crop_to_border = False
-    r.border_min_x, r.border_max_x = max(0, min(xs) - 0.01), min(1, max(xs) + 0.01)
-    r.border_min_y, r.border_max_y = max(0, min(ys) - 0.01), min(1, max(ys) + 0.01)
+    x0, x1, y0, y1 = max(0, min(xs) - 0.01), min(1, max(xs) + 0.01), max(0, min(ys) - 0.01), min(1, max(ys) + 0.01)
+    if x1 - x0 < 0.02 or y1 - y0 < 0.02:   # everything with fur is out of the frame (the press-one helpers, left of it): the empty corner
+        r.border_min_x = r.border_min_y = 0; r.border_max_x = r.border_max_y = 0.05; return
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1
 
 print('BUILT %.1fs' % (time.time() - T_START), flush=True)
 t_all = time.time(); times = []
