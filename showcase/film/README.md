@@ -4,8 +4,8 @@ A 90 second film (26 shots, every cut on a beat of the music; animatic pass 2 of
 `studio/` does not read this folder. The target, the pitch and the round log are in the studio repo,
 `growth/showcase/`.
 
-The story cut (`--cut story`, pass 4 of 5 Dec 2026: 18 shots, 65.87 s) is described in "The story cut, pass 4"
-below; the Cavies rep's first fur still is under it.
+The story cut (`--cut story`, pass 5 of 5 Dec 2026: 18 shots, 65.87 s) is described in "The story cut, pass 5" and
+"The story cut, pass 4" below; the Cavies rep's first fur still is under pass 4.
 
 ## Run it
 
@@ -28,6 +28,61 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
+
+## The story cut, pass 5 (animatic, 5 Dec 2026)
+
+Pass 5 answers Meow's two notes on pass 4 (studio-os `growth/showcase/TREATMENT-3.md`, "Pass 3"). The cut, the
+captions, the clock and the sound cues are pass 4's: 18 shots, 115 beats, 1,976 frames, 65.87 s. Pass 4 is commit
+77554cd. The old 26-shot cut is untouched.
+
+- The button has no words. The cap carries the Cavies mark, large, and the small mark on the base is gone. The shape,
+  size and place are pass 4's (`LAY.button`, `LAY.buttonScale`). The mark is the same drawing as on the rep's case,
+  from a larger file (`public/cavies-mark-hd.png`: `studio/public/brand/organization-logo.png` with its paper keyed out
+  and cropped), since the small file goes soft on the cap in the close-up. The cap's top is turned every frame so the
+  mark is upright to the camera (`capTop.rotation.z` from the camera's place).
+- Three caps (`T3.CAPS`, `T3.capTex`), chosen by `?cap=a|b|c` on the page (`--q "&cap=b"` on `render.mjs`), for the
+  sheet only: A, wine top and side (the film's, the default); B, cream top with a thin wine ring at its edge and a
+  wine side; C, lime top and side. The mark keeps its own ink outline, so no disc is needed behind it on any cap.
+- The press (`press-one`) is the one moment of magic. The hit is on its pass 4 frame (1.75 s into the shot, about
+  frame 812). The mark is whole from the cut until the paw strikes (about 1.5 s). At the hit: the cap's rim (a thin
+  bead, `rim`) turns lime and glows, up in 0.15 s and settling to a soft glow by 0.9 s; a soft lime pool lies on the
+  desk round the base (`pool`); one ring runs out across the desk over 1.1 s (`magicRing`); eight small four-point
+  stars rise round the button and shrink away, each within about half a second (`sparks`). The paw lifts from 0.3 s
+  after the hit and is gone by 0.72 s (`lift` and `out` of the press; `doPress` in `main.js` reads `lift`), so the
+  glowing mark shows again for about ten frames before the cut. The soft rim glow and the pool stay on through `go`.
+  The handover's landing ring is pass 4's.
+- The button is on the desk in three shots only: `handover`, `press-one` and `go`. It is gone from the five list
+  shots, `overnight` and `done`. It was never in `film.state()` (only the helpers, the family and held props are).
+- With the button gone the list shots' lower right was bare, so the list camera aims 0.35 further left (`LISTCAM`,
+  target x 1.45, was 1.8): the finished thing and the helper sit a little further right. `overnight` and `done` are
+  unchanged.
+
+For the fur: the glow, the pool, the ring and the sparkles are browser objects in the plate. The rim is part of the
+cap, opaque, and in the depth pass. The pool and the ring lie flat on the desk and draw no depth, so the desk's own
+depth is under them, and a fur paw above them covers them, as it should. The sparkles are opaque little stars that
+write depth: they fade by shrinking, never by going clear, so a sparkle in front of the fur paw hides the paw and one
+behind it is hidden. The fur paw gets no lime light from the glow (no light was added, so the kept plates stay
+identical); the press lasts about 0.3 s under the paw, so this should not show, and a small lime lamp could be added
+in Blender at the button if it does.
+
+Kept plates: `night-desk`, `send-one`, `dinner` and the photo part of `photo-end`, one frame each against pass 4
+(`passes.mjs --only plate`, frames 80, 1319, 1676 and 1774): night-desk, send-one and dinner identical
+(0 of 255, 0 pixels). photo-end 1774: identical on a second pair of runs; the first pair had 6 scattered pixels off by
+1, and pass 4's own code gives the same 1-level noise between two runs of that frame, so it is render noise, not a
+change. The button was never on screen in send-one, and taking it off the desk there changed no pixel.
+
+Commands as run on 5 Dec 2026 (the stills and the film in one queued batch):
+
+```
+node render.mjs --cut story --stills <t,...>                         # cap A; and --q "&cap=b", --q "&cap=c" for the sheet
+node passes.mjs --cut story --shot night-desk --frames 80,1319,1676,1774 --only plate --dir <dir>   # here and at 77554cd
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --out out/story/one-press-story-r5-silent.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-r5-silent.mp4 --out out/story/one-press-story-r5.mp4
+```
+
+The whole render took 579 s (1,976 frames, RTX 4090, 5 Dec 2026, in the queue's batch). The mix measured -15.7 LUFS
+integrated, peak -1.8 dBFS, LRA 5.3 LU (145 cues, as pass 4). The film: 1920 by 1080, 30 fps, 1,976 frames, 65.867 s,
+AAC 48 kHz stereo. The sheets: the frames 745, 790, 816 and 875 for each cap, and 745 to 1560 against pass 4.
 
 ## The story cut, pass 4 (animatic, 5 Dec 2026)
 
