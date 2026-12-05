@@ -652,7 +652,8 @@ async function boot() {
   // ================= passes for the Blender cavies (blender/README in showcase/film/README.md) =================
   // the family for the passes and the state: one entry per role, each a list of its stand-ins (one per set)
   const family = { ...day.family, paw: [ownerPaw, cardPaw], ...(story ? { rep: [story.rep] } : {}) };
-  const lamps = [...day.lamps, ...(story ? story.lamps : []),
+  // the story cut: the office desk lamp fades in all-night, and its intensity already carries the fade (scaled)
+  const lamps = [...day.lamps.map((l) => (story && l.name === 'office desk lamp' ? { ...l, scaled: true } : l)), ...(story ? story.lamps : []),
     { name: 'night desk lamp', set: 'desk', light: lampLight, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) },
     { name: 'night monitor glow', set: 'desk', light: glow, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) }];
   const getLight = () => ({ ...lightNow, lamps });

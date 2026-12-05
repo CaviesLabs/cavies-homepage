@@ -334,7 +334,7 @@ fill = area('fill', 8.0, '#f3f0ff'); rim = area('rim', 6.0, '#fff6ea')
 RIG = dict(fill=(6.5, 3.5, 6.0), rim=(1.0, 6.0, -6.5))
 LAMPS = {}
 for lm in (frames[0].get('light') or {}).get('lamps', []):
-    li = bpy.data.lights.new('lamp-' + lm['name'], 'POINT'); li.shadow_soft_size = 0.12
+    li = bpy.data.lights.new('lamp-' + lm['name'], 'SPOT' if lm.get('spot') else 'POINT'); li.shadow_soft_size = 0.3 if lm.get('spot') else 0.12
     o = bpy.data.objects.new('lamp-' + lm['name'], li); scene.collection.objects.link(o); LAMPS[lm['name']] = o
 def aim(o, at): o.rotation_euler = (at - o.location).to_track_quat('-Z', 'Y').to_euler()
 
@@ -384,9 +384,14 @@ def light_for(f, centre):
         o = LAMPS.get(lm['name'])
         if o is None: continue
         p = to_bl(Vector(lm['at'])); d = max((Vector(lm['at']) - centre).length, 0.3)
-        I = lm['intensity'] * lm.get('on', 1.0)
+        I = lm['intensity'] * (1.0 if lm.get('scaled') else lm.get('on', 1.0))   # scaled: the fade is already in the intensity
         if I <= 0 or d > (lm.get('distance') or 1e9): o.data.energy = 0.0; o.location = p; continue
         o.location = p; o.data.color = hexcol(lm['color'])[:3]
+        sp = lm.get('spot')
+        if sp and o.data.type == 'SPOT':                                  # the story cut's window light: a spot aimed as the browser's,
+            pf = sp.get('fill') or (1.0, 1.0)                             # its cone the panes' square (the map's dark margin left out)
+            aim(o, to_bl(Vector(sp['target']))); o.data.spot_size = 2 * math.atan(pf[1] * math.tan(sp['angle'])); o.data.spot_blend = min(1.0, sp.get('penumbra', 0.0) + 0.1)
+            I *= pf[0]
         o.data.energy = 4 * math.pi * d * d * K_LAMP * I * three_atten(d, lm.get('distance', 0), lm.get('decay', 2))
     return L, amb
 

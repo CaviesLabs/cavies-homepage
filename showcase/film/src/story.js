@@ -249,6 +249,7 @@ export function makeStory({ scene, office }) {
   // base, and sparkles that rise round the button. The ring and the pool lie flat on the desk (the desk's own depth is
   // under them); the sparkles are opaque little stars, so they write depth and a fur paw is hidden only where a
   // sparkle is truly in front of it. They fade by shrinking, never by opacity, so they stay in the depth pass.
+  const GLOW_I = 0.3;   // the Blender-only lime lamp at the cap (lamps, below): its three.js intensity at the full glow
   const glowTex = canvasTex(256, 256, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.18, w / 2, h / 2, w / 2);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); });
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: C.limeDeep, map: glowTex, transparent: true, opacity: 0, depthWrite: false }));
@@ -333,7 +334,14 @@ export function makeStory({ scene, office }) {
     const foot = new THREE.Mesh(box(0.9, 0.08, 0.5, 0.03), mat(C.tower)); foot.position.y = 0.04; runG.add(foot); shadowed(runG); }
   // round 2's warm bounce light for its night desk; no shot of round 3 uses it (it stays at 0, in the state's lamps)
   const bounce = new THREE.PointLight('#ffdcae', 0, 10, 1.6); bounce.position.copy(L(-2.6, DH + 1.2, 3.9)); S.add(bounce);
-  const lamps = [{ name: 'office desk lamp bounce', set: 'office', light: bounce, on: () => 0 }];
+  // the fur pass (5 Dec 2026): two lamps for the Blender side only, so the fur takes the light the room has. The window
+  // light of all-night (the spot outside the window, in the scene; `fill`: the mean light inside the panes' square, the
+  // bars taken out, and the panes' half width over the cone's, for Blender's round spot). The press's lime glow: a point light at the
+  // button's cap that is never added to the scene (the plates stay as they are), on with the rim's glow in press-one.
+  const glowL = new THREE.PointLight(C.lime, 0, 3, 2);
+  const lamps = [{ name: 'office desk lamp bounce', set: 'office', light: bounce, on: () => 0 },
+    { name: 'office window light', set: 'office', light: winLight, on: () => (winLight.visible ? 1 : 0), fill: [0.88, 0.734] },
+    { name: 'button glow', set: 'office', light: glowL, on: () => (glowL.intensity > 0 ? 1 : 0) }];
   const stampT = T.stampTex();
   const results = [1, 2, 3].map((n) => {
     const s = card(1.0, 1.4, { d: 0.02, r: 0.04, tex: T.resultTex(n) });
@@ -590,6 +598,7 @@ export function makeStory({ scene, office }) {
     const glow = view === 'go' ? 0.45 : pressed ? lerp(0.45, 1, 1 - E.io(seg(tH, 0.15, 0.9))) * E.out(seg(tH, 0, 0.15)) : 0;
     rimM.color.copy(rimCol).lerp(limeCol, clamp(glow * 2)); rimM.emissiveIntensity = glow * 1.1;
     pool.visible = glow > 0; pool.material.opacity = glow * 0.4;
+    glowL.intensity = name === 'press-one' ? glow * GLOW_I : 0; glowL.position.set(BTN.x, DH + (bCap.position.y + 0.343) * BS + 0.08, BTN.z); glowL.updateMatrixWorld();
     { const k = pressed ? seg(tH, 0.02, 1.12) : 0; magicRing.visible = k > 0 && k < 1;
       magicRing.scale.setScalar(BS * (1.0 + E.out(k) * 4.2)); magicRing.material.opacity = 0.95 * Math.pow(1 - k, 1.3) * E.out(seg(k, 0, 0.06)); }
     for (const sp of sparks) {
