@@ -65,3 +65,9 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .end.p4.u1 .url { background: #dcf59b; color: #2b1d21; }
 .end.p4.u2 .url { background: #69313e; color: #f7f7f2; }
 .end.p4.u3 .url { background: none; border: 4px solid #39292d; padding: 8px 36px 10px; color: #39292d; }
+/* 6 Dec: the address is the lockup at the top, "cavies.studio" (?url=4|5|6); nothing under the call to action */
+.end.p4.u4 .url, .end.p4.u5 .url, .end.p4.u6 .url { display: none; }
+.end.p4.u5 .brand, .end.p4.u6 .brand { margin-top: 40px; gap: 20px; }
+.end.p4.u5 .mark, .end.p4.u6 .mark { width: 100px; height: 100px; border-radius: 22px; }
+.end.p4.u5 .word, .end.p4.u6 .word { font-size: 54px; }
+.end.p4.u6 .word { color: #39292d; }

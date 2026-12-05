@@ -100,6 +100,9 @@ export function buildOverlay(root) {
     // call to action. ?url=1 lime (as before pass 4), 2 wine with paper text (the default), 3 an ink outline, 0 pass 4's plain text
     const UV = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('url')) || '2';
     end.classList.add('story', 'p4'); if (UV !== '0') end.classList.add(`u${UV}`);
+    // 6 Dec, Meow: "perhaps we don't need cavies.studio at the bottom, instead cavies studio at the top becomes cavies.studio".
+    // ?url=4 the lockup reads cavies.studio and no address stands under the call to action; 5 the same, larger; 6 larger, all in ink
+    if (+UV >= 4) end.querySelector('.word').innerHTML = '<b>cavies</b>.studio';
   } else end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems</span><br><span>that</span> <span>do</span> <span>the</span> <span class="em">boring</span> <span class="em">work.</span></div><div class="calls">You make the calls.</div><div class="day">Get your day back.</div><div class="url">cavies.studio</div>`;
   root.appendChild(end);
   const brand = end.querySelector('.brand'), url = end.querySelector('.url'), calls = end.querySelector('.calls'), dayLine = end.querySelector('.day'), cta = end.querySelector('.cta'), pw = [...end.querySelectorAll('.pitch span')];
