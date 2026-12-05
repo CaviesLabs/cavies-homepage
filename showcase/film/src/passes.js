@@ -79,6 +79,9 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
   }
   const matsOf = (m) => (Array.isArray(m.material) ? m.material : [m.material]);
 
+  // sprites (the steam over the home pot, story cut) draw no depth and are no prop: the scene's override material drew
+  // them as solid squares in the depth pass, and the fur was cut in squares behind them (the split, 5 Dec 2026)
+  const spritesOff = () => { const ch = []; scene.traverse((m) => { if (m.isSprite) ch.push([m, 'visible', false]); }); return ch; };
   function render(t, mode = 'film') {
     root.classList.toggle('pass-overlay', mode === 'overlay');
     root.classList.toggle('pass-plate', mode === 'plate' || mode === 'depth' || mode === 'mask' || mode === 'held');
@@ -104,7 +107,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
         if (!m.isMesh || isCavy.has(m) || isFam.has(m)) return;
         if (isFloor(m) || matsOf(m).some((mt) => mt.depthWrite === false || mt.colorWrite === false || (mt.transparent && mt.opacity < 0.5))) ch.push([m, 'visible', false]);
       });
-      toTarget(rtDepth, ch);
+      toTarget(rtDepth, [...ch, ...spritesOff()]);
       return;
     }
     if (mode === 'mask') {
@@ -112,7 +115,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
       scene.traverse((m) => { if (m.isMesh && !isCavy.has(m) && !isFam.has(m)) ch.push([m, 'visible', false]); });
       cavyMeshes.forEach((list, i) => list.forEach((m) => { ch.push(isShell(m) ? [m, 'visible', false] : [m, 'material', cavyMasks[i]]); }));
       famMeshes.forEach(({ role, list }) => list.forEach((m) => ch.push([m, 'material', famMasks[role]])));
-      toTarget(rtMask, ch);
+      toTarget(rtMask, [...ch, ...spritesOff()]);
       return;
     }
     if (mode === 'held') {
@@ -123,7 +126,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
         else if (matsOf(m).some((mt) => mt.depthWrite === false || mt.colorWrite === false || (mt.transparent && mt.opacity < 0.5))) ch.push([m, 'visible', false]);
         else ch.push([m, 'material', inVessel(m) ? heldWhite : heldBlack]);
       });
-      toTarget(rtMask, ch);
+      toTarget(rtMask, [...ch, ...spritesOff()]);
       return;
     }
     throw new Error('unknown pass ' + mode);
