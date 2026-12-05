@@ -3,6 +3,7 @@
 //   node render.mjs [--from 0 --to 57] [--out out/one-press.mp4] [--ss 2]
 //   --cut story: the story cut (src/shots.js); stills and the film go to out/story/ (out/story/one-press-story.mp4)
 import { createServer } from 'vite';
+import net from 'node:net';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -13,7 +14,10 @@ const ss = arg('ss', '2');
 const cut = arg('cut', null), OUT = cut ? `out/${cut}` : 'out';
 mkdirSync(OUT, { recursive: true });
 
-const server = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
+// a free port of our own (6 Dec 2026): `port: 0` is Vite's default 5173, and another thread's server there made the
+// page load time out; strictPort so Vite never moves to a port someone else holds, and no HMR socket
+const freePort = () => new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+const server = await createServer({ server: { port: await freePort(), strictPort: true, host: '127.0.0.1', hmr: false }, logLevel: 'error' });
 await server.listen();
 const port = server.httpServer.address().port;
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
