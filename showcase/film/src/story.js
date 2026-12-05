@@ -224,23 +224,51 @@ export function makeStory({ scene, office }) {
     const R2 = rng(21); for (let i = 0; i < 5; i++) { const c = card(1.0, 1.4, { d: 0.02, r: 0.03, tex: T.docTex(['Letter', 'Invoice', 'Quote'][i % 3], i + 9) }); c.position.set((R2() - 0.5) * 1.6, 0.14 + i * 0.1, (R2() - 0.5) * 0.7); c.rotation.set(-HALF, (R2() - 0.5) * 0.8 + HALF, 0, 'YXZ'); tray.add(c); }
     shadowed(tray); }
 
-  // ---- the button: "New proposal" on the cap, the Cavies mark on the base (it says who sent it) ----
+  // ---- the button (pass 5): no words; the Cavies mark large on the cap, upright to the camera; nothing on the base ----
+  // Its shape, size and place are pass 4's. CAP: the cap's colours (T3.CAPS), ?cap=a|b|c on the page (the sheet only;
+  // a, the wine cap, is the film's).
+  const CAP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cap')) || 'a', CAPK = T3.CAPS[CAP] || T3.CAPS.a;
   const BTN = L(LAY.button[0], DH, LAY.button[1]), BS = LAY.buttonScale;
   const button = new THREE.Group(); button.position.copy(BTN); button.scale.setScalar(BS); S.add(button);
   const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.04, 0.3, 64), mat(C.white)); bBase.position.y = 0.15; button.add(bBase);
   const bCap = new THREE.Group(); button.add(bCap);
-  const capM = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.34, 64), mat(C.wine, { roughness: 0.45 })); capM.position.y = 0.17; bCap.add(capM);
-  const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.74, 64), mat('#ffffff', { map: T3.buttonTex('New', 'proposal', C.wine, '#ffffff'), roughness: 0.45 }));
-  capTop.rotation.set(-HALF, 0, -0.2); capTop.position.y = 0.343; capTop.userData.noCast = true; bCap.add(capTop);
+  const capM = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.34, 64), mat(CAPK.side, { roughness: 0.45 })); capM.position.y = 0.17; bCap.add(capM);
+  const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.74, 64), mat('#ffffff', { map: T3.capTex(CAP), roughness: 0.45 }));
+  capTop.rotation.set(-HALF, 0, 0); capTop.position.y = 0.343; capTop.userData.noCast = true; bCap.add(capTop);
+  // the rim: a thin bead round the cap's top edge, in the side's colour; at the press it glows lime and stays soft-lit
+  // through 'go' (an opaque mesh, so it is in the depth pass like the cap)
+  const rimCol = new THREE.Color(CAPK.side), limeCol = new THREE.Color(C.lime);
+  const rimM = new THREE.MeshStandardMaterial({ color: rimCol.clone(), emissive: C.lime, emissiveIntensity: 0, roughness: 0.4 });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.775, 0.032, 12, 96), rimM); rim.rotation.x = -HALF; rim.position.y = 0.335; bCap.add(rim);
   const markTex = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}cavies-mark.png`); markTex.colorSpace = THREE.SRGBColorSpace;
   const markMat = new THREE.MeshStandardMaterial({ map: markTex, transparent: true, roughness: 0.6 });
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), markMat);
-  mark.userData.noCast = true; button.add(mark);
-  const MARK_YAW = 0.3;   // the mark sits on the base's side, turned to the press camera (front right)
-  mark.position.set(Math.sin(MARK_YAW) * 1.025, 0.15, Math.cos(MARK_YAW) * 1.025); mark.rotation.y = MARK_YAW;
-  shadowed(button); mark.castShadow = false;
+  shadowed(button); rim.castShadow = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 96), new THREE.MeshBasicMaterial({ color: C.limeDeep, transparent: true, opacity: 0, depthWrite: false }));
   ring.rotation.x = -HALF; ring.position.set(BTN.x, DH + 0.02, BTN.z); ring.scale.setScalar(BS); S.add(ring);
+  // the press's magic (pass 5), each a scene object: one ring out across the desk, a soft lime pool on the desk round the
+  // base, and sparkles that rise round the button. The ring and the pool lie flat on the desk (the desk's own depth is
+  // under them); the sparkles are opaque little stars, so they write depth and a fur paw is hidden only where a
+  // sparkle is truly in front of it. They fade by shrinking, never by opacity, so they stay in the depth pass.
+  const glowTex = canvasTex(256, 256, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.18, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: C.limeDeep, map: glowTex, transparent: true, opacity: 0, depthWrite: false }));
+  pool.rotation.x = -HALF; pool.position.set(BTN.x, DH + 0.012, BTN.z); pool.scale.setScalar(BS * 2.7); pool.userData.noCast = true; S.add(pool);
+  const ringTex = canvasTex(512, 512, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.43, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.62, 'rgba(255,255,255,0.9)'); g.addColorStop(0.78, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); });
+  const magicRing = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: C.limeDeep, map: ringTex, transparent: true, opacity: 0, depthWrite: false }));
+  magicRing.rotation.x = -HALF; magicRing.position.set(BTN.x, DH + 0.022, BTN.z); magicRing.userData.noCast = true; S.add(magicRing);
+  const starShape = (() => { const sh = new THREE.Shape(), n = 4, ro = 1, ri = 0.26;
+    for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 + HALF, r = i % 2 ? ri : ro; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    return sh; })();
+  const starGeo = new THREE.ShapeGeometry(starShape);
+  const SPARK_N = 8, SR = rng(88);
+  const sparks = Array.from({ length: SPARK_N }, (_, i) => {
+    const m = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: i % 3 === 1 ? '#fffbe8' : C.lime, side: THREE.DoubleSide, toneMapped: false }));
+    m.userData.noCast = true; m.visible = false; S.add(m);
+    const ang = (i / SPARK_N) * Math.PI * 2 + (SR() - 0.5) * 0.5;
+    m.userData.s = { ang, r: BS * (0.95 + SR() * 0.35), y0: 0.3 + SR() * 0.2, rise: 0.35 + SR() * 0.25, t0: 0.03 + SR() * 0.1, life: 0.42 + SR() * 0.1, size: 0.062 + SR() * 0.035, spin: (SR() - 0.5) * 1.2 };
+    return m;
+  });
 
   // ---- round 3: the Cavies rep and its case ----
   // The rep: a stand-in built as the family's are (family.js), the owner's size, in the mark's coat. No name on screen.
@@ -320,7 +348,9 @@ export function makeStory({ scene, office }) {
   const FAZ = LAY.frame[2] + 0.42, FR = (k) => [FC.x + Math.cos(FAZ) * k, FC.y + 0.05, FC.z - Math.sin(FAZ) * k];
   const fr = [[...FR(1.6), 7.9, FAZ, 0.2], [...FR(1.6), 7.6, FAZ, 0.2]];
   const NIGHT = [[...o(0.5, 3.9, -0.6), 26.0, 0.06, 0.13], [...o(-0.9, 3.5, 0.45), 13.4, 0.07, 0.15]];   // shot 1
-  const LISTCAM = [[...o(1.8, DH + 0.95, 0.85), 9.6, -0.12, 0.22], [...o(1.8, DH + 0.95, 0.85), 9.2, -0.12, 0.22]];
+  // pass 5: aimed 0.35 to the left (was 1.8), so with the button gone the finished thing and the helper sit a little
+  // further right and the lower right is not an empty hole
+  const LISTCAM = [[...o(1.45, DH + 0.95, 0.85), 9.6, -0.12, 0.22], [...o(1.45, DH + 0.95, 0.85), 9.2, -0.12, 0.22]];
   const CAM = {
     'night-desk': NIGHT, 'photo-end': fr,
     // the split (pass 4): each half is the middle 956 pixels of its own full frame. The left: home at 9:47 PM, the
@@ -533,14 +563,16 @@ export function makeStory({ scene, office }) {
       for (let j = 0; j < EAT_N - (view === 'list-draft' ? 1 : 0); j++) { const i = left - 1 - j; if (i < 0) break; ctx.feed(pile[i], t, a0 + j * 0.16, 0.45, ci, pile[i].userData.from, { len: 1.4, yaw0: pile[i].userData.yaw, s1: 0.5 }); }
     }
 
-    // ---- the in-tray (at night and in the press, round 3) and the button (on the desk from the handover on) ----
-    // (the press close-up keeps it too: its corner is at the frame's left edge in round 2's press-one)
+    // ---- the in-tray (at night and in the press, round 3) and the button ----
+    // (the press close-up keeps the tray: its corner is at the frame's left edge in round 2's press-one)
     tray.visible = view === 'night-desk' || view === 'all-night' || view === 'press-one';
-    button.visible = from('handover') && view !== 'photo-end';
+    // pass 5: the button is on the desk in three shots only: it arrives (handover), it is pressed (press-one), the
+    // helpers leave from it (go). From the first list shot on, its job is done and it is gone.
+    button.visible = view === 'handover' || view === 'press-one' || view === 'go';
     button.position.copy(BTN); button.scale.setScalar(BS); button.rotation.set(0, 0, 0);
     const HIT = shot.a + 1.75;
     bCap.position.y = 0.28 - (name === 'press-one' ? bump(t, HIT - 0.02, HIT + 0.3) * 0.15 : 0);
-    { const k = name === 'press-one' ? seg(t, HIT + 0.05, HIT + 1.0) : view === 'handover' ? seg(lt, 2.35, 3.2) : 0; ring.visible = k > 0 && k < 1; ring.scale.setScalar(BS * (1 + E.out(k) * 4)); ring.material.opacity = (1 - k) * 0.6; }
+    { const k = view === 'handover' ? seg(lt, 2.35, 3.2) : 0; ring.visible = k > 0 && k < 1; ring.scale.setScalar(BS * (1 + E.out(k) * 4)); ring.material.opacity = (1 - k) * 0.6; }
     if (view === 'handover') {
       // out of the open case (1.05 to 1.3), up and over to its place at the front right (1.3 to 2.35), a small bounce
       const up = tw(lt, 1.05, 1.3, E.out), fl = tw(lt, 1.3, 2.35, E.io);
@@ -549,9 +581,29 @@ export function makeStory({ scene, office }) {
       button.position.copy(arc(inCase, BTN, fl, 1.9)); button.position.y += bump(lt, 2.35, 2.6) * 0.12;
       button.scale.setScalar(BS * lerp(0.55, 1, up)); button.rotation.y = (1 - fl) * 1.2;
     }
+    // the mark upright to the camera: the cap's top turned so the mark's top points away from the camera
+    { const dx = button.position.x - ctx.camera.position.x, dz = button.position.z - ctx.camera.position.z;
+      capTop.rotation.z = Math.atan2(-dx, -dz) - button.rotation.y; }
+    // the magic (pass 5): at the hit the rim glows lime (up in 0.15 s, settling to a soft glow by 0.9 s, which stays on
+    // through 'go'); one ring runs out across the desk (1.1 s); the sparkles rise and are gone within about half a second
+    const tH = t - HIT, pressed = name === 'press-one' && tH >= 0;
+    const glow = view === 'go' ? 0.45 : pressed ? lerp(0.45, 1, 1 - E.io(seg(tH, 0.15, 0.9))) * E.out(seg(tH, 0, 0.15)) : 0;
+    rimM.color.copy(rimCol).lerp(limeCol, clamp(glow * 2)); rimM.emissiveIntensity = glow * 1.1;
+    pool.visible = glow > 0; pool.material.opacity = glow * 0.4;
+    { const k = pressed ? seg(tH, 0.02, 1.12) : 0; magicRing.visible = k > 0 && k < 1;
+      magicRing.scale.setScalar(BS * (1.0 + E.out(k) * 4.2)); magicRing.material.opacity = 0.95 * Math.pow(1 - k, 1.3) * E.out(seg(k, 0, 0.06)); }
+    for (const sp of sparks) {
+      const u = sp.userData.s, k = pressed ? (tH - u.t0) / u.life : -1;
+      sp.visible = k > 0 && k < 1; if (!sp.visible) continue;
+      const sz = u.size * E.out(seg(k, 0, 0.25)) * (1 - E.in(seg(k, 0.45, 1)));
+      sp.position.set(BTN.x + Math.cos(u.ang) * u.r, DH + u.y0 + u.rise * E.out(k), BTN.z + Math.sin(u.ang) * u.r);
+      sp.quaternion.copy(ctx.camera.quaternion); sp.rotateZ(u.spin * k); sp.scale.setScalar(Math.max(0.0001, sz));
+    }
     if (name === 'press-one') {
       button.updateMatrixWorld(true);
-      presses.push({ paw: 'owner', in: shot.a + 0.4, hit: HIT, out: shot.b - 0.05, at: L(LAY.button[0], DH + (bCap.position.y + 0.343) * BS, LAY.button[1]), size: 1.4, edge: [0.75, -1.25], near: 0.62, dip: 0 });
+      // pass 5: the paw lifts soon after the press (from 0.3 s) and is gone by 0.72 s, so the glowing mark shows again
+      // before the cut
+      presses.push({ paw: 'owner', in: shot.a + 0.4, hit: HIT, lift: HIT + 0.3, out: HIT + 0.72, at: L(LAY.button[0], DH + (bCap.position.y + 0.343) * BS, LAY.button[1]), size: 1.4, edge: [0.75, -1.25], near: 0.62, dip: 0 });
     }
 
     // ---- the call: the phone in the owner's paw ----

@@ -50,8 +50,11 @@ export const photoTex = (kind) => canvasTex(768, 960, (ctx, w, h) => {
 });
 
 // The Cavies mark, for the story cut's phone (round 3: the call). Read before the film is ready, like the photos.
-let MARK = null;
-export const loadMark = () => new Promise((res, rej) => { const im = new Image(); im.onload = () => { MARK = im; res(); }; im.onerror = () => rej(new Error('mark')); im.src = `${import.meta.env.BASE_URL}cavies-mark.png`; });
+let MARK = null, MARK_HD = null;
+const loadImg = (name) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error(name)); im.src = `${import.meta.env.BASE_URL}${name}`; });
+// pass 5: the same mark drawn large (cavies-mark-hd.png: studio/public/brand/organization-logo.png with its paper keyed
+// out and cropped), for the button's cap, where the small one would be soft
+export const loadMark = () => Promise.all([loadImg('cavies-mark.png'), loadImg('cavies-mark-hd.png')]).then(([a, b]) => { MARK = a; MARK_HD = b; });
 // The phone at 9:00 AM (round 3): the owner calls Cavies. The words sit in the middle of the screen, inside the film's
 // sharp band; the time at the top and the red button at the bottom may go soft.
 export const callTex = () => canvasTex(440, 800, (ctx, w, h) => {
@@ -105,6 +108,22 @@ export const skyTex = (top, bottom, hill) => canvasTex(512, 512, (ctx, w, h) => 
 
 // The press button's label, in the middle of the cap (Meow, 2 Dec 2026: "the 'new proposal' should be centered in
 // the button"; pass 2 had it on the near half). The paw covers it only as it presses.
+// Pass 5 (TREATMENT-3.md, "Pass 3"): the button has no words. Its cap carries the Cavies mark, large, upright (the cap's
+// mesh is turned each frame so the mark's top is away from the camera). CAPS: A wine (the seat's pick), B cream, C lime.
+// ring: a thin ring at the cap's edge, in the side's colour, so a light cap still has an edge on the wine side.
+export const CAPS = {
+  a: { top: C.wine, side: C.wine },
+  b: { top: C.cream, side: C.wine, ring: C.wine },
+  c: { top: C.lime, side: C.lime },
+};
+export const capTex = (kind = 'a') => canvasTex(1024, 1024, (ctx, w, h) => {
+  const k = CAPS[kind] || CAPS.a;
+  ctx.fillStyle = k.top; ctx.fillRect(0, 0, w, h);
+  if (k.ring) { ctx.strokeStyle = k.ring; ctx.lineWidth = 26; ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 13, 0, 7); ctx.stroke(); }
+  if (!MARK_HD) throw new Error('capTex before loadMark');
+  const mw = w * 0.76, mh = mw * (MARK_HD.height / MARK_HD.width);
+  ctx.drawImage(MARK_HD, (w - mw) / 2, (h - mh) / 2 + h * 0.01, mw, mh);
+});
 export const buttonTex = (a, b, bg, fg) => canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
   txt(ctx, a, w / 2, 243, f(800, 74), fg, 'center');

@@ -519,7 +519,7 @@ async function boot() {
       const elbow = elbowFor(a.at, edgeOf(a), a.near), D = elbow.clone().sub(a.at), len = D.length(); D.normalize();
       // in: slides in from the edge and slows to a hold a third of the way out (0.35), then strikes in the last 0.2 s,
       // so on the main press the label is covered only just before the press
-      const k1 = tw(t, a.in, a.hit - 0.22, E.out), k2 = tw(t, a.hit - 0.2, a.hit - 0.04, E.in), kout = tw(t, a.hit + 0.45, a.out, E.in);
+      const k1 = tw(t, a.in, a.hit - 0.22, E.out), k2 = tw(t, a.hit - 0.2, a.hit - 0.04, E.in), kout = tw(t, a.lift ?? a.hit + 0.45, a.out, E.in);   // lift: the story cut's button press (pass 5) leaves sooner
       const off = lerp(1, 0.35, k1) * (1 - k2) + kout, press = bump(t, a.hit - 0.04, a.hit + 0.3);
       const pad = FBODY.paw[0] * 1.2 * a.size;   // the pad's half thickness along the forearm
       const at = a.at.clone().addScaledVector(D, pad - press * a.dip + off * len * 1.2);
