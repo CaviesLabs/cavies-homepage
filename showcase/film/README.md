@@ -1,0 +1,825 @@
+# "One press": the Cavies automation film
+
+A 90 second film (26 shots, every cut on a beat of the music; animatic pass 2 of 2 Dec 2026) drawn in three.js and rendered frame by frame. Nothing here is part of the site build:
+`studio/` does not read this folder. The target, the pitch and the round log are in the studio repo,
+`growth/showcase/`.
+
+The story cut (`--cut story`, pass 4 of 5 Dec 2026: 18 shots, 65.87 s) is described in "The story cut, pass 4"
+below; the Cavies rep's first fur still is under it.
+
+## Run it
+
+```
+pnpm install
+pnpm dev            # http://localhost:5199  space pauses, arrow keys step a second, ?t=20 starts at 20 s
+node render.mjs --stills 9,20.9,41    # out/still-<t>.png, to check a moment
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --out out/one-press.mp4
+```
+
+The render opens the page in Edge (headless, on the GPU), calls `film.render(t)` for each frame, and pipes
+screenshots to ffmpeg. About 2,713 frames (90.43 s at 30 fps); 0.17 s a frame on 2 Dec 2026 (7.9 minutes for the whole film, RTX 4090).
+
+The sound: the music is "Stylin'" (JMHBM, CC BY 4.0) from 9.0 s into the track, under the house effects:
+
+```
+ffmpeg -ss 9 -i <path>/01-stylin.mp3 -ar 48000 -ac 2 out/stylin-from-9s.wav
+node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.mp4 --out out/one-press-sound.mp4
+```
+
+`sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
+muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
+
+## The story cut, pass 4 (animatic, 5 Dec 2026)
+
+Pass 4 changes the story cut in place after Meow's notes on round 3 (studio-os `growth/showcase/TREATMENT-3.md`, "Pass 2:
+Meow's notes on the animatic"). It is 18 shots, 115 beats, 65.87 s, 1,976 frames (0 to 1975). Round 3 is commit
+3157a77. The old 26-shot cut stays the default and is unchanged (stills at 3.3, 33.3 and 66.6 s: 0 of 255).
+
+| # | shot | beats | frames | clock | caption |
+|---|------|-------|--------|-------|---------|
+| 1 | night-desk | 8 | 0-141 | 9:47 PM (large) | none |
+| 2 | split | 7 | 142-261 | 9:47 PM | none |
+| 3 | all-night | 12 | 262-466 | 9:48 PM to 9:00 AM, in steps | Work piling up? / Life on hold? |
+| 4 | call | 5 | 467-552 | 9:00 AM | It starts with one call. |
+| 5 | handshake | 6 | 553-655 | none | We learn how your work runs. |
+| 6 | handover | 6 | 656-758 | none | We build a system that fits. |
+| 7 | press-one | 5 | 759-843 | none | You press one button. |
+| 8 | go | 4 | 844-912 | none | The cavies do the rest. |
+| 9 | list-draft | 4 | 913-981 | none | Proposals. |
+| 10 | list-file | 4 | 982-1049 | none | Proposals. Filing. |
+| 11 | list-report | 4 | 1050-1118 | none | ... Reports. |
+| 12 | list-sheet | 4 | 1119-1186 | none | ... Spreadsheets. |
+| 13 | list-invoice | 4 | 1187-1255 | none | ... Invoices. |
+| 14 | send-one | 7 | 1256-1375 | none | Everything is one click. |
+| 15 | overnight | 7 | 1376-1495 | none | The long runs go overnight. |
+| 16 | done | 7 | 1496-1615 | none | No more late nights. |
+| 17 | dinner | 7 | 1616-1735 | 6:30 PM | No more skipped dinners. |
+| 18 | photo-end | 14 (4 + 10) | 1736-1975 (end card from 1805) | none | No more photos without you. / the end card |
+
+Every kept shot after the split starts 51 frames earlier than in round 3 (round 3's home-wait and photo were 10 beats,
+the split is 7).
+
+The split (shot 2):
+
+- One frame, two halves side by side, each 956 by 1080, with an 8 px paper gutter (`#f7f7f2`) between them. Left: home
+  at night (`home-wait`'s set, poses and light: the partner and the child at full plates, the owner's chair empty with
+  its plate, the steam thinning, the puppy). Right: the close view of the photo on the desk (`photo`). The left half
+  shows from the first frame; the right half is paper until 0.29 s, then slides in from 150 px to the right and fades
+  up over 0.75 s (`SPLIT` in `story.js`: `inAt`, `inDur`, `slide`). No caption; the corner clock reads 9:47 PM.
+- How it is drawn: a camera with the same vertical field of view sees, in a 956-wide frame, exactly the middle 956
+  columns of the full 1920 frame. So each half is posed and rendered full frame with its own camera (`home-wait` and
+  `photo` in `CAM`, framed so what matters sits in the middle 956 columns), and `main.js` copies the middle strip
+  (x 482 to 1438) of each into a 2D canvas (`canvas#split`) laid over the GL canvas and under the overlay. The left
+  half is the same room and seats as `dinner` (the home set at night).
+- Each half alone: `?half=left` or `?half=right` on the page, `--half left|right` in node, draws that half's view full
+  frame as a plain view, so its passes and `film.state()` are those of an ordinary shot. Its state also carries
+  `split`: `half`, `crop` [482, 0, 956, 1080], `at` (where the strip goes in the frame), `alpha` and the gutter and
+  paper colour.
+- The fur join (not built): render each half like any shot (`passes.mjs --cut story --shot split --half left`, then
+  `--half right`, each into its own folder; `family_film.py`; `join.py --no-overlay --matte-fill`), crop the middle
+  956 columns of each joined frame, put the left at x 0 and the right at `state.split.at[0]` with `state.split.alpha`
+  on the paper, and lay the overlay on top. The right half has no family in it, so it needs only the plate.
+
+All-night (shot 3):
+
+- The corner clock steps, each step held long enough to read: 9:47, 9:48, 10:00, 10:15, 10:30, 10:45 PM, then on the
+  hour to 8:00 AM, then 8:15, 8:30, 8:45 and 9:00 AM (`CLOCK_STEPS`, about 0.28 s each between 1.4 s and 6.4 s into
+  the shot). Quarter hours through the whole night would give 45 steps of 3 frames, which strobes; so the quarters are
+  kept at the ends and the night goes by the hour. The wall clock, the sky and the light follow a smooth hour.
+- The moon is larger and crosses the window from right to left; the sun rises at the right, warmer and stronger. A
+  window-shaped patch of light (a spot light with the window's pane map, outside the window) slides across the room:
+  moonlight, then sunlight (`winLight`, `placeWin`, light preset `sunup` in `day.js`). The camera is still.
+- The caption sits on its own dark chips at the top left, under the clock: "Work piling up?" lands with the teal
+  envelope (0.72 s), "Life on hold?" (lime) joins it as the night turns to day (4.47 s, `ALL_NIGHT_TURN`). The chips
+  never dip, so the caption stays readable as the room goes from dark to light behind it.
+
+The other changes:
+
+- call: "It starts with one call." in the top area, clear of the forearm and the phone (the camera aims 0.3 lower).
+- go: the three run in a loose line on their own lanes (`go` paths in `story.js`), the ginger face toward the camera,
+  every face clear for most of the shot. The caption is at the bottom left.
+- overnight: the camera is 1.9 further back and a little lower, and the helpers stand further apart; the "New
+  proposal" button is whole in frame.
+- done: the 5:02 view brought in closer (`after-evening` in `CAM`, story cut only). The little "Overnight runs"
+  screen is larger, its heading reads, the helpers stand apart, the lamp stays on, the chair is empty at the end.
+- photo-end: "No more photos without you." at the top right, clear of the picture. The end card is rebuilt, each part
+  on a beat: the mark, "We build the systems." (beat 1), "You make the calls." (beat 3), the lime button "Get your
+  time back now" (beat 5, the strongest thing on the card), "cavies.studio" as plain text under it (beat 6).
+- The corner clock shows only in shots 1 to 4 and in dinner (6:30 PM).
+- The sound (`sound.mjs --cut story`): the cue list follows the new cut (the split's slide, all-night's turn, the end
+  card's beats). The bed is the same, faded over the last 4 beats; the mix is padded to the picture.
+
+Kept plates: night-desk, press-one, send-one, dinner and the photo part of photo-end were checked against round 3
+with `passes.mjs --only plate,state` (night-desk 20, 80, 130; press-one 773, 813, 843; send-one 1269, 1319, 1369;
+dinner 1626, 1676, 1731; photo-end 1744, 1774, 1799, against round 3's frames 51 later): every plate identical (0 of
+255) and every state the same.
+
+Commands as run on 5 Dec 2026:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --out out/story/one-press-story-r4-silent.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-r4-silent.mp4 --out out/story/one-press-story-r4.mp4
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node check-reach.mjs --cut story
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --cut story --shot split --half left --dir out/story-work/split-left --frames 200 --only plate,state   # and --half right
+```
+
+The whole render took 411 s (1,976 frames, RTX 4090, 5 Dec 2026; the first run, before the dinner caption went to
+two lines, took 512 s). The mix measured -15.7 LUFS integrated, true peak -1.8 dBFS, LRA 5.3 LU (145 cues). The film:
+1920 by 1080, 30 fps, 1,976 frames, 65.867 s, AAC 48 kHz stereo. The reach check: every family shot within 1.35, the
+worst 1.345 (night-desk, the owner's left paw, frame 71; the split 1.061, the handshake 1.258). Each half of the split
+was drawn alone at frame 200 (`out/story-work/split-left|right`, removed after): the left with the partner, the
+child and the puppy in its state, the right with nobody, each with its `split` entry.
+
+### The Cavies rep in fur (still r1, 5 Dec 2026)
+
+The target is studio-os `growth/showcase/family/TARGET.md`, "The Cavies rep's look". One still first: the rep and the
+owner shaking paws at the handshake framing (frame 610 of pass 4).
+
+- `family_lib.py`: a new member `rep` (seed 24, size 1.2, the owner's), the same body and fur as the family. Its coat
+  is the mark's (`studio/public/brand/cavies-mark.png`): teal `#22c3b3` on its own right (+z, on the left as we face
+  it, as in the mark), lilac `#d99be0` on its left, the family's cream blaze, a cream tuft, one teal and one lilac
+  ear. It wears nothing. The owner, the partner, the child, the puppy and the helpers are unchanged.
+- `family_film.py`: the role `rep`, object index 9 (`join.py` reads the mask colour `#80ff80` as 9). Two grips: a
+  paw the state marks `holds: 'paw'` (the shake) turns its palm to the body's middle and a little down, and is not
+  taken as a raised paw (which opens the mouth); a paw that holds `'case'` turns its palm down onto the handle. The
+  case itself, with the small mark on the lid, is the browser's and is in the plate.
+
+Commands as run:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --cut story --shot handshake --dir out/story-work/rep-still --only plate,overlay,depth,mask,held,state --frames 590,610,630
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/family_film.py -- --state <abs>/out/story-work/rep-still/state.json --out <abs>/out/story-work/rep-still/blender --layer both --frames 610
+uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/story-work/rep-still --frames 610 --check --no-overlay --matte-fill
+```
+
+Blender took 33 s for the frame (both layers, the scene build included, RTX 4090); the join 7 s.
+
+What the still shows (for Meow's verdict; no agent accepts it): the rep's teal side faces the camera, as in the
+clay; the lilac shows on its shaking arm and the far cheek, the cream blaze down the muzzle and chest. The face is
+seen side-on, so the small smile reads only a little. The case hangs from the right paw with the mark toward us. The
+owner is the accepted owner, untouched: at this three-quarter view the far rim of the glasses stands out past the
+face, as noted for the throw (`FACE_MAX`).
+
+## The story cut, round 3 (animatic, 5 Dec 2026)
+
+Round 3 rebuilt the story cut in place (studio-os `growth/showcase/TREATMENT-3.md`): the family waits at home, the
+night runs into day at the desk, the owner calls Cavies, a Cavies rep shakes paws and hands over the button and the
+three helpers, the work gets done, the long runs are set going overnight, and the owner goes home. It is 19 shots,
+116 beats of Stylin', 66.43 s, 1,993 frames (0 to 1992). Round 2 is commit 2b62868. The old 26-shot cut stays the
+default and is unchanged. Round 3 is drawn with clay stand-ins and three.js sets only; no shot of it is in fur yet.
+
+| # | shot | beats | frames | clock | caption |
+|---|------|-------|--------|-------|---------|
+| 1 | night-desk | 8 | 0-141 | 9:47 PM (large) | none |
+| 2 | home-wait | 6 | 142-243 | 9:47 PM | none |
+| 3 | photo | 4 | 244-312 | 9:47 PM | none |
+| 4 | all-night | 12 | 313-518 | 9:48 PM to 9:00 AM | Every business runs on work nobody was hired to do. |
+| 5 | call | 5 | 519-603 | 9:00 AM | Then you call Cavies. |
+| 6 | handshake | 6 | 604-706 | none | We learn how your work runs. |
+| 7 | handover | 6 | 707-809 | none | We build a system that fits. |
+| 8 | press-one | 5 | 810-895 | none | You press one button. |
+| 9 | go | 4 | 896-963 | none | The cavies do the rest. |
+| 10 | list-draft | 4 | 964-1032 | none | Proposals. |
+| 11 | list-file | 4 | 1033-1101 | none | Proposals. Filing. |
+| 12 | list-report | 4 | 1102-1169 | none | ... Reports. |
+| 13 | list-sheet | 4 | 1170-1238 | none | ... Spreadsheets. |
+| 14 | list-invoice | 4 | 1239-1306 | none | ... Invoices. |
+| 15 | send-one | 7 | 1307-1426 | none | Everything is one click. |
+| 16 | overnight | 7 | 1427-1546 | none | The long runs go overnight. |
+| 17 | done | 7 | 1547-1666 | none | Done for the day. |
+| 18 | dinner | 7 | 1667-1786 | 6:30 PM | Home for dinner. |
+| 19 | photo-end | 12 (4 + 8) | 1787-1992 (end card from 1856) | none | We build the systems that do the boring work. / You make the calls. |
+
+How it is put together:
+
+- Kept shots. Shots 1, 3, 8, 15 and 18 and the photo half of 19 are round 2's, and keep their beats. Each of 3, 8,
+  15, 18 and 19 carries `was` in `shots.js`: the beat it started on in round 2. `main.js` poses such a shot as if it
+  still started there (the overlay keeps the new time), so the picture under the overlay is round 2's frame for frame
+  and its fur frames in `out/final-story/<shot>/` can be used again. Shot 3 is one frame longer than in round 2 (69
+  frames, was 68): its last frame, 312, has no fur frame yet.
+- The in-tray is on the desk at night and in the press close-up only: round 2's press-one has its corner at the left
+  edge, so it stays there to keep that shot's plate. The helpers wait where the tray would stand, out of the close-up.
+- All-night's caption: the room runs from dark to light behind it, so the caption dips out for about 0.4 s while the
+  room passes mid-grey and comes back in the day's colours (`overlay.js`, `dip`).
+- `story.js` stages every office shot of the cut: the pile and the teal "New enquiry" envelope, the in-tray (at night
+  only), the button (on the desk from the handover), the rep and its case, the phone in the owner's paw, the list's
+  props, the Send card, the "Overnight runs" card and the little overnight screen, and the new photo. `STORY_CLOCK` and
+  `storyClock()` give the corner clock; in all-night it runs from 9:48 PM to 9:00 AM between 1.8 s and 6.3 s into the
+  shot, and the wall clock runs with it. `STORY_RAMP` takes all-night's light from 'night' to 'morning' over the same
+  span; the sky in the window is drawn each step (`nightSkyTex`: the moon crosses and sets, the sun comes up) and the
+  desk lamp fades out as the daylight comes in.
+- The rep (`family.js`, role `rep`, mask colour `#80ff80`): a stand-in the owner's size in the mark's coat, teal on
+  its right side and lilac on its left with a cream blaze down the face. It carries a wine case with the small Cavies
+  mark on the lid. No name on screen.
+- Home (`day.js`, view `home-wait`): the dinner shot's camera at night (light `homeNight`). The owner's chair is
+  empty with a full plate at it, steam thins and stops over the pot, the partner lowers a phone and looks at the
+  empty place, the child rests its chin on its paws and its eyes close, the puppy looks off to the left. There is no
+  door in the home set, and adding one would change the kept dinner shot, so the puppy looks toward where it would be.
+- The helpers: they land out of the case in the handover at the front left (`LAY.wait`) and wait there through the
+  press, so the press close-up stays round 2's. In 'go' each runs its own lane to the pile (`path` in a helper's
+  pose, `main.js`): ginger behind, lavender in the middle, teal in front.
+- Two shots borrow the old cut's views with `cam`: 'done' is the old 5:02 exit ('after-evening', 0.3 s in), now with
+  the lamp left on, the helpers working by the little overnight screen and the owner going out of the door; 'dinner'
+  is 'after-dinner'.
+- The end card has two lines and no third: "We build the systems that do the boring work." and "You make the calls."
+- The sound: `sound.mjs --cut story` has round 3's cue list. The library has no phone ring and no door, so the phone
+  is the ping and tones of ui/confirm and the door is a soft wood knock. The bed is ducked under all-night and faded
+  over the last four beats; the mix is padded to the picture.
+
+Commands as run on 5 Dec 2026:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --stills 5.0,7.5 --ss 1   # out/story/still-<n>.png
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story --out out/story/one-press-story-r3-silent.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-r3-silent.mp4 --out out/story/one-press-story-r3.mp4
+node check-reach.mjs --cut story    # (through the job queue) every family shot within 1.35, the worst 1.345
+```
+
+The whole render took 497 s (1,993 frames, RTX 4090, 5 Dec 2026). The mix measured -15.7 LUFS integrated, true
+peak -1.7 dBFS, LRA 5.2 LU. The kept shots were checked against round 2 with `passes.mjs --only plate,film` on three
+frames each (night-desk 20, 80, 130; photo 252, 282, 307; press-one 824, 864, 894; send-one 1320, 1370, 1420; dinner
+1677, 1727, 1782; photo-end 1795, 1825, 1850, against round 2's frames 142, 416, 947, 1170 and 1427 later): every plate
+within 1 of 255. The old cut's stills at 3.3, 33.3 and 66.6 s are unchanged (0 of 255).
+
+## The story cut, rounds 1 and 2 (animatic, 4 Dec 2026)
+
+Round 3 (above) replaced this shot list; the notes below are kept for the shots it kept. The film was recut as one story: one evening, lost and given back (studio-os `growth/showcase/TREATMENT-2.md`,
+goal 7). It is 17 shots, 95 beats of Stylin', 54.43 s, 1,633 frames. The old 26-shot cut stays the default and is
+unchanged. The story cut is chosen by a flag:
+
+```
+pnpm dev                                    # then open http://localhost:5199/?cut=story
+node render.mjs --cut story --stills 2,20   # out/story/still-<n>.png
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node render.mjs --cut story    # out/story/one-press-story.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav    # out/story/one-press-story-sound.mp4
+node passes.mjs --cut story --shot eat --only state                    # out/story/eat/state.json
+node check-reach.mjs --cut story
+```
+
+- `src/shots.js` reads the flag (`?cut=story` on the page, `--cut story` in node) and gives the story's shot list. The
+  old shots are kept only as stubs far past the end, so nothing of the old timeline fires in the story cut.
+- `src/story.js` builds and poses what is new: the pile, the one more enquiry, the in-tray, the button, the five list
+  props, the Send card, the overnight runs, and the new photo in the office frame. It also holds the layout of the
+  desk (`LAY`), the clock of every shot (`STORY_CLOCK`), and the cameras and helper places of its shots.
+- Two shots borrow the old cut's views whole with `cam`: 'done' is the old 5:02 exit ('after-evening'), started
+  0.57 s into the shot (`lead`), and 'dinner' is 'after-dinner'.
+- The corner clock is an HTML overlay at the top left of every shot but the end card (`overlay.js`, `.clock`). It is
+  the only place a time is written; the captions carry none. It changes hard at a cut. At 9:47 PM (shots 1 and 16) it
+  lands larger and settles in the first second. The wall clock and the phone agree with it.
+- Where the helpers work: every helper shot is on the owner's own desk in the office set (set O). For this cut the
+  desk is 1.2 times wider and 1.3 times deeper (10.3 by 4.55; its back edge stays put). The helpers keep their size
+  (about 1.1 tall; the owner is about 3.9). The pile stands to the right of the laptop, the photo frame at the back
+  right (scale 1.5), the in-tray at the front (0.6 of the old one), the button at the front right (0.72 of the old
+  one, with the Cavies mark on its base), and the list's props at the front, left of the pile (0.72 to 0.95 of the old
+  stations' size). The old white desk is not in this cut.
+- The sound: `sound.mjs --cut story` has its own cue list on the story's actions, and fades the music over the last
+  four beats to silence on the last frame.
+
+Pass 2 of the animatic (4 Dec 2026, after Meow's yes to the cut) changed only staging:
+
+- Shot 16 (the mirror of shot 1): everything of shot 1 that is still there stands where it stood. The chair is back at
+  the desk, empty, its back plain to see. The pile is gone and so is the phone (the owner took it home). The laptop is
+  shut flat. The "Overnight runs" screen is small (the helpers' size) and stands at the front left, about where the
+  phone stood (`LAY.run`). The three helpers are all left of the chair, in the lamp's light: teal files the results
+  that come off the screen, ginger keeps watch by the lamp, lavender sleeps at the desk's left end and its z's drift
+  left, away from the shade. The lamp is behind them, so a warm light low at the front stands for its light thrown
+  back off the white desk ('office desk lamp bounce', on only in shot 16). It is in the state's lamps, so the fur
+  gets it too.
+- The one more enquiry is a teal envelope with "New enquiry" on it (`T.enquiryTex`). It drops in, lands with a bounce
+  and the pile wobbles. It lies tilted up toward the front so its words read. It is on top of the pile in shots 4 to
+  6 and is the first thing eaten in shot 7. The owner's slump at 9:48 PM sinks the whole body lower and droops the
+  ears.
+- Shot 13 (Send) is seen from higher, so the "New proposal" button at the front right is under the frame's bottom
+  edge. The card hangs left of middle, the photo frame beside it on the right. The caption moves to the bottom right
+  (the laptop is behind the bottom left). Its words are unchanged.
+- Shot 6 (the pop-up): lavender pops first and goes furthest, then ginger, then teal, each on its own arc, so no path
+  crosses another. Ginger lands in front of the pile, so all three faces are in view at the end. The pops keep their
+  cues; the landings are earlier and their cues moved with them (`POP_T0`, `POP_JUMP` in `story.js`).
+- Shot 12: the "Invoices" folder stands further in, so its whole tab shows, and the copy leaves from behind the
+  invoice, so nothing crosses its heading. Shot 2: the pile is kept out of the photo close-up, so 2 and 17a match.
+- Shot 4: the owner's look goes from the enquiry to the button in the state (`look.at`), and the stand-in's eyes
+  follow it (`eyesFollow`, used only there).
+
+## The story cut in fur (4 Dec 2026)
+
+The story cut goes to fur with the same pipeline as the old cut ("The Blender cavies in the film", below). The looks
+are the accepted ones. What is new:
+
+```
+python render_shot.py --cut story --shot eat                      # out/final-story/eat/NNNN.png
+python render_shot.py --cut story --shot eat --frames 585,639      # a trial: only those frames
+python assemble.py --cut story --check                             # every frame 0 to 1632 once, in its shot's folder
+python assemble.py --cut story                                     # out/story/one-press-story-fur-silent.mp4
+python assemble.py --cut story --frames 126,1416 --png <dir>       # those frames with the overlay, as PNGs
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-silent.mp4   --out out/story/one-press-story-fur-r1.mp4
+```
+
+The whole story cut was assembled on 4 Dec 2026 like this. The overlay was drawn first in the job slots, then the
+assembly found it there and only laid it on:
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --cut story --shot night-desk --dir out/story-overlay --only overlay --frames 0..1632
+python assemble.py --cut story --check
+python ~/.cavies/job_slots.py --who "cavies-film assemble story" --units 4 -- python assemble.py --cut story
+node sound.mjs --launch --cut story --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-silent.mp4 --out out/story/one-press-story-fur-r1.mp4
+```
+
+The overlay took 205 s for 1,633 frames. Laying it on and the encode took 225 s. The sound took about 3 s (99 cues).
+The silent film: H.264 High, x264 crf 15, preset slow, yuv420p, faststart, 1920 by 1080, 30 fps, 1,633 frames,
+54.433 s, about 5.1 Mb/s, 34.7 MB. With sound: AAC 48 kHz stereo, about 192 kb/s, 54.433 s, 36.1 MB. Loudness
+-16.4 LUFS integrated (the animatic's too), range 6.2 LU, true peak -2.4 dBFS. Every cut was checked against the
+finished frames: each first and last frame in the film matches its own shot's PNG.
+
+- Folders. Finished frames go to `out/final-story/<shot>/`, the scratch to `out/story-work/<shot>/`. `out/final/` is the
+  old cut's 2,713 finished frames and is never written by `--cut story`. The default of every tool is still the old cut.
+- No captions on the frames. The finished frames of the story cut carry no captions and no corner clock: no overlay
+  pass is made and the join leaves it off (`join.py --no-overlay`). `assemble.py --cut story` draws the overlay again
+  in the browser for every frame (`passes.mjs --only overlay`, in the job slots, into `out/story-overlay/`, removed
+  after) and lays it on each frame as the join did (sRGB over sRGB, on top of the tone mapping, the vignette and the
+  tilt-shift). So a new wording costs a new assembly, not Blender. Plain `python` re-runs the story assembly through
+  `uv` for numpy and Pillow. Proof (1416, one Blender render joined both ways): "Measured on the story cut's trial" below.
+- `render_shot.py --keep` also keeps each frame's passes and EXRs, to join a frame again.
+- The helpers stand on the owner's desk (its top at y = 2.6), not on the old desk set's floor. The state gives each
+  helper `ground`, the height it stands on (`main.js` `cavyBase`: 2.6 on the desk, 0 elsewhere). With nobody of the
+  family in view (the press paw does not count), `family_film.py` puts its contact catcher and its bounce floor at that
+  height, and `join.py` uses it in place of y = 0: the contact shadow lies on the desk's plane and is hidden only by
+  props more than `--lift` above it, as on the old floor, so card edges keep a clean shadow (the set mesh's depth is
+  still not used there: its saw teeth). Where the set seen is more than `--ground-back` (0.15) behind that plane (past
+  the desk's edges, or nothing drawn) there is no shadow. Fur more than `--below` under the desk top is hidden. With the
+  family in view (shot 14, the old 5:02 view) nothing changed: the shadow's depth comes from the set mesh, as accepted.
+- The cut where a prop hides fur (`join.py --matte-fill`, passed by `--cut story` only): outside the fur, the depth
+  test uses the nearest fur depth. The cut is blurred at the plate's full strength and the fur at `--cavy-blur`, so
+  below the sharp band a fur outline lying wholly behind a prop left a faint dark line of it on the prop (the teal
+  helper behind the in-tray in shot 16). With the fill the cut follows the prop's own edge. On 1416 it changed only
+  that line (139 pixels). The old cut joins without it, as it was rendered.
+- The owner's `ears` (the droop at 9:48 PM) is read: each ear swings `EAR_DROOP` (0.6 rad, `--ear-droop`) down against
+  the head at 1. It is taken off after the hop's swing, which `max(e, 0)` keeps at 0 or above (so the hop's downward
+  flop never showed; the old cut was rendered so and is unchanged). At 1.0 a dark strand of the ear poked out of the
+  head; at 0.6 the ear tucks in and the glasses' arm it hid shows as a thin gold line.
+- Staging fixes of the fur pass (three.js; the cut, the beats, the cameras and the captions are unchanged):
+  - Shot 6 (pop-up): ginger lands 0.3 further left; lavender lands 0.3 further back, turned 0.45 more to the camera.
+    The Blender helpers are taller than the stand-ins, and ginger hid lavender's face at the end.
+  - Shot 7 (eat): the teal helper eats the enquiry, not the middle one. The middle one stands behind the pile, and the
+    envelope went into its mouth out of sight. Teal is turned 0.35 more to the camera (heading -0.6), so the cards it
+    holds come out in front of the pile instead of inside it.
+  - Shots 1 and 3 (typing at night): the owner leans 0.1, not 0.2, and looks at the top of the laptop's screen
+    (`SCR_UP`, 0.45 over its middle). The Blender head also nods toward what it looks at, and the face went down
+    behind the lid; now the eyes and glasses clear it. The slump at 9:48 PM ends where it did (lean 0.38).
+  - Shot 13 (Send), group 3: the Blender helpers are bigger than the stand-ins, and the send paw came up from below
+    through them. Now both helpers stand right of the card, whole and turned toward it (ginger at `ow(3.9, -0.7)`,
+    lavender at `ow(2.85, -0.35)`), and each hops once as the card comes in. The card sits 0.5 further left and a bit
+    smaller (`SEND_AT`, `SEND_S` 0.8). The paw comes in from the left edge, level and flatter (`edge: [-1.25, -0.35]`,
+    `near: 0.8`, `dip: 0.08`). The laptop's lid is half shut behind the card, so its dark face no longer fights the
+    caption, and the caption moved to the bottom left (`overlay.js`, no `br`).
+  - The list shots (8 to 12): the left edge cut the helper's face at the eye. Each helper now stands 0.5 to 0.6
+    further back, turned to the camera (heading -1.25 to -1.4, was -0.5 to -0.55), so its whole face is in the frame
+    and above the caption (`LH` in `story.js`; across the shots it moved from 0.15 left to 0.35 right, with its prop). It stood inside the in-tray's walls, which then
+    hid its mouth, so the in-tray is off the desk in these five shots. The sheet is 0.35 right, the folder of shot 9
+    0.1 right and the invoices folder 0.5 further left and 0.7 further back, so no face or tab is covered.
+  - Shot 16, group 3: the three helpers stand side by side behind the in-tray, each face clear: teal on the left with
+    its three hops, ginger in the middle, lavender asleep on the right and turned to us (`night-desk-2` in `story.js`).
+    The run board sits 0.3 further left and smaller (`LAY.run`, `runScale` 0.42). Each result card arcs higher (lift
+    1.3) and files into the in-tray, not past the helpers' faces. The bounce lamp is unchanged.
+  - Shot 16, before group 3: teal 0.25 further back. The Blender teal is bigger than its stand-in and its chest came through the
+    in-tray's back wall. The bounce lamp moved from 0.9 over the desk's front to past its front edge and higher
+    (`BOUNCE` in `story.js`: 1.2 up, 3.9 forward, intensity 13.6, distance 10), so the helpers get the same light and
+    the warm spot it left on the desk under the screen is gone; a faint warmth stays on the desk's front.
+
+## How it is put together
+
+- `src/shots.js`: the cut, as whole beats of the music, and the beat grid it was measured from (2 Dec 2026). A shot
+  can have an inner cut (`mid`): its second half is the view `name:2`, with its own set and camera.
+- `src/day.js`: the owner's day (the treatment of 2 Dec 2026): the owner's office (O), home (K), the bench outside
+  (P), the end photo (Z), the in-tray, calendar and post at station A, their cameras, light and clock times, and
+  every pose of the family. Each held prop is put at the hand points the pose gives (`holdBoth`), so the state's
+  hands and the props agree. The child's drawing is the other way round (render group 3, `drawHold` and
+  `putDrawing`): the card is placed first, by its top edge's middle in the child's body frame, how far it lies back
+  and its turn, and the paws are put on its side edges. It is 1.58 body units tall and the teapot fills the space in
+  front of the child's chest, so it lies back about 64 degrees, face up to the camera and the owner, its top edge just
+  under the chin and its lower edge out past the teapot: lifted from flat over the teapot to the chin in
+  before-morning and let sink, as the face falls, lower and flatter than it started (`DR_SINK`: the fur's mouth sits
+  lower than the stand-in's, and from the front camera the lap height hid it); held out at the chest, turned to the
+  owner, in after-morning. Measured on the stand-ins: the stand-in mouth at least 20 px clear of the paper (40 at the
+  end of the sink; the fur mouth needs about 35 more than the stand-in's), the paper 0.25 body units or more from
+  the body and 0.07 world units from the teapot.
+- `src/sets.js` (sets round 1, 2 Dec 2026): the real sets and props, in the desk set's material language (soft
+  wood with a drawn grain, glazed ceramic, cushions, wicker, gingham): the home table brought to the accepted
+  family still (oval wooden table, three chairs, a braided rug, a striped runner, teapot, toast basket, mugs,
+  plates; a dinner pot and plates for the evening; since sets r2 a floor lamp at the left, behind the owner's chair,
+  lit at dinner, in place of the pendant over the table), the bench (grass, a path, a slatted bench, trees, hills and a
+  sky), and the shared props (laptop, table lamp with a shade that glows, ceramic mug). The office keeps its desk
+  and gains a window, the clock above it (in frame in every office shot), the chair, phone, sandwich, photo frame
+  and the lamp that goes dark at 5:02.
+- `src/family.js`: STAND-INS for the family in plain clay (no fur): the owner (gold glasses), the partner (a scarf),
+  the child (a bow), a puppy, and the owner's pressing paw. They are the Blender family's body shape and size
+  (below, "The family's state"), so a place, a heading and a hand point mean the same in both. Every prop they hold
+  is three.js (mug, drawing, ball, lead, laptop, bowls); only what they wear (glasses, scarf, bow) is Blender's.
+  `src/tex3.js` draws the child's drawing, the phone, the clock, the calendar and the button's label, and puts the two
+  photos in the frame (below, "The photos in the frame").
+- The press: the pressing paw is a paw and a short forearm that come in from the frame's edge (`presses` in
+  `src/main.js`: the edge point, how near the camera the elbow is, the paw's size). It slides to a hold short of the
+  button, so the label ("New proposal", centred on the top face) is read whole for about 1.0 s, then strikes in the
+  last 0.2 s. The Send, Won and sign-off presses use the same paw, each from the bottom edge at a steep angle, so
+  only the paw and a short forearm are in frame and the card's heading, its two buttons and the caption stay readable
+  until the press: Won straight from the nearest edge (`edge: 'nearest'`), Send and the sign-off (sets r3; from the
+  top in r2, which covered the heading) from below a little right of the button (`edge: 'below'`, `dx`).
+- `src/main.js`: the set, the camera path and the timeline. `update(t)` sets everything from `t` alone, so
+  any frame can be drawn on its own.
+- `src/kit.js`: easing, materials and the props (cards, folders, the cavy, the pointer, lamp, mug, plant).
+- `src/tex.js`: every piece of text and interface in the 3D scene, drawn on canvases.
+- `src/overlay.js`, `src/style.css`: captions, the checklist and the end card, as HTML over the canvas. No frame is
+  type alone: a caption can be held across several shots (the opening line over the three before shots).
+
+## Rules
+
+- The firm, people, address and numbers are made up (Fernhill & Co, Dana Whitlock, 14 Harbour Lane, P-0412,
+  J-0188). Nothing from a client goes in: no names, wording, screenshots or documents.
+- Every action shown is one Cavies has built. No number of hours saved, no client named.
+- All geometry and textures are made in code. The only image files are the studio's own mark
+  (`public/`, copied from `studio/public/brand/`) and the two photos in the frame (`public/photo-old.jpg`,
+  `photo-new.jpg`), which are Blender stills built in code by `blender/photo_stills.py` (no model, no downloaded
+  picture).
+
+## The photos in the frame
+
+The treatment's thread (render group 1, 3 Dec 2026): the frame on the office desk and on the end card holds two
+pictures. The old one (`public/photo-old.jpg`) is the family the owner only sees in a photo: the partner, the child
+and the puppy sat on the grass at the park. The new one (`public/photo-new.jpg`), which drops into the frame on the
+end card, has all of them, the owner in the picture and the puppy with the ball. Both are made by
+`blender/photo_stills.py` from the accepted family and puppy (`family_lib.py`), faces to the camera, in the accepted
+still's light, on a park in the bench set's colours (grass, hills, trees and bushes of `buildBench`, the day sky),
+768 x 960 (the photo plane's 4 to 5), 128 samples, about 75 s for both. `tex3.js` `photoTex` draws them with the
+print's white border; `loadPhotos()` reads them before `film.ready`.
+
+```
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/photo_stills.py -- --old <abs>/photo-old.png --new <abs>/photo-new.png
+ffmpeg -i <abs>/photo-old.png -q:v 2 public/photo-old.jpg    # and the same for new
+```
+
+## The family's state
+
+The contract the Blender family is built to (owner, partner, child, puppy, pressing paw). `film.state()`
+(`src/passes.js`) writes it for every frame into `state.json` beside the helpers' state; samples of one frame each
+are `state-sample-desk.json`, `-home.json`, `-bench.json`, `-wave.json` and `-throw.json` in the studio's showcase
+output folder (sets r2, 2 Dec 2026). `node check-reach.mjs` poses every frame of the family's shots and reports any
+paw asked past the reach and the largest hand distance in the state.
+
+Axes and units. Film coordinates: y up, one film unit is one Blender unit (a helper is about 1.1 tall). A
+character's own frame: x forward (the way its face looks), y up, z to its right. `heading` is the turn about y in
+radians: forward = (cos h, 0, -sin h), as the helpers. Blender: film x = Blender x, film z = -Blender y, film y =
+Blender z; a turn about Blender z is the same turn about film y. Angles are radians, times are seconds, colours
+are sRGB hex. Matrices are 16 numbers, column-major (three.js `elements`), in film coordinates. Values are rounded
+to 4 decimals.
+
+Body measures (`BODY` in `src/family.js`, measured from `blender/family_still.py` and `family_lib.py` on 2 Dec 2026;
+unscaled body units, times the character's `scale` for world units; owner and partner 1.2, child 0.95). Where three.js
+and Blender disagree about a body, Blender is right:
+
+| measure | value |
+|---|---|
+| body | x -1.01 (back) to 1.25 (the muzzle's tip), y 0.04 to 3.28, half width 1.40 (at the cheeks, y 2.0) |
+| eyes | (0.83, 2.37, ±0.53) |
+| nose, mouth | (1.19, 2.07, 0), (1.24, 1.92, 0) |
+| shoulders | the shoulder's root (0.668, 1.55, ±0.7875): `family_lib` `_shoulder`, the surface point at height 1.55 and 46 degrees round, (0.847, 1.55, ±0.877), moved 0.2 in along its normal |
+| reach | a paw's middle is at most 1.35 from the shoulder's root: the Blender arm runs from the root to the wrist, at most `ARM_MAX` 1.25, and the paw's middle is 0.1 past the wrist (sets r2; it was 1.12, from the surface point); the still's paws are 0.94 to 1.03 from it. Measured on the unturned body: a head turn of more than a few degrees also turns the shoulder a little in Blender (about a third of the turn at its height) |
+| arm, paw | arm radius 0.31 at the shoulder to 0.2 at the wrist; the paw's half sizes (0.16, 0.18, 0.15) |
+| rest, mug hold | a paw at rest (1.12, 1.0, ±0.6); round a mug (1.49, 1.31, ±0.42) |
+| seated | the root sits at y = 1.45 + 0.06 - 0.04 × scale above its set's floor (chair seats and the bench at 1.45) |
+
+The puppy (sets r2: the stand-in is the Blender puppy, `family_lib.Puppy`, its elements, bones and pose parameters
+ported to clay): scale 1.0, as the accepted film-size still poses it beside the owner at 1.2. Standing: the body from
+x -0.53 to 0.59, the nose at x 1.05, the head's middle about (0.61, 1.20), the head's top 1.58 (sets r1's stand-in was
+longer: body x -0.85 to 0.85, nose x 1.25, head top 1.6, at 0.9). The lips' middle, where the lead's bar sits, is
+(1.0, 0.98, 0) in the head's frame; a held ball's middle (1.2, 1.08, 0).
+
+`frames[i].family` has one entry per role: `owner`, `partner`, `child`, `pup`, `paw`. A role not on screen is
+`{ role, visible: false }`. Each role has one stand-in per set; the entry is the one on screen.
+
+- owner, partner, child: `role`, `visible`, `scale`; `place` (world: the body's root, the bottom centre of the
+  body); `heading`; `lean` (forward tilt, + is forward, about the root); `leanSide` (sets r2: the side tilt about the
+  root, applied with the forward tilt as the rotation Rx(leanSide) · Rz(-lean) in the body's own frame (three.js Euler order XYZ); + tips the top to
+  the character's right, +z); `hop` (world units, up); `squash` (y scale;
+  x and z take 1/sqrt); `seated`; `matrixWorld` (the root: place and heading, no scale); `body` (the body's world
+  matrix: root, lean, hop, squash and scale; body measures go through it); `look` (`at`: the world point looked
+  at, `yaw` and `pitch` of the head from the body's forward, yaw + to the character's left, pitch + up; or null:
+  straight ahead); `face` (`happy`, `flat` or `tired`); `blink` (true or false); `ears` (0 as built, 1 drooped flat
+  to the head; story pass 2, only the owner's slump at 9:48 PM uses it, 0 everywhere else; `family_film.py` reads it
+  since the fur pass, `EAR_DROOP`); `hands`: `[left, right]`, each
+  `side`, `at` (the paw's middle, world), `body` (the same point in the unscaled body frame, already clamped to
+  the reach), `holds` (`mug`, `drawing`, `ball`, `laptop`, `bowl` or null) and `wave` (0 to 1, how far into a wave
+  the paw is; set only in the wave of `after-evening`, 0 everywhere else; since the render's group 1, 3 Dec 2026).
+  The arm runs from the shoulder to 0.1 short of the paw's middle.
+- pup: `role`, `visible`, `scale` (1.0), `place` (world: the root, on the floor), `heading`, `matrixWorld`, `body`
+  (the rig's world matrix, scale and the set-down height); `pose` (the preset it is in or nearest: `sit`, `crouch`,
+  `run`, `jump`, `stand`) and `rig`: the parameters as `Puppy().pose()` takes them, ready to pass on: `pitch`,
+  `legs` and `spread` (`fl_R`, `fl_L`, `hl_R`, `hl_L`), `head` (turn, nod, tilt), `ears`, `tail` (up, wag), `lift`
+  (null: resting on the floor), `stretch`, `mouth` (`smile`, `open`, `lead`), `eyes` (`open`, `happy`); degrees.
+  `look` and the tail's wag are already in `head` and `tail`; the run is `Puppy.gait(phase)`; `crouch` is new in
+  sets r2 (not in `PUP_POSES`; its values are in `rig`). Kept from r1: `sit` (1 in the sit preset), `run` (1 while
+  running) and `runPhase` (the gait's phase in radians, 3.3 cycles a second; null when not running), `wag`,
+  `wagPhase`, `look` (`[yaw, pitch]`, radians), `holds` (`lead`, `ball` or null), `mouth` (world: the lips' middle)
+  and `ball` (world: where a held ball's middle is).
+- paw (the owner's right front paw at a press, alone in frame with a short forearm): `role`, `visible`, `hand`
+  (`right`); `size` (times the owner's own paw: 1.0 is the Blender owner's paw at scale 1.2); `at` (the paw's
+  middle, world); `dir` (unit, from the paw toward the elbow); `press` (0 to 1: the press, the paw squashes 12
+  percent along dir at 1); `fore` (the forearm's length from the paw's middle in the owner's paw units, world:
+  fore × 1.2 × size); `elbow` (world, where the forearm ends, beyond the frame's edge); `matrixWorld` (the paw:
+  its y axis is dir, its scale is size, the mesh inside it is the owner's paw at 1.2). The palm faces -dir; the
+  pad's face is at `at` minus 0.16 × 1.2 × size along dir, which is where it meets the button or the card.
+
+`frames[i].props` (render group 3, 3 Dec 2026): the held props on screen that the Blender side needs to know about, each
+`kind` (`drawing`), `holder` (the role), `size` ([width, height, thickness], world units) and `matrixWorld` (the card's
+middle; it faces its own +z). Today only the child's two drawings (`userData.prop` in `day.js`).
+
+`frames[i].light` (all shots, the helpers' night shot too):
+`set` (`desk`, `office`, `home` or `bench`); `night` (0 day to 1 night); `sun`: `dir` (unit, toward the sun),
+`color`, `intensity` (three.js units); `ambient`: `sky`, `ground` (hemisphere colours), `intensity`,
+`environment` (the room environment's strength); `lamps`: each `name`, `set`, `on` (0 to 1), `at` (world),
+`color`, `intensity` (three.js point light), `distance`, `decay`. The lamps are the office desk lamp (off at 5:02),
+the home floor lamp (`home floor lamp`, on at dinner; the home pendant until sets r2), and on the desk set the night desk lamp and the monitor's glow (on in 'night'). The story cut adds `office desk lamp bounce` (on only in shot 16, `night-desk-2`).
+
+The passes treat the stand-ins exactly as the helpers. Plate: no colour, still casting their shadows. Depth: left
+out (and so are the floors: the home floor and rug, the grass and the path). Mask: flat colour per character,
+read back as these exact bytes: helpers red, green, blue (`#ff0000`, `#00ff00`, `#0000ff`); owner `#ffff00`,
+partner `#ff00ff`, child `#00ffff`, puppy `#ff8000`, pressing paw `#8000ff`. The plain film mode keeps the
+stand-ins.
+
+## The Blender cavies in the film
+
+The cavies with real hair (`blender/`, accepted 2 Dec 2026) are rendered in Blender and joined with the
+browser film by depth, one shot at a time. Four steps, all from this folder. Since the recut of 2 Dec 2026 'munch' is frames 553 to 689 (4.57 s, 137 frames;
+it was 333 to 464); the shot's own timing is unchanged, the last five frames are a longer hold.
+
+```
+# 1. browser: the set without the cavies, its depth, the captions, a mask of the browser cavies, the state
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- node passes.mjs --shot munch --only plate,overlay,depth,mask,state,film
+# 2. Blender: the cavies alone, one EXR a frame, 128 samples by default (under the GPU lock; keep each call under about 20 minutes)
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/blender --from 553 --to 619
+#    then the contact shadows (smooth, so half size and 16 samples, in a run of their own):
+...  blender.exe -b -P blender/cavy_film.py -- --state out/munch/state.json --out out/munch/contact --layer contact
+#    optional: --calib (the floor seen by the Blender camera, to measure exposure); --nofur (bare bodies, for alignment)
+# 3. join and encode (in the job slots: about 2 s a frame)
+uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/join.py --dir out/munch --check --mp4 out/munch.mp4    # --cavy-blur 0.3 is the default
+# 4. review pictures and checks
+uv run --with numpy --with pillow --with scipy --with OpenEXR python blender/sheets.py --dir out/munch --frames 560,580,600,620,650,680 --compare out/compare.jpg --align out/align.jpg --align-numbers --verify --mp4 out/munch.mp4
+```
+
+### A whole shot in fur: `render_shot.py`
+
+One command renders a shot end to end (render group 1, 3 Dec 2026), and can be stopped and run again:
+
+```
+python render_shot.py --shot after-morning --mp4 <abs>/one-press-fur-after-morning.mp4 --strip <abs>/one-press-fur-after-morning-strip.jpg
+```
+
+It exports the whole shot's state, then takes the frames not yet in `out/final/<shot>/` in chunks of 16 (`--chunk`):
+the browser passes for the chunk (`passes.mjs --only plate,overlay,depth,mask,held --frames ...`, in the job slots), the
+fur and the contact layer (`family_film.py --layer both`, one Blender call a chunk, under the GPU lock), the join
+(`join.py --check`, in the job slots). The three overlap: the next chunk's passes and the last chunk's join run while
+Blender renders. Each joined frame is checked (a whole 1920x1080 PNG) and moved to `out/final/<shot>/NNNN.png`, and
+that frame's plate, overlay, depth, mask and EXRs are deleted at once; when every frame is finished `out/<shot>/` is
+removed, then the clip (no sound, x264 crf 15 as `render.mjs`) and the strip of eight evenly spaced frames are made.
+A frame already in `out/final/<shot>/` is skipped, so a run that stops (a time limit, a crash) is picked up by running
+the same command again. `out/final/<shot>/log.jsonl` keeps each chunk's timings, the time waited for the GPU lock and
+the job slots, and `join.py`'s alignment numbers; a flag (a visible character with no fur measured over its mask,
+or fur off its mask) is printed and logged, not fixed. `--frames a,b` renders only those (a trial). `out/final/` is
+what the film is assembled from: keep it.
+
+The whole film in fur (render group C, 3 Dec 2026): when every shot is in `out/final/`, `python assemble.py` checks that
+each frame from 0 to 2712 is there once, in the folder of the shot `src/shots.js` gives it, as a whole 1920x1080 PNG,
+then encodes them in order as the clips are (x264 crf 15, preset slow, yuv420p, faststart) to
+`out/one-press-fur-silent.mp4`. `--check` only checks. The sound goes on with `sound.mjs` as in "Run it", with
+`--video out/one-press-fur-silent.mp4`.
+
+`family_film.py --layer both` renders the two layers from one scene build and one pose a frame, with each layer's own
+settings (128 samples full size with the border; 16 samples half size, whole frame). Blender's persistent data is
+off in that mode: with it on, the contact layer kept the set mesh from the fur render and came out different. The
+joined frame matches the two separate runs to at most 7 of 255 (mean 0.03), as two separate runs match each other.
+On after-morning (all three at the table, two frames each way) 20.5 s a frame against 18.9 + 8.4 s for the two runs,
+and one scene build (about 30 s) a chunk instead of two.
+
+Measured on the three home shots (render group 1, 3 Dec 2026, RTX 4090, 294 frames, all three at the table, the puppy
+too at dinner): browser passes 1.3 to 1.4 s a frame, Blender 22.4 s (before-morning), 25.3 s (after-dinner), 23.5 s
+(after-morning) a frame including each call's scene build of 31 to 38 s and its first pose of about 30 s (the
+frames after a call's first: 18.7, 20.8 and 14.5 s), the join 3.0 to 3.5 s. With the stages overlapped a shot takes
+about its Blender time: after-morning 23.8 s a frame of wall time. Finished frames are about 2.2 MB each.
+
+Measured on the helpers' shots (render group A, 3 Dec 2026, RTX 4090, 737 frames, wall time a frame with the stages
+overlapped): pile 3.8 s (nobody in view), press 6.9, arrive 13.1, munch 13.2, enquiry 12.3, board 7.0, draft 9.1, send
+15.4; Blender alone 2.2 to 14.9 s a frame, the join 3.2 to 4.3 s. All eight took 2 hours 5 minutes of wall time.
+
+Measured on group B (render group B, 3 Dec 2026, RTX 4090, 737 frames, wall time a frame): yes 14.1, won 11.3, job
+16.1, everyday 22.6, inbox 7.9, report 8.5, sheet 7.5; Blender alone 6.7 to 21.5 s a frame, the join 5.5 to 6.4 s.
+All seven took about 2 hours 25 minutes of wall time.
+
+Measured on group C (render group C, 3 Dec 2026, RTX 4090, 550 frames, wall time a frame): money 9.5, wide 7.5, night
+10.3, end 10.8; Blender alone 5.6 to 10.1 s a frame, the join 5.0 to 6.3. All four took about 1 hour 30 minutes of wall
+time, of which about 24 minutes were waits for the job slots.
+
+Measured on the story cut's trial (4 Dec 2026, RTX 4090, 128 samples, 19 frames, calls of one to three frames).
+Blender a frame, render only: helpers on the desk 6.0 (press, the paw) to 19.9 (eat, three helpers close); the owner
+at night 10.9 to 12.4, plus 4.2 to pose the first frame of a call and about 1.7 each frame after; night-desk-2 8.0
+to 10.6; the end card 12.1; the plates (shots 2 and 17a) 1.8 to 3.2. Dinner 13.9, plus 22.4 to pose its first frame.
+Each call builds its scene in 1 to 28 s (5 to 7 for most). The browser passes 2.4 to 6.6 s a frame in one-frame
+calls (the browser's start included; about 1.3 in a whole shot). The join 3.0 to 5.8 s a frame in the job slots.
+The overlay at assembly: 18 frames drawn in 5.2 s, laid on 19 frames in 4.2 s. Extrapolated with the stages
+overlapping (wall about the larger of Blender and the join, plus 1 s): about 6.5 hours of card time for the 1,633
+frames. Shots 1, 2, 5, 7 and 17 about 2 hours; the five list shots, 14 and 15 about 2 hours; shots 3, 4, 6, 13 and
+16 about 2 hours 15 minutes.
+
+Measured on group 2 of the story cut (4 Dec 2026, RTX 4090, 480 frames, wall time a frame with the stages overlapped):
+the five list shots 11.5 to 12.7 s (50 minutes in all, not the 62 extrapolated), done 13.0 (22 minutes), dinner
+20.6 (41 minutes); Blender alone 9.9 to 20.1 s a frame, the join 4.6 to 5.0.
+
+Measured on group 3 of the story cut (4 Dec 2026, RTX 4090, 531 frames, wall time a frame with the stages overlapped):
+one-more 14.1 s (103 frames, 24 minutes), morning-desk 14.0 (103, 24 minutes), pop-up 16.5 (68, 19 minutes), send-one
+16.0 (120, 32 minutes), night-desk-2 10.0 (137, 23 minutes). Blender alone 9.6 to 15.9 s a frame, the join 4.8 to 6.5.
+All five took 2 hours 2 minutes of wall time, against the 2 hours 15 minutes extrapolated.
+
+Overlay proof (frame 1416, one Blender EXR joined twice). The old path (the join lays the overlay) against the new
+(the join leaves it off, `assemble.py --cut story --png` lays it on): at most 1 of 255, mean 0.0045, on 23,078
+pixels, all inside the caption's soft edges (rounding where the overlay is partly clear). The same join run again
+against the finished frame: 0. Old-cut check (two frames rendered again to scratch, against `out/final/`): munch 620
+and after-evening 2138, at most 6 of 255, no pixel over 7.
+
+- `src/passes.js` adds `film.pass(t, mode)`, `film.read()` and `film.state()` to the page. In the plate the cavy
+  materials draw no colour and no depth but still cast their shadows; the pile shells are hidden. The depth pass
+  is the set without cavies and without the floor (the floor can never be in front of a cavy), as float32
+  camera-axis distance, bit for bit, at the render size (twice 1920x1080). Blender's Z pass is the same measure.
+- `blender/cavy_lib.py` builds the cavy for both `cavy_still.py` and `cavy_film.py`. `cavy_film.py` builds each
+  cavy once and moves it per frame (the fibres are fixed to the body; hop, squash and the chewing wobble are the
+  root's transform). Its header lists which parts of the state it honours.
+- `blender/family_lib.py`: the family (owner, partner, child; look accepted 2 Dec 2026, family round 2) and the
+  puppy, each built once and then posed by parameters, as `cavy_film.py` does for the helpers. It uses
+  `cavy_lib.py` without changing it. `Member('owner').pose(...)` takes: `place` (Blender point under the body),
+  `heading`, `scale`, `lean` (forward, sideways; radians, about the base), `seated` (feet forward on the seat edge)
+  or standing, `feet` (a step for each foot), `hop`, `squash`; `head` (turn, nod, tilt, up to 30, 20 and 15
+  degrees: as far as a stuffed toy bends) or `look` (a point; the eyes take what the head cannot); `eyes` (open,
+  half, happy, closed) and `gaze`; `mouth` (happy, flat, tired, open); `arms` {'R', 'L'}: each the point the paw's
+  middle goes to, the way its palm faces, `cup` (the radius it wraps round: half a held thing's width plus 0.12),
+  `toes`, `alone` (an arm shown without its body, furred all round). R is the member's own right (+z in film
+  coordinates). An arm is the round-2 one-piece arm, coloured from the coat behind it, at most 1.25 from the
+  shoulder's root (a paw asked to go further stops short and says so); `caps` are keep-out capsules for held
+  things. The full list is the module's docstring. The puppy: `Puppy().pose('sit' | 'run' | 'run2' | 'jump' |
+  'stand', place, heading, scale, ...)` with `pitch`, `legs`, `spread`, `head`, `ears`, `tail`, `lift`, `stretch`,
+  `mouth` (smile, open, lead) and `eyes` (open, happy); `gait(phase)` gives a run cycle; `at(bone, point)` places a
+  prop (the lead, the ball) on it. `rug()` and `still_light()` are the accepted still's rug and light.
+- What a pose costs (RTX 4090 PC, full density): building a member once takes 5 s (owner), 17 to 21 s (partner, the
+  scarf) and 4 s (child); the puppy 1.4 s. Moving whole objects is free: place, heading, scale, lean, hop, squash,
+  seated, feet. The head, look, eyes, gaze, mouth and arms rework the body's fibres from the arrays kept at build,
+  with no regrowing: 1 to 2 s a member for each pose (0.7 to 1.7 s of it the fibres, 0.25 s the arms). The first pose of each member also clears the fibres
+  from the scarf once and keeps that (17 s for the partner, 4 s for the owner). A puppy pose is 0.4 to 0.5 s (its
+  fibres are skinned to the rig, never trimmed). Only a new character, seed or density grows fibres again.
+- Render times at 1920x1080 (Cycles, OptiX): all three at the table 17.6 s at 128 samples, 28.6 s at 256; the owner
+  alone 9.8 s and 14.8 s; the puppy alone 5.8 s and 7.6 s. With posing, a frame of all three is about 24 s at 128
+  samples (about 4 hours for the film's 600 family frames) and 35 s at 256 (about 6 hours); the owner alone about
+  12 s at 128 (2 hours).
+- `blender/family_still.py`: the family at a breakfast table with the three helpers on it, as one still (family
+  goal, round 2; target in studio-os `growth/showcase/family/TARGET.md`), built through `family_lib.py`; it still
+  makes the accepted picture (0.46 of 255 mean difference from `family-blender-r2.png`, below the 1.2 a different
+  seed gives). About 83 s (39 s building, 44 s rendering at 256 samples). For trials: `--quick` (960x540, 48
+  samples, a quarter of the fibres), `--nofur`, `--only owner,child`, `--view owner` (one character's head, arms
+  and what it holds), `--nohelpers`, `--noprops`; `--el`, `--dist`, `--fov`, `--ty`, `--tz` move the camera.
+  `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P blender/family_still.py -- --out out/family.png`
+- `blender/puppy_still.py` (the puppy's look, round 1): `--mode still` (beside the child and a helper on the
+  still's rug), `poses` (sit with the lead, run, jump for the ball; side and three-quarter), `filmsize` (the bench
+  shot, the camera moved until the puppy is `--px 170` pixels tall), `concept` (framed as the rough's puppy);
+  `--time` renders the puppy alone. The lead and ball are stand-ins.
+- `blender/family_poses.py` (the family's poses, round 1): one still per pose the film asks for, at the
+  animatic's framings, with stand-in blocks for the table, laptop, paper, desk, lamp, bench and button. Cells
+  after-morning, before-morning, before-night, after-evening, leave, throw-windup, throw-release, after-dinner,
+  press; `--cells`, `--full <cells>` (1920x1080, 256 samples), `--time`, `--quick`. About 5 minutes for every cell
+  at 960x540 and 128 samples, four of them full size, and the timings. The press is an insert: the owner's arms
+  are short beside its round body, so it stands where its right paw just reaches and only that arm is rendered
+  (`alone`), as the film's state has it (`paw`).
+- `blender/family_film.py` (family round 2, the family in the film): reads `film.state()` and builds each
+  character once (the helpers as `cavy_film.py` does, the owner, partner and child through `family_lib.py` with
+  their held props left to the browser, the puppy, the press paw), then poses them per frame from `family`. It
+  renders the same two layers as `cavy_film.py` (`--layer cavies`, `--layer contact`), so `join.py` joins it the
+  same way; object indices: helpers 1 to 3, owner 4, partner 5, child 6, puppy 7, paw 8, the story cut's rep 9. Same commands as above
+  with `family_film.py` in place of `cavy_film.py`; also `--roles owner,pup`, `--nofur`, `--noset`, `--density`,
+  `--preview`. A member whose pose has not changed since the last frame is not re-posed.
+  - Grips (`fam_kwargs`): a mug or bowl is held between two inward palms cupped round it; the laptop with palms down
+    on the keys; the ball palm up. The drawing (render group 3): each paw sits just past a side edge, just in front
+    of the paper (`day.js` `drawHold`), its palm and pink pads turned up off the paper toward the camera
+    (`DRAW_PALM`: the camera, the paper's normal and inward, weighted), and a sheet of keep-out capsules over the
+    paper (`PAPER_R` 0.07, from the state's `props`) keeps the body's fibres off it.
+  - The head in a forward tip (render group 3): leaning forward past `TIP_LEAN` (0.1, fully at 0.2) the head turns
+    the face at most `FACE_MAX` (35 degrees) from the camera and the eyes take the rest of the look. Only the throw's
+    follow-through (after-lunch 2035 to 2053) reaches it: there the owner's glasses, rigid with the face, stood out
+    past the head's outline as the body tipped and the head turned away toward the ball. A paw the state marks as waving (`hands[].wave`; nothing
+    is guessed from the paw's height, which once turned the throw's release into a wave for five frames) is moved
+    across the view by that amount and, past 0.6, turns its palm to the camera with its pink pads, the arm's fur
+    parted from the cheek's, the ear on that side lifted clear. An empty paw raised high without it is the throw's
+    follow-through. The ears lag a hop (they flop up as
+    the body falls and down as it rises). Faces follow the state's `face`; a happy member hopping or with a paw
+    up opens its mouth.
+  - The press paw (`family_lib.PressPaw`): a forearm and a paw that is felt, not pile: fine dense fibres (a gap of
+    0.0072 on the paw, 0.0105 on the forearm, 16 fibres to a clump), the owner's coat on the forearm, the pink palm
+    and toe beans toward the button. Placed by the state's `paw.matrixWorld`, which carries the press squash.
+  - Light follows the state's `light`. The sun takes its direction, colour and strength (1.75 for every 2.05 of
+    the browser's); the sky, the fill and the rim take the ambient's colours and strength (1.0 at the day desk's
+    hemisphere 0.8 and environment 0.3); each lamp the browser lights (office desk lamp, home floor lamp, night desk
+    lamp, the night monitor's glow) is a point light at its place with the browser's fall-off worked out at the
+    characters. So the fur is warm under the evening lamp and dim, not glowing, at night.
+  - The set: a mesh made from the browser's depth pass (every fourth pixel, coloured from the plate, cut where the
+    depth jumps) stands in for the room. The camera does not see it; it blocks and bounces the sun, so a character
+    under the table or behind the desk is shaded, and it catches the contact shadows where the set really is
+    (chair seats, the bench, the table top), not only on the floor. The contact layer renders the whole frame (no
+    border) with its depth, and `join.py` draws a contact shadow only where that depth matches the set's.
+  - `sheets.py --grid` (labelled grid of pictures, `--grid-cell 960x540`) and `--evenstrip` (evenly spaced frames
+    of a folder) make the round's sheet and the clips' strips.
+  - Measured on the three round-2 clips (RTX 4090, 128 samples, calls of 16 frames, each call's scene build of 25 to
+    40 s included; GPU-lock waits not): after-evening 10.6 s a frame for the cavies layer, 5.9 contact; the bench
+    12.9 and 7.8; after-morning (all three at the table) 17.6 and 9.5; the join 3.2 to 3.3 s a frame in the job
+    slots. Overall 21.7 s of GPU and 3.3 s of join a frame: the film's 600 family frames about 3.6 hours of GPU
+    and 0.6 hours of joining (extrapolated). Keep each Blender call to about 16 frames (5 minutes) so a
+    background job's time limit never cuts one off.
+  - Held things: day.js puts a held ball's middle at the paw point, so the Blender paw goes under it, palm up, and
+    the body's fibres part round it. Since render group 3 the lap hold of the throw is out by the cheek, not at the
+    mouth, and the ball is a vessel in the `held` pass while it is held. A waving paw moves 0.3 away from the head across the camera's view, the head
+    turns half toward the camera and the mouth smiles, eased in by the state's `wave`.
+- `blender/join.py`: cavy over set where the cavy is nearer (compared at twice the size, then averaged, so fur
+  edges over a prop stay soft), the film's tone mapping and vignette applied to the cavy layer, a share of its
+  tilt-shift (below), then the captions on top.
+- The `held` pass (render group 2, 3 Dec 2026): `film.pass(t, 'held')` draws the props marked `userData.vessel` in
+  `day.js` white where the plate shows them and the rest of the set black, the characters left out (1920x1080, read
+  as the mask is; `passes.mjs --only ...,held` writes `held/NNNN.rgba`). The vessels are the mugs and bowls at home
+  and, since render group 3, the thrown ball while the owner's paw holds it (after-lunch, before the release). For
+  the family `join.py` takes, inside a vessel, the depth of its front below each pixel in the same column as the
+  prop's depth (the camera looks down on them), so fur pressed into a mug, a bowl or the ball does not show through
+  it; and it keeps the half-size contact shadow off the vessels. A shot with no `held/` folder joins as before.
+- `join.py` at held props (render group 2): Cycles gives a pixel's depth from one sample, so single fibres round a
+  held prop won and lost the depth test pixel by pixel. `--zmed` (default 5): near a prop (within `--contest`, 1.0)
+  the fur's depth is the median of the fur depths over that many pixels across, its surface rather than single
+  fibres (1: off). For the family a prop wins a tie: fur shows only where its surface is more than `--hold-start`
+  (-0.02) in front of the prop, eased in over `--hold-soft` (0.08; 0 keeps the helpers' rule, `--near`).
+  `--vessel-depth` (1.0): how far behind a held vessel's front still counts as the vessel. `--edge` (4): where a prop
+  hides part of a pixel's fur, that part takes the prop's colour from the nearest pixel the prop covers whole, at
+  most this many pixels away (0: the plate, which showed a light fringe). `--debug` writes the visibility, the hidden
+  share, the prop colour and the fur alone beside each joined frame. The helpers' shots are unchanged by all of it.
+- The floor in the join (render group A, 3 Dec 2026): the depth pass leaves the floor out, so fur more than `--below`
+  (0.1) under the floor (y = 0) is hidden, eased over `--below-soft` (0.1). In 'arrive' a helper waits under the desk
+  until it pops out of the in-tray, and its feet showed under the tray.
+- Walls in the join (render group B, 3 Dec 2026): a helper wins a depth tie with a prop (`--near`, 0.03) only where the
+  prop's surface faces up, as a card lying under a foot does. On a wall the fur shows fully only `--wall-lead` (0.07)
+  in front of it, eased over `--near`. In 'arrive' the helpers rise behind the in-tray's back wall, and the Blender
+  nose, longer than the stand-in's, reached up to 0.034 into the wall's face: the nose and lips showed on the white
+  tray at 492, 493, 500, 501, 507 and 508. The surface's direction comes from the depth pass; a wall counts only where
+  it is more than a few pixels wide, so a card's thin edge is not one. `--wall-lead 0` is the old rule. Of the
+  finished frames it changes only those six and 509 (a few rows of chin at the rim); munch 620, 655 and 673 are the
+  same to the pixel.
+- The paper plane in 'yes' (render group C, 3 Dec 2026): the Blender helpers are taller than the stand-ins, and the
+  plane took off from between their heads, its wing through the teal helper's head (1038 to 1044). Now it starts
+  `PL_LIFT` (1.4) higher, flies level above the tufts and meets its old path at `PL_JOIN` (0.27 of its eased flight,
+  frame 1048) with the same place and heading (`day.js`). Same timing and size. Only the plates of 1038 to 1047
+  changed; those ten frames were rendered again.
+- The filed card (render group C, 3 Dec 2026): after a helper eats a document, a card is filed out of its head
+  (`fly(..., rise = true)` in `main.js`: the two in 'enquiry', the two in 'inbox'). It used to start inside the
+  Blender head, and the tuft was drawn across it with a ragged edge. Now it starts `CARD_BACK` (1.3) further from the
+  camera along the view and `CARD_DROP` (0.3) lower, hidden by the fur, and the offset eases out by `CARD_JOIN` (0.3)
+  of its flight, when it is above the tuft; from there the path is the old one. Same timing, same folder. Plates
+  changed only at enquiry 742 to 747 and 749 to 754, inbox 1470 to 1475 and 1505 to 1510; those 24 frames were
+  rendered again. No other shot files a card out of a head: the invoice in 'money' flies from the invoice card, the
+  template in 'report' from the left, the templates in 'job' drop from above.
+- The contact shadow for the helpers (render group A): with nobody of the family in view (the press paw does not
+  count) `join.py` keeps the helpers' floor rule (the shadow hidden only under props more than `--lift` above the
+  floor), as the accepted munch was joined. The shadow's own depth from the set mesh is used only with the family in
+  view: on the helpers' cards its cut every fourth pixel left saw teeth along each card's edge.
+- With nobody in view (the pile shot) `family_film.py` renders an empty corner of the frame; a zero border stopped
+  Blender with "Image too small".
+- `--cavy-blur` (0 to 1, default 0.3): the share of the plate's tilt-shift blur radius that the cavies receive.
+  The plate (the set with the cavies' shadows) is blurred at full strength by the browser. The cavies sit above the
+  sharp band, so at full strength they lose the fine fibres. At 0.3 the fur keeps its fibres and still sits in the
+  scene. The cut where a prop hides a cavy uses a matte blurred at the plate's full strength, so a cavy is never
+  sharp over a blurred card edge and there is no halo. `--cavy-blur 1` is the first join (the whole cavy layer,
+  cut and all, blurred at full strength); `0` leaves the cavies unblurred. `--comp <dir>` writes the joined frames
+  somewhere else, to compare settings. `sheets.py --strip` cuts the same full-size box from several pictures.
+- Coats: film cavy 0 (teal and lilac) takes the accepted teal coat, cavy 1 (ginger) the accepted ginger, cavy 2
+  (lilac and cream) the accepted lavender (lavender on both sides, as accepted; the film's cream side goes).
+- What the Blender cavy takes from `film.state()`: place, heading, hop, the pop jump, squash and breathing, the
+  chewing wobble (scale and roll), the face (open, happy arcs while eating, hopping or blinking, sleeping arcs) and
+  eating: the front paws lift, eased over about six frames, and hold the card being eaten, one at each side of it
+  where it goes into the mouth, just under its plane, following its width (the state's `bite`, half the held card's
+  width, smoothed over nine frames) and nibbling with the chewing wobble (`cavy_lib.EAT` and `eat_paw`; `--eat
+  y=0.375,grip=0.03` tries other values); on the floor otherwise. While a card is in the mouth the "w" lips are
+  hidden. The still keeps its own holding pose, `cavy_lib.PAW`. It ignores the
+  film's coat colours, the browser cavy's six legs, ear and tuft shapes, and the night lighting (`night` is in the
+  state but the Blender light does not change yet).
+- Light: the still's soft rig (sun 1.75 with a 26 degree disc, fill and rim area lights, warm sky), with the sun
+  turned to the film's sun direction and warmth and the fill and rim turned with the camera. Exposure 1.0 keeps
+  the accepted coats. Matching the Blender floor to the browser floor asks for about 1.5, which washes the coats
+  out (`join.py --calib` prints it).
+- Shadows: the sun's shadow is the browser's (in the plate). The soft contact shadow under each cavy is Blender's,
+  from a catcher floor the sun does not light, so nothing is drawn twice.
+- The film's tilt-shift blurs everything outside the middle band of the frame (from 36 to 64 percent of its height
+  is sharp). The cavies take only a share of it (`--cavy-blur`, above), so their fur stays near the still's.
+- Measured on munch (3 cavies about 230 px tall, RTX 4090, 132 frames): browser passes 1.05 s a frame, Blender cavies
+  6.4 s a frame at 128 samples (5.8 s in one run, 7.1 s in the other, the second had more fur in view; 10.4 s at 256
+  earlier, with no difference you can see at this size), contact 1.7 s, join 2.7 s with `--check` (about 2 s without).
+  The 128 sample default was set on 2 Dec 2026.
+- `--cavies <dir>` (join.py) reads the Blender frames from somewhere else: used to try a paw pose on one frame.
+  `cavy_film.py --frames 380,400` renders only those frames.
+- Eating: `feed()` in `src/main.js` aims every eaten card at the Blender cavy's mouth (`MOUTH`, 0.7 forward and
+  0.405 up in the cavy body's own frame: the middle of the "w" lips, 0.1 under the nose's middle), through the posed
+  body, so the card follows the chewing wobble. The browser cavy's mouth is drawn elsewhere; the Blender one counts.

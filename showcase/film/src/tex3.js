@@ -1,0 +1,112 @@
+// Pictures for the owner's day: the child's drawing, the photos in the frame, the phone, the clock, the calendar.
+// All drawn here on canvases, like the rest of the film; the photos are Blender stills of the family (photoTex).
+import { C, SERIF, SANS, canvasTex, rr, txt, rng } from './kit.js';
+
+const f = (w, px, fam = SANS) => `${w} ${px}px ${fam}`;
+// The child's drawing: crayon on white paper, the family holding paws under a sun. 'house': by the house (the first
+// one, that ends up on the wall); 'park': under a tree with a ball in the air (the one after the day at the park).
+// Pass 2: the strokes are about twice as thick and the figures filled, so it reads at film size.
+export const drawingTex = (kind = 'house') => canvasTex(640, 480, (ctx, w, h) => {
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(0, 0, w, h);
+  const R = rng(3);
+  const crayon = (col, lw, pts, fill) => { ctx.strokeStyle = col; ctx.lineWidth = lw * 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => { const jx = x + (R() - 0.5) * 6, jy = y + (R() - 0.5) * 6; i ? ctx.lineTo(jx, jy) : ctx.moveTo(jx, jy); }); if (fill) { ctx.fillStyle = fill; ctx.fill(); } ctx.stroke(); };
+  // sun
+  crayon('#f2b33d', 10, Array.from({ length: 13 }, (_, i) => [540 + Math.cos(i / 12 * 7) * 44, 90 + Math.sin(i / 12 * 7) * 44]));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; crayon('#f2b33d', 7, [[540 + Math.cos(a) * 62, 90 + Math.sin(a) * 62], [540 + Math.cos(a) * 90, 90 + Math.sin(a) * 90]]); }
+  if (kind === 'park') {
+    crayon('#8a6d5c', 12, [[150, 410], [150, 250]]);
+    crayon('#5fae6a', 10, Array.from({ length: 16 }, (_, i) => [150 + Math.cos(i / 15 * 6.5) * 95, 190 + Math.sin(i / 15 * 6.5) * 75]));
+    crayon(C.limeDeep, 9, Array.from({ length: 10 }, (_, i) => [560 + Math.cos(i / 9 * 6.5) * 18, 250 + Math.sin(i / 9 * 6.5) * 18]));
+    crayon('#9aa0a6', 4, [[470, 300], [500, 285], [530, 268]]);
+  } else {
+    crayon(C.wine, 9, [[70, 330], [70, 200], [160, 120], [250, 200], [250, 330], [70, 330]]);
+    crayon(C.teal, 8, [[130, 330], [130, 260], [180, 260], [180, 330]]);
+  }
+  // ground
+  crayon('#7cbf6b', 10, [[20, 420], [200, 410], [400, 424], [620, 414]]);
+  // the family: big, big, small, and a dog
+  const fig = (x, top, bot, col, rx = 36) => { crayon(col, 7, Array.from({ length: 15 }, (_, i) => [x + Math.cos(i / 14 * 6.6) * rx, (top + bot) / 2 + Math.sin(i / 14 * 6.6) * (bot - top) / 2]), col + '66'); ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x - 11, top + 26, 6, 0, 7); ctx.arc(x + 11, top + 26, 6, 0, 7); ctx.fill(); };
+  fig(320, 240, 410, '#8a6d5c', 40); fig(405, 255, 410, '#c07a5a'); fig(478, 315, 410, '#d9a04a', 28);
+  crayon('#8a6d5c', 7, [[350, 340], [370, 340]]); crayon('#c07a5a', 7, [[430, 350], [445, 350]]);
+  crayon('#6b5a4e', 8, [[520, 405], [600, 405], [600, 378], [520, 378], [520, 405]]); crayon('#6b5a4e', 7, [[600, 378], [618, 360]]);
+  // a heart
+  crayon(C.pink, 8, [[330, 140], [310, 120], [330, 100], [350, 120], [370, 100], [390, 120], [370, 140], [350, 165], [330, 140]]);
+});
+
+// The photo in the frame (render group 1, 3 Dec 2026). 'old': the family the owner only sees in a photo (the partner,
+// the child and the puppy at the park). 'new': all of them at the park, the owner in the picture, the puppy with the
+// ball. Both are Blender stills of the accepted family and puppy (blender/photo_stills.py, public/photo-old.jpg and
+// photo-new.jpg, 768 x 960, the frame's 4 to 5), drawn here with the print's white border. loadPhotos() reads them
+// before the film is ready (main.js), so every frame has them.
+const PHOTOS = {};
+export const loadPhotos = () => Promise.all(['old', 'new'].map((k) => new Promise((res, rej) => {
+  const im = new Image(); im.onload = () => { PHOTOS[k] = im; res(); }; im.onerror = () => rej(new Error('photo ' + k)); im.src = `${import.meta.env.BASE_URL}photo-${k}.jpg`;
+})));
+export const photoTex = (kind) => canvasTex(768, 960, (ctx, w, h) => {
+  const im = PHOTOS[kind === 'new' ? 'new' : 'old'];
+  if (!im) throw new Error('photoTex before loadPhotos');
+  ctx.drawImage(im, 0, 0, w, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 29; ctx.strokeRect(14.5, 14.5, w - 29, h - 29);
+});
+
+// The Cavies mark, for the story cut's phone (round 3: the call). Read before the film is ready, like the photos.
+let MARK = null;
+export const loadMark = () => new Promise((res, rej) => { const im = new Image(); im.onload = () => { MARK = im; res(); }; im.onerror = () => rej(new Error('mark')); im.src = `${import.meta.env.BASE_URL}cavies-mark.png`; });
+// The phone at 9:00 AM (round 3): the owner calls Cavies. The words sit in the middle of the screen, inside the film's
+// sharp band; the time at the top and the red button at the bottom may go soft.
+export const callTex = () => canvasTex(440, 800, (ctx, w, h) => {
+  ctx.fillStyle = '#231a1e'; ctx.fillRect(0, 0, w, h);
+  txt(ctx, '9:00', w / 2, 92, f(600, 44), '#cfc6c9', 'center');
+  ctx.fillStyle = '#f7f7f2'; ctx.beginPath(); ctx.arc(w / 2, 250, 98, 0, 7); ctx.fill();
+  if (MARK) ctx.drawImage(MARK, w / 2 - 74, 250 - 66, 148, 132);
+  txt(ctx, 'Cavies Studio', w / 2, 430, f(400, 60, SERIF), '#f7f7f2', 'center');
+  txt(ctx, 'Calling', w / 2, 498, f(700, 44), C.lime, 'center');
+  ctx.fillStyle = '#e0574f'; ctx.beginPath(); ctx.arc(w / 2, 672, 54, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(w / 2 - 24, 676); ctx.quadraticCurveTo(w / 2, 656, w / 2 + 24, 676); ctx.stroke();
+});
+
+// The phone: dark until it lights up with one message.
+export function phoneTex() {
+  let on = 0;
+  const draw = (ctx, w, h) => {
+    ctx.fillStyle = on ? '#2b2430' : '#141012'; ctx.fillRect(0, 0, w, h);
+    if (!on) return;
+    txt(ctx, '9:47', w / 2, 150, f(300, 110), '#f7f7f2', 'center');
+    ctx.fillStyle = 'rgba(247,247,242,0.95)'; rr(ctx, 26, 250, w - 52, 300, 34); ctx.fill();
+    ctx.fillStyle = C.pink; ctx.beginPath(); ctx.arc(84, 310, 30, 0, 7); ctx.fill();
+    txt(ctx, 'Home', 130, 322, f(800, 38), C.ink);
+    txt(ctx, "Dinner's", 50, 432, f(400, 64, SERIF), C.ink);
+    txt(ctx, 'getting cold', 50, 506, f(400, 64, SERIF), C.ink);
+  };
+  const tex = canvasTex(440, 800, draw);
+  tex.set = (k) => { const n = k > 0.5 ? 1 : 0; if (n !== on) { on = n; tex.redraw(); } };
+  return tex;
+}
+
+export const clockTex = () => canvasTex(512, 512, (ctx, w, h) => {
+  ctx.fillStyle = '#fffdf6'; ctx.beginPath(); ctx.arc(w / 2, h / 2, 250, 0, 7); ctx.fill();
+  ctx.strokeStyle = C.wine; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(w / 2, h / 2, 240, 0, 7); ctx.stroke();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const r0 = i % 3 ? 196 : 172; ctx.strokeStyle = C.ink; ctx.lineWidth = i % 3 ? 8 : 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(w / 2 + Math.sin(a) * r0, h / 2 - Math.cos(a) * r0); ctx.lineTo(w / 2 + Math.sin(a) * 214, h / 2 - Math.cos(a) * 214); ctx.stroke(); }
+});
+
+// A desk calendar page: a month word and a big day number.
+export const calTex = (day, month = 'Tue') => canvasTex(400, 440, (ctx, w, h) => {
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = C.wine; ctx.fillRect(0, 0, w, 110);
+  txt(ctx, month, w / 2, 80, f(800, 56), '#ffffff', 'center');
+  txt(ctx, String(day), w / 2, 350, f(400, 230, SERIF), C.ink, 'center');
+});
+
+// A window's view: a soft sky with a low hill line. kind: morning, day, evening, dusk, night.
+export const skyTex = (top, bottom, hill) => canvasTex(512, 512, (ctx, w, h) => {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, top); g.addColorStop(1, bottom); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = hill; ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.6, h * 0.74); ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.7); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+});
+
+// The press button's label, in the middle of the cap (Meow, 2 Dec 2026: "the 'new proposal' should be centered in
+// the button"; pass 2 had it on the near half). The paw covers it only as it presses.
+export const buttonTex = (a, b, bg, fg) => canvasTex(512, 512, (ctx, w, h) => {
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  txt(ctx, a, w / 2, 243, f(800, 74), fg, 'center');
+  txt(ctx, b, w / 2, 323, f(800, 74), fg, 'center');
+});

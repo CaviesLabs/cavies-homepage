@@ -1,0 +1,126 @@
+"""Joins the finished fur frames of every shot into the silent film (render group C, 3 Dec 2026).
+
+  python assemble.py [--out out/one-press-fur-silent.mp4] [--check]
+  python assemble.py --cut story [--out out/story/one-press-story-fur-silent.mp4] [--check]
+  python assemble.py --cut story --frames 126,1416 --png <dir> [--src <dir>]
+
+From this folder (showcase/film). The cut comes from src/shots.js (through node, so it is the film's own): each shot's
+frames at 30 fps. First the check: every frame number from 0 to the last is in out/final/<shot>/NNNN.png exactly once,
+in the folder of the shot that src/shots.js gives it, and each is a whole 1920x1080 PNG. Any fault is printed and
+nothing is encoded. Then the frames are piped to ffmpeg in order and encoded as the driver's clips are (x264, crf 15,
+preset slow, yuv420p, faststart). --check only checks. The sound is added after, with sound.mjs (README, "Run it").
+
+--cut story (4 Dec 2026): the story cut's frames are in out/final-story/<shot>/ and carry no captions and no corner
+clock (render_shot.py --cut story). Here the browser draws the overlay again for every frame (passes.mjs --only overlay,
+in the job slots, into out/story-overlay/, removed after) and it is laid on each finished frame exactly as join.py lays
+it (sRGB over sRGB, on top of the tone mapping, the vignette and the tilt-shift), then the film is encoded. So a caption
+whose wording changes in the code costs a new assembly (minutes), not Blender. --frames with --png writes only those
+frames, overlaid, as PNGs (a trial sheet, a check) and skips the whole-film check; --src reads the finished frames from
+one flat folder of NNNN.png instead (to compare with another join).
+"""
+import argparse, json, os, re, shutil, struct, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ap = argparse.ArgumentParser()
+ap.add_argument('--cut', default='old', choices=('old', 'story'))
+ap.add_argument('--out', default=None); ap.add_argument('--check', action='store_true')
+ap.add_argument('--frames', default=None, help='story: only these frames (with --png)')
+ap.add_argument('--png', default=None, help='story: write the overlaid frames as PNGs into this folder, no film')
+ap.add_argument('--src', default=None, help='story: read the finished frames from this flat folder of NNNN.png')
+ap.add_argument('--keep-overlay', action='store_true', help='story: keep out/story-overlay/ after')
+A = ap.parse_args()
+os.chdir(HERE)
+STORY = A.cut == 'story'
+FINAL = 'out/final-story' if STORY else 'out/final'
+OUT = A.out or ('out/story/one-press-story-fur-silent.mp4' if STORY else 'out/one-press-fur-silent.mp4')
+
+def png_ok(path):
+    """A whole PNG of the film's size: the signature, the IHDR size and the IEND chunk at the end."""
+    try:
+        with open(path, 'rb') as f: head = f.read(24); f.seek(-12, 2); tail = f.read(12)
+        return head[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', head[16:24]) == (1920, 1080) and tail[4:8] == b'IEND'
+    except OSError: return False
+
+# the cut, from the film's own module: [name, first frame, last frame]
+js = ("import('./src/shots.js').then(m => console.log(JSON.stringify("
+      "m.ORDER.map(s => [s.name, Math.round(s.a * 30), Math.round(s.b * 30) - 1]))))")
+cut = json.loads(subprocess.run(['node', '-e', js, '--'] + (['--cut', 'story'] if STORY else []), capture_output=True, text=True, check=True).stdout)
+last = cut[-1][2]
+owner = {}
+for name, a, b in cut:
+    for n in range(a, b + 1): owner[n] = name
+src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else (lambda n: f'{FINAL}/{owner[n]}/{n:04d}.png')
+
+if A.frames:                                                                   # a few frames only (a trial): each must be there
+    frames = [int(x) for x in A.frames.split(',')]
+    faults = [f'frame {n}: not a whole 1920x1080 PNG at {src(n)}' for n in frames if not png_ok(src(n))]
+    print(f'{len(frames)} frames asked for; faults: {len(faults)}')
+else:
+    frames = list(range(0, last + 1))
+    faults, seen = [], {}
+    for name, a, b in cut:
+        d = f'{FINAL}/{name}'
+        if not os.path.isdir(d): faults.append(f'{name}: no folder'); continue
+        for f in os.listdir(d):
+            m = re.fullmatch(r'(\d{4})\.png', f)
+            if not m: continue
+            n = int(m.group(1)); seen.setdefault(n, []).append(name)
+            if owner.get(n) != name: faults.append(f'{name}/{f}: frame {n} belongs to {owner.get(n)}')
+    for n in frames:
+        where = seen.get(n, [])
+        if len(where) != 1: faults.append(f'frame {n}: in {len(where)} folders {where}')
+        elif not png_ok(f'{FINAL}/{owner[n]}/{n:04d}.png'): faults.append(f'frame {n}: not a whole 1920x1080 PNG')
+    print(f'{len(cut)} shots, frames 0 to {last} ({last + 1}); faults: {len(faults)}')
+for x in faults[:50]: print('  ', x)
+if faults: sys.exit(1)
+if A.check: sys.exit(0)
+
+if not STORY:
+    os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'png', '-i', '-',
+                           '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT],
+                          stdin=subprocess.PIPE)
+    for n in frames:
+        with open(src(n), 'rb') as f: ff.stdin.write(f.read())
+    ff.stdin.close()
+    if ff.wait(): sys.exit('ffmpeg failed')
+    print('wrote', OUT); sys.exit(0)
+
+# ---- the story cut: the overlay, drawn again, laid on each frame ----
+try:
+    import numpy as np
+    from PIL import Image
+except ImportError:                                                            # plain python has no numpy: run again through uv
+    sys.exit(subprocess.run(['uv', 'run', '--with', 'numpy', '--with', 'pillow', 'python', os.path.abspath(__file__)] + sys.argv[1:]).returncode)
+import time
+OV = os.path.abspath('out/story-overlay'); t0 = time.time()
+need = [n for n in frames if not os.path.exists(f'{OV}/overlay/{n:04d}.png')]
+if need:
+    subprocess.run(['python', os.path.expanduser('~/.cavies/job_slots.py'), '--who', 'cavies-film render', '--units', '4', '--',
+                    'node', 'passes.mjs', '--cut', 'story', '--shot', cut[0][0], '--dir', OV, '--only', 'overlay', '--frames', ','.join(map(str, need))], check=True)
+t1 = time.time(); print(f'overlay drawn for {len(need)} frames in {t1 - t0:.1f}s')
+
+def overlaid(n):
+    """join.py's last step: the captions (sRGB, straight alpha) over the finished frame (sRGB)."""
+    img = np.asarray(Image.open(src(n)).convert('RGB'))
+    ov = np.asarray(Image.open(f'{OV}/overlay/{n:04d}.png').convert('RGBA'))
+    if not ov[..., 3].any(): return img
+    ov = ov.astype(np.float32) / 255; oa = ov[..., 3:4]
+    out = ov[..., :3] * oa + img.astype(np.float32) / 255 * (1 - oa)
+    return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+if A.png:
+    os.makedirs(A.png, exist_ok=True)
+    for n in frames: Image.fromarray(overlaid(n)).save(f'{A.png}/{n:04d}.png')
+    print(f'wrote {len(frames)} frames to {A.png}')
+else:
+    os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1920x1080', '-framerate', '30', '-i', '-',
+                           '-c:v', 'libx264', '-preset', 'slow', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', OUT],
+                          stdin=subprocess.PIPE)
+    for n in frames: ff.stdin.write(overlaid(n).tobytes())
+    ff.stdin.close()
+    if ff.wait(): sys.exit('ffmpeg failed')
+    print('wrote', OUT)
+print(f'laid on and written in {time.time() - t1:.1f}s')
+if not A.keep_overlay and not A.frames: shutil.rmtree(OV, ignore_errors=True)
