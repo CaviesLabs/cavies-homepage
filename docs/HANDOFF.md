@@ -15,6 +15,29 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the animatic accepted as the plan; the button with the Cavies mark; the fur pipeline for the new cut and its trial frames: 6 December 2026
+
+**What shipped**
+- Nothing on the site. Meow, 5 Dec, on the animatic's pass 4: "I like it."; "I like the flow of it a lot more now"; "Let's try and see how it goes". Two notes: no words on the button, the Cavies mark on it ("almost like a magic button"); no button in the shots where the helpers work. His words and the seat's answers: studio-os `growth/showcase/TREATMENT-3.md`, "Pass 3". The rep's look is taken as accepted to build on (no note on it; he was told this reading).
+- Pass 5 of the animatic, one Opus 5.5 worker (8fc0557, 33e48be): the cap carries the mark and no words (`public/cavies-mark-hd.png`; caps `?cap=a|b|c`, wine, cream, lime); at the press the rim glows lime, a ring runs out, eight sparkles rise, the paw lifts; the button is on the desk only in `handover`, `press-one` and `go`. The cut is unchanged (18 shots, 1,976 frames, 65.87 s). The four kept plates are unchanged.
+- The fur pipeline for the new cut, one Opus 5.5 worker (70b881c to 3ce87c9): the window light of `all-night` and a lime lamp for the press in the state's lamps; `render_shot.py --cut story --shot split` writes whole frames (`blender/split_join.py`); `--stage`, `--no-queue`, `--final-root`, `--frames a-b`, `--rejoin`; the three button shots keep their Blender layers; the home's steam no longer cuts holes in fur; `assemble.py` reads the kept shots at their old frame numbers.
+- Output, in `Cavies Studio/output/showcase-2026-12/`: `one-press-story-animatic-r5.mp4`, `one-press-button-r1-sheet.jpg`, `-r5-changes.jpg`; `one-press-story-fur-r2-trial-1.jpg` and `-trial-2.jpg` (32 trial frames in fur, the animatic beside each).
+
+**Open**
+- Meow's pick of the cap (the seat recommends B, cream) and whether the press has enough magic. A change of cap after the fur costs a new plate and a join for 257 frames (`--rejoin`), no Blender.
+- The fur render: 15 shots, 1,525 frames, about 8.5 hours of card time (extrapolated), the three button shots last; then `assemble.py --cut story`, the sound, the whole film to Meow. The end card of `photo-end` (1805 to 1975) needs rendering whole.
+- Seat's fixes going in with the render: `call`, the paw should hold the phone and not rest by the red button; `handshake`, the owner's glasses stand off the face in profile. Left as it is: in `done` the owner is partly behind the helpers.
+- PR #53 stays a draft. This branch was not pushed on 5 Dec, evening: the job queue had 20 or more jobs waiting and a push holds the checkout idle. Push when no worker is in the checkout.
+
+**How to verify**
+- `showcase/film/README.md`, "The story cut pass 5" and "The story cut in fur, pass 5's trial": the commands as run.
+
+**Disk**
+- Both workers removed their scratch (about 306 MB the second time). Kept: `out/final-story/` 2.5 GB, `out/final/` and the rest 3.8 GB. The pass 4 film was deleted from the output folder (it renders again from 77554cd). C: 837 GB free.
+
+**Models and what was not verified**
+- Fable 5.2 (the seat) answered the notes and checked the sheets. Opus 5.5 built both slices. No agent has watched the film at speed or heard it. The trial is single frames, not moving shots.
+
 ## "One press": the animatic's pass 4 on Meow's notes, and the Cavies rep in fur as a still, put to Meow: 5 December 2026 (evening)
 
 **What shipped**
