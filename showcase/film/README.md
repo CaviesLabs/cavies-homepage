@@ -5,7 +5,8 @@ A 90 second film (26 shots, every cut on a beat of the music; animatic pass 2 of
 `growth/showcase/`.
 
 The story cut (`--cut story`, pass 5 of 5 Dec 2026: 18 shots, 65.87 s) is described in "The story cut, pass 5" and
-"The story cut, pass 4" below; the Cavies rep's first fur still is under pass 4.
+"The story cut, pass 4" below; the Cavies rep's first fur still is under pass 4. Getting it into fur (the trial of
+5 Dec 2026, the split's join, the kept frames, the render plan) is "The story cut in fur, pass 5's trial".
 
 ## Run it
 
@@ -28,6 +29,107 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
+
+## The story cut in fur, pass 5's trial (5 Dec 2026)
+
+Every new or changed shot of pass 5 was made ready for the fur and proved with trial frames (32 frames, 15 shots), before
+the whole film is rendered. The sheet is `one-press-story-fur-r2-trial-1.jpg` and `-2.jpg` in the studio's showcase
+output folder: for each trial frame the animatic at the left and the fur at the right, joined, captions on.
+
+What was built:
+
+- The split in fur. `render_shot.py --cut story --shot split` runs each half as a shot of its own (`passes.mjs --half
+  left|right`, scratch in `out/story-work/split-<half>/`, finished halves in `out/story-work/split/<half>/`), then
+  `blender/split_join.py` lays them into the frame as the page does: paper, each half's middle 956 columns at its
+  `state.split.at` with its `alpha` (the right half first, the left over it, sRGB over sRGB, a fractional x resampled
+  linearly). It writes `out/final-story/split/NNNN.png` like any shot. The right half has nobody in it, so its frames
+  are plates (below); a right-half frame with alpha 0 (before 0.29 s) is not drawn at all.
+- Plate-only frames (story cut): a frame with no helper and nobody of the family visible is its plate, no Blender, no join.
+- all-night's window light is in the state's lamps (`office window light`, `story.js` `lamps`): the spot outside the
+  window with its target, half angle, penumbra and `fill` (the mean light inside the panes' square, and the panes' half
+  width over the cone's). `family_film.py` makes a Blender spot of it, aimed as the browser's, its cone the panes'
+  square. So the fur takes the moonlight and then the sunlight the room has at every hour. The office desk lamp's
+  intensity already carries all-night's fade, so its state entry is `scaled` and Blender no longer takes the fade twice
+  (it did: on squared). The old cut's lamps are unchanged.
+- The press's lime: `button glow`, a lime point light at the cap, on with the rim's glow in press-one only
+  (`GLOW_I` 0.3 at the full glow). It is never added to the three.js scene, so the plates are unchanged; only Blender
+  sees it, through the state.
+- The button's shots keep their Blender layers: handover, press-one and go move each frame's EXRs (fur and contact)
+  to `out/final-story/<shot>/layers/{blender,contact}/` instead of deleting them (about 15 MB a frame, about 4 GB for the
+  three shots). A change of the cap (plate only) is then: set the cap in `story.js` (`CAP`), and for each of the three
+  `python render_shot.py --cut story --shot <shot> --rejoin`: new browser passes and the join over the kept fur, no
+  Blender. `--keep-layers` does the same for any other shot.
+- Stages: `render_shot.py --stage passes|blender|join|finish --no-queue` runs one stage alone, its commands as they
+  are. So many shots wait once in each queue: one queued job runs the passes of every shot (with the whole shot's
+  state), one GPU lock the Blender of every shot, one queued job the joins. `--final-root out/trial-story` keeps trial
+  frames out of `out/final-story/`. The default (`--stage all`) is the overlapped pipeline as before.
+- `assemble.py --cut story` reads the kept shots' fur frames at their round 2 numbers (`KEPT`; frame n of today's cut
+  is n - (a - was) in its folder) and checks only that each frame of the cut is there, whole, where it is read from.
+  Other files in a shot's folder (an earlier round's frames, kept layers) are left alone.
+- Fixes found by the trial: the home steam (sprites) drew solid squares in the depth pass and cut the child's fur in
+  squares (split 146); sprites are now left out of the depth, mask and held passes. `family_film.py` stopped with "Image
+  too small" when everything with fur was out of the frame (press-one 835: the helpers wait left of it); it renders an
+  empty corner then. The mark on the cap (`public/cavies-mark-hd.png`) had a pale one-pixel edge of keyed paper; its
+  edge pixels take the ink's colour now, the alpha kept.
+- `done`: the leaving owner passes behind the helpers and the screen (about 1532 to 1609). The helpers stand between
+  the camera and the owner's chair for the whole shot, so no small change of the owner's path clears it; left as it is.
+
+The kept shots: night-desk (0 to 141, its own numbers), send-one (1256 to 1375, from round 2's 947 to 1066), dinner
+(1616 to 1735, from 1170 to 1289) and the photo of photo-end (1736 to 1804, from 1427 to 1495): all 451 frames there and
+whole (`assemble.py --cut story --check`). Today's plate against the kept fur frame outside the fur (the browser mask
+grown 48 px): night-desk 80 mean 0.16, send-one 1319 mean 0.84, dinner 1676 mean 2.88, photo-end 1774 0 (identical); the
+differences that are there are the fur's own contact shadows on the floor and the desk. The end card is not kept: at
+1900 its photo frame differs at its edges from round 2's 1591, and the card is 10 beats now (round 2's frames would
+cover 1805 to 1941 only), so all 171 frames 1805 to 1975 are rendered again.
+
+Measured on the trial (RTX 4090, 128 samples; Blender a frame with its pose, one call a shot, the scene build of 3 to 30 s
+once a call not counted; the first frame of a call also poses every member from cold, 5 to 26 s):
+
+| shot | frames | trial frames | Blender a frame (s) |
+|---|---|---|---|
+| split (left half; the right half is plates) | 142-261 | 146, 212 | 15 to 19 (33 the first) |
+| all-night | 262-466 | 286, 364, 409, 460 | 14.5 to 15 (18 the first) |
+| call | 467-552 | 531 | 8.2 |
+| handshake | 553-655 | 568, 629 | 27 to 31 |
+| handover | 656-758 | 680, 712, 745 | 29.5 to 37 |
+| press-one | 759-843 | 816, 835 | 14.0 (paw); 4.1 (nobody in view) |
+| go | 844-912 | 862, 875 | 19 to 21.5 |
+| list-draft to list-invoice | 913-1255 | two each | 12 to 16.6 |
+| overnight | 1376-1495 | 1439, 1465 | 18.7 to 19.4 |
+| done | 1496-1615 | 1515, 1560, 1600 | 24 to 27 |
+| photo-end, the end card | 1805-1975 | 1960 | 14.5 |
+
+The join took 4 to 6 s a frame and the browser passes about 1.3 s a frame in a whole shot, both under Blender's time in
+the overlapped pipeline. The render plan (one job a shot, the button shots last, so a change of cap costs only their
+plates and joins; card time extrapolated from the trial, wall about Blender plus 1 s a frame plus a scene build a
+chunk): split 45 min, all-night 55, call 15, handshake 52, list-draft, list-file, list-report, list-sheet and
+list-invoice about 20 each, overnight 42, done 55, photo-end (the end card, `--frames 1805-1975`) 45, then handover 58,
+press-one 18, go 26. About 8.5 hours for 1,525 frames; each job under 2 hours.
+
+Commands as run on 5 Dec 2026 (the three batches are bash scripts that call, for each of the 15 shots,
+`python render_shot.py --cut story --shot <shot> --frames <trial frames> --stage <stage> --no-queue --final-root
+out/trial-story`; the first also draws the overlay of the trial frames, the plates and masks for the kept-shot check
+and the animatic's stills):
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- "C:/Program Files/Git/bin/bash.exe" b1-passes.sh
+    # + node passes.mjs --cut story --shot night-desk --dir out/story-overlay --only overlay --frames <the 32>
+    # + node passes.mjs --cut story --shot night-desk --dir <scratch>/kept --only plate,mask --frames 80,1319,1676,1774,1900
+    # + node render.mjs --cut story --stills <the 32, as seconds>
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Git/bin/bash.exe" b2-blender.sh
+python ~/.cavies/job_slots.py --who "cavies-film join" --units 2 -- "C:/Program Files/Git/bin/bash.exe" b3-join.sh
+python assemble.py --cut story --frames <the 32> --png <scratch>/fur-ov --src <scratch>/fur-flat --keep-overlay
+```
+
+The whole film from here, one job a shot, in the order above (each picks up where it stopped if cut):
+
+```
+python render_shot.py --cut story --shot split
+python render_shot.py --cut story --shot all-night          # ... and so on to done
+python render_shot.py --cut story --shot photo-end --frames 1805-1975
+python render_shot.py --cut story --shot handover           # then press-one, then go (layers kept)
+python assemble.py --cut story --check && python assemble.py --cut story
+```
 
 ## The story cut, pass 5 (animatic, 5 Dec 2026)
 

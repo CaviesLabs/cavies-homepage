@@ -50,7 +50,7 @@ BUTTON_SHOTS = ('handover', 'press-one', 'go')          # the story cut: the sho
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--shot', required=True); ap.add_argument('--chunk', type=int, default=16)
-ap.add_argument('--mp4'); ap.add_argument('--strip'); ap.add_argument('--frames', help='only these frames (a trial)')
+ap.add_argument('--mp4'); ap.add_argument('--strip'); ap.add_argument('--frames', help='only these frames (a trial): 805,812 or 1805-1975')
 ap.add_argument('--keep', action='store_true', help='keep out/<shot>/ when done, and the passes and EXRs (to join again)')
 ap.add_argument('--cut', default='old', choices=('old', 'story'), help='story: the story cut (no overlay on the frames; out/final-story/)')
 ap.add_argument('--final-root', default=None, help='story: where the finished frames go (default out/final-story)')
@@ -230,7 +230,12 @@ for u in units:
     if A.stage in ('all', 'passes') or not os.path.exists(f'{u.D}/state.json'): u.state()
     else: u.load()
 allf = [f['frame'] for f in units[0].st['frames']]
-want = [int(x) for x in A.frames.split(',')] if A.frames else allf
+def frames_arg(t):                                       # 805,812 or a range 1805-1975 (both ends in), or both
+    out = []
+    for x in t.split(','):
+        a, _, b = x.partition('-'); out += list(range(int(a), int(b) + 1)) if b else [int(a)]
+    return out
+want = frames_arg(A.frames) if A.frames else allf
 if A.rejoin:
     if not STORY: sys.exit('--rejoin is for the story cut')
     want = sorted(n for n in want if os.path.exists(os.path.join(LAYERS, 'blender', f'{n:04d}.exr')))
