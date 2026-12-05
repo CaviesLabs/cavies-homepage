@@ -6,7 +6,8 @@ A 90 second film (26 shots, every cut on a beat of the music; animatic pass 2 of
 
 The story cut (`--cut story`, pass 5 of 5 Dec 2026: 18 shots, 65.87 s) is described in "The story cut, pass 5" and
 "The story cut, pass 4" below; the Cavies rep's first fur still is under pass 4. Getting it into fur (the trial of
-5 Dec 2026, the split's join, the kept frames, the render plan) is "The story cut in fur, pass 5's trial".
+5 Dec 2026, the split's join, the kept frames, the render plan) is "The story cut in fur, pass 5's trial"; round 2's
+changes and the first group of shots in fur are "The story cut in fur, round 2".
 
 ## Run it
 
@@ -29,6 +30,76 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
+
+## The story cut in fur, round 2: four changes and group A (6 Dec 2026)
+
+The whole render is three groups. Group A is `split`, `all-night`, `call` and `handshake`; the browser passes of every
+other shot that needs fur were captured in the same pass, so groups B and C start at Blender. Before the render, four
+changes (the seat's two from the trial, and Meow's two notes of 6 Dec):
+
+- `call`: the paw holds the phone from behind. `CALL_PAW` and `CALL_DIR` in `story.js` place the paw in the phone's
+  frame, behind its lower third and well back of it (the fur paw is pink felt all round and a little larger than the
+  stand-in's pad, so nearer placements showed pink at the phone's edge), and the forearm runs down and toward the camera
+  under the phone's bottom edge and out of the frame (`fore` 9). Nothing of the paw is in front of the screen. A forearm
+  that went down and away met the desk in view, and one that came toward the camera higher up crossed the red button.
+- `handshake`: `faceCam` (new, `poseFigure` and the state, the fur only): the head turns its face toward the camera, to
+  `FACE_MAX` from it, the eyes keep the rep. In profile the glasses stood off the face; turned, they sit on it. Only the
+  handshake sets it (`HS_FACE` 1), so the owner's look in every other shot is as it was, and the paws meet as before.
+- The press's magic, slightly more: ten sparkles (was eight), half as large again, each alive about 0.8 s (was about
+  0.47 s); the rim's lime glow at full strength from the hit to the cut (it settled to 0.45 by 0.9 s); the ring a little
+  brighter (opacity `(1 - k)^0.95`, was `0.95 (1 - k)^1.3`). The soft glow of `go` and the button glow lamp's strength
+  are as they were (the lamp follows the rim, so it is at full to the cut too).
+- The end card: the address in a pill again, smaller than the lime "Get your time back now". `?url=1` a lime pill (as
+  before pass 4), `?url=2` a wine pill with paper-coloured text (the default), `?url=3` an ink outline, `?url=0` pass 4's
+  plain text (`overlay.js`, `.end.p4.u1|u2|u3 .url` in `style.css`). It comes in where the address came in. Overlay only.
+
+Sheets in the studio's showcase output folder: `one-press-story-fur-r2-fixes-a.jpg` (the call, the handshake and the
+press before and after, in fur) and `one-press-endcard-r1-sheet.jpg` (the end card's last frame with each address).
+
+A fix found on the way: `passes.mjs`, `render.mjs` and `check-reach.mjs` started Vite with `port: 0`, which Vite reads as
+its default 5173. With another thread's server on 5173 the page load timed out (twice, at `done`'s state). Each now
+takes a free port of its own, `strictPort`, no HMR socket.
+
+Commands as run on 6 Dec 2026:
+
+```
+node render.mjs --cut story --stills 15.6,17.7,18.35          # the call's paw, placed by eye on the animatic
+node render.mjs --cut story --stills 65.8333 --q "&url=1"      # and 2, 3, 0: the end card sheet
+python render_shot.py --cut story --shot call --frames 531 --stage passes|blender|join --no-queue --final-root out/trial-r2
+    # (and handshake 568,629, press-one 816; blender under the GPU lock): the fixes sheet
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- "C:/Program Files/Git/bin/bash.exe" out/r2-passes.sh
+    # for each shot: python render_shot.py --cut story --shot <shot> --stage passes --no-queue
+    # (split, all-night, call, handshake, the five lists, overnight; then done, handover, press-one, go and
+    # photo-end --frames 1805-1975 in a second job, out/r2-passes-rest.sh)
+python render_shot.py --cut story --shot split --stage blender  # takes the GPU lock itself; then all-night, call, handshake
+python ~/.cavies/job_slots.py --who "cavies-film join" --units 2 -- "C:/Program Files/Git/bin/bash.exe" out/r2-join-a.sh
+    # for each of the four: python render_shot.py --cut story --shot <shot> --stage join --no-queue
+```
+
+Group A, measured (RTX 4090, 128 samples; Blender one call a shot under the GPU lock, its scene build included):
+
+| shot | frames | Blender | a frame | join |
+|---|---|---|---|---|
+| split (left half; the right half is plates) | 142-261 | 27 min | 13.4 s | 14 min (7.0 s a frame) |
+| all-night | 262-466 | 40.5 min | 11.9 s | 14.5 min (4.3 s) |
+| call | 467-552 | 12 min | 8.3 s | 6.5 min (4.4 s) |
+| handshake | 553-655 | 40 min | 23.3 s | 7.5 min (4.4 s) |
+
+About 2 hours of card time for 514 frames. The passes took about 1.3 s a frame and about 75 GB for the 15 shots (the
+depth pass is 33 MB a frame); group A's were removed after its joins, and the other eleven shots' 48 GB stay in
+`out/story-work/<shot>/` with each shot's state (photo-end: frames 1805 to 1975). Faults left: `call`, a single faint fur fibre lies on the phone's lower bezel, above its
+bottom edge, in every frame (the join shows it though Blender puts it behind the phone; steady, it moves with the
+phone); the join's check flags the call's paw in every frame (offset 47 px from the stand-in's mask, the fur forearm
+being thinner at the wrist), which is expected. The strips are in the output folder's `story-fur-r2-shots/`.
+
+Group B and C from here, the passes already in `out/story-work/<shot>/` (one GPU lock call a shot, each under two hours):
+
+```
+python render_shot.py --cut story --shot list-draft --stage blender     # ... list-file, list-report, list-sheet, list-invoice, overnight, done
+python render_shot.py --cut story --shot photo-end --frames 1805-1975 --stage blender
+python render_shot.py --cut story --shot handover --stage blender       # then press-one, then go (layers kept)
+python ~/.cavies/job_slots.py --who "cavies-film join" --units 2 -- <a script of: render_shot.py --cut story --shot <shot> [--frames ...] --stage join --no-queue>
+```
 
 ## The story cut in fur, pass 5's trial (5 Dec 2026)
 
