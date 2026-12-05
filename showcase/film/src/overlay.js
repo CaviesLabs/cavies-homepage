@@ -96,7 +96,10 @@ export function buildOverlay(root) {
   if (STORY) {
     // pass 4: two lines, then the call to action, then the address; each lands on a beat of the card
     end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems.</span></div><div class="calls">You make the calls.</div><div class="cta">Get your time back now</div><div class="url">cavies.studio</div>`;
-    end.classList.add('story', 'p4');
+    // story fur r2 (Meow: "cavies.studio should be highlighted a bit more"): the address in a pill again, smaller than the
+    // call to action. ?url=1 lime (as before pass 4), 2 wine with paper text (the default), 3 an ink outline, 0 pass 4's plain text
+    const UV = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('url')) || '2';
+    end.classList.add('story', 'p4'); if (UV !== '0') end.classList.add(`u${UV}`);
   } else end.innerHTML = `<div class="brand"><img class="mark" src="./organization-logo.png" alt=""><div class="word"><b>cavies</b> studio</div></div><div class="pitch"><span>We</span> <span>build</span> <span>the</span> <span>systems</span><br><span>that</span> <span>do</span> <span>the</span> <span class="em">boring</span> <span class="em">work.</span></div><div class="calls">You make the calls.</div><div class="day">Get your day back.</div><div class="url">cavies.studio</div>`;
   root.appendChild(end);
   const brand = end.querySelector('.brand'), url = end.querySelector('.url'), calls = end.querySelector('.calls'), dayLine = end.querySelector('.day'), cta = end.querySelector('.cta'), pw = [...end.querySelectorAll('.pitch span')];

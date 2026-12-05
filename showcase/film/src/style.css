@@ -60,3 +60,8 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 .end.p4 .cta { margin-top: 46px; font-weight: 800; font-size: 80px; letter-spacing: -0.015em; color: #2b1d21; background: #dcf59b; padding: 30px 84px 36px; border-radius: 999px;
   border: 4px solid #39292d; box-shadow: 0 16px 0 -2px #a9d63f, 0 22px 48px rgba(57, 41, 45, 0.32); display: inline-block; will-change: transform, opacity; }
 .end.p4 .url { margin-top: 36px; background: none; padding: 0; font-weight: 700; font-size: 42px; letter-spacing: 0.03em; color: #39292d; }
+/* story fur r2: the address in a pill again, smaller than the call to action (?url=1|2|3 on the page; 2 the default) */
+.end.p4.u1 .url, .end.p4.u2 .url, .end.p4.u3 .url { margin-top: 40px; padding: 12px 40px 14px; border-radius: 999px; font-size: 40px; font-weight: 750; }
+.end.p4.u1 .url { background: #dcf59b; color: #2b1d21; }
+.end.p4.u2 .url { background: #69313e; color: #f7f7f2; }
+.end.p4.u3 .url { background: none; border: 4px solid #39292d; padding: 8px 36px 10px; color: #39292d; }
