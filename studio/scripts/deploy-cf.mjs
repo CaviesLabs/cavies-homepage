@@ -7,14 +7,20 @@
 //                                          indexable build, no test origin.
 // Production refuses a noindex build, and refuses the direct form unless
 // ENQUIRY_DELIVERY_VERIFIED=yes says a real enquiry was delivered and seen.
+// Production also asks the studio gate first (`python ~/.cavies/gate.py deploy-ok`, scripts/deploy-ok.mjs)
+// and stops when it says no, cannot run or does not answer in time. The test deploy is not gated: it ships
+// the noindex test Worker only, never the production Worker.
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { requireGate } from "./deploy-ok.mjs";
 
 const mode = process.argv[2];
 if (!["test", "production"].includes(mode)) {
   console.error("Usage: deploy-cf.mjs test|production");
   process.exit(2);
 }
+// First, before the build or anything else: a production deploy ships only what the gate vouches for.
+if (mode === "production") requireGate();
 const env = { ...process.env };
 if (mode === "test") {
   env.SITE_NOINDEX = "1";

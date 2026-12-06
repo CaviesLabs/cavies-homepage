@@ -16,7 +16,8 @@ never_skip = [
   "tsconfig*.json", "eslint.config.*", "next.config.*", "wrangler*.jsonc",
   "studio/worker", "studio/lib/enquiry.ts", "studio/lib/contact.ts", "studio/lib/*privacy*.ts",
   "studio/components/enquiry-*", "studio/app/contact",
-  "studio/scripts/build-cf.mjs", "studio/scripts/deploy-cf.mjs", "studio/scripts/ship-content.mjs",
+  "studio/scripts/build-cf.mjs", "studio/scripts/deploy-cf.mjs", "studio/scripts/deploy-ok.mjs",
+  "studio/scripts/ship-content.mjs",
 ]
 versions = ["node --version", "npm --version"]
 # What a fresh checkout needs before any check: the npm install in studio/. `npm ci` reinstalls everything
@@ -79,5 +80,14 @@ name = "content path tests"
 run = "cd studio && npm run test:content"
 # Reads scripts/ship-content.mjs, its test and the typescript package (a never_skip manifest). Its fixtures are
 # strings, so no page, component, Worker or library file can change its result.
+skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/lib", "studio/worker", "studio/public"]
+beside = true
+
+[[check]]
+name = "deploy gate tests"
+run = "cd studio && npm run test:deploy-gate"
+# The production deploy script asks `gate.py deploy-ok` first. The test runs scripts/deploy-cf.mjs and
+# scripts/deploy-ok.mjs (both never_skip) in a temp folder against a fake gate, a fake build and a fake
+# wrangler: nothing deploys, no real network. No page, component, Worker or library file can change its result.
 skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/lib", "studio/worker", "studio/public"]
 beside = true
