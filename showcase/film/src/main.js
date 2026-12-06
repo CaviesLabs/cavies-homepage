@@ -440,8 +440,9 @@ async function boot() {
     // 2's frame for frame (every t-driven wobble, blink and wag included); only the overlay takes the new time
     let shot = shot0;
     // (fur r4: on a frame the time is worked out in whole frames, so it is the stored frame's time bit for bit; in floats
-    // it could land an ulp off and flip a quantised step, the proposal's typing in list-draft, by one)
-    if (shot0.was !== undefined) { const fN = Math.round(t * FPS); t = Math.abs(t * FPS - fN) < 1e-4 ? (fN - Math.round(shot0.a * FPS) + Math.round(shot0.was * FPS)) / FPS : t - shot0.a + shot0.was; shot = { ...shot0, a: shot0.was, b: shot0.wasB }; }   // b: round 2's end, so a camera move runs at round 2's pace (shot 3 is one frame longer now)
+    // it could land an ulp off and flip a quantised step, the proposal's typing in list-draft, by one; and never past the
+    // stored shot's last frame: list-file and list-sheet are a frame longer on today's grid and hold it, as assemble.py does)
+    if (shot0.was !== undefined) { const fN = Math.round(t * FPS); t = Math.abs(t * FPS - fN) < 1e-4 ? Math.min(fN - Math.round(shot0.a * FPS) + Math.round(shot0.was * FPS), Math.round(shot0.wasB * FPS) - 1) / FPS : t - shot0.a + shot0.was; shot = { ...shot0, a: shot0.was, b: shot0.wasB }; }   // b: round 2's end, so a camera move runs at round 2's pace (shot 3 is one frame longer now)
     const night = shot.name === 'night' ? 1 : 0;
     const lp = night ? null : day.light(view, t - shot.a, shot);
     setCamera(t, shot, view, lp ? lp.dir : SUN);
