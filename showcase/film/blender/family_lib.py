@@ -189,7 +189,9 @@ def body_fur_rest(ch, rng):
     C, P = np.array(hexcol(FAM_CREAM)[:3]), np.array(hexcol(PINK)[:3])
     col = np.where(is_cream[:, None], C, side)
     mz = muzzle_mask(roots)[:, None]; col = col * (1 - mz) + np.array(hexcol(MUZ_CREAM)[:3]) * mz      # the muzzle a paler cream
-    col = np.where(is_blush[:, None], col * 0.2 + P * 0.8, col) * rng.uniform(0.9, 1.06, (len(df), 1))
+    jit = rng.uniform(0.9, 1.06, (len(df), 1))                                     # (one draw, as before: the colours are unchanged)
+    body_fur_rest.plain = col * jit                                                  # story fur r2: the coat without the blush, for a face
+    col = np.where(is_blush[:, None], col * 0.2 + P * 0.8, col) * jit                # turned away (pose's blush=)
     return pts, col, roots
 
 def tuft_big(ch, rng):
@@ -581,8 +583,9 @@ class Member:
         self.arms = {}; arm_caps = []
         for k, s in enumerate((1, -1)):
             objs, ac = self._arm_still(s, paws[k], rng); self.arms['R' if s > 0 else 'L'] = objs; arm_caps += ac
+        self.glasses = []
         if ch.get('wear') == 'glasses':
-            for p, c_ in self._glasses(): self._own(p, True); caps += c_
+            for p, c_ in self._glasses(): self._own(p, True); caps += c_; self.glasses.append(p)
         if ch.get('wear') == 'bow':
             coral = mat_plain(name + '-bowm', '#cf5d53', 0.9); top = bpt((0.42, 1.0, 0.1), 0.14)
             bow = [blob(name + '-bowl', (0.16, 0.22, 0.3), top, rot=(0.0, 0.0, -0.35), offset=(0, 0, 0.27), mat=coral),
@@ -592,7 +595,7 @@ class Member:
             caps.append((top - Vector((0, 0, 0.55)), top + Vector((0, 0, 0.55)), 0.26))
         self.static_caps = caps; self.hair = None
         if not nofur:
-            self.bodyfur = body_fur_rest(ch, rng); wearfur.append(tuft_big(ch, rng))
+            self.bodyfur = body_fur_rest(ch, rng); self.bodyplain = body_fur_rest.plain; wearfur.append(tuft_big(ch, rng))
             self.wearfur = (np.concatenate([p for p, _ in wearfur]), np.concatenate([c for _, c in wearfur]))
             self._body_hair(self.eyes0, (0.0, 0.0), [self.held_cap] + arm_caps, np.zeros(3))
         self.rv = np.zeros(3); self.state = dict(eyes=self.eyes0, mouth='happy', gaze=(0.0, 0.0))
@@ -809,10 +812,12 @@ class Member:
         and kept, so a pose only clears the arms and held things (the partner's scarf alone cost about 15 s a pose)."""
         if getattr(self, '_srest', None) is None:
             pts, col, roots = self.bodyfur; k, P = shrink_clear(pts.copy(), list(self.static_caps))
-            self._srest = (P[k], col[k], roots[k])
+            self._srest = (P[k], col[k], roots[k]); self._splain = self.bodyplain[k]
         return self._srest
-    def _body_hair(self, eyes, gaze, caps, rv, posed=False):
+    def _body_hair(self, eyes, gaze, caps, rv, posed=False, blush=1.0):
         pts, col, roots = self._static_rest() if posed else self.bodyfur          # the build keeps the still's own order
+        if blush < 1.0:                                                            # the cheeks' pink eased out (a face turned away)
+            plain = self._splain if posed else self.bodyplain; col = plain + (col - plain) * max(0.0, blush)
         keep = np.ones(len(roots), bool)
         for c, rad, sq, u in self._eye_holes(eyes, gaze):
             D = roots - c
@@ -863,12 +868,15 @@ class Member:
 
     def pose(self, place=None, heading=None, scale=None, lean=(0.0, 0.0), seated=True, feet=None, hop=0.0, squash=0.0,
              head=None, look=None, eyes=None, gaze=(0.0, 0.0), mouth='happy', arms=None, caps=(), props=False,
-             matrix=None, ears=0.0):
+             matrix=None, ears=0.0, noface=False, blush=1.0):
         """Pose the member (module docstring). Returns the seconds each step took.
         matrix: the root's whole placing as one Blender matrix (the film state's body matrix: place, heading, lean, hop,
         squash and scale), used in place of place/heading/scale/lean/hop/squash; standing still adds the feet's lift.
         ears: radians the ears swing out and up about their hinges (+), or down against the head (-); one number for
-        both, or (right, left)."""
+        both, or (right, left).
+        noface (story fur r2, 'done'): the face turned away past profile; the glasses, eyes, nose and mouth are hidden
+        and the fibres round the eyes are not left out, so the face's fur is solid. blush: how much of the cheeks' pink
+        shows (1 all, 0 none: the plain coat)."""
         T = {}; t = time.time()
         if matrix is not None:
             self.root.matrix_world = Matrix(matrix) @ Matrix.Translation((0, 0, 0.0 if seated else LIFT_STAND))
@@ -897,6 +905,7 @@ class Member:
         eyes = eyes or self.eyes0
         if (eyes, mouth, tuple(gaze)) != (self.state['eyes'], self.state['mouth'], tuple(self.state['gaze'])):
             self._face(eyes, mouth, gaze)
+        for o in self.face + self.glasses: o.hide_render = bool(noface)
         T['face'] = time.time() - t; t = time.time()
         self._deform(rv)
         T['turn parts'] = time.time() - t; t = time.time()
@@ -906,7 +915,7 @@ class Member:
             self._drop(self.arms[side])
             self.arms[side], c_ = self._arm(s, (arms or {}).get(side), rv); acaps += c_
         T['arms'] = time.time() - t; t = time.time()
-        if not SET['nofur']: self._body_hair(eyes, gaze, acaps + list(caps), rv, posed=True)
+        if not SET['nofur']: self._body_hair('closed' if noface else eyes, gaze, acaps + list(caps), rv, posed=True, blush=blush)
         T['body fibres'] = time.time() - t
         self.rv = rv; self.state = dict(eyes=eyes, mouth=mouth, gaze=tuple(gaze))
         bpy.context.view_layer.update()

@@ -496,7 +496,7 @@ export function makeDay({ scene, G, story = null }) {
         // down at the desk ahead, the lamp's switch while reaching for it, the helpers as it turns, us, the door
         const deskAhead = V(eyeW.x + Math.cos(heading) * 4, G.O.position.y + DH, eyeW.z - Math.sin(heading) * 4);
         const look = deskAhead.lerp(sw, reachSw).lerp(V(O.x - 3.3, DH + 0.6, O.z + 0.6), E.io(turn)).lerp(camW, bye).lerp(V(O.x - 6.6, eyeW.y, O.z - 4.8), leave);
-        poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.5, hands: [left, right], holds, waves, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3) });
+        poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.5, hands: [left, right], holds, waves, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3), faceAway: story && leave > 0 ? 1 : 0 });
         if (on > 0.78) owner.visible = false;   // (story: through the door)
       }
       const lampOn = s.lamp; lampO.userData.set(lampOn); lampsOn.office = lampOn;

@@ -162,6 +162,8 @@ WAVE_HEAD = Vector((0.3, 1.9, 0.0)); WAVE_OUT = 0.3   # a waving paw is moved th
 WAVE_PALM = 0.6   # the state's wave amount past which the palm turns to the camera (about where the paw passes the shoulder)
 FACE_MAX = math.radians(35); TIP_LEAN = (0.1, 0.2)   # render group 3: leaning forward past TIP_LEAN (eased between the two), the
                                                      # head turns the face at most FACE_MAX from the camera (only the throw, 2035 to 2051)
+FACE_AWAY = (math.radians(55), math.radians(45), math.radians(90))   # story fur r2 ('done', the state's faceAway): the face this far
+                                                     # off the camera hides its parts; the cheeks' pink eases out between the other two
 DRAW_PALM = (0.6, 0.6, 0.3)   # render group 3: a paw at the drawing's edge turns its palm toward us, off the paper's face, a little in
 EAR_DROOP = float(arg('ear-droop', 0.6))              # story cut: the state's ears 1 (drooped flat) swings each ear this far (radians) down against the head
 PAPER_R = 0.07                # the keep-out capsules that keep the body's fibres off a held drawing: radius (body units), rows
@@ -242,11 +244,19 @@ def fam_kwargs(r, m, s, f):
         hn = max(-HEAD_MAX[1], min(HEAD_MAX[1], -0.4 * pitch))
         gaze = (round(max(-1, min(1, (yaw - ht) / 0.35)), 2), round(max(-1, min(1, (pitch + hn) / 0.35)), 2))
         head = (round(ht, 4), round(hn, 4), 0.0)
+    # story fur r2 ('done'): the owner turns away to leave. In profile and past it the glasses stood off the head, the nose
+    # and mouth showed at its edge and the skin inside the eyes' fibre holes read as see-through fur. With the state's
+    # faceAway (the fur only; the stand-in is unchanged), a face more than FACE_AWAY[0] off the camera hides its parts and
+    # its fur is solid, and the cheeks' pink eases out as it turns.
+    face_kw = {}
+    if s.get('faceAway'):
+        off = abs((math.atan2(-cam_l.z, cam_l.x) - head[0] + math.pi) % (2 * math.pi) - math.pi)
+        face_kw = dict(noface=off >= FACE_AWAY[0], blush=round(1.0 - max(0.0, min(1.0, (off - FACE_AWAY[1]) / (FACE_AWAY[2] - FACE_AWAY[1]))), 3))
     e = ears_at(r, f['frame']); dr = EAR_DROOP * float(s.get('ears') or 0.0)   # story pass 2: the owner's slump droops the ears
     # (the droop is taken off after the max with ear_up: max(e, 0) drops any swing below 0, the hop's flop included,
     # as the old cut was rendered; the old cut's state has ears 0 everywhere, so it is unchanged)
     return dict(matrix=M, seated=seated, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms, caps=tuple(caps),
-                ears=(round(max(e, ear_up['R']) - dr, 3), round(max(e, ear_up['L']) - dr, 3)))
+                ears=(round(max(e, ear_up['R']) - dr, 3), round(max(e, ear_up['L']) - dr, 3)), **face_kw)
 
 def blend(a, b, t):
     """Mix two puppy poses (dicts of numbers, tuples and dicts)."""
