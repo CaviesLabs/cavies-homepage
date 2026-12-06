@@ -15,6 +15,27 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the whole story cut in fur with sound, put to Meow and his partner for one watch: 6 December 2026 (afternoon)
+
+**What shipped**
+- Nothing on the site. The film: `Cavies Studio/output/showcase-2026-12/one-press-story-fur-r2.mp4` (18 shots, 1,976 frames, 65.87 s, 1920x1080, 30 fps, sound at -15.7 LUFS), its sheet `one-press-story-fur-r2-sheet.jpg` and a strip a shot in `story-fur-r2-shots/`. Studio-os `growth/showcase/ROUNDS.md`, goal 7, row 7.
+- Meow's picks of 6 Dec are in it: cap A (wine, the Cavies mark, no words); the press's magic larger and longer (sparkles, lime rim, ring); the end card's address is the lockup at the top, "cavies.studio", larger, with ".studio" in ink, and nothing stands under the lime "Get your time back now" (`?url=6`, the default; 85aa9ac, 94e7583 by the seat). His words: studio-os `growth/showcase/TREATMENT-3.md`.
+- Three Opus 5.5 workers, one group each. A (e737bdc to 4fa9f47): the paw holds the phone in `call`, the owner faces the camera in `handshake`, the film tools take a free port each; `split`, `all-night`, `call`, `handshake`. B (no commits): the five list shots, `overnight`, `done`. C (c0fd3ad to 8dc616e): the end card, `handover`, `press-one`, `go`; the join hides fur behind a prop that stands clearly in front (the fibre on the phone); `faceAway` hides the owner's face parts once turned from the camera in `done`; the calculation sheet's results follow from its inputs; the sound has no tap for the address.
+- 9139b8d moved the 14 November entry to `docs/handoff/2026-11.md` (the gate's three-week limit).
+
+**Open**
+- Meow's and his partner's verdict on the story. Goal 7's count is used up: if it is not accepted for its story, the work stops with the one message of the Art rounds rule. PR #53 stays a draft until he accepts a film.
+- Small faults, told to Meow, to fix in one pass with his notes: `press-one` 785 to 809, three pink toe beads float just in front of the paw (needs Blender); `handover` 656 to 660, a row of small grey blobs on the desk by the case; `done` 1581, the glasses at the edge of the head for one frame; the lamp lights the owner's back hot orange while leaving. Shots joined before c0fd3ad keep faint ghosts of at most 8 levels.
+
+**How to verify**
+- `showcase/film/README.md`, "The story cut in fur, round 2" and "Group C and the film": the commands as run. `python assemble.py --cut story --check` reports 0 faults.
+
+**Disk**
+- The pipeline deleted each shot's passes as it joined (about 48 GB over the day). Kept in `showcase/film/out/`: `final-story/` 7.3 GB (with the button shots' Blender layers), `final/` 3.6 GB, `story/` 244 MB. Output folder: superseded renders deleted (`one-press-story-fur-r1.mp4`, the copy of `one-press-fur-r1.mp4`), closed rounds' sheets moved to `old-rounds/`. C: 866 GB free.
+
+**Models and what was not verified**
+- Fable 5.2 (the seat) made the end card, checked the sheet, the strips and the three fixes at full size. Opus 5.5 rendered and built. No agent has watched the film at speed or heard it. Not every frame was looked at.
+
 ## "One press": the animatic accepted as the plan; the button with the Cavies mark; the fur pipeline for the new cut and its trial frames: 6 December 2026
 
 **What shipped**
