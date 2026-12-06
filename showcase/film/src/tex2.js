@@ -72,7 +72,12 @@ export function reportTex() {
 // totals (the story cut, round 3): five rows and a totals row under them, the Result column summed
 export function gridTex({ totals = false } = {}) {
   const cols = ['Item', 'Input', 'Factor', 'Result', 'Check'], rows = totals ? 5 : 6;
-  const val = (r, c) => (((r * 37 + c * 53 + 11) % 89) / 7 + 1.2).toFixed(2);
+  const raw = (r, c) => (((r * 37 + c * 53 + 11) % 89) / 7 + 1.2).toFixed(2);
+  // story fur r2 (totals): each result is its input times its factor, to two places, and the total is their sum
+  // (they were made-up numbers: 12.77 from 10.34 and 5.20). The factors stay small so the digits are about as many.
+  const fac = (r) => (((r * 29 + 13) % 17) / 10 + 0.6 + ((r * 7 + 3) % 9) / 100).toFixed(2);
+  const hund = (s) => Math.round(Number(s) * 100);
+  const val = (r, c) => !totals ? raw(r, c) : c === 1 ? raw(r, 1) : c === 2 ? fac(r) : (Math.round(hund(raw(r, 1)) * hund(fac(r)) / 100) / 100).toFixed(2);
   const draw = (k) => (ctx, w, h) => {
     ctx.fillStyle = C.white; ctx.fillRect(0, 0, w, h);
     txt(ctx, 'Calculation sheet', 50, 84, f(400, 60, SERIF), C.ink);
@@ -90,7 +95,7 @@ export function gridTex({ totals = false } = {}) {
       if (done) { tick(ctx, x0 + 4 * cw + 60, y + 32, 26, C.ink, 7); txt(ctx, 'pass', x0 + 4 * cw + 90, y + 44, f(750, 30), C.ink); }
     }
     if (totals && cells > rows * 4 + 1) {
-      const y = y0 + rh + rows * rh, sum = Array.from({ length: rows }, (_, r) => Number(val(r, 3))).reduce((a, b) => a + b, 0);
+      const y = y0 + rh + rows * rh, sum = Array.from({ length: rows }, (_, r) => hund(val(r, 3))).reduce((a, b) => a + b, 0) / 100;
       ctx.fillStyle = C.ink; ctx.fillRect(x0, y - 8, w - 100, 4);
       txt(ctx, 'Total', x0 + 24, y + 44, f(800, 34), C.ink); txt(ctx, sum.toFixed(2), x0 + 3 * cw + 24, y + 44, f(800, 36), C.ink);
     }
