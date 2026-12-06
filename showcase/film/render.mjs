@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
 const stills = arg('stills', null);
 const ss = arg('ss', '2');
-const cut = arg('cut', null), OUT = cut ? `out/${cut}` : 'out';
+const cut = arg('cut', null), OUT = arg('dir', cut ? `out/${cut}` : 'out');   // --dir: where stills go (r4: scratch)
 mkdirSync(OUT, { recursive: true });
 
 // a free port of our own (6 Dec 2026): `port: 0` is Vite's default 5173, and another thread's server there made the
@@ -35,7 +35,7 @@ if (stills) {
   const list = stills.split(',');
   for (let i = 0; i < list.length; i++) {
     const t = Number(list[i]); await draw(t);
-    await page.screenshot({ path: `${OUT}/still-${String(i + 1).padStart(2, '0')}.png`, clip });
+    await page.screenshot({ path: arg('names', null) ? `${OUT}/${arg('names').split(',')[i]}.png` : `${OUT}/still-${String(i + 1).padStart(2, '0')}.png`, clip });
     console.log('still', i + 1, 'at', t);
   }
 } else {

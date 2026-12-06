@@ -95,22 +95,40 @@ function nightSkyTex() {
     const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, at(kc, 1)); g.addColorStop(1, at(kc, 2)); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     // stars, fading with the dawn
     if (kc < 0.5) { ctx.fillStyle = `rgba(255,250,232,${0.8 * (1 - kc / 0.5)})`; for (const [x, y] of [[190, 200], [232, 186], [300, 214], [318, 182], [208, 252], [276, 240], [330, 262]]) { ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill(); } }
-    if (km < 1) {   // the moon: in at the window's top right, an arc over to the left, down behind the hills
-      const x = lerp(338, 178, km), y = 236 - Math.sin(km * Math.PI * 0.8) * 46 + Math.pow(km, 3) * 140;
-      const gl = ctx.createRadialGradient(x, y, 10, x, y, 62); gl.addColorStop(0, 'rgba(230,236,255,0.45)'); gl.addColorStop(1, 'rgba(230,236,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 62, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(255,250,232,0.98)'; ctx.beginPath(); ctx.arc(x, y, 27, 0, 7); ctx.fill();
-      ctx.fillStyle = at(kc, 1); ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.arc(x - 11, y - 8, 22, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-    }
-    if (ks > 0) {   // the sun: up from behind the hills at the window's right, climbing up and in
-      const x = lerp(322, 286, ks), y = lerp(372, 214, E.out(ks)), r = 30, gl = ctx.createRadialGradient(x, y, 8, x, y, 110);
-      gl.addColorStop(0, 'rgba(255,214,140,0.95)'); gl.addColorStop(1, 'rgba(255,214,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 110, 0, 7); ctx.fill();
-      ctx.fillStyle = '#ffc861'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-    }
-    ctx.fillStyle = at(kc, 3); ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.6, h * 0.74); ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.7); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+    // Fur r4 (Meow: "the moon isn't perfectly round"): the moon and the sun are no longer painted here. Painted on this
+    // sky (a plane 10.8 by 9.6 seen at an angle through the window) a circle came out stretched, and the moon was a
+    // crescent cut by a second disc. Each is now a disc of its own that always faces the camera (skyDiscs, below), so it
+    // is a true circle in the frame; the hills are a plane in front of them, so both still set and rise behind them.
   };
+  const hills = (kc) => (ctx, w, h) => { ctx.fillStyle = at(kc, 3); ctx.beginPath(); ctx.moveTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.3, h * 0.62, w * 0.6, h * 0.74); ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.7); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill(); };
   const t = canvasTex(512, 512, draw(0, 0, 0)); let cur = '';
-  t.set = (km, kc, ks) => { const q = [km, kc, ks].map((v) => Math.round(clamp(v) * 600) / 600); const key = q.join(); if (key !== cur) { cur = key; t.redraw(draw(...q)); } };
+  const ht = canvasTex(512, 512, hills(0)); let curH = '';
+  t.set = (km, kc, ks) => { const q = [km, kc, ks].map((v) => Math.round(clamp(v) * 600) / 600); const key = q.join(); if (key !== cur) { cur = key; t.redraw(draw(...q)); }
+    const kh = String(q[1]); if (kh !== curH) { curH = kh; ht.redraw(hills(q[1])); } };
+  t.hills = ht;
+  // where the moon and the sun stand on the sky picture (its 512 square), as before: the moon in at the window's top
+  // right, an arc over to the left, down behind the hills; the sun up from behind the hills at the right, climbing
+  t.moonAt = (km) => [lerp(326, 178, km), 228 - Math.sin(km * Math.PI * 0.8) * 34 + Math.pow(km, 3) * 140];
+  t.sunAt = (ks) => [lerp(336, 310, ks), lerp(372, 214, E.out(ks))];
   return t;
+}
+// Fur r4: the full moon and the sun, each a disc parallel to the camera's picture plane (so it is drawn as an exact
+// circle) just in front of the sky picture, behind the window; a soft glow behind each; the hills in front of both.
+// The moon is pale cream with three soft craters (so it does not read as the sun); the sun is the r3 sun, round.
+function discTex(kind) {
+  return canvasTex(256, 256, (ctx, w, h) => {
+    const c = w / 2, r = w * 0.47;
+    if (kind === 'moon') {
+      ctx.fillStyle = '#fff6df'; ctx.beginPath(); ctx.arc(c, c, r, 0, 7); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(c, c, r, 0, 7); ctx.clip(); ctx.filter = 'blur(5px)';
+      for (const [x, y, rr, a] of [[0.36, 0.38, 0.17, 0.5], [0.62, 0.6, 0.12, 0.42], [0.42, 0.7, 0.08, 0.36]]) { ctx.fillStyle = `rgba(214,200,170,${a})`; ctx.beginPath(); ctx.arc(x * w, y * h, rr * w, 0, 7); ctx.fill(); }
+      ctx.restore();
+    } else { ctx.fillStyle = '#ffc861'; ctx.beginPath(); ctx.arc(c, c, r, 0, 7); ctx.fill(); }
+  });
+}
+function glowTexOf(rgb, a0) {
+  return canvasTex(256, 256, (ctx, w, h) => { const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.04, w / 2, h / 2, w / 2);
+    g.addColorStop(0, `rgba(${rgb},${a0})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); });
 }
 // The light through the window (all-night, pass 4): a window-shaped patch, four panes with the bars between, thrown by a
 // spot light from outside the window (the wall casts no shadow, so the shape is the light's own map). Moonlight, cool
@@ -178,6 +196,28 @@ export function makeStory({ scene, office }) {
   // at night the lamp is far from the frame: the photos are lit a little from within so they read (both the same)
   for (const ph of [photoO.userData.ph, newPhoto]) { ph.material = ph.material.clone(); ph.material.emissive = new THREE.Color('#ffffff'); ph.material.emissiveMap = ph.material.map; ph.material.emissiveIntensity = 0; }
   const nightSky = nightSkyTex();
+  // fur r4: the moon and the sun as discs that face the camera, their glows, and the hills in front (all-night only)
+  const skyPlane = (map, w, h, order) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    m.renderOrder = order; m.visible = false; m.userData.noCast = true; S.add(m); return m; };
+  const SKY_W = officeSky.geometry.parameters.width, SKY_H = officeSky.geometry.parameters.height;
+  const MOON_R = 0.53, SUN_R = 0.59;   // world radii of the discs (the r3 moon was 27 and the sun 30 of the picture's 512)
+  const moonGlow = skyPlane(glowTexOf('230,236,255', 0.45), MOON_R * 4.6, MOON_R * 4.6, 1), moonDisc = skyPlane(discTex('moon'), MOON_R * 2 / 0.94, MOON_R * 2 / 0.94, 2);
+  const sunGlow = skyPlane(glowTexOf('255,214,140', 0.95), SUN_R * 7.3, SUN_R * 7.3, 1), sunDisc = skyPlane(discTex('sun'), SUN_R * 2 / 0.94, SUN_R * 2 / 0.94, 2);
+  const hillsM = new THREE.Mesh(new THREE.PlaneGeometry(SKY_W, SKY_H), new THREE.MeshBasicMaterial({ map: nightSky.hills, transparent: true, depthWrite: false }));
+  hillsM.renderOrder = 3; hillsM.visible = false; officeSky.add(hillsM); hillsM.position.z = 0.12;
+  const skyAt = (px, dz) => officeSky.localToWorld(V((px[0] / 512 - 0.5) * SKY_W, (0.5 - px[1] / 512) * SKY_H, dz));
+  const camQ0 = new THREE.Quaternion();
+  const NOGLOW = typeof location !== 'undefined' && new URLSearchParams(location.search).has('noglow');   // (a check: the discs alone)
+  const NODISC = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nodisc');   // (a check: the sky without them)
+  const placeDiscs = (km, ks, cam) => {
+    cam.getWorldQuaternion(camQ0); officeSky.updateMatrixWorld();
+    const mo = km < 1, so = ks > 0;
+    for (const [m, on, px, dz] of [[moonGlow, mo, nightSky.moonAt(km), 0.05], [moonDisc, mo, nightSky.moonAt(km), 0.08], [sunGlow, so, nightSky.sunAt(ks), 0.05], [sunDisc, so, nightSky.sunAt(ks), 0.08]]) {
+      m.visible = on && !(NOGLOW && (m === moonGlow || m === sunGlow)) && !NODISC; if (on) { m.position.copy(skyAt(px, dz)); m.quaternion.copy(camQ0); }
+    }
+    hillsM.visible = true;
+  };
+  const hideDiscs = () => { moonGlow.visible = moonDisc.visible = sunGlow.visible = sunDisc.visible = hillsM.visible = false; };
   // the light through the window (all-night): a spot light outside the window with the panes as its map
   const OWIN_C = L(6.6, 5.0, -5.0);
   const winLight = new THREE.SpotLight('#cfd8ff', 0, 60, 0.2, 0.15, 0); winLight.map = paneTex(); winLight.castShadow = true;
@@ -435,6 +475,7 @@ export function makeStory({ scene, office }) {
     presses = []; bounce.intensity = 0;
     S.visible = isStory(view) && view !== 'photo-end:2';
     newPhoto.visible = false; rep.visible = false; caseG.visible = false; callPhone.visible = false; ovCard.visible = false;
+    hideDiscs();
     if (!S.visible) return;
     const name = shot.name, light = STORY_LIGHT[view], night = light === 'night';
     const lt = view === 'all-night' ? AN(t - shot.a) : t - shot.a;   // r4: the night runs faster (AN, above)
@@ -451,7 +492,8 @@ export function makeStory({ scene, office }) {
       else placeWin(lerp(0.7, -0.55, km), 0.62 + Math.sin(km * Math.PI) * 0.12, moonCol, 7 * moonOn);
     }
     if (view !== 'after-evening') {
-      if (view === 'all-night') { nightSky.set(moonK(lt), nk, sunK(lt)); officeSky.material.map = nightSky; }
+      hideDiscs();
+      if (view === 'all-night') { nightSky.set(moonK(lt), nk, sunK(lt)); officeSky.material.map = nightSky; placeDiscs(moonK(lt), sunK(lt), ctx.camera); }
       else officeSky.material.map = night ? skies.night : light === 'morning' ? skies.morning : light === 'late' ? skies.late : skies.day;
       // the wall clock: the corner clock's time where it shows (it runs in all-night), else WALL
       const ck = storyClock(name, lt);
