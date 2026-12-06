@@ -15,6 +15,29 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Site gate tiers, the content path, the redirect Worker's files removed: 7 December 2026
+
+**What shipped** (branch `pipeline/site-gate-tiers`; plan rows G9 and X2, brief 14; the pull request is open, nothing deployed)
+- G9, `gate.toml`: `showcase/**` (the unmerged film branch) is a skip path of every check. The case studies' three plain-data files and the pictures and trailer are `content`: a push of only those runs `types` and skips the rest. `gate.py plan`, before then after, for a pushed branch of one change (medians over 30 days, this repo: lint 50 s, types 13 s, build 1 m 50 s, enquiry and scope 2 s, workerd 9 s):
+  - content (a data file and a picture): lint, types, build, enquiry and scope, workerd -> types only (13 s of 3 m 24 s).
+  - film (`showcase/film/**`): all five -> none.
+  - page (`studio/app/page.tsx`): all five -> the same five, plus a new `content path tests` check that skips itself.
+- The sitemap crawl joins the test deploy: `npm run deploy:cf` waits for the test Worker to answer, then runs `tests/site-smoke.test.mjs` against it and fails the deploy when the crawl fails. The crawl asserted every page is indexable and the test Worker is a noindex build, so it could not have passed; `SITE_TEST_NOINDEX=1` (set by the deploy step) now makes it expect noindex. The 24 smoke tests passed against a local `wrangler dev` of a `SITE_NOINDEX=1` build.
+- `npm run ship:content` (`studio/scripts/ship-content.mjs`, tests in `tests/ship-content.test.mjs`, a new gate check): one command that refuses anything but content, type-checks, builds and deploys the test Worker, crawls it, and stops before the push to main. It tells content from code and page structure by path (pictures and the trailer under `public/work`, `public/brand`, `public/games`, added or edited; the three data files; the handoff, provenance and portfolio-sources records) and, for a data file, by syntax: with every top-level value taken out the file must equal origin/main's, every value must be plain data, and each picture it names must exist. `--check` classifies only; on this branch it refuses, on a content-only branch it passes, with a function added to a data file it refuses. This change keeps its pull request; the rules rewrite (row 19) is what lets a content change skip it.
+- X2: read only, with `cf`: no Worker `cavies-studio-redirect` exists in the account (`cf workers get`: error 10007), and `www.cavies.studio`, `cavies.xyz` and `www.cavies.xyz` answer 308 to `https://cavies.studio` with path and query kept, from Cloudflare (the Redirect Rules). Deleted: the `deploy:cf:redirect` script, `studio/redirect/`, the smoke test that imported it, and its entries in `tsconfig.json`, `gate.toml` (`never_skip`) and the docs.
+
+**Open, for the conductor**
+- Waiting for the nightly tier: none (the plan's row has no nightly check here).
+- Checks I would mark `protected = true`: none by the five categories (money, sign-in, account deletion, contracts, migrations). The nearest are `enquiry and scope tests` and `workerd test` (visitors' messages and the rate-limit ledger); left unmarked.
+- Deploy path for `deploy-ok`: `npm run deploy:cf:production` (and the test deploy) run `node scripts/deploy-cf.mjs`, which calls wrangler inside; a guard that reads only the `package.json` script text probably does not see it (not verified). When the fix has landed: call `gate.py deploy-ok` at the top of `deploy-cf.mjs production`.
+- Not done: no `protected`, no `deploy-ok` wiring, no `tier` change (the brief's two limits). Not added: `gate.toml` in each check's skip (`gate.py check` warns; not in the row).
+
+**How to verify**: `python ~/.cavies/gate.py plan` on a branch that adds only `studio/public/work/x.webp` (types only) and one that adds only `showcase/film/x.js` (nothing). `gate.py run` passed all six checks on `09f776f` (3 m 24 s, build 3 m 02 s waiting for memory); the later commit changes the smoke test and the deploy script and was run again.
+
+**Not verified**: a deploy to the real test Worker (nothing deployed here: the crawl is proved against a local noindex build, not against workers.dev); `ship:content` past `--check` (the type check and deploy steps were not run); `gate.py skips` for the new skip lists.
+
+**Disk:** worktree `cavies-homepage-wt-gate` (build output and `node_modules` removed before the handoff; the worktree is swept later); scratch worktrees and branches removed. Models: Sonnet 5.5 did the work; the supervisor reads the pull request. One slip: a `taskkill /IM workerd.exe` of mine, run to clear my own stale dev server, could have stopped another thread's workerd run; I stopped my own servers by PID after that.
+
 ## Video ranges answered from the Cache API: PR #52 merged and live: 28 November 2026
 
 **What shipped**
@@ -390,156 +413,3 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**
 - Nothing new kept: the build reused `studio/out` (81 MB) and `node_modules` in the existing worktree `cavies-homepage-wt-cf`.
 
-## cavies.studio moved from Vercel to Cloudflare Workers Free: 14 November 2026
-
-**What moved**
-- cavies.studio, www.cavies.studio, cavies.xyz and www.cavies.xyz now reach Cloudflare. The four DNS records are the same CNAMEs to Vercel, switched from DNS-only to proxied (no record was deleted, so there was no gap). The Worker `cavies-studio` serves cavies.studio through the zone route `cavies.studio/*`; the Worker `cavies-studio-redirect` sends the other three hosts to https://cavies.studio with a 308, path and query kept. Mail records and every other subdomain are untouched and answered the same before and after.
-- Site: a static export served as Worker static assets, plus the enquiry endpoint at `/api/enquiry` (Worker code, Durable Object ledger for the 5 per hour and 100 per day limits). Test Worker: `cavies-studio-test` (own name, ledger and address, form off, no Gmail secrets). Details and commands: `studio/docs/cloudflare-workers.md`.
-- Gmail sign-in was redone (new client secret and refresh token for the same OAuth client and mailbox, piped straight into the Worker). The delivery gate passed: Meow sent one test enquiry from the workers.dev contact page and it arrived in his inbox. The enquiry form is on in production.
-- Always Use HTTPS is now on for both zones. Privacy policy version 2 (14 November 2026) names Cloudflare as host (`studio/lib/studio-privacy.ts`, `docs/legal/privacy-policy-2026-11-14.md`).
-
-**Deploy and verification**
-- Production Worker deployed with `ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`, redirect Worker with `npm run deploy:cf:redirect`; records switched with `cf dns records edit`.
-- Checked on the live hosts: https and http (301 to https), all main pages, 404, sitemap, robots, `/games` and `/work/seispace` redirects (with trailing slashes), the four security headers including HSTS on pages, redirects and Worker replies, `Server: cloudflare`, `/api/enquiry` rejection paths, the contact form and spam-check script, privacy v2, the trailer playing, no console errors beyond the spam widget's own messages, page heights identical to the old site. The repo smoke test passes against https://cavies.studio (22 of 22; a run now and then fails with a connection timeout from this PC to a Cloudflare address, which also happens to the unchanged emberline host).
-- No real enquiry was sent during the cutover.
-
-**Decisions (mine unless stated)**
-- Zone routes plus proxying existing records instead of Custom Domains, because a Custom Domain cannot sit on a hostname that has a CNAME and deleting first would leave a gap.
-- Test and production are separate Workers so a test deploy cannot overwrite the live site.
-- `npm run build` is the full pipeline, so a Vercel build of `main` still produces a working static fallback instead of one with missing images.
-- Meow approved the move, privacy v2 (14 Nov 2026; wording not individually reviewed) and Always Use HTTPS.
-
-**Rollback**
-- Set the record back to DNS-only: `cf dns records edit <id> --zone <zone> --body '{... "proxied": false}'` for cavies.studio (44976ad48916a47fe38c724acacce618), www.cavies.studio (ff23a53beab63817ae0d723d493d4dce), cavies.xyz (6dd3e3e8693f38b9e27b8d83a282b0ca), www.cavies.xyz (bc68edd9b9f76bd3e7306cc03077e532). Traffic returns to Vercel within minutes.
-- Caveats: Vercel cannot renew certificates for a hostname while it is proxied, so rollback is safe only while the Vercel certificates are valid; once the Vercel project is deleted there is nothing to roll back to.
-
-**Still on Vercel**
-- The Vercel project `cavies/cavies-studio`, its domains and its Blob store (the old rate-limit ledger) are untouched. The Vercel project builds `main`; after this merge its build produces a static composer-only site (or fails and keeps the old deployment). Nothing serves the live domains from it.
-
-**Open items**
-- Meow retires Vercel in a few days: delete the Vercel project and its Blob store, then replace each CNAME with a proxied `AAAA 100::` placeholder. Agents do not do this.
-- Check the first real enquiry that arrives, and watch the Worker for errors for a few days (`npx wrangler tail`).
-- The old client secret and refresh token stay valid until Vercel is retired; revoke them then if wanted (Meow's call).
-
-**How to verify**
-- `cd studio; npm run lint; npm run typecheck; npm run test:enquiry; npm run test:scope; npm run test:workerd`, then `SITE_TEST_URL=https://cavies.studio npm run test:smoke`.
-
-## Portfolio order of 11 November: Emberline, Beigman, Reai, Tender first; Tender, Amoeba and Tyche added: 11 November 2026
-
-**What shipped**
-- The owner's new order (PR #33). Featured: Emberline, Beigman Engineering, Reai, Tender. Selected work (05 to 08): Amoeba, vPawHook, Tyche, Seitrace. The index starts at 09 with Paperdash; the rest keep their order. `studio/lib/projects.ts`.
-- New cases in `studio/lib/additional-projects.ts`, `project-galleries.ts` and `project-seo.ts`, with images in `studio/public/work/`:
-  - Tender, client work for HyperFlow, linked to tender-by-hyperflow.vercel.app.
-  - Amoeba, pre-launch, linked to amoeba.family.
-  - Tyche, pre-launch, not linked: its only address is a preview build.
-- Emberline now leads with the public calculator site (emberline.cavies.studio, linked). The two pilot images moved into its gallery.
-- vPawHook:
-  - The Sepolia test site is gone (404), so the copy says the game has not launched and the pool has not opened.
-  - New lead, formats and hook images in the site's current look. The two outdated images (`vpawhook-hooks.webp`, `vpawhook-race-formats.webp`) were removed.
-  - Linked to vpawhook.com.
-- Paperdash has shut down. paperdash.xyz no longer resolves, so it has no link. It leads with the arcade, and its captions say "captured while live".
-- Reai copy: in a trial, with an assistant on each agent's own number and a central AI on Reai's company number.
-- Smoke tests:
-  - They check the first nine positions of the order.
-  - They match honesty labels against the visible page, not meta tags.
-  - They check the new and changed cases and that Paperdash is not linked.
-- Provenance:
-  - `studio/docs/portfolio-sources.md` has an 11 November section.
-  - `docs/PROVENANCE.md` notes the Amoeba mascot's AI-assisted origin.
-  - `studio/README.md` describes the new order and links, and says that `context` is not rendered.
-
-**Decisions**
-- The order above. Meow, 11 November 2026.
-- Paperdash is shut down and its arcade can be showcased; Reai is in a trial with a central AI and an assistant for each agent who signs up. Meow, 9 November 2026 (desk answer in studio-os `DECISIONS.md`).
-- Tender names HyperFlow in its role line and search title. Their own site reads "Tender by HyperFlow", and Meow asked for Tender at the top, but no written OK from HyperFlow is on file. A studio-os PENDING line asks Meow to confirm. (mine), 11 November 2026
-- Tender's lead image ends above the landing page's live price, so no savings figure sits on the homepage. The copy leaves out HyperFlow's internal operations. (mine)
-- vPawHook says "has not launched" rather than "deployed on Ethereum mainnet": before the opening, the portfolio says no more than vpawhook.com does. (mine)
-- Not used, though captured:
-  - Tyche's token page, which showed a third-party token's market data and its creator's address.
-  - Emberline's validation page, whose pass count would read as an accuracy claim.
-  - Emberline's drafting-support sentence, which would be a new public offer on the studio site and is Meow's call. (mine)
-- Status lines (pre-launch, shut down, in a trial) sit in `description` or `approach`, because case pages do not render `context`. (mine)
-
-**Open items**
-- HyperFlow consent: if Meow or HyperFlow says no, drop "for HyperFlow" from Tender's role line and from its search title and description. Owner: Meow.
-- Launch-day refreshes. Whoever runs each launch updates the case the same day:
-  - Amoeba: its copy and images say pre-launch.
-  - Tyche: preview build, no draw yet.
-  - vPawHook: "the pool has not opened" becomes false at the opening.
-- Tender changes often. Re-run the capture script in `research/screenshots/2026-11-11/tender/` (local, outside the repo) after the next site release.
-- From the growth backlog item of 9 November, still open: the Rosewater series page, and contact@cavies.studio as the one enquiry address in the site schema. This PR did only that item's role lines.
-- `meowttt7/grandpaw` README and AGENTS still describe testnet.vpawhook.com as a current site, and the repo has no provenance file.
-
-**How to verify**
-- From `studio/`, all passed on the branch: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:enquiry`, `npm run test:scope`, then `npx next start --port 3123` and `SITE_TEST_URL=http://127.0.0.1:3123 npm run test:smoke`.
-- Desktop (1440) and phone (390) screenshots showed no page errors. They covered the homepage showcase (with Tender selected), Selected work, /work and seven case studies.
-- Production after merge:
-  - https://cavies.studio/work lists Emberline, Beigman Engineering, Reai, Tender, Amoeba, vPawHook, Tyche, Seitrace and Paperdash first.
-  - /work/paperdash has no paperdash.xyz link.
-  - /work/emberline links the calculator site.
-
-**Links**
-- PR: https://github.com/CaviesLabs/cavies-homepage/pull/33
-- Research packages (briefs, manifests, capture scripts, raw captures): `research/screenshots/2026-11-11/` in the Cavies Studio workspace, outside this repo.
-- Models: Opus 5.5 integrated and wrote the copy edits. Four Fable 5.2 helpers on dev2 and dev3 made the captures and draft copy. The Opus reviewer and the Haiku supervisor checked the PR.
-
----
-
-## Studio privacy policy page at /privacy: 10 November 2026
-
-**What shipped**
-- A studio privacy policy at `/privacy` (PR #32, commits `f1f8a4c`, `50013df` and this entry). Before this the site had only per-game policies and `/privacy` answered 404.
-- `studio/lib/studio-privacy.ts` holds the text (Version 1, effective 10 November 2026) and a small parser. `studio/app/privacy/page.tsx` renders it in the Oddly Orderly policy page's layout and styles (it imports `app/games/oddly-orderly/game.module.css`).
-- The footer has a "Privacy" link, the sitemap lists `/privacy`, and the smoke test checks the sitemap entry.
-- `docs/legal/privacy-policy-2026-11-10.md` is the dated copy of the published text. The studio template (studio-os `ops/legal/PRIVACY-POLICY-TEMPLATE.md`) asks for one per published version.
-- Why: Google needs a privacy policy link before the consent screen of the internal YouTube uploader ("Cavies posting", Google Cloud project `cavies-posting`) can be published, and YouTube's API audit form asks for one. The next step, adding the link on the Google Auth Platform Branding page, is done in the studio-os thread.
-
-**Decisions**
-- Operator is "Tin Tran, trading as Cavies Studio", Australia; contact contact@cavies.studio; no postal address, no ABN. Meow, 10 November 2026.
-- Meow approved the full text in the thread on 10 November 2026, including three lines the brief did not ask for: "We aim to reply within 30 days", the section "If we email you first" (outreach email), and the section "Links to other sites".
-- The policy points to Cloudflare's Turnstile privacy notice instead of making its own claim about what the spam check stores in the browser. (mine), 10 November 2026
-- Nekonnect is not linked under "Our games": its `/privacy` answered 404 on 10 November 2026. (mine)
-- The text was checked against the code on 10 November 2026: the enquiry fields and Gmail delivery (`lib/enquiry-delivery.ts`), the hashed rate-limit ledger (`lib/enquiry-rate-limit.ts`), Turnstile (`components/enquiry-turnstile.tsx`), self-hosted fonts, no analytics script, no cookies in the live site's responses, and studio-os `growth/posting/` for the YouTube section (one scope, `youtube.upload`).
-
-**Open items**
-- No adviser has read the policy. It is not legal advice. Owner: Meow.
-- The data-processing terms of Vercel, Cloudflare and Google were not read (the template asks for a dated check); only their privacy pages were confirmed to load. Owner: whoever next revises the policy.
-- The Vercel project still has a Web Analytics record in its settings. Nothing on the site sends to it (no script, no package). Meow declined Web Analytics on 9 November 2026.
-- When the site's behaviour changes (analytics, a new provider, accounts, a new game policy), update `studio/lib/studio-privacy.ts`, bump the version and date, and add a new dated copy in `docs/legal/`. The next template review is due 8 November 2027.
-
-**How to verify**
-- From `studio/`: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:enquiry`, `npm run test:scope`; then `npx next start --port <free port>` and `SITE_TEST_URL=http://127.0.0.1:<port> npm run test:smoke`. All passed before the merge.
-- Production: `https://cavies.studio/privacy` answers 200 with the title "Privacy policy | Cavies Studio", and `https://cavies.studio/sitemap.xml` lists it. The result of the check after the merge is reported in the task thread; if it had failed, a newer entry above would say so.
-
-**Links**
-- PR: https://github.com/CaviesLabs/cavies-homepage/pull/32
-- Page: https://cavies.studio/privacy
-- Dated copy: `docs/legal/privacy-policy-2026-11-10.md`
-
----
-
-## State of the site and studio files added: 9 November 2026
-
-**What shipped**
-- This entry and the thin studio files: root `CLAUDE.md`, `docs/HANDOFF.md`, `docs/PROVENANCE.md`. Docs only; no code, config or dependency changed. The app is unchanged from `main` at `7900cfe`.
-- State of the site before this change, from `git log` and `README.md`:
-  - The Next.js app lives in `studio/`, deployed by the Vercel project `cavies/cavies-studio` (Root Directory `studio`, production branch `main`). Production domain is `https://cavies.studio`.
-  - The old Cavies Labs site was removed from the repo root on 12 October 2026 (`11a7c43`, PR #21). Its last state is tagged `legacy-cavies-labs-site`.
-  - Latest work, the Paperdash and Reai showcase, new projects and refreshed games, went in on 19 October 2026 (`548b998`, PR #22).
-  - The site moved from `cavies.xyz` to `cavies.studio` on 22 October 2026 (`dfe69db`, PR #23). Enquiry notifications are sent from `contact@cavies.studio` (`171a929`, PR #25).
-  - Oddly Orderly's own pages (game page, press kit, privacy policy, support) went in on 23 October 2026 (`3bc2aec`, `c814379`, `ca616bc`, PR #26). The policy text was extended on 24 October (`e9fc758`, `6b88087`, `d54f03c`, PRs #27 to #29) and on 3 November (`99af283`, PR #30).
-
-**Decisions**
-- `CLAUDE.md` is at the repo root and imports `studio/AGENTS.md` rather than copying it, because `next dev` rewrites that file's rule block. The repo's own rules are copied word for word from `studio/README.md` under "Repo rules". (mine), 9 November 2026
-- `studio/CLAUDE.md` and `studio/AGENTS.md` are untouched. (mine), 9 November 2026
-
-**Open items**
-- `steamUrl` in `studio/lib/oddly-orderly.ts` is `null`. Set it when the Steam store page is public and the Steam buttons appear. Owner: Meow.
-- `docs/PROVENANCE.md` has no rows yet. Rows come from the game repositories' own provenance records. Owner: whoever next touches game art.
-
-**How to verify**
-- From `studio/`: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:enquiry`, `npm run test:scope`. All pass on `main` at the time of this change.
-
-**Links**
-- PR: https://github.com/CaviesLabs/cavies-homepage/pull/31
-- Docs changed: `CLAUDE.md`, `docs/HANDOFF.md`, `docs/PROVENANCE.md`

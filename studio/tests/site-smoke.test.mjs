@@ -3,6 +3,9 @@ import test from "node:test";
 
 const base = process.env.SITE_TEST_URL || "http://127.0.0.1:3100";
 const canonicalOrigin = "https://cavies.studio";
+// The test Worker is a noindex build (SITE_NOINDEX=1): the deploy step sets SITE_TEST_NOINDEX=1 and the
+// crawl then expects noindex on every page, where against production it expects none.
+const expectNoindex = process.env.SITE_TEST_NOINDEX === "1";
 const htmlByPath = new Map();
 const request = (path, options) => fetch(new URL(path, base), options);
 const attribute = (tag, name) =>
@@ -85,7 +88,11 @@ await test("public sitemap retains the portfolio and includes both new pages", a
       1,
       `${path} has one H1`,
     );
-    assert.ok(!/<meta name="robots" content="[^"]*noindex/.test(html), path);
+    assert.equal(
+      /<meta name="robots" content="[^"]*noindex/.test(html),
+      expectNoindex,
+      `${path} ${expectNoindex ? "is a noindex page on the test Worker" : "is indexable"}`,
+    );
     for (const json of html.matchAll(
       /<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs,
     )) {
@@ -606,25 +613,6 @@ await test("robots retains the canonical sitemap", async () => {
   const response = await request("/robots.txt");
   assert.equal(response.status, 200);
   assert.ok((await response.text()).includes(`${canonicalOrigin}/sitemap.xml`));
-});
-
-await test("canonical host redirects preserve path and query", async () => {
-  // The hosts are handled by the redirect Worker (redirect/worker.js), not the site.
-  const { default: redirect } = await import("../redirect/worker.js");
-  for (const host of ["www.cavies.studio", "cavies.xyz", "www.cavies.xyz"]) {
-    const response = redirect.fetch(
-      new Request(`https://${host}/services/business-websites?source=test`),
-    );
-    assert.equal(response.status, 308);
-    assert.equal(
-      response.headers.get("strict-transport-security"),
-      "max-age=63072000",
-    );
-    assert.equal(
-      response.headers.get("location"),
-      `${canonicalOrigin}/services/business-websites?source=test`,
-    );
-  }
 });
 
 await test("every response carries the three security headers; hashed assets are immutable", async () => {
