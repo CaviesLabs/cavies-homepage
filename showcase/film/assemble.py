@@ -46,7 +46,8 @@ def png_ok(path):
 # the cut, from the film's own module: [name, first frame, last frame]
 js = ("import('./src/shots.js').then(m => console.log(JSON.stringify("
       "m.ORDER.map(s => [s.name, Math.round(s.a * 30), Math.round(s.b * 30) - 1, s.was === undefined ? null : Math.round(s.was * 30), "
-      "s.mid === undefined ? null : Math.round((s.a + s.mid) * 30), s.stored === undefined ? null : Math.round(s.stored * 30)]))))")
+      "s.mid === undefined ? null : Math.round((s.a + s.mid) * 30), s.stored === undefined ? null : Math.round(s.stored * 30), "
+      "s.wasB === undefined ? null : Math.round(s.wasB * 30) - 1]))))")
 cut = json.loads(subprocess.run(['node', '-e', js, '--'] + (['--cut', 'story'] if STORY else []), capture_output=True, text=True, check=True).stdout)
 last = cut[-1][2]
 # The story cut's kept shots (fur pass, 5 Dec 2026): their fur frames were rendered on 4 Dec, when the story cut was
@@ -66,11 +67,15 @@ if STORY: KEPT = ('call', 'list-draft', 'list-file', 'list-report', 'list-sheet'
 # frames keep their round 2 numbers on disk (nothing renamed): `stored` in shots.js is where each was numbered from, and
 # frame n is read from n - (a - stored). done whole, and photo-end's end card (its photo is read through `was`, above).
 owner, shift = {}, {}
-for name, a, b, was, mid, stored in cut:
+for name, a, b, was, mid, stored, wasB in cut:
     for n in range(a, b + 1):
         owner[n] = name
         if name in R4: continue                                                # rendered again at today's numbers
-        if name in KEPT and (mid is None or n < mid): shift[n] = a - was if was is not None else 0
+        if name in KEPT and (mid is None or n < mid):
+            shift[n] = a - was if was is not None else 0
+            # r4: on today's grid list-file and list-sheet are one frame longer than when they were rendered (69 frames,
+            # were 68): their last frame reads the last stored one again (a one-frame hold; the picture is unchanged)
+            if STORY and was is not None and mid is None and n - shift[n] > wasB: shift[n] = n - wasB
         elif stored is not None: shift[n] = a - stored
 src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else (lambda n: f'{R4_ROOT if owner[n] in R4 else FINAL}/{owner[n]}/{n - shift.get(n, 0):04d}.png')
 
