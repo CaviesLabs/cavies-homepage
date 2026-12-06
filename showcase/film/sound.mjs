@@ -130,14 +130,14 @@ each(3, (i) => { cue(A('done', 0.5 + i * 1.1), 'turn', -12); cue(A('done', 1.15 
 cue(A('dinner', 0.25), 'sparkle', -12); cue(A('dinner', 0.9), 'tap', -15); cue(A('dinner', 1.7), 'tap', -16);
 // 18: the new photo slides in (0.25 s) and settles (1.3 s); the end card (10 beats) and the cavies; on the card each
 // element lands on a beat (overlay.js): the two lines (beats 1 and 3), the call to action (beat 5, the strongest
-// cue on the card), the address (beat 6). The music fades over the last four beats.
+// cue on the card). The music fades over the last four beats. (The address's tap at beat 6 is gone: since ?url=4, the
+// default, nothing stands under the call to action; the lockup at the top reads cavies.studio.)
 cue(A('photo-end', 0.25), 'slide', -8); cue(A('photo-end', 1.3), 'sparkle', -9);
 const CARD = S['photo-end'].mid, BT = 0.57147;
 cue(A('photo-end', CARD), 'light', -12);
 each(3, (i) => cue(A('photo-end', CARD + 0.3 + i * 0.15), 'wheek', -12 - i));
 cue(A('photo-end', CARD + BT), 'light', -14); cue(A('photo-end', CARD + 3 * BT), 'light', -15);
 cue(A('photo-end', CARD + 5 * BT), 'pop', -5); cue(A('photo-end', CARD + 5 * BT + 0.04), 'sparkle', -8); cue(A('photo-end', CARD + 5 * BT + 0.25), 'wheek', -12);
-cue(A('photo-end', CARD + 6 * BT), 'tap', -12);
 }
 
 const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(f));
