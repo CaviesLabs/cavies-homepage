@@ -48,6 +48,7 @@ ap.add_argument('--below-soft', type=float, default=0.1, help='the height over w
 ap.add_argument('--wall-lead', type=float, default=0.07, help='helpers: on a prop surface that does not face up (a wall), how far in front of it the fur must be to show fully (0: the tie goes to the fur everywhere, as before)')
 ap.add_argument('--ground-back', type=float, default=0.15, help='helpers on a raised surface (the desk top in the story cut): no contact shadow where the set seen is more than this far behind the surface the shadow lies on (past its edge)')
 ap.add_argument('--matte-fill', action='store_true', help='test the depth outside the fur too, at the nearest fur depth, so the blurred cut where a prop hides the fur follows the prop and not the fur outline (story cut)')
+ap.add_argument('--fill-clear', type=float, default=0.25, help='family, with --matte-fill: outside the fur, a prop this far or more in front of the nearest fur depth hides the pixel, so the blurred cut follows the prop (0: off)')
 ap.add_argument('--no-overlay', action='store_true', help='leave the captions and the clock off (the story cut: assemble.py lays them on)')
 ap.add_argument('--edge', type=int, default=4, help='how far (pixels) a hidden edge pixel looks for the prop colour (0: off, the plate)')
 A = ap.parse_args()
@@ -235,6 +236,15 @@ def cavy_layer(n, expo):
                 f2 = up(vz[y0:y1, x0:x1]); zs = np.where(np.isfinite(f2) & (zs < f2 + A.vessel_depth), np.minimum(zs, f2), zs)
             v = np.where(np.isinf(zs) | np.isinf(z2), 1.0, np.clip((zs - z2 - A.hold_start) / A.hold_soft, 0, 1))
             v = v.reshape(y1 - y0, SS, x1 - x0, SS).mean((1, 3))
+            # --matte-fill: outside the fur this rule saw "nothing" and so "shown", and the visibility flipped from
+            # shown to hidden on the fur's own outline wherever a prop stands in front of the fur (the phone in 'call').
+            # The blur of the cut then lifted the outline's fibres into view on the prop. Where a prop stands clearly
+            # in front of the nearest fur depth (--fill-clear), the pixel outside the fur is hidden, so the cut follows
+            # the prop's edge. A prop held into the fur (a mug, within --fill-clear) keeps the rule as it was.
+            if zm is not None and A.fill_clear > 0:
+                zf2 = up(zm[y0:y1, x0:x1])
+                occ = (np.isfinite(zs) & np.isfinite(zf2) & (zs + A.fill_clear < zf2)).reshape(y1 - y0, SS, x1 - x0, SS).mean((1, 3))
+                v = np.where(a[y0:y1, x0:x1, 0] > 0, v, v * (1 - occ))
             vis[y0:y1, x0:x1] = np.where(fam[y0:y1, x0:x1], v, vis[y0:y1, x0:x1])
     # the floor is left out of the depth pass (it is never in front of a character standing on it), so a character
     # under the floor (a helper waiting under the desk to pop out of the in-tray, 'arrive') would show wherever no prop
