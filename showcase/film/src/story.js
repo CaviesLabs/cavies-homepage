@@ -705,11 +705,16 @@ export function makeStory({ scene, office }) {
       sp.position.set(BTN.x + Math.cos(u.ang) * u.r, DH + u.y0 + u.rise * E.out(k), BTN.z + Math.sin(u.ang) * u.r);
       sp.quaternion.copy(ctx.camera.quaternion); sp.rotateZ(u.spin * k); sp.scale.setScalar(Math.max(0.0001, sz));
     }
+    // fur r4 (note 5): the owner's paw comes down onto the button from the far side, top right (the owner sits behind
+    // the desk), steep, so its pad faces down onto the cap and the cap's near rim stays whole in front of it; it rests
+    // (main.js doPress `rest`): the pad's lowest point 0.08 over the cap top, the felt's fibres (0.067 long) between.
+    // In r3 it came from the viewer's side, nearly level, and its pad was placed by its tip: its lower half went into the cap
+    const PQ = { edge: [0.9, 1.25], near: 1.6, rest: 0.08 };
     if (name === 'press-one') {
       button.updateMatrixWorld(true);
       // pass 5: the paw lifts soon after the press (from 0.3 s) and is gone by 0.72 s, so the glowing mark shows again
       // before the cut
-      presses.push({ paw: 'owner', in: shot.a + 0.4, hit: HIT, lift: HIT + 0.3, out: HIT + 0.72, at: L(LAY.button[0], DH + (bCap.position.y + 0.343) * BS, LAY.button[1]), size: 1.4, edge: [0.75, -1.25], near: 0.62, dip: 0 });
+      presses.push({ paw: 'owner', in: shot.a + 0.4, hit: HIT, lift: HIT + 0.3, out: HIT + 0.72, at: L(LAY.button[0], DH + (bCap.position.y + 0.343) * BS, LAY.button[1]), size: 1.4, edge: PQ.edge, near: PQ.near, dip: 0, rest: PQ.rest });
     }
 
     // ---- the call: the phone in the owner's paw ----

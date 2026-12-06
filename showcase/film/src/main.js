@@ -410,6 +410,8 @@ async function boot() {
     o.rotation.set(lerp(-1.3, 0, k), 0.2, (1 - k) * 0.7); o.scale.setScalar(lerp(s0, s1, k)); };
   // where a press's forearm leaves the frame: the point at screen position edge (NDC) and camera depth near times the paw's
   const ndcV = new THREE.Vector3(), camF = new THREE.Vector3();
+  // the pad of the press paw (family.js pressPaw; family_lib PAW_HALF): its half sizes across, along the forearm, across
+  const PAW_HALF = [0.1725, 0.16, 0.198], UP_Y = new THREE.Vector3(0, 1, 0), restQ = new THREE.Quaternion(), restU = new THREE.Vector3(), restS = new THREE.Vector3();
   const elbowFor = (at, edge, near) => {
     camera.getWorldDirection(camF); const d = at.clone().sub(camera.position).dot(camF) * near;
     ndcV.set(edge[0], edge[1], 0.5).unproject(camera).sub(camera.position).normalize();
@@ -525,6 +527,16 @@ async function boot() {
       const off = lerp(1, 0.35, k1) * (1 - k2) + kout, press = bump(t, a.hit - 0.04, a.hit + 0.3);
       const pad = FBODY.paw[0] * 1.2 * a.size;   // the pad's half thickness along the forearm
       const at = a.at.clone().addScaledVector(D, pad - press * a.dip + off * len * 1.2);
+      // fur r4 (note 5): a paw that rests (the story's button). Placed along the forearm by the pad's tip, a paw whose
+      // forearm comes in shallow had its lower half inside the cap; here its pad (the ellipsoid as drawn, the press
+      // squash included) has its lowest point on `at` plus `rest` (the felt's fibres), and slides in along the forearm
+      if (a.rest !== undefined) {
+        restQ.setFromUnitVectors(UP_Y, D); restU.set(0, 1, 0).applyQuaternion(restQ.clone().invert());
+        const s = 1.2 * a.size, h = [PAW_HALF[0] * s, PAW_HALF[1] * s * (1 - press * 0.12), PAW_HALF[2] * s];
+        const n = Math.hypot(h[0] * restU.x, h[1] * restU.y, h[2] * restU.z);
+        restS.set((h[0] ** 2 * restU.x) / n, (h[1] ** 2 * restU.y) / n, (h[2] ** 2 * restU.z) / n).applyQuaternion(restQ);
+        at.copy(a.at).add(restS); at.y += a.rest; at.addScaledVector(D, off * len * 1.2);
+      }
       posePaw(a.paw, at, D, a.size, press, (len * 1.35) / (1.2 * a.size));
     }
 
