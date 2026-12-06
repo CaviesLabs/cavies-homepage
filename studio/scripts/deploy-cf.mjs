@@ -1,6 +1,8 @@
 // Builds, checks and deploys the Worker.
 //   node scripts/deploy-cf.mjs test        workers.dev test deploy (wrangler.jsonc):
-//                                          noindex build, the one test origin allowed.
+//                                          noindex build, the one test origin allowed. After the deploy it
+//                                          crawls the test Worker (tests/site-smoke.test.mjs: the sitemap,
+//                                          every page in it, headers, 404s); a failed crawl fails the deploy.
 //   node scripts/deploy-cf.mjs production  zone route (wrangler.production.jsonc):
 //                                          indexable build, no test origin.
 // Production refuses a noindex build, and refuses the direct form unless
@@ -71,3 +73,33 @@ run(
         "wrangler.production.jsonc",
       ],
 );
+
+if (mode === "test") {
+  // The sitemap crawl against the Worker just deployed. A new version answers within seconds, so wait
+  // for the address to answer before the crawl starts. Nothing here touches production.
+  const testUrl =
+    process.env.SITE_TEST_URL ?? "https://cavies-studio-test.dev-226.workers.dev";
+  let up = false;
+  for (let attempt = 0; attempt < 15 && !up; attempt += 1) {
+    try {
+      up = (await fetch(new URL("/sitemap.xml", testUrl))).ok;
+    } catch {
+      up = false;
+    }
+    if (!up) await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  if (!up) {
+    console.error(`The test Worker at ${testUrl} did not answer /sitemap.xml in 30 seconds.`);
+    process.exit(1);
+  }
+  console.log(`Crawling ${testUrl} (tests/site-smoke.test.mjs)`);
+  const crawl = spawnSync(
+    process.execPath,
+    ["--test", "tests/site-smoke.test.mjs"],
+    { stdio: "inherit", env: { ...env, SITE_TEST_URL: testUrl } },
+  );
+  if (crawl.status !== 0) {
+    console.error("The crawl of the test Worker failed: nothing should go to main or production.");
+    process.exit(crawl.status ?? 1);
+  }
+}

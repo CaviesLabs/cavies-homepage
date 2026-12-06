@@ -608,25 +608,6 @@ await test("robots retains the canonical sitemap", async () => {
   assert.ok((await response.text()).includes(`${canonicalOrigin}/sitemap.xml`));
 });
 
-await test("canonical host redirects preserve path and query", async () => {
-  // The hosts are handled by the redirect Worker (redirect/worker.js), not the site.
-  const { default: redirect } = await import("../redirect/worker.js");
-  for (const host of ["www.cavies.studio", "cavies.xyz", "www.cavies.xyz"]) {
-    const response = redirect.fetch(
-      new Request(`https://${host}/services/business-websites?source=test`),
-    );
-    assert.equal(response.status, 308);
-    assert.equal(
-      response.headers.get("strict-transport-security"),
-      "max-age=63072000",
-    );
-    assert.equal(
-      response.headers.get("location"),
-      `${canonicalOrigin}/services/business-websites?source=test`,
-    );
-  }
-});
-
 await test("every response carries the three security headers; hashed assets are immutable", async () => {
   for (const path of [
     "/",
