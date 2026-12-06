@@ -1197,9 +1197,11 @@ class PressPaw:
     a felt fuzz on the pink paw, both the accepted colours (the forearm takes the owner's coat where the arm sits).
     Its own frame is the state's paw frame in body units: the paw's middle at the origin, the forearm up +y to `fore`,
     the pad's face at y = -0.16; toes (three seams) on the side `toes` (a unit direction in x, z) near the tip.
+    seams=False leaves the seams off (story fur r3, 6 Dec 2026: in press-one they stood just off the paw's tip as three
+    pink beads before it landed).
     place(matrix) puts it with the state's matrixWorld (which carries the owner's 1.2, the size and the press squash)."""
-    def __init__(self, name='presspaw', fore=3.0, toes=(0.0, 0.0, -1.0), seed=2101, density=1.0):
-        t0 = time.time(); rng = np.random.default_rng(seed); self.name = name; ch = FAMILY['owner']; dens = max(0.05, density)
+    def __init__(self, name='presspaw', fore=3.0, toes=(0.0, 0.0, -1.0), seed=2101, density=1.0, seams=True):
+        t0 = time.time(); rng = np.random.default_rng(seed); self.name = name; show_seams = seams; ch = FAMILY['owner']; dens = max(0.05, density)
         self.root = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(self.root)
         inner = bpy.data.objects.new(name + '-unit', None); bpy.context.collection.objects.link(inner)
         inner.parent = self.root; inner.scale = (SIZE['owner'],) * 3; self.inner = inner
@@ -1245,10 +1247,10 @@ class PressPaw:
                 dv = unit(np.array(g + c * (0.36 * j * (1 - 0.25 * t)) + u * (-0.4 + 0.65 * t)))
                 q, nq = _ell_pt(dv[None], PAW_HALF); pts.append(Vector(q[0] + nq[0] * 0.03)); clear.append(q[0])
             seams.append(pts)
-        for pts in seams:
+        for pts in (seams if show_seams else []):
             parts.append(tube(name + '-toe', pts, 0.012, mat_plain(name + '-toem', STITCH_PINK, 0.8), taper=[0.5 + 0.5 * math.sin(math.pi * i / 8) for i in range(9)]))
         clear = np.array(clear); dist = np.min(np.linalg.norm(pp[:, 0][:, None, :] - clear[None], axis=-1), 1)
-        pp = pp[dist > 0.022]
+        if show_seams: pp = pp[dist > 0.022]    # with no seams (the story cut's press-one) the felt stays whole
         pcol = np.array(hexcol(FELT)[:3]) * rng.uniform(0.9, 1.06, (len(pp), 1))
         self.furm = mat_fur(name + '-furm')
         parts.append(curves_object(name + '-fur', [(ap, ac), (pp, pcol)], self.furm, root=PRESS['root'], tip=PRESS['tip']))

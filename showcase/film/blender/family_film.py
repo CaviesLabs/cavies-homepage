@@ -143,7 +143,9 @@ if 'paw' in cast_roles:
     fs = [f for f in todo if on(f, 'paw')]; f0 = fs[0]; p0 = f0['family']['paw']
     cam0 = m4(f0['camera']['matrixWorld']).to_translation()
     loc = m4(p0['matrixWorld']).inverted() @ cam0                                 # the camera in the paw's frame: the toes face it
-    PAW = PressPaw(fore=max(f['family']['paw']['fore'] for f in fs) + 0.2, toes=(loc.x, 0.0, loc.z))
+    # story fur r3: no toe seams in the story cut's press-one (they stood off the paw's tip as pink beads)
+    PAW = PressPaw(fore=max(f['family']['paw']['fore'] for f in fs) + 0.2, toes=(loc.x, 0.0, loc.z),
+                   seams=not any(f.get('shot') == 'press-one' for f in fs))
 for r, m in FAM.items(): tag(m.root, INDEX[r])
 if PUP: tag(PUP.root, INDEX['pup'])
 if PAW: tag(PAW.root, INDEX['paw'])
@@ -162,8 +164,9 @@ WAVE_HEAD = Vector((0.3, 1.9, 0.0)); WAVE_OUT = 0.3   # a waving paw is moved th
 WAVE_PALM = 0.6   # the state's wave amount past which the palm turns to the camera (about where the paw passes the shoulder)
 FACE_MAX = math.radians(35); TIP_LEAN = (0.1, 0.2)   # render group 3: leaning forward past TIP_LEAN (eased between the two), the
                                                      # head turns the face at most FACE_MAX from the camera (only the throw, 2035 to 2051)
-FACE_AWAY = (math.radians(55), math.radians(45), math.radians(90))   # story fur r2 ('done', the state's faceAway): the face this far
+FACE_AWAY = (math.radians(45), math.radians(45), math.radians(90))   # story fur r2 ('done', the state's faceAway): the face this far
                                                      # off the camera hides its parts; the cheeks' pink eases out between the other two
+                                                     # (r3: 45, was 55, so 1581 at 46 degrees hides them; its glasses' rim sat at the head's edge)
 DRAW_PALM = (0.6, 0.6, 0.3)   # render group 3: a paw at the drawing's edge turns its palm toward us, off the paper's face, a little in
 EAR_DROOP = float(arg('ear-droop', 0.6))              # story cut: the state's ears 1 (drooped flat) swings each ear this far (radians) down against the head
 PAPER_R = 0.07                # the keep-out capsules that keep the body's fibres off a held drawing: radius (body units), rows
