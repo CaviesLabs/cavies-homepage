@@ -208,15 +208,31 @@ export function makeStory({ scene, office }) {
   const sunGlow = skyPlane(glowTexOf('255,214,140', 0.95), SUN_R * 7.3, SUN_R * 7.3, 1), sunDisc = skyPlane(discTex('sun'), SUN_R * 2 / 0.94, SUN_R * 2 / 0.94, 2);
   const hillsM = new THREE.Mesh(new THREE.PlaneGeometry(SKY_W, SKY_H), new THREE.MeshBasicMaterial({ map: nightSky.hills, transparent: true, depthWrite: false }));
   hillsM.renderOrder = 3; hillsM.visible = false; officeSky.add(hillsM); hillsM.position.z = 0.12;
-  const skyAt = (px, dz) => officeSky.localToWorld(V((px[0] / 512 - 0.5) * SKY_W, (0.5 - px[1] / 512) * SKY_H, dz));
   const camQ0 = new THREE.Quaternion();
   const NOGLOW = typeof location !== 'undefined' && new URLSearchParams(location.search).has('noglow');   // (a check: the discs alone)
   const NODISC = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nodisc');   // (a check: the sky without them)
+  // Fur r4, slice 2 (the seat: "the moon's glow is cut by a straight slanted edge"): a plane that faces the camera, set
+  // 0.05 in front of the sky picture, which the camera sees at a slant, went through the sky on its far side, and that
+  // part failed the depth test against the sky: a straight edge across the glow. Each disc and glow now slides toward the
+  // camera along its own line of sight, scaled by the same factor (so it is drawn exactly as before), until its whole
+  // round extent stands in front of the sky (by SKY_GAP); it stays well behind the wall and the window frame.
+  const SKY_GAP = 0.03, camP0 = V(0, 0, 0), qSky = new THREE.Quaternion(), rL = V(0, 0, 0), uL = V(0, 0, 0), cL = V(0, 0, 0), pL = V(0, 0, 0);
   const placeDiscs = (km, ks, cam) => {
-    cam.getWorldQuaternion(camQ0); officeSky.updateMatrixWorld();
+    cam.getWorldQuaternion(camQ0); cam.getWorldPosition(camP0); officeSky.updateMatrixWorld();
+    officeSky.getWorldQuaternion(qSky).invert();
+    rL.set(1, 0, 0).applyQuaternion(camQ0).applyQuaternion(qSky); uL.set(0, 1, 0).applyQuaternion(camQ0).applyQuaternion(qSky);
+    const tilt = Math.hypot(rL.z, uL.z);   // how far a round plane facing the camera leans out of the sky's plane, a unit of radius
+    cL.copy(camP0); officeSky.worldToLocal(cL);
     const mo = km < 1, so = ks > 0;
     for (const [m, on, px, dz] of [[moonGlow, mo, nightSky.moonAt(km), 0.05], [moonDisc, mo, nightSky.moonAt(km), 0.08], [sunGlow, so, nightSky.sunAt(ks), 0.05], [sunDisc, so, nightSky.sunAt(ks), 0.08]]) {
-      m.visible = on && !(NOGLOW && (m === moonGlow || m === sunGlow)) && !NODISC; if (on) { m.position.copy(skyAt(px, dz)); m.quaternion.copy(camQ0); }
+      m.visible = on && !(NOGLOW && (m === moonGlow || m === sunGlow)) && !NODISC;
+      if (!on) continue;
+      const h0 = m.geometry.parameters.width / 2;
+      pL.set((px[0] / 512 - 0.5) * SKY_W, (0.5 - px[1] / 512) * SKY_H, dz);
+      const k = Math.min(1, (cL.z - SKY_GAP) / (cL.z - dz + h0 * tilt));   // the point k of the way from the camera to the sky point
+      pL.sub(cL).multiplyScalar(k).add(cL);
+      m.position.copy(officeSky.localToWorld(pL)); m.quaternion.copy(camQ0); m.scale.setScalar(k);
+      m.userData.skyGap = [pL.z - k * h0 * tilt, pL.z + k * h0 * tilt];   // (a check: its nearest and farthest point from the sky)
     }
     hillsM.visible = true;
   };
