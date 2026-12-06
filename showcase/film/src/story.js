@@ -47,7 +47,7 @@ const P0 = LAY.pile;
 // eight frames) from RUN[0] to RUN[1] seconds into the shot, so each reads as a time. The wall clock's hands, the sky
 // and the light run smoothly through the same times (hoursAt).
 export const STORY_CLOCK = { 'night-desk': [9, 47, 'PM'], split: [9, 47, 'PM'], 'all-night': [9, 48, 'PM'], call: [9, 0, 'AM'], dinner: [6, 30, 'PM'] };
-import { CLOCK_STEPS, stepAt, minutesAt, moonK, sunK, dayK, AN, ALL_NIGHT_TURN } from './night.js';   // (fur r4: the night's maths, pure)
+import { CLOCK_STEPS, stepAt, minutesAt, moonK, sunK, dayK, AN, AN_KEEP, ALL_NIGHT_TURN } from './night.js';   // (fur r4: the night's maths, pure)
 export { ALL_NIGHT_TURN };
 export function storyClock(name, lt) {   // lt: all-night's time in r3's terms (AN)
   if (name !== 'all-night') return STORY_CLOCK[name] || null;
@@ -253,6 +253,55 @@ export function makeStory({ scene, office }) {
     const pl = card(2.2, 0.4, { d: 0.02, r: 0.06, tex: T.plateTex('In') }); pl.position.set(0, 0.45, 1.31); tray.add(pl);
     const R2 = rng(21); for (let i = 0; i < 5; i++) { const c = card(1.0, 1.4, { d: 0.02, r: 0.03, tex: T.docTex(['Letter', 'Invoice', 'Quote'][i % 3], i + 9) }); c.position.set((R2() - 0.5) * 1.6, 0.14 + i * 0.1, (R2() - 0.5) * 0.7); c.rotation.set(-HALF, (R2() - 0.5) * 0.8 + HALF, 0, 'YXZ'); tray.add(c); }
     shadowed(tray); }
+
+  // ---- fur r4 (Meow: "the desk could use some other decorations that could show the "business" of works stacking up"):
+  // in the drawers' place, on the floor against the desk's front at its right half (clear of where the owner and the
+  // rep stand, of the helpers' path and of the captions), archive boxes with folders and loose sheets, a waste bin full
+  // of paper balls, and sticky notes along the desk's front edge. There while the work piles up; gone once it is done.
+  const PILEUP_VIEWS = ['night-desk', 'all-night', 'handshake', 'handover', 'press-one', 'go'];
+  const pileup = new THREE.Group(); pileup.name = 'pileup'; S.add(pileup);
+  const BALLS = [];
+  { const FZ = 1.55 * LAY.desk[1] + office.desk.position.z + 0.08;   // the front panel's face (office local z)
+    const board = mat('#e6d3a8', { roughness: 0.85 }), boardD = mat('#d6bd8a', { roughness: 0.85 }), paper = mat('#f6f3ea', { roughness: 0.9 });
+    const labelT = canvasTex(256, 128, (ctx, w, h) => { ctx.fillStyle = '#f7f2e4'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = C.wine; ctx.fillRect(0, 0, w, 18);
+      txt(ctx, 'P-0412', w / 2, 92, `400 54px ${SERIF}`, C.ink, 'center'); });
+    const archive = (w, h, d, label) => {
+      const g = new THREE.Group();
+      const b = new THREE.Mesh(box(w, h * 0.86, d, 0.03), board); b.position.y = h * 0.43; g.add(b);
+      const lid = new THREE.Mesh(box(w + 0.06, h * 0.2, d + 0.06, 0.03), boardD); lid.position.y = h * 0.9; g.add(lid);
+      const hole = new THREE.Mesh(box(w * 0.22, h * 0.07, 0.02, 0.03), mat('#a88d5c')); hole.position.set(0, h * 0.62, d / 2 + 0.005); g.add(hole);
+      if (label) { const l = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.42, w * 0.21), mat('#ffffff', { map: labelT, roughness: 0.8 })); l.position.set(0, h * 0.36, d / 2 + 0.006); g.add(l); }
+      return g;
+    };
+    // two boxes stacked (the top one turned a little and set back), a third open beside them with folders standing in it
+    const A = archive(1.3, 0.92, 0.95, true); A.position.copy(L(3.25, 0, FZ + 0.62)); A.rotation.y = 0.06; pileup.add(A);
+    const B = archive(1.2, 0.82, 0.9, true); B.position.copy(L(3.18, 0.92, FZ + 0.6)); B.rotation.y = -0.16; pileup.add(B);
+    const Cb = new THREE.Group(); Cb.position.copy(L(1.85, 0, FZ + 0.7)); Cb.rotation.y = 0.22; pileup.add(Cb);
+    { const b = new THREE.Mesh(box(1.15, 0.78, 0.9, 0.03), board); b.position.y = 0.39; Cb.add(b);
+      const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.24), mat('#ffffff', { map: labelT, roughness: 0.8 })); lab.position.set(0, 0.36, 0.456); Cb.add(lab);
+      [[C.manila, -0.3, 0.12, -0.12], ['#8a4a5a', -0.05, 0.2, 0.05], [C.teal, 0.22, 0.08, 0.16], [C.manila, 0.38, 0.15, -0.05]].forEach(([c, x, up, tilt]) => {
+        const f = new THREE.Mesh(box(0.05, 0.75, 0.72, 0.02), mat(c, { roughness: 0.8 })); f.position.set(x, 0.62 + up, 0); f.rotation.z = tilt; Cb.add(f); }); }
+    // loose sheets on the floor round them, and one leaning on the stack
+    const R = rng(404);
+    [[2.55, FZ + 1.35, 0.6], [4.05, FZ + 1.3, -0.4], [1.2, FZ + 1.3, 1.1], [3.7, FZ + 1.6, 0.2]].forEach(([x, z, yaw], i) => {
+      const sh = card(0.62, 0.86, { d: 0.012, r: 0.02, tex: T.docTex(['Letter', 'Invoice', 'To do', 'Quote'][i], 120 + i) }); sh.position.copy(L(x, 0.008 + i * 0.002, z)); sh.rotation.set(-HALF, yaw + (R() - 0.5) * 0.2, 0, 'YXZ'); pileup.add(sh); });
+    const lean = card(0.62, 0.86, { d: 0.012, r: 0.02, tex: T.docTex('Report', 131) }); lean.position.copy(L(2.42, 0.42, FZ + 1.08)); lean.rotation.set(-0.35, 0.3, 0.05, 'YXZ'); pileup.add(lean);
+    // the waste bin, full of paper balls (all-night: it fills through the night)
+    const bin = new THREE.Group(); bin.position.copy(L(4.55, 0, FZ + 0.62)); pileup.add(bin);
+    { const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.86, 32, 1, true), mat(C.wine, { roughness: 0.6, side: THREE.DoubleSide })); wall.position.y = 0.43; bin.add(wall);
+      const bot = new THREE.Mesh(new THREE.CircleGeometry(0.34, 32), mat(C.wine)); bot.rotation.x = -HALF; bot.position.y = 0.02; bin.add(bot);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 8, 32), mat('#7a3a49')); rim.rotation.x = HALF; rim.position.y = 0.86; bin.add(rim);
+      const ballG = (seed) => { const g = new THREE.IcosahedronGeometry(0.15, 1), p = g.attributes.position, r = rng(seed);
+        for (let i = 0; i < p.count; i++) { const k = 0.82 + r() * 0.36; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); return g; };
+      [[0, 0.55, 0], [-0.17, 0.62, 0.1], [0.16, 0.66, -0.08], [0.02, 0.8, 0.12], [-0.12, 0.88, -0.1], [0.18, 0.9, 0.12], [0.0, 1.0, -0.02], [0.52, 0.12, 0.25]].forEach(([x, y, z], i) => {
+        const b = new THREE.Mesh(ballG(70 + i), paper); b.position.set(x, y, z); b.rotation.set(i, i * 2, 0); bin.add(b); BALLS.push(b); }); }
+    // sticky notes along the desk top's front edge, hanging over it
+    const TOPZ = 1.75 * LAY.desk[1] + office.desk.position.z + 0.012;
+    // (on the right half only, above the boxes: on the left half they stood just over go's caption)
+    [[0.7, C.lime, 0.08], [1.55, '#f7c9d2', -0.1], [2.15, C.cream, 0.05], [3.3, C.lime, -0.06], [3.95, C.manila, 0.12], [4.6, '#f7c9d2', -0.04]].forEach(([x, c, rz]) => {
+      const n = new THREE.Mesh(box(0.34, 0.34, 0.012, 0.01), mat(c, { roughness: 0.85 })); n.position.copy(L(x, DH - 0.2, TOPZ)); n.rotation.z = rz; pileup.add(n); });
+    shadowed(pileup); }
+  pileup.visible = false;
 
   // ---- the button (pass 5): no words; the Cavies mark large on the cap, upright to the camera; nothing on the base ----
   // Its shape, size and place are pass 4's. CAP: the cap's colours (T3.CAPS), ?cap=a|b|c on the page (the sheet only;
@@ -609,6 +658,11 @@ export function makeStory({ scene, office }) {
       if (view === 'list-draft') { ctx.feed(enq, t, a0, 0.6, ci, enqLie(), { s0: ENQ_S, s1: 0.19, len: 2.0, yaw0: ENQ_YAW }); a0 += 0.32; }
       for (let j = 0; j < EAT_N - (view === 'list-draft' ? 1 : 0); j++) { const i = left - 1 - j; if (i < 0) break; ctx.feed(pile[i], t, a0 + j * 0.16, 0.45, ci, pile[i].userData.from, { len: 1.4, yaw0: pile[i].userData.yaw, s1: 0.5 }); }
     }
+
+    // ---- fur r4: the work stacking up by the desk, while it piles up (gone in 'done' and the kept close shots) ----
+    pileup.visible = PILEUP_VIEWS.includes(view);
+    { const n = view === 'night-desk' ? 4 : view === 'all-night' ? 4 + Math.floor(3.999 * seg(lt, AN_KEEP + 0.4, 5.6)) : BALLS.length;   // the bin fills through the night
+      BALLS.forEach((b, i) => { b.visible = i < n; }); }
 
     // ---- the in-tray (at night and in the press, round 3) and the button ----
     // (the press close-up keeps the tray: its corner is at the frame's left edge in round 2's press-one)

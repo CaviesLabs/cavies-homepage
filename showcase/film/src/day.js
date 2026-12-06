@@ -141,7 +141,11 @@ export function makeDay({ scene, G, story = null }) {
   { const top = new THREE.Mesh(box(8.6, 0.24, 3.5, 0.06), mat('#f6f3ea', { roughness: 0.8 })); top.position.set(0, DH - 0.12, 0); desk.add(top);
     const front = new THREE.Mesh(box(8.2, DH - 0.5, 0.14, 0.04), mat(C.white)); front.position.set(0, (DH - 0.24) / 2 + 0.25, 1.55); desk.add(front);
     for (const s of [-1, 1]) { const side = new THREE.Mesh(box(0.16, DH - 0.24, 3.3, 0.04), mat(C.white)); side.position.set(s * 4.1, (DH - 0.24) / 2, 0); desk.add(side); }
-    for (const y of [0.75, 1.55]) { const dr = new THREE.Mesh(box(2.2, 0.06, 0.04, 0.02), mat('#e4ddcd')); dr.position.set(2.6, y, 1.63); desk.add(dr); const k = new THREE.Mesh(box(0.5, 0.1, 0.08, 0.04), mat(C.wine)); k.position.set(2.6, y + 0.32, 1.66); desk.add(k); }
+    // the drawers (a groove and a handle each) on the camera's side: the story cut hides them (fur r4, Meow: "the desk
+    // drawer shouldn't be shown in front like this"), so the side the camera sees is a plain panel; the old cut keeps them
+    desk.userData.drawers = [];
+    for (const y of [0.75, 1.55]) { const dr = new THREE.Mesh(box(2.2, 0.06, 0.04, 0.02), mat('#e4ddcd')); dr.position.set(2.6, y, 1.63); desk.add(dr); const k = new THREE.Mesh(box(0.5, 0.1, 0.08, 0.04), mat(C.wine)); k.position.set(2.6, y + 0.32, 1.66); desk.add(k); desk.userData.drawers.push(dr, k); }
+    if (story) for (const m of desk.userData.drawers) m.visible = false;
     shadowed(desk); }
   // the office chair, pushed back far enough that the owner's big body clears the desk
   const CHAIR_O = V(0.2, 0, -2.95);
