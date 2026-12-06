@@ -96,7 +96,7 @@ if (mode === "test") {
   const crawl = spawnSync(
     process.execPath,
     ["--test", "tests/site-smoke.test.mjs"],
-    { stdio: "inherit", env: { ...env, SITE_TEST_URL: testUrl } },
+    { stdio: "inherit", env: { ...env, SITE_TEST_URL: testUrl, SITE_TEST_NOINDEX: "1" } },
   );
   if (crawl.status !== 0) {
     console.error("The crawl of the test Worker failed: nothing should go to main or production.");

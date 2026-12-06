@@ -3,6 +3,9 @@ import test from "node:test";
 
 const base = process.env.SITE_TEST_URL || "http://127.0.0.1:3100";
 const canonicalOrigin = "https://cavies.studio";
+// The test Worker is a noindex build (SITE_NOINDEX=1): the deploy step sets SITE_TEST_NOINDEX=1 and the
+// crawl then expects noindex on every page, where against production it expects none.
+const expectNoindex = process.env.SITE_TEST_NOINDEX === "1";
 const htmlByPath = new Map();
 const request = (path, options) => fetch(new URL(path, base), options);
 const attribute = (tag, name) =>
@@ -85,7 +88,11 @@ await test("public sitemap retains the portfolio and includes both new pages", a
       1,
       `${path} has one H1`,
     );
-    assert.ok(!/<meta name="robots" content="[^"]*noindex/.test(html), path);
+    assert.equal(
+      /<meta name="robots" content="[^"]*noindex/.test(html),
+      expectNoindex,
+      `${path} ${expectNoindex ? "is a noindex page on the test Worker" : "is indexable"}`,
+    );
     for (const json of html.matchAll(
       /<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs,
     )) {
