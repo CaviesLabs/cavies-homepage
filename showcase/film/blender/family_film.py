@@ -405,6 +405,11 @@ def light_for(f, centre):
         if I <= 0 or d > (lm.get('distance') or 1e9): o.data.energy = 0.0; o.location = p; continue
         o.location = p; o.data.color = hexcol(lm['color'])[:3]
         sp = lm.get('spot')
+        # fur r4: a lamp the state marks `shade` (the story's office lamp in done) lights only down through its shade's
+        # opening: a spot straight down, its half angle the state's (r3: a point light, hot on fur that passed the shade)
+        if not sp: o.data.type = 'SPOT' if lm.get('shade') else 'POINT'
+        if lm.get('shade'):
+            aim(o, p - Vector((0, 0, 1))); o.data.spot_size = 2 * lm['shade']; o.data.spot_blend = 0.35; o.data.shadow_soft_size = 0.3
         if sp and o.data.type == 'SPOT':                                  # the story cut's window light: a spot aimed as the browser's,
             pf = sp.get('fill') or (1.0, 1.0)                             # its cone the panes' square (the map's dark margin left out)
             aim(o, to_bl(Vector(sp['target']))); o.data.spot_size = 2 * math.atan(pf[1] * math.tan(sp['angle'])); o.data.spot_blend = min(1.0, sp.get('penumbra', 0.0) + 0.1)
@@ -527,6 +532,48 @@ def set_border(f):
     r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, y0, y1
 
 print('BUILT %.1fs' % (time.time() - T_START), flush=True)
+# fur r4: --clearance <clear.json> (passes.mjs --only clear): renders nothing. Poses each frame as for the render, then
+# measures every family member's and helper's body (its meshes without fibres; run with --nofur and a low --density)
+# against the set's surface points the browser sampled at that frame, and each member against the helpers: the signed
+# distance from the body's surface (negative: the point is inside the body). One line a frame and pair; the fibres'
+# length is the margin a reader compares with (the family's coat 0.22 x 1.2 long, leaning, about 0.15 out from the skin).
+CLR = json.load(open(arg('clearance', ''))) if '--clearance' in argv else None
+if CLR is not None:
+    from mathutils.bvhtree import BVHTree
+    def body_tree(root):
+        dg = bpy.context.evaluated_depsgraph_get(); V, F = [], []
+        for o in [root] + list(root.children_recursive):
+            if o.type != 'MESH' or o.hide_render: continue
+            if any(k in o.name.lower() for k in ('fur', 'hair', 'fibre', 'strand', 'contact', 'shadow')): continue
+            e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+            if len(me.vertices) > 400000: e.to_mesh_clear(); continue
+            k = len(V); V += [mw @ v.co for v in me.vertices]; F += [[k + i for i in poly.vertices] for poly in me.polygons]; e.to_mesh_clear()
+        return BVHTree.FromPolygons(V, F) if F else None, V
+    def signed(tree, P):
+        best = (1e9, None)
+        for p in P:
+            loc, nrm, i, d = tree.find_nearest(p)
+            if loc is None: continue
+            sd = d if (p - loc).dot(nrm) >= 0 else -d
+            if sd < best[0]: best = (sd, p)
+        return best
+    for f in todo:
+        pose(f); bpy.context.view_layer.update(); n = f['frame']; sets = CLR.get(str(n), {})
+        bodies = {r: m.root for r, m in FAM.items() if f['family'][r].get('visible')}
+        bodies.update({'helper%d' % i: HELP[i]['root'] for i in HELP if f['cavies'][i]['visible']})
+        trees = {k: body_tree(r) for k, r in bodies.items()}
+        for k, (tree, Vb) in trees.items():
+            if tree is None: continue
+            for lab, flat in sets.items():
+                P = [to_bl(Vector(flat[j:j + 3])) for j in range(0, len(flat), 3)]
+                d, p = signed(tree, P)
+                print('CLEAR %d %s %s %.3f at %s' % (n, k, lab, d, tuple(round(v, 2) for v in from_bl(p)) if p is not None else '-'), flush=True)
+            if k in FAM:
+                for h, (_, Vh) in trees.items():
+                    if h.startswith('helper') and Vh:
+                        d, p = signed(tree, Vh[::3])
+                        print('CLEAR %d %s %s %.3f at %s' % (n, k, h, d, tuple(round(v, 2) for v in from_bl(p)) if p is not None else '-'), flush=True)
+    print('CLEARANCE DONE', len(todo), 'frames'); sys.exit(0)
 t_all = time.time(); times = []
 for f in todo:
     t0 = time.time(); T, L = pose(f)

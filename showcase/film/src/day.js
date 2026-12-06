@@ -149,7 +149,7 @@ export function makeDay({ scene, G, story = null }) {
     shadowed(desk); }
   // the office chair, pushed back far enough that the owner's big body clears the desk
   const CHAIR_O = V(0.2, 0, -2.95);
-  const chair = new THREE.Group(); chair.position.copy(CHAIR_O); G.O.add(chair);
+  const chair = new THREE.Group(); chair.position.copy(CHAIR_O); G.O.add(chair); chair.name = 'clr-chair';
   { const cm = mat(C.wine, { roughness: 0.6 });
     const seat = new THREE.Mesh(box(2.6, 0.32, 2.3, 0.12), cm); seat.position.y = 1.4; chair.add(seat);
     const back = new THREE.Mesh(box(2.5, 3.0, 0.3, 0.12), cm); back.position.set(0, 3.15, -1.42); chair.add(back);
@@ -162,9 +162,16 @@ export function makeDay({ scene, G, story = null }) {
   const SW_S = 0.2, SW_F = 0.1;   // sets r3: the lean to the side and forward as the owner reaches the lamp's switch
   const DOOR_D = (() => { const dx = -6.6 - OWNER_O[0], dz = -4.8 - OWNER_O[2], l = Math.hypot(dx, dz); return [dx / l, dz / l]; })();
   const DOOR_H = Math.atan2(-DOOR_D[1], DOOR_D[0]) - Math.PI * 2;
-  const lampO = tableLamp(); lampO.position.set(-2.3, DH, -1.35); lampO.scale.setScalar(0.85); G.O.add(lampO);
+  // fur r4 (note 7): the story cut's way out, bent behind the lamp (x -2.3, z -1.35) and clear of the back wall: the
+  // place s along it and the heading there (the way's direction over the next 0.6, so the turns are smooth)
+  const CHAIR_TURN = 1;
+  const EXIT = [[OWNER_O[0], OWNER_O[2]], [-0.8, -3.55], [-3.9, -3.6], [-6.6, -4.8]];
+  const exitPt = (s) => { for (let i = 1; i < EXIT.length; i++) { const [ax, az] = EXIT[i - 1], [bx, bz] = EXIT[i], l = Math.hypot(bx - ax, bz - az);
+    if (s <= l || i === EXIT.length - 1) { const k = s / l; return [ax + (bx - ax) * k, az + (bz - az) * k]; } s -= l; } };
+  const exitAt = (s) => { const p = exitPt(s), q = exitPt(s + 0.6); return [p[0], p[1], Math.atan2(-(q[1] - p[1]), q[0] - p[0]) - Math.PI * 2]; };
+  const lampO = tableLamp(); lampO.position.set(-2.3, DH, -1.35); lampO.scale.setScalar(0.85); G.O.add(lampO); lampO.name = 'clr-lamp';   // clr-: sampled by film.clear (fur r4's 3D check)
   const lampOL = new THREE.PointLight('#ffcf8a', 0, 14, 1.6); scene.add(lampOL);
-  const lapO = laptop(); lapO.position.set(0.15, DH, -1.0); G.O.add(lapO);
+  const lapO = laptop(); lapO.position.set(0.15, DH, -1.0); G.O.add(lapO); lapO.name = 'clr-laptop';
   const pileO = pileCards(G.O, 22, V(-2.6, DH, 0.45), 31);
   const stackO = pileCards(G.O, 12, V(-3.3, DH, 1.15), 47);
   // the sandwich on a plate, on top of the pile; pass 2 makes it about twice the size, with the filling showing
@@ -465,16 +472,29 @@ export function makeDay({ scene, G, story = null }) {
         // behind the desk beside a flat chair back that read as a board).
         const turn = tw(lt, 1.15, 1.45), bye = tw(lt, 2.05, 2.4, E.io), leave = tw(lt, 2.25, 2.8, E.io);
         const jump = seg(lt, 2.5, 2.87), go = E.out(jump), down = E.in(jump);
-        const heading = lerp(lerp(-HALF + 0.08, -1.82, turn), DOOR_H, leave);   // r2: a small turn, so the face stays to the camera
         // the story cut, round 3: the shot runs on after the leap; the owner hops on to the door (1.35 a hop, 0.22 s each)
         // and is through it before the cut
-        const HOPT = 0.22, on = story ? Math.max(0, lt - 2.87) : 0, more = Math.min(on / HOPT, 4) * 1.35;
-        const at = [OWNER_O[0] + DOOR_D[0] * (go * 2.2 + more), lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] + DOOR_D[1] * (go * 2.2 + more)];
+        // fur r4 (note 7): in the story cut the way bends behind the lamp (EXIT), his middle 1.95 or more from its stem,
+        // where the head, narrow at the shade's height, passes it; the leap is shorter (1.4, was 2.2), so he lands before
+        // the lamp, the hops longer (1.6), and low beside the lamp (0.25, elsewhere 0.7). r3 went straight to the door,
+        // 2.13 from the stem, mid hop as he passed, and his head and ears went into the shade
+        const HOPT = 0.22, on = story ? Math.max(0, lt - 2.87) : 0, more = Math.min(on / HOPT, 4) * (story ? 1.6 : 1.35);
+        const sx = go * (story ? 1.4 : 2.2) + more, ex = story ? exitAt(sx) : null;
+        // (fur r4: the way between the desk's back edge, z -1.75, and the wall is narrower than he is side on, 3.36, but not
+        // facing us, 2.71: so he turns to us off the chair and hops sideways past the lamp, then turns to the door once
+        // past it, from 5.0 along the way)
+        const kDoor = story ? E.smooth(clamp((sx - 5.0) / 1.2)) : 0;
+        const heading = story ? lerp(lerp(lerp(-HALF + 0.08, -1.82, turn), -HALF - 0.1, leave), ex[2], kDoor) : lerp(lerp(-HALF + 0.08, -1.82, turn), DOOR_H, leave);   // r2: a small turn, so the face stays to the camera
+        const at = story ? [ex[0], lerp(OWNER_O[1], BODY.bottom, down), ex[1]] : [OWNER_O[0] + DOOR_D[0] * sx, lerp(OWNER_O[1], BODY.bottom, down), OWNER_O[2] + DOOR_D[1] * sx];
+        const hopA = story ? 0.7 - 0.55 * (1 - E.smooth(clamp((Math.abs(at[0] - -2.3) - 1.4) / 1.2))) : 0.7;
         const up = seg(lt, 1.38, 1.58) * (1 - tw(lt, 2.05, 2.4, E.io));      // the paw up and the lean, 0..1
         // the swivel chair turns nearly side on as it is left, its back swinging away from the owner (to the right)
-        if (lt > 2.5) { const k = E.io(tw(lt, 2.55, 2.87)); chair.rotation.y = -1.1 * k; chair.position.set(CHAIR_O.x + 0.4 * k, 0, CHAIR_O.z - 0.3 * k); }
+        if (lt > 2.5 && !story) { const k = E.io(tw(lt, 2.55, 2.87)); chair.rotation.y = -1.1 * k; chair.position.set(CHAIR_O.x + 0.4 * k, 0, CHAIR_O.z - 0.3 * k); }
+        // fur r4 (note 7): in the story cut the swivel chair turns with him while he sits (its back stays behind him), then
+        // rolls back and away to the right as he leaps (r3: it turned on its own as he left and its back swept through him)
+        if (story) { const k = E.io(tw(lt, 2.3, 2.8)); const hd = lt < 2.5 ? heading : lerp(-1.82, -HALF - 0.1, tw(2.5, 2.25, 2.8, E.io)); chair.rotation.y = CHAIR_TURN * (hd - (-HALF + 0.08) - 0.5 * k); chair.position.set(CHAIR_O.x + 2.2 * k, 0, CHAIR_O.z - 0.2 * k); }
         const rock = Math.sin((lt - 1.5) * Math.PI * 2 * 1.75) * seg(lt, 1.5, 1.62) * (1 - seg(lt, 2.08, 2.25));
-        const hop = bump(lt, 1.4, 1.78) * 0.6 + Math.sin(jump * HALF) * 1.0 * (on > 0 ? 1 - seg(on, 0, 0.2) : 1) + (on > 0.2 && on < 0.2 + 4 * HOPT ? Math.abs(Math.sin(((on - 0.2) / HOPT) * Math.PI)) * 0.7 : 0);   // the leap rises while the root comes down off the seat
+        const hop = bump(lt, 1.4, 1.78) * 0.6 + Math.sin(jump * HALF) * (story ? 0.35 : 1.0) * (on > 0 ? 1 - seg(on, 0, 0.2) : 1) + (on > 0.2 && on < 0.2 + 4 * HOPT ? Math.abs(Math.sin(((on - 0.2) / HOPT) * Math.PI)) * hopA : 0);   // the leap rises while the root comes down off the seat
         const squash = 1 - bump(lt, 1.3, 1.44) * 0.1 + bump(lt, 1.46, 1.66) * 0.06 - bump(lt, 1.74, 1.86) * 0.06 - bump(lt, 2.4, 2.54) * 0.09 + bump(lt, 2.52, 2.7) * 0.05;   // and a crouch before the leap
         // sets r2: it leans in to the lid (the lid's near corner was 1.84 from the shoulder's root in r1, past the
         // Blender arm's 1.35) and sits back as the lid shuts
@@ -499,7 +519,7 @@ export function makeDay({ scene, G, story = null }) {
         // behind the lid as it shut and flipped the head 30 degrees, then switched to the helpers in one frame):
         // down at the desk ahead, the lamp's switch while reaching for it, the helpers as it turns, us, the door
         const deskAhead = V(eyeW.x + Math.cos(heading) * 4, G.O.position.y + DH, eyeW.z - Math.sin(heading) * 4);
-        const look = deskAhead.lerp(sw, reachSw).lerp(V(O.x - 3.3, DH + 0.6, O.z + 0.6), E.io(turn)).lerp(camW, bye).lerp(V(O.x - 6.6, eyeW.y, O.z - 4.8), leave);
+        const look = deskAhead.lerp(sw, reachSw).lerp(V(O.x - 3.3, DH + 0.6, O.z + 0.6), E.io(turn)).lerp(camW, bye).lerp(V(O.x - 6.6, eyeW.y, O.z - 4.8), story ? kDoor : leave);
         poseFigure(owner, { at, heading, lean, leanSide, hop, squash, seated: lt < 2.5, hands: [left, right], holds, waves, look, face: lt > 1.15 ? 'happy' : 'flat', blink: lt > 1.15 && lt < 2.3 ? false : blinkAt(t, 3), faceAway: story && leave > 0 ? 1 : 0 });
         if (on > 0.78) owner.visible = false;   // (story: through the door)
       }

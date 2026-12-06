@@ -47,7 +47,7 @@ const read = async () => { const r = await page.evaluate(() => window.film.read(
 
 const n0 = Math.round(shot.a * fps), n1 = Math.round(shot.b * fps);
 const frames = arg('frames', null) ? arg('frames').split(',').map(Number) : Array.from({ length: n1 - n0 }, (_, i) => n0 + i);
-const states = []; const started = Date.now();
+const states = [], clears = {}; const started = Date.now();
 for (const [k, n] of frames.entries()) {
   const t = n / fps, id = String(n).padStart(4, '0');
   if (only.has('film')) { await pass(t, 'film'); await page.screenshot({ path: `${dir}/film/${id}.png`, clip }); }
@@ -57,8 +57,10 @@ for (const [k, n] of frames.entries()) {
   if (only.has('mask')) { await pass(t, 'mask'); writeFileSync(`${dir}/mask/${id}.rgba`, await read()); }
   if (only.has('held')) { await pass(t, 'held'); writeFileSync(`${dir}/held/${id}.rgba`, await read()); }
   if (only.has('state')) { await pass(t, 'plate'); states.push(await page.evaluate(() => window.film.state())); }
+  if (only.has('clear')) { await pass(t, 'plate'); clears[n] = await page.evaluate(() => window.film.clear()); }   // fur r4: the set's surfaces for the 3D check
   if (k % 20 === 0) console.log(`frame ${k + 1}/${frames.length}  ${((Date.now() - started) / 1000).toFixed(0)}s`);
 }
+if (only.has('clear')) writeFileSync(`${dir}/clear.json`, JSON.stringify(clears));
 if (only.has('state')) writeFileSync(`${dir}/state.json`, JSON.stringify({ shot: shot.name, a: shot.a, b: shot.b, fps, ss: Number(ss), frames: states }));
 console.log(`done: ${frames.length} frames in ${((Date.now() - started) / 1000).toFixed(1)}s`);
 await browser.close(); await server.close();

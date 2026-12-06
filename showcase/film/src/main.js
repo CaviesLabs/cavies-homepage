@@ -667,13 +667,46 @@ async function boot() {
   // the family for the passes and the state: one entry per role, each a list of its stand-ins (one per set)
   const family = { ...day.family, paw: [ownerPaw, cardPaw], ...(story ? { rep: [story.rep] } : {}) };
   // the story cut: the office desk lamp fades in all-night, and its intensity already carries the fade (scaled)
-  const lamps = [...day.lamps.map((l) => (story && l.name === 'office desk lamp' ? { ...l, scaled: true } : l)), ...(story ? story.lamps : []),
+  // fur r4 (note 7): in done its light in Blender is a spot down through the shade's opening (its half angle 1.0), so
+  // the owner passing beside the shade is not lit from a point a hand away (r3: a hot orange patch on his fur)
+  const lamps = [...day.lamps.map((l) => (story && l.name === 'office desk lamp' ? { ...l, scaled: true, shade: () => (poseInfo && poseInfo.view === 'after-evening' ? 1.0 : 0) } : l)), ...(story ? story.lamps : []),
     { name: 'night desk lamp', set: 'desk', light: lampLight, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) },
     { name: 'night monitor glow', set: 'desk', light: glow, on: () => (poseInfo && poseInfo.shot === 'night' ? 1 : 0) }];
   const getLight = () => ({ ...lightNow, lamps });
   const passes = makePasses({ renderer, scene, camera, composer, cavies, family, ground, sun, hemi, env: () => scene.environmentIntensity, getLight, camT, getCam: () => camRig, W, H, SS, FPS, pose, info: () => poseInfo });
 
-  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM };
+  // fur r4: points spread evenly over the surfaces of the visible objects named clr-* (the lamp, the laptop, the chair,
+  // the run screen; the home table, its pot and plates), in world space, for the Blender 3D check (family_film.py
+  // --clearance): one point per 0.05 x 0.05 of area, at most 6000 an object; the same points every time (a fixed seed)
+  const clear = () => {
+    scene.updateMatrixWorld(true); const out = {}; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    scene.traverse((o) => {
+      if (!o.name.startsWith('clr-') || !shown(o)) return;
+      const tris = [];
+      o.traverse((m) => {
+        if (!m.isMesh || !shown(m) || !m.geometry?.attributes?.position) return;
+        const P = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : P.count;
+        for (let i = 0; i + 2 < n; i += 3) {
+          const [i0, i1, i2] = I ? [I.getX(i), I.getX(i + 1), I.getX(i + 2)] : [i, i + 1, i + 2];
+          a.fromBufferAttribute(P, i0).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, i1).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, i2).applyMatrix4(m.matrixWorld);
+          const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2; if (area > 0) tris.push([a.clone(), b.clone(), c.clone(), area]);
+        }
+      });
+      const tot = tris.reduce((s, x) => s + x[3], 0), N = Math.min(6000, Math.ceil(tot / 0.0025)); let seed = 12345;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const cum = []; let s = 0; for (const x of tris) cum.push((s += x[3]));
+      const pts = [];
+      for (let k = 0; k < N; k++) {
+        const r = rnd() * tot; let lo = 0, hi = cum.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid; }
+        const [A, B, Cc] = tris[lo]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+        const p = A.clone().addScaledVector(B.clone().sub(A), u).addScaledVector(Cc.clone().sub(A), v); pts.push(+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4));
+      }
+      out[o.name.slice(4)] = pts;
+    });
+    return out;
+  };
+  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM, clear };
   window.film = film;
 
   if (CAPTURE) { update(0); return; }

@@ -412,7 +412,7 @@ export function makeStory({ scene, office }) {
 
   // ---- the overnight runs, a little screen on the desk at the front left ('done') ----
   const runT = runTex();
-  const runG = new THREE.Group(); runG.position.copy(L(LAY.run[0], DH, LAY.run[1])); runG.rotation.y = LAY.run[2]; runG.scale.setScalar(LAY.runScale); S.add(runG);
+  const runG = new THREE.Group(); runG.position.copy(L(LAY.run[0], DH, LAY.run[1])); runG.rotation.y = LAY.run[2]; runG.scale.setScalar(LAY.runScale); S.add(runG); runG.name = 'clr-screen';
   { const scr = card(2.2, 1.12, { d: 0.08, r: 0.1, tex: runT, back: C.tower }); scr.position.y = 1.4; scr.rotation.x = -0.1; runG.add(scr);
     scr.userData.face.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: runT, emissive: '#ffffff', emissiveMap: runT, emissiveIntensity: 0.9, roughness: 0.4 });
     const stem = new THREE.Mesh(box(0.16, 0.9, 0.12, 0.04), mat(C.tower)); stem.position.set(0, 0.45, -0.04); runG.add(stem);
@@ -512,8 +512,9 @@ export function makeStory({ scene, office }) {
     // hop each (the old timing, half a beat apart)
     // (pass 4: spread round the larger screen: teal at its right filing the results, ginger at its left, lavender
     // further right; each clear of the others)
-    // (fur r4: teal 0.3 back, ginger 0.95 in from the left end: r3 (-1.75, 1.75), (-4.85, 1.25))
-    'after-evening': [{ p: ow(-1.75, 1.45), y: DH, f: -0.85, pop: [1.72, 3.0] }, { p: ow(-3.9, 1.0), y: DH, f: -0.3, pop: [2.0] }, { p: ow(-0.2, 0.6), y: DH, f: -1.0, pop: [2.29] }],
+    // (fur r4: teal 0.3 back, ginger 0.95 in from the left end and clear of the run screen, lavender 0.15 off the
+    // laptop: r3 (-1.75, 1.75), (-4.85, 1.25), (-0.2, 0.6))
+    'after-evening': [{ p: ow(-1.75, 1.45), y: DH, f: -0.85, pop: [1.72, 3.0] }, { p: ow(-3.9, 1.3), y: DH, f: -0.3, pop: [2.0] }, { p: ow(-0.2, 0.75), y: DH, f: -1.0, pop: [2.29] }],
     'photo-end:2': 'end:2',
   };
 

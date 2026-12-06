@@ -205,7 +205,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
       // a lamp marked `scaled` already has its on amount in its intensity (the office desk lamp of the story cut, which
       // fades); a spot (the story cut's window light) also gives where it points, its half angle and its penumbra
       lamps: L.lamps.map((l) => ({ name: l.name, set: l.set, on: r4(l.on()), at: arr(l.light.getWorldPosition(v)), color: hex(l.light.color), intensity: r4(l.light.intensity), distance: l.light.distance, decay: l.light.decay,
-        ...(l.scaled ? { scaled: true } : {}),
+        ...(l.scaled ? { scaled: true } : {}), ...(l.shade && l.shade() ? { shade: l.shade() } : {}),
         ...(l.light.isSpotLight ? { spot: { target: arr(l.light.target.getWorldPosition(new THREE.Vector3())), angle: r4(l.light.angle), penumbra: r4(l.light.penumbra), ...(l.fill ? { fill: l.fill } : {}) } } : {}) })),
     };
   }

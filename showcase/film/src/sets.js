@@ -150,7 +150,7 @@ export function buildHome(K) {
   const rugT = tex(64, 16, (ctx, w, h) => { ctx.fillStyle = '#f0e4d0'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#e2d2b8'; ctx.lineWidth = 5; for (let x = -16; x < w + 16; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 12, h); ctx.stroke(); } }, [2600, 1]);
   const rug = coil(5.7, 24, 0.115, mat('#ffffff', { map: rugT, roughness: 0.95 }), 0.7, 0.45); rug.position.set(TABLE.x, 0.006, -0.9); K.add(floorFlag(rug));
   // the table: an oval top on four splayed legs
-  const table = new THREE.Group(); table.position.set(TABLE.x, 0, TABLE.z); K.add(table);
+  const table = new THREE.Group(); table.position.set(TABLE.x, 0, TABLE.z); K.add(table); table.name = 'clr-table';   // clr-: sampled by film.clear (fur r4)
   { const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.16, 96), WOOD); top.scale.set(TABLE.a, 1, TABLE.b); top.position.y = TABLE.h - 0.08; table.add(top);
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, TABLE.h - 0.16, 18), WOOD); l.position.set(sx * TABLE.a * 0.55, (TABLE.h - 0.16) / 2, sz * TABLE.b * 0.5); l.rotation.set(sz * 0.08, 0, sx * 0.08); table.add(l); }
     shadowed(table); }
@@ -195,12 +195,12 @@ export function buildHome(K) {
     const pl = plate('toast'); pl.position.set(1.75, TABLE.h + 0.01, -1.75); pl.scale.setScalar(1.05); pl.rotation.y = -0.5; breakfast.add(pl); }
   // dinner: a pot in the middle and three plates
   const dinner = new THREE.Group(); K.add(dinner); out.dinner = dinner;
-  { const pot = new THREE.Group(); pot.position.set(-0.4, TABLE.h, -1.5); dinner.add(pot);
+  { const pot = new THREE.Group(); pot.position.set(-0.4, TABLE.h, -1.5); dinner.add(pot); pot.name = 'clr-pot';
     pot.add(lathe([[0, 0], [0.62, 0], [0.7, 0.08], [0.72, 0.5], [0.66, 0.52], [0, 0.52]], mat(C.wine, { roughness: 0.4 })));
     const stew = new THREE.Mesh(new THREE.CircleGeometry(0.64, 32), mat('#c8743f', { roughness: 0.6 })); stew.rotation.x = -HALF; stew.position.y = 0.48; pot.add(stew);
     for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 16, Math.PI), mat(C.wine)); h.position.set(s * 0.74, 0.42, 0); h.rotation.set(0, 0, s > 0 ? -HALF : HALF); pot.add(h); }
     shadowed(pot);
-    for (const [x, z] of [[-2.0, -0.6], [1.9, -0.7], [0.5, -2.0]]) { const p = plate('dinner'); p.position.set(x, TABLE.h + 0.01, z); dinner.add(p); } }
+    for (const [x, z] of [[-2.0, -0.6], [1.9, -0.7], [0.5, -2.0]]) { const p = plate('dinner'); p.position.set(x, TABLE.h + 0.01, z); dinner.add(p); p.name = `clr-plate${x < 0 ? 'L' : z < -1.5 ? 'F' : 'R'}`; } }
   // the chairs, where the still puts them
   out.chairs = {};
   for (const [nm, [x, z, hd, sc]] of Object.entries(PLACES)) { const ch = homeChair(Math.max(sc, 0.9)); ch.position.set(x, 0, z); ch.rotation.y = hd; K.add(ch); out.chairs[nm] = ch; }
