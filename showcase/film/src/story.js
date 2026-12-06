@@ -433,6 +433,9 @@ export function makeStory({ scene, office }) {
 
   // ================= cameras: [target x, y, z, distance, azimuth, elevation], start and end =================
   const o = (x, y, z) => [O.x + x, O.y + y, O.z + z];
+  // fur r4 (note 4): the handshake aimed 0.32 higher (was 2.7), so the door's top sits 29 px lower, as far under the
+  // caption's baseline as in the handover (33 px both, measured on the frame where the caption is complete)
+  const HS_Y = 3.02;
   // the close framing of the photo (shots 3 and 19a): square on to it, as the old end's (day.js), for its new size
   const FC = L(LAY.frame[0], DH + 0.82 * LAY.frameScale, LAY.frame[1]);
   const FAZ = LAY.frame[2] + 0.42, FR = (k) => [FC.x + Math.cos(FAZ) * k, FC.y + 0.05, FC.z - Math.sin(FAZ) * k];
@@ -454,7 +457,7 @@ export function makeStory({ scene, office }) {
     // (pass 4: aimed 0.25 lower, so the phone sits higher and the caption under it is clear of it and the forearm)
     call: [[CALL_AT.x + 0.5, CALL_AT.y - 0.3, CALL_AT.z, 6.9, 0.22, 0.1], [CALL_AT.x + 0.5, CALL_AT.y - 0.3, CALL_AT.z, 6.6, 0.22, 0.1]],
     // the handshake: in front of the desk's left half, the pile and its envelope at the right
-    handshake: [[...o(-1.4, 2.7, 3.4), 23.5, 0.04, 0.1], [...o(-1.4, 2.7, 3.4), 22.8, 0.04, 0.1]],
+    handshake: [[...o(-1.4, HS_Y, 3.4), 23.5, 0.04, 0.1], [...o(-1.4, HS_Y, 3.4), 22.8, 0.04, 0.1]],
     // the handover: the desk's left end (the rep and the case) to the button's place at the front right
     handover: [[...o(-2.0, DH + 0.9, 0.6), 23.5, 0.0, 0.2], [...o(-2.0, DH + 0.9, 0.6), 23.0, 0.0, 0.2]],
     'press-one': [[...o(LAY.button[0] - 0.1, DH + 0.5, LAY.button[1] - 0.3), 7.4, 0.32, 0.42], [...o(LAY.button[0] - 0.1, DH + 0.5, LAY.button[1] - 0.3), 6.9, 0.32, 0.41]],

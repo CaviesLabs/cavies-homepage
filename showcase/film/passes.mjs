@@ -38,7 +38,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true, args:
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.error('console:', m.text()); });
-await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=${ss}${cut ? `&cut=${cut}` : ''}${half ? `&half=${half}` : ''}`);
+await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=${ss}${cut ? `&cut=${cut}` : ''}${half ? `&half=${half}` : ''}${arg('q', null) ? `&${arg('q')}` : ''}`);
 await page.waitForFunction(() => window.film && window.film.ready, null, { timeout: 60000 });
 const fps = await page.evaluate(() => window.film.fps);
 const clip = { x: 0, y: 0, width: 1920, height: 1080 };
