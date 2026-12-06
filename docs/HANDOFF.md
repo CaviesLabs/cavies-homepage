@@ -28,7 +28,7 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 **How to verify**: `python ~/.cavies/gate.py run` (passed: 7 ran, 4 m 04 s); `npm run test:deploy-gate` from `studio/`. `python ~/.cavies/gate.py deploy-ok` by hand in this worktree, on the commit before the first full run, said NO: "no full pass on these exact files on this PC for: lint, types, build, ..." and printed `gate.py run --full`. That is the answer it should give a branch with no full pass.
 
-**Not verified**: a real production deploy with the call in (none was made, by order); the real timeout against a hung gate (injected spawn only); `deploy-ok` saying yes on a green commit (needs `gate.py run --full` on the merged commit).
+**Not verified**: a real production deploy with the call in (none was made, by order); the 60-second figure itself (a real run of `askGate` with a 2-second timeout against a fake gate that hangs and leaves a child holding its output open refused at 2.0 s, so a hung gate does not hang the script); `deploy-ok` saying yes on a green commit (needs `gate.py run --full` on the merged commit).
 
 **Disk:** worktree `cavies-homepage-wt-deployok`, `node_modules` and build output removed after the merge; log files in the project root removed. Models: Sonnet 5.5 did the work; the supervisor (Haiku 5.5) reads the pull request.
 
