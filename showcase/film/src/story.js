@@ -34,10 +34,13 @@ export const LAY = {
   run: [-3.3, 0.15, 0.22],       // the "Overnight runs" screen on the desk's left half, behind the helpers ('done'; pass 4: larger, so its heading reads)
   runScale: 0.9,
   // round 3: the case at the desk's left end, where the rep sets it down (it lies flat, its lid hinged at the back)
-  case: [-4.3, 1.3],
+  // fur r4 (note 6): every helper's feet at least half a body width (0.65) inside every desk edge (x +-5.16, z -1.75 to
+  // 2.8), so a helper's middle stays within x +-3.9 and z -0.5 to 1.55. The case 0.3 further in (was -4.3), and they
+  // leave it from its inner half (HO_FROM); the waits and go's run lines further back from the front edge
+  case: [-4.0, 1.3],
   // round 3: where the three helpers land out of the case (teal, ginger, lavender). They wait there through the press,
   // out of its close-up, and run to the pile from there ('go').
-  wait: [[-3.35, 2.2], [-2.3, 0.95], [-1.4, 1.75]],
+  wait: [[-2.55, 1.45], [-1.95, 0.25], [-1.05, 1.3]],   // r3: [-3.35, 2.2], [-2.3, 0.95], [-1.4, 1.75]
 };
 const P0 = LAY.pile;
 
@@ -483,7 +486,7 @@ export function makeStory({ scene, office }) {
   const listPose = (n, k, pop) => { const a = [null, null, null]; a[LIST_CI[n]] = { p: ow(LAY.work[0] - LH[k][0], LAY.work[1] + LH[k][1]), y: DH, f: LH[k][2], pop: [pop] }; return a; };
   // handover: out of the case, the furthest first (lavender, then ginger, then teal), each on its own arc, so no path
   // crosses a helper already down; a hop each once all are down (the wave)
-  const HO_T0 = [2.05, 1.8, 1.55], HO_FROM = [[-0.25, 0.05], [0, -0.05], [0.25, 0.05]];
+  const HO_T0 = [2.05, 1.8, 1.55], HO_FROM = [[0.2, 0.15], [0.3, -0.15], [0.45, 0.1]];   // r3: -0.25, 0, 0.25 across the case
   const POSE = {
     handover: [0, 1, 2].map((i) => ({ y: DH, arrive: { from: ow(LAY.case[0] + HO_FROM[i][0], LAY.case[1] + HO_FROM[i][1]), to: WT[i], t0: HO_T0[i], fast: true, rise: 0.2, jumpAt: 0.2, jumpDur: 0.5, h: [1.0, 1.2, 1.5][i] }, f: [-0.9, -0.6, -0.35][i], pop: [[3.05], [2.9], [2.75]][i] })),
     // the press: they wait where they landed, out of the close-up, turned toward the button
@@ -493,9 +496,10 @@ export function makeStory({ scene, office }) {
     // its face (each faces its way, to the right and a little to the camera). Ginger leads, at the back; lavender in
     // the middle; teal last, in front. They start a little apart (the press close-up did not show them).
     go: [
-      { y: DH, path: [ow(-4.6, 2.1), ow(-3.1, 2.25), ow(-1.6, 2.1)], t0: 0.3, t1: 1.75, f0: -0.45, f: -0.75 },
-      { y: DH, path: [ow(-1.7, 0.3), ow(-0.2, 0.42), ow(1.3, 0.3)], t0: 0.0, t1: 1.4, f0: -0.4, f: -0.75 },
-      { y: DH, path: [ow(-3.15, 1.2), ow(-1.65, 1.35), ow(-0.15, 1.2)], t0: 0.15, t1: 1.6, f0: -0.42, f: -0.75 },
+      // (fur r4: the lines further back, teal's from z 2.1 to 1.5, lavender's from 1.2 to 0.9; r3's in the comment)
+      { y: DH, path: [ow(-3.0, 1.45), ow(-2.0, 1.55), ow(-1.0, 1.45)], t0: 0.3, t1: 1.75, f0: -0.45, f: -0.75 },   // r3 (-4.6, 2.1) (-3.1, 2.25) (-1.6, 2.1)
+      { y: DH, path: [ow(-1.7, 0.25), ow(-0.2, 0.35), ow(1.3, 0.25)], t0: 0.0, t1: 1.4, f0: -0.4, f: -0.75 },     // r3 z 0.3, 0.42, 0.3
+      { y: DH, path: [ow(-2.6, 0.85), ow(-1.2, 0.95), ow(0.2, 0.85)], t0: 0.15, t1: 1.6, f0: -0.42, f: -0.75 },    // r3 (-3.15, 1.2) (-1.65, 1.35) (-0.15, 1.2)
     ],
     'list-draft': listPose('list-draft', 'draft', 1.4), 'list-file': listPose('list-file', 'file', 1.45), 'list-report': listPose('list-report', 'report', 1.4),
     'list-sheet': listPose('list-sheet', 'sheet', 1.4), 'list-invoice': listPose('list-invoice', 'invoice', 1.45),
@@ -508,7 +512,8 @@ export function makeStory({ scene, office }) {
     // hop each (the old timing, half a beat apart)
     // (pass 4: spread round the larger screen: teal at its right filing the results, ginger at its left, lavender
     // further right; each clear of the others)
-    'after-evening': [{ p: ow(-1.75, 1.75), y: DH, f: -0.85, pop: [1.72, 3.0] }, { p: ow(-4.85, 1.25), y: DH, f: -0.3, pop: [2.0] }, { p: ow(-0.2, 0.6), y: DH, f: -1.0, pop: [2.29] }],
+    // (fur r4: teal 0.3 back, ginger 0.95 in from the left end: r3 (-1.75, 1.75), (-4.85, 1.25))
+    'after-evening': [{ p: ow(-1.75, 1.45), y: DH, f: -0.85, pop: [1.72, 3.0] }, { p: ow(-3.9, 1.0), y: DH, f: -0.3, pop: [2.0] }, { p: ow(-0.2, 0.6), y: DH, f: -1.0, pop: [2.29] }],
     'photo-end:2': 'end:2',
   };
 
