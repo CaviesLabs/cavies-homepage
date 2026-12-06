@@ -258,7 +258,7 @@ def fam_kwargs(r, m, s, f):
     e = ears_at(r, f['frame']); dr = EAR_DROOP * float(s.get('ears') or 0.0)   # story pass 2: the owner's slump droops the ears
     # (the droop is taken off after the max with ear_up: max(e, 0) drops any swing below 0, the hop's flop included,
     # as the old cut was rendered; the old cut's state has ears 0 everywhere, so it is unchanged)
-    return dict(matrix=M, seated=seated, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms, caps=tuple(caps),
+    return dict(matrix=M, seated=seated, feet=tuple(tuple(x) for x in s['feet']) if s.get('feet') else None, look=None, head=head, gaze=gaze, eyes=eyes, mouth=mouth, arms=arms, caps=tuple(caps),
                 ears=(round(max(e, ear_up['R']) - dr, 3), round(max(e, ear_up['L']) - dr, 3)), **face_kw)
 
 def blend(a, b, t):
@@ -541,21 +541,36 @@ CLR = json.load(open(arg('clearance', ''))) if '--clearance' in argv else None
 if CLR is not None:
     from mathutils.bvhtree import BVHTree
     def body_tree(root):
-        dg = bpy.context.evaluated_depsgraph_get(); V, F = [], []
+        """One BVH a closed piece of the body (the inside test counts crossings piece by piece, so it holds whatever way
+        a piece's normals face and where pieces overlap), and the body's vertices."""
+        dg = bpy.context.evaluated_depsgraph_get(); trees, Vall = [], []
         for o in [root] + list(root.children_recursive):
             if o.type != 'MESH' or o.hide_render: continue
             if any(k in o.name.lower() for k in ('fur', 'hair', 'fibre', 'strand', 'contact', 'shadow')): continue
             e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
-            if len(me.vertices) > 400000: e.to_mesh_clear(); continue
-            k = len(V); V += [mw @ v.co for v in me.vertices]; F += [[k + i for i in poly.vertices] for poly in me.polygons]; e.to_mesh_clear()
-        return BVHTree.FromPolygons(V, F) if F else None, V
-    def signed(tree, P):
+            if len(me.vertices) > 400000 or not me.polygons: e.to_mesh_clear(); continue
+            V = [mw @ v.co for v in me.vertices]; F = [list(poly.vertices) for poly in me.polygons]; e.to_mesh_clear()
+            trees.append(BVHTree.FromPolygons(V, F)); Vall += V
+        return trees, Vall
+    DIRS = (Vector((0.0, 0.0, 1.0)), Vector((0.577, 0.577, -0.577)), Vector((-0.577, 0.577, 0.577)))
+    def inside(t, p):
+        votes = 0
+        for d in DIRS:
+            n, q = 0, p.copy()
+            for _ in range(64):
+                loc, nrm, i, dist = t.ray_cast(q, d)
+                if loc is None: break
+                n += 1; q = loc + d * 1e-4
+            votes += n % 2
+        return votes >= 2
+    def signed(trees, P):
         best = (1e9, None)
         for p in P:
-            loc, nrm, i, d = tree.find_nearest(p)
-            if loc is None: continue
-            sd = d if (p - loc).dot(nrm) >= 0 else -d
-            if sd < best[0]: best = (sd, p)
+            for t in trees:
+                loc, nrm, i, d = t.find_nearest(p)
+                if loc is None: continue
+                sd = -d if d < 0.6 and inside(t, p) else d
+                if sd < best[0]: best = (sd, p)
         return best
     for f in todo:
         pose(f); bpy.context.view_layer.update(); n = f['frame']; sets = CLR.get(str(n), {})
@@ -563,7 +578,7 @@ if CLR is not None:
         bodies.update({'helper%d' % i: HELP[i]['root'] for i in HELP if f['cavies'][i]['visible']})
         trees = {k: body_tree(r) for k, r in bodies.items()}
         for k, (tree, Vb) in trees.items():
-            if tree is None: continue
+            if not tree: continue
             for lab, flat in sets.items():
                 P = [to_bl(Vector(flat[j:j + 3])) for j in range(0, len(flat), 3)]
                 d, p = signed(tree, P)

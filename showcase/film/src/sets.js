@@ -203,7 +203,7 @@ export function buildHome(K) {
     for (const [x, z] of [[-2.0, -0.6], [1.9, -0.7], [0.5, -2.0]]) { const p = plate('dinner'); p.position.set(x, TABLE.h + 0.01, z); dinner.add(p); p.name = `clr-plate${x < 0 ? 'L' : z < -1.5 ? 'F' : 'R'}`; } }
   // the chairs, where the still puts them
   out.chairs = {};
-  for (const [nm, [x, z, hd, sc]] of Object.entries(PLACES)) { const ch = homeChair(Math.max(sc, 0.9)); ch.position.set(x, 0, z); ch.rotation.y = hd; K.add(ch); out.chairs[nm] = ch; }
+  for (const [nm, [x, z, hd, sc]] of Object.entries(PLACES)) { const ch = homeChair(Math.max(sc, 0.9)); ch.position.set(x, 0, z); ch.rotation.y = hd; K.add(ch); out.chairs[nm] = ch; ch.name = `clr-chair-${nm}`; }
   return out;
 }
 

@@ -152,7 +152,7 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
     return {
       role, visible: true, scale: u.sc, place: arr(place), heading: r4(heading), lean: r4(p.lean), leanSide: r4(p.leanSide || 0), hop: r4(p.hop), squash: r4(p.squash), seated: p.seated,
       matrixWorld: o.matrixWorld.elements.map(r4), body: u.body.matrixWorld.elements.map(r4),
-      look, face: p.face, blink: p.blink, ears: r4(p.ears || 0), ...(p.faceCam ? { faceCam: r4(p.faceCam) } : {}), ...(p.faceAway ? { faceAway: 1 } : {}),
+      look, face: p.face, blink: p.blink, ears: r4(p.ears || 0), ...(p.faceCam ? { faceCam: r4(p.faceCam) } : {}), ...(p.faceAway ? { faceAway: 1 } : {}), ...(p.feet ? { feet: p.feet } : {}),
       hands: u.arms.map((a, i) => ({ side: i ? 'right' : 'left', at: arr(a.world), body: arr(a.at), holds: p.holds[i] || null, wave: r4((p.waves && p.waves[i]) || 0) })),
     };
   }

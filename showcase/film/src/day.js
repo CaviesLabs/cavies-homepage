@@ -222,7 +222,15 @@ export function makeDay({ scene, G, story = null }) {
   const fam = { owner: figure('owner'), partner: figure('partner'), child: figure('child') };
   for (const f of Object.values(fam)) G.K.add(f);
   const ownerK = fam.owner, partner = fam.partner, child = fam.child;
-  const atPlace = (nm) => { const [x, z, hd, sc] = PLACES[nm]; return { at: [x, seatY(sc), z], heading: hd }; };
+  // fur r4 (note 1): in the story cut's dinner and home-wait nothing of the family touches the table, its plates, the
+  // food or the pot. The seats further from the table (the owner and the partner 0.35 out along their way to its middle,
+  // the child 0.45 back; r3 they sat 0.1 to 0.3 into its edge), the pot in the middle of the table at 0.85 (r3: behind
+  // the middle, in front of the child's face), the plates round it clear of the edge, the pot's handles and each other;
+  // the feet let down over the seat's edge (FEET_DOWN), below the table top
+  const PLACES_R4 = { owner: [-4.14, -1.43, PLACES.owner[2], PLACES.owner[3]], partner: [4.14, -1.43, PLACES.partner[2], PLACES.partner[3]], child: [0, -3.6, PLACES.child[2], PLACES.child[3]] };
+  const POT_R4 = [0, -0.45, 0.85], PLATES_R4 = { L: [-1.95, -0.45], R: [1.95, -0.45], F: [0, -1.8] }, FEET_DOWN = [[0.3, -0.36], [0.3, -0.36]];
+  const homeR4 = (v) => story && (v === 'home-wait' || v === 'after-dinner');
+  const atPlace = (nm, v) => { const [x, z, hd, sc] = (homeR4(v) ? PLACES_R4 : PLACES)[nm]; return { at: [x, seatY(sc), z], heading: hd, ...(homeR4(v) ? { feet: FEET_DOWN } : {}) }; };
   const lapK = laptop(0.8); G.K.add(lapK);                          // on the owner's lap at breakfast
   const papersK = pileCards(G.K, 9, V(-2.2, TH, -0.25), 61);
   const mugOwnerK = ceramicMug(); G.K.add(mugOwnerK); const mugPartnerK = ceramicMug(); G.K.add(mugPartnerK);
@@ -235,7 +243,8 @@ export function makeDay({ scene, G, story = null }) {
   const phoneK = card(0.36, 0.66, { d: 0.04, r: 0.06, color: '#2a2226' }); G.K.add(phoneK); phoneK.visible = false;
   { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.58), new THREE.MeshStandardMaterial({ color: '#cfe0ff', emissive: '#cfe0ff', emissiveIntensity: 0.9, roughness: 0.4 })); f.position.z = 0.045; f.userData.noCast = true; phoneK.add(f); phoneK.userData.face = f; }
   const steamT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; })();
-  const steam = [[-0.4, TH + 0.6, -1.5], [-2.0, TH + 0.15, -0.6], [1.9, TH + 0.15, -0.7], [0.5, TH + 0.15, -2.0]].flatMap(([x, y, z], si) => [0, 1, 2].map((j) => {
+  // (fur r4: the story's steam over its pot and plates where they now stand)
+  const steam = (story ? [[0, TH + 0.5, -0.45], [-1.95, TH + 0.15, -0.45], [1.95, TH + 0.15, -0.45], [0, TH + 0.15, -1.8]] : [[-0.4, TH + 0.6, -1.5], [-2.0, TH + 0.15, -0.6], [1.9, TH + 0.15, -0.7], [0.5, TH + 0.15, -2.0]]).flatMap(([x, y, z], si) => [0, 1, 2].map((j) => {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamT, transparent: true, depthWrite: false, opacity: 0 })); m.userData = { at: V(K.x + x, y, K.z + z), ph: (j / 3 + si * 0.17) % 1 }; m.visible = false; scene.add(m); return m; }));
   // render group 3: the held drawings go into the state (passes.js propState: the card's middle is its origin, it faces
   // its own +z, size is [width, height, thickness]), so family_film.py keeps the child's fur clear of the paper
@@ -584,7 +593,14 @@ export function makeDay({ scene, G, story = null }) {
         m.visible = fade > 0.01; m.position.set(u.at.x + Math.sin(k * 5 + u.ph * 9) * 0.12, u.at.y + k * 1.5, u.at.z); m.material.opacity = Math.sin(k * Math.PI) * 0.55 * fade; m.scale.setScalar(0.45 + k * 0.6); });
       mugPartnerK.visible = !dine; mugOwnerK.visible = !dine;
       heldDrawing.visible = morning; heldDrawing2.visible = after;
-      const pO = atPlace('owner'), pP = atPlace('partner'), pC = atPlace('child');
+      const pO = atPlace('owner', view), pP = atPlace('partner', view), pC = atPlace('child', view);
+      if (homeR4(view)) {
+        for (const nm of ['owner', 'partner', 'child']) { const [x, z] = PLACES_R4[nm]; home.chairs[nm].position.set(x, 0, z); }
+        home.dinner.children.forEach((o) => {
+          if (o.name === 'clr-pot') { o.position.set(POT_R4[0], TH, POT_R4[1]); o.scale.setScalar(POT_R4[2]); }
+          else if (o.name.startsWith('clr-plate')) { const [x, z] = PLATES_R4[o.name.slice(9)]; o.position.set(x, TH + 0.01, z); }
+        });
+      }
       // -- the partner: a mug at breakfast (the still's hold, a sip), a bowl at dinner
       if (wait) {
         // the partner: the phone up at the chest, eyes on it (no answer); lowered to the table (1.3 to 2.2); a look to
@@ -609,7 +625,10 @@ export function makeDay({ scene, G, story = null }) {
       if (wait) {
         // the child: chin down on its paws, the head sinking lower, the eyes closing
         const sink = tw(lt, 0.2, 2.6, E.io);
-        poseFigure(child, { ...pC, lean: 0.18 + 0.2 * sink, hop: -0.12 * sink, hands: both(1.32, 1.72 - 0.06 * sink, 0.4), holds: [null, null], look: V(K.x, TH, K.z - 1.6), face: 'tired', blink: lt > 2.7 ? true : blinkAt(t, 4) });
+        // (fur r4, the story cut: slumped with its paws in its lap, the ears dropping flat and the head sinking; r3 had
+        // its chin on its paws on the table, its face over the pot)
+        if (story) poseFigure(child, { ...pC, lean: 0.1 + 0.14 * sink, hop: -0.1 * sink, hands: [REST(-1), REST(1)], holds: [null, null], look: V(K.x, TH, K.z - 2.6), face: 'tired', ears: E.io(seg(lt, 0.3, 2.2)), blink: lt > 2.7 ? true : blinkAt(t, 4) });
+        else poseFigure(child, { ...pC, lean: 0.18 + 0.2 * sink, hop: -0.12 * sink, hands: both(1.32, 1.72 - 0.06 * sink, 0.4), holds: [null, null], look: V(K.x, TH, K.z - 1.6), face: 'tired', blink: lt > 2.7 ? true : blinkAt(t, 4) });
       } else if (morning) {
         // before (3.57 s): from the lap up to the chin to show it (0.3 to 0.75), held up, a little hop for a look (1.1,
         // 1.75); the owner never turns; the drawing sinks back to the lap (2.3 to 3.3), the face falls, the child turns away

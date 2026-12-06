@@ -145,7 +145,7 @@ export const ARM = { log: null };
 // leaving in 'done') }.
 export function poseFigure(fig, o) {
   const u = fig.userData;
-  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], waves = [0, 0], look = null, face = 'flat', blink = false, ears = 0, eyesFollow = false, faceCam = 0, faceAway = 0 } = o;
+  const { at = [0, 0, 0], heading = 0, lean = 0, leanSide = 0, hop = 0, squash = 1, seated = true, hands = [null, null], holds = [null, null], waves = [0, 0], look = null, face = 'flat', blink = false, ears = 0, eyesFollow = false, faceCam = 0, faceAway = 0, feet = null } = o;   // feet (fur r4): [[dx, lift], [dx, lift]] body units, Blender only
   // ears (story pass 2): 0 as built, 1 drooped flat against the head (the owner's slump at 9:48 PM)
   for (const [piv, s] of u.body.userData.ears || []) piv.rotation.set((0.8 + 0.75 * ears) * s, 0.3 * s * (1 - 0.5 * ears), 0);
   fig.position.set(at[0], at[1], at[2]); fig.rotation.set(0, heading, 0);
@@ -172,7 +172,7 @@ export function poseFigure(fig, o) {
     e.position.set(BODY.eye[0] + 0.02, BODY.eye[1] + dy, BODY.eye[2] * s + dz);
   });
   u.arms.forEach((a) => u.body.localToWorld(a.world.copy(a.at)));
-  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, ears, faceCam, faceAway, look: look ? look.clone() : null, holds: [...holds], waves: [...waves] };
+  u.pose = { seated, heading, lean, leanSide, hop, squash, face, blink, ears, faceCam, faceAway, feet, look: look ? look.clone() : null, holds: [...holds], waves: [...waves] };
   return u.arms.map((a) => a.world);
 }
 // A world point in a figure's body frame (unscaled), for aiming a paw at something in the set.
