@@ -105,6 +105,69 @@ python render_shot.py --cut story --shot handover --stage blender       # then p
 python ~/.cavies/job_slots.py --who "cavies-film join" --units 2 -- <a script of: render_shot.py --cut story --shot <shot> [--frames ...] --stage join --no-queue>
 ```
 
+### Group C and the film (6 Dec 2026)
+
+The last four renders, three fixes, and the whole story cut in fur with captions and sound:
+`one-press-story-fur-r2.mp4`, its sheet `one-press-story-fur-r2-sheet.jpg` and the strips in `story-fur-r2-shots/` (the
+four new shots, the kept `night-desk`, `send-one`, `dinner`, and fresh `call`, `done`, `list-sheet`), in the studio's
+showcase output folder. ffprobe: 1920x1080, 30 fps, 1,976 frames, 65.867 s, an AAC stream. Loudness -15.7 LUFS.
+
+| shot | frames | Blender | a frame | join |
+|---|---|---|---|---|
+| photo-end (the end card) | 1805-1975 | 38 min | 13.3 s | 22 min |
+| handover | 656-758 | 46 min | 26.7 s | 14 min |
+| press-one | 759-843 | 15 min | 10.5 s | 7 min |
+| go | 844-912 | 24 min | 21.2 s | 5 min |
+
+The fixes:
+
+- `call`, the fibre on the phone's bezel. The cause was not the blur's radius alone: the family's hold rule in
+  `blender/join.py` tested pixels outside the fur at "nothing" (shown), so on the phone the visibility flipped from
+  shown to hidden on the fur's own outline, and the blur of the cut lifted the outline's fibres into view. Now
+  (`--fill-clear`, 0.25, with `--matte-fill`) a pixel outside the fur where a prop stands clearly in front of the nearest
+  fur depth is hidden, so the cut follows the prop's edge. A prop held into the fur (a mug, within 0.25) keeps the old
+  rule. Frame 520 before and after: 303 pixels change, all on the bezel. On handover (660, 668) it changes about 350
+  pixels, by at most 8 of 255: it takes away the same kind of ghost (the outline of the owner's hidden paws on the desk's
+  front, faint fibres on the desk leg by the rep). The shots joined before today keep those faint ghosts.
+- `done`, the owner turning away. The face's parts stood off the head in profile and past it, and the skin inside the
+  eyes' fibre holes read as see-through fur. `faceAway` (fur only, like `faceCam`; `day.js` sets it in the story cut once
+  the owner starts to leave, the stand-in is unchanged): once the face is more than 55 degrees off the camera
+  (`FACE_AWAY` in `family_film.py`, from frame 1582) the glasses, eyes, nose and mouth are hidden and the eye holes are
+  closed, so the face's fur is solid; the cheeks' pink eases out between 45 and 90 degrees (`family_lib.py` keeps the
+  coat without the blush, from the same random numbers, so every other render is unchanged). Frames 1577 to 1614 were
+  rendered again (passes, Blender, join). The neighbouring-frame numbers match group B's (the same spikes, 1581 the turn
+  itself and 1615 the cut), so the switch at 1582 adds no jump.
+- `list-sheet`, the numbers: each result is its input times its factor to two places and the total is their sum
+  (19.96, 4.10, 8.04, 29.14, 9.94; total 71.18; `gridTex` with `totals` only, so the old cut's sheet is unchanged).
+  Passes, Blender (13 min) and join again.
+- The sound: the tap for the address under the call to action is gone (nothing lands there since `?url=4`); 144 cues.
+
+Faults left (by shot and frame):
+
+- `handover` 656 to 660: a row of small grey blobs on the desk beside the case, gone by 661 (a contact shadow in
+  blocks, by its look). 656 on: a few faint fur fibres show on the case's lid where the rep's paw is behind it.
+- `press-one` about 785 to 809: three pink toe beads stand just off the front of the press paw, before it lands. The
+  join's check flags the paw in every frame (offset 31 to 79 px from the stand-in's mask; no fur measured at 772 to 774),
+  as with the call's paw.
+- `done` 1581: the last frame with the face on (46 degrees off the camera); the glasses' near rim is at the head's edge.
+
+Commands as run (the scripts are in `out/r2c-*.sh`; a stage skips frames already in `out/final-story/<shot>/`, so the
+fixes ran with `--final-root out/r2c-<shot>` and were copied over):
+
+```
+python render_shot.py --cut story --shot photo-end --frames 1805-1975 --stage blender   # then handover, press-one, go
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- bash out/r2c-passes.sh
+    # done --frames 1577-1614 and list-sheet: --stage passes --no-queue --final-root out/r2c-<shot>
+python render_shot.py --cut story --shot list-sheet --stage blender --final-root out/r2c-sheet
+python render_shot.py --cut story --shot done --frames 1579-1614 --stage blender --final-root out/r2c-done
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- bash out/r2c-join-1.sh   # and -2, -3, -4:
+    # render_shot.py --cut story --shot <shot> [--frames ...] --stage join --no-queue [--final-root out/r2c-<shot>]
+python assemble.py --cut story --check
+python assemble.py --cut story --keep-overlay --out out/story/one-press-story-fur-r2-silent.mp4
+python assemble.py --cut story --frames <the sheet's and strips' frames> --png out/r2c-png   # out/r2c-deliver.py make
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-r2-silent.mp4 --out out/story/one-press-story-fur-r2.mp4
+```
+
 ## The story cut in fur, pass 5's trial (5 Dec 2026)
 
 Every new or changed shot of pass 5 was made ready for the fur and proved with trial frames (32 frames, 15 shots), before
