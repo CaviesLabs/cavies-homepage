@@ -15,6 +15,27 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": Meow's four notes on the film in fur, made as r3 and put to him and his partner: 6 December 2026 (evening)
+
+**What shipped**
+- Nothing on the site. Meow and his partner watched r2 and sent four notes on 6 Dec (his words: studio-os `growth/showcase/TREATMENT-3.md`, "Pass 4"). The film with them in it: `Cavies Studio/output/showcase-2026-12/one-press-story-fur-r3.mp4` (17 shots, 1,856 frames, 61.87 s, 1920x1080, 30 fps, sound at -16.0 LUFS, true peak -2.6 dBTP), its sheet `one-press-story-fur-r3-sheet.jpg` and a strip a shot in `story-fur-r3-shots/`. It is row 7 of goal 7 in `ROUNDS.md` still: that row's film corrected, not a new round.
+- The notes (2eb1937 to 50612e3, one Opus 5.5 worker): no corner clock in the story cut; the `overnight` shot is cut with its caption and cues, so `send-one` cuts to `done` (no Blender, the frames are read at their stored numbers); the photo's line is "No more missed moments." (Meow agreed to the seat's pick), whole from frame 1660, 0.83 s before the end card; the sound's jump at 15 to 16 s is gone (the cause: the bed's night duck let go in one frame, under a single-pass loudnorm; now the bed's gain rides in straight lines and loudnorm runs in two passes, linear).
+- Faults fixed: `press-one`, no toe seams on the press paw (the shot rendered again); `done` 1581, the turned-away face hides its parts from 45 degrees. New tools in `showcase/film/`: `sheet.py` (the sheet and strips), `loudness.py`, `sound.mjs --stem`.
+
+**Open**
+- Meow's and his partner's verdict on r3. He has not answered the seat's reading that the story stands with one scene cut. PR #53 stays a draft until he accepts a film.
+- Loudness against the seat's own limits. Read at each whole second, every second passes (the loudest is 26 s, -13.6 LUFS momentary). Read as the highest value inside each second, 20, 21, 25, 26 and 34 s pass -13.0 by at most 0.5, and 16, 17 and 19 s pass -14.0 by at most 0.3. From 15 s to 16 s the rise is about 1 dB (r2: about 5). The seat let it stand; Meow's ear decides. One rise left to listen for: 55 to 56 s, the track's loud bars as the end card comes in.
+- Left as they are: `handover` 656 to 660, small grey blobs on the desk by the case (cause not found at a first look); the lamp lights the owner's back hot orange while leaving; faint ghosts in shots joined before c0fd3ad.
+
+**How to verify**
+- `showcase/film/README.md`, "Meow's four notes (6 Dec 2026)": the commands as run and the loudness table. `python assemble.py --cut story --check` reports 0 faults.
+
+**Disk**
+- Removed: r2's film from the output folder (42 MB; its sheet and strips moved to `old-rounds/`), the r3 frame dumps in `out/` (about 410 MB), the two fixes' passes. Kept in `showcase/film/out/`, 12 GB: `final-story/` 7.3 GB, `final/` 3.6 GB, `story/` 329 MB (the r1 to r3 films), `story-overlay/` 267 MB, the `r3-*.sh` scripts and their logs. C: 840 GB free.
+
+**Models and what was not verified**
+- Fable 5.2 (the seat) diagnosed the sound, researched the line, wrote the brief, and checked the sheet, eight frames at half size and its own loudness table. Opus 5.5 built and rendered. No agent has watched the film at speed or heard it. Not every frame was looked at. The first assembly's overlay pass stalled in the browser and was cut at two hours; the second run drew only the missing frames.
+
 ## "One press": the whole story cut in fur with sound, put to Meow and his partner for one watch: 6 December 2026 (afternoon)
 
 **What shipped**
