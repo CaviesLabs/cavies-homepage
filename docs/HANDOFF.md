@@ -15,6 +15,23 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The production deploy asks `deploy-ok`: 7 December 2026
+
+**What shipped** (branch `pipeline/deploy-ok`, follow-up 10-17; the pull request is open, nothing deployed)
+- `studio/scripts/deploy-cf.mjs production` now runs `python ~/.cavies/gate.py deploy-ok` as its first step, before the build and before any wrangler call (`studio/scripts/deploy-ok.mjs`, `requireGate`). It is asked in the script's own folder (so for the repository that holds the script, whatever folder node started in), with a 60-second timeout. Exit 0 is the only yes. A no, a gate that cannot start (no python, no gate.py), a crash, a signal and a timeout all stop the deploy with exit 1, the gate's own words and one line: make the gate green, do not call wrangler by hand.
+- Paths that reach production: only `deploy-cf.mjs production` (`npm run deploy:cf:production`). `npm run deploy:cf` and `npm run ship:content` end in `deploy-cf.mjs test`, which deploys the test Worker `cavies-studio-test` (`wrangler.jsonc`, workers.dev, noindex) and is not gated. No other script, workflow or package script deploys; GitHub Actions is off, and a merge to main deploys nothing.
+- Test: `tests/deploy-gate.test.mjs` (`npm run test:deploy-gate`, new gate check "deploy gate tests", the two scripts are `never_skip`). It runs the real script in a temp folder against a fake `gate.py` (found through HOME, as the real one is), a fake build and a fake wrangler that write a marker file. No gate: neither the build nor wrangler starts; yes: both do; a crashing or missing gate.py: refused; the test deploy never asks. The timeout cases use an injected spawn, so nothing waits on a clock. Before the change 3 of its 8 tests failed (the refusals); after, all 8 pass.
+- Notes: one paragraph in `studio/docs/cloudflare-workers.md` ("Build and deploy") and one sentence in `CLAUDE.md` say what a no means: make the gate green, never call wrangler by hand.
+- No money or sign-in code here, so nothing is marked `protected`; no check changed tier; no DNS, Cloudflare setting or content touched.
+
+**Open**: none. The two nearest-to-sensitive checks (enquiry and scope tests, workerd test) stay unmarked, as in the 7 December gate entry.
+
+**How to verify**: `python ~/.cavies/gate.py run` (passed: 7 ran, 4 m 04 s); `npm run test:deploy-gate` from `studio/`. `python ~/.cavies/gate.py deploy-ok` by hand in this worktree, on the commit before the first full run, said NO: "no full pass on these exact files on this PC for: lint, types, build, ..." and printed `gate.py run --full`. That is the answer it should give a branch with no full pass.
+
+**Not verified**: a real production deploy with the call in (none was made, by order); the 60-second figure itself (a real run of `askGate` with a 2-second timeout against a fake gate that hangs and leaves a child holding its output open refused at 2.0 s, so a hung gate does not hang the script); `deploy-ok` saying yes on a green commit (needs `gate.py run --full` on the merged commit).
+
+**Disk:** worktree `cavies-homepage-wt-deployok`, `node_modules` and build output removed after the merge; log files in the project root removed. Models: Sonnet 5.5 did the work; the supervisor (Haiku 5.5) reads the pull request.
+
 ## Site gate tiers, the content path, the redirect Worker's files removed: 7 December 2026
 
 **What shipped** (branch `pipeline/site-gate-tiers`; plan rows G9 and X2, brief 14; the pull request is open, nothing deployed)
