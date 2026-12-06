@@ -161,7 +161,9 @@ const RIDE_DB = -1.9;
 // The track's loudest bars start at beat 96 (55.0 s), as the end card comes in: the bed eases 1.5 dB down into them over
 // 2 s and stays there to the fade (it jumped 4.6 LU from 55 s to 56 s in r2).
 const END_RIDE = [[DUCK.a + 1.5 > 53.5 ? 0 : 53.5, 0], [55.5, -1.5]];
-const RIDE = STORY ? [[0, 0], [DUCK.a, 0], [DUCK.a + 1.5, RIDE_DB], [17.5, RIDE_DB], [20.5, 0], ...END_RIDE] : null;
+// From 20.5 s to 28.5 s (the handover and the press) the track is at its loudest of the first half: the bed comes back
+// only to -0.8 dB there and eases to 0 by 31 s (r3's first mix read -13.0 LUFS momentary at 26 s, at the limit).
+const RIDE = STORY ? [[0, 0], [DUCK.a, 0], [DUCK.a + 1.5, RIDE_DB], [17.5, RIDE_DB], [20.5, -0.8], [28.5, -0.8], [31, 0], ...END_RIDE] : null;
 const rideExpr = (pts) => { let e = `${pts[pts.length - 1][1]}`;
   for (let i = pts.length - 2; i >= 0; i--) { const [t0, v0] = pts[i], [t1, v1] = pts[i + 1]; e = `if(lt(t,${t1}),${v0}+(${v1 - v0})*(t-${t0})/${(t1 - t0).toFixed(4)},${e})`; }
   return `pow(10,(${e})/20)`; };

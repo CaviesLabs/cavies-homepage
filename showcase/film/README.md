@@ -7,7 +7,7 @@ A 90 second film (26 shots, every cut on a beat of the music; animatic pass 2 of
 The story cut (`--cut story`, pass 5 of 5 Dec 2026: 18 shots, 65.87 s) is described in "The story cut, pass 5" and
 "The story cut, pass 4" below; the Cavies rep's first fur still is under pass 4. Getting it into fur (the trial of
 5 Dec 2026, the split's join, the kept frames, the render plan) is "The story cut in fur, pass 5's trial"; round 2's
-changes and the first group of shots in fur are "The story cut in fur, round 2".
+changes and the first group of shots in fur are "The story cut in fur, round 2"; Meow's four notes of 6 Dec 2026 (no corner clock, the sound, `overnight` cut: 17 shots, 61.87 s, and the last line) are under it.
 
 ## Run it
 
@@ -166,6 +166,85 @@ python assemble.py --cut story --check
 python assemble.py --cut story --keep-overlay --out out/story/one-press-story-fur-r2-silent.mp4
 python assemble.py --cut story --frames <the sheet's and strips' frames> --png out/r2c-png   # out/r2c-deliver.py make
 node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-r2-silent.mp4 --out out/story/one-press-story-fur-r2.mp4
+```
+
+### Meow's four notes (6 Dec 2026)
+
+Meow and his partner watched `one-press-story-fur-r2.mp4` and sent four notes. The film with them in it is
+`one-press-story-fur-r3.mp4` (17 shots, 1,856 frames, 61.87 s), its sheet `one-press-story-fur-r3-sheet.jpg` and the
+strips in `story-fur-r3-shots/`, in the studio's showcase output folder.
+
+1. "let's remove the time from the top left corner entirely." The corner clock is never shown in the story cut
+   (`CLOCK` in `overlay.js`; the scenes keep their own phone, wall clock and window). The old cut never had it.
+2. "why does the sound volume suddenly increase at around 15-16 seconds in?" The parts, measured from 15 s to 16 s on
+   r2 (momentary LUFS; `sound.mjs --stem bed|cues|pre` writes each part, `loudness.py` reads one value a second):
+   - the bed jumped 5.5 dB: 4.4 dB of it the night's duck (0.6) let go in one frame at the cut to `call`, the rest
+     the track itself, whose seconds 16 and 17 are its loudest of the opening (-9.6 and -9.4, about 1.3 dB over the
+     seconds before);
+   - the cues added nothing measurable: the two ring tones sit about 17 dB under the bed;
+   - the single-pass `loudnorm` had raised its own gain through the quiet night, from 3.0 dB in the opening to 3.7 dB,
+     and still held 3.4 dB at 16 s and 3.2 dB at 17 s, against a steady 2.0 dB from 27 s on.
+   The fix (`sound.mjs`, story cut only): the bed's gain rides in straight lines in dB between points (`RIDE`), never
+   a step: down to -1.9 dB (0.8) over 1.5 s as the night starts, held through the call, back to 0 from 17.5 s to
+   20.5 s; and down 1.5 dB from 53.5 s to 55.5 s, into the track's loudest bars as the end card comes in (r2 rose
+   4.6 LU from 55 s to 56 s). The ring tones are 3 dB lower. The loudness pass is `loudnorm` in two passes with
+   `linear=true`: the mix is measured, then given one fixed gain; `sound.mjs` stops if loudnorm leaves linear mode.
+   From 20.5 s to 28.5 s (the handover and the press, the track's loudest stretch of the first half) the bed comes
+   back only to -0.8 dB, and to 0 by 31 s: the first r3 mix read -13.0 at 26 s, at the limit. No compressor or limiter.
+   Measured on the finished film (`loudness.py`, the value ebur128 gives at each whole second): integrated -16.0 LUFS,
+   true peak -2.6 dBTP, loudnorm linear at +2.85 dB; the loudest second 26 s at -13.6 momentary; from 14 s to 20 s at
+   most -14.7 momentary and -15.3 short-term. Momentary / short-term, r2 then r3:
+
+   | s | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+   | r2 M | -16.0 | -15.1 | -17.2 | -19.5 | -18.1 | -18.1 | -18.5 | -17.7 | -12.4 | -12.4 | -14.5 | -13.8 | -14.8 | -14.5 | -14.4 |
+   | r2 S | -16.1 | -15.9 | -16.5 | -17.0 | -17.7 | -17.5 | -17.4 | -17.4 | -16.5 | -14.5 | -13.8 | -13.5 | -13.8 | -13.8 | -13.7 |
+   | r3 M | -16.2 | -14.2 | -14.5 | -17.4 | -16.2 | -16.3 | -16.8 | -16.0 | -14.8 | -14.7 | -16.5 | -15.3 | -15.7 | -15.0 | -14.9 |
+   | r3 S | -16.3 | -15.9 | -15.6 | -15.4 | -15.4 | -15.6 | -15.6 | -15.7 | -15.8 | -15.3 | -15.6 | -15.5 | -15.4 | -14.9 | -14.4 |
+
+   Still a rise to listen for: 55 s to 56 s goes from -18.0 to -13.9 momentary, where the track enters its loudest
+   bars as the end card comes in (r2: -17.4 to -13.1).
+3. The `overnight` shot ("The long runs go overnight.") is cut, with its caption and its cues. `send-one` cuts
+   straight to `done`. `done` is 1376 to 1495, `dinner` 1496 to 1615, `photo-end` 1616 to 1855, its end card from
+   1685. No Blender: the finished frames keep their numbers on disk, nothing was renamed. `stored` in `shots.js` gives
+   the beat each moved shot's frames were numbered from (done 87, photo-end's end card 101) and `assemble.py` reads
+   frame n from n - (a - stored); `dinner` and photo-end's photo were already read through `was`. On today's grid the
+   end card's beat falls almost half way between frames 1684 and 1685, so a shot with `stored` keeps its inner cut's
+   old offset from its start (69 frames, 1685, 0.017 s from the beat). The music is not re-timed: the film now ends
+   at beat 108, on a bar line one bar before the track's loud four-bar stretch (beats 96 to 111) drops back at beat
+   112, so the four-beat fade runs through its third bar (r2 ended at beat 115, three beats after that drop).
+4. "No more photos without you." is now "No more missed moments." (`END_LINE` in `overlay.js`, the one place it lives:
+   set as two lines, "No more" and the rest). Its words start at 0.7 s (were 1.35 s), so the whole line stands from
+   frame 1660, 25 frames (0.83 s) before the cut to the end card. "No more memories without you." costs one edit and
+   an assembly.
+
+The small faults of r2:
+
+- `press-one`, 785 to 809: the three pink toe seams stood off the paw's tip. `PressPaw(seams=False)` for the story
+  cut's `press-one` (`family_film.py`, `family_lib.py`): no seams, the felt whole. The whole shot was rendered again
+  (passes, Blender 14 min at about 10 s a frame, one call so the forearm's fibres match in every frame, join), and its
+  frames and kept layers copied over `out/final-story/press-one/`.
+- `done`, 1581 (stored number): `FACE_AWAY` hides the face from 45 degrees (was 55), so 1581, at 46 degrees, shows
+  solid fur. That frame alone was rendered again and copied over.
+- `handover`, 656 to 660, the row of grey blobs beside the case: left. Neither the fur layer nor the contact layer
+  showed the cause at a first look.
+
+The overlay pass of the first assembly stalled in the browser at frame 1112 and was stopped at the harness's two hours;
+the second run drew only the frames that were missing.
+
+Commands as run (`out/r3-*.sh`):
+
+```
+python render_shot.py --cut story --shot press-one --stage passes --no-queue --final-root out/r3-press   # in the job slots, with:
+python render_shot.py --cut story --shot done --frames 1581 --stage passes --no-queue --final-root out/r3-done
+python render_shot.py --cut story --shot press-one --stage blender --final-root out/r3-press             # then done --frames 1581
+python ~/.cavies/job_slots.py --who "cavies-film render" --units 4 -- bash out/r3-fix-join.sh            # both: --stage join --no-queue
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --stem bed|cues|pre --out <file>    # the parts, r2 and r3
+python loudness.py <file> [--from 8 --to 22]
+python assemble.py --cut story --check
+python assemble.py --cut story --keep-overlay --out out/story/one-press-story-fur-r3-silent.mp4
+node sound.mjs --cut story --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-r3-silent.mp4 --out out/story/one-press-story-fur-r3.mp4
+python sheet.py --name r3 --out <the showcase output folder> --png out/r3-png
 ```
 
 ## The story cut in fur, pass 5's trial (5 Dec 2026)
