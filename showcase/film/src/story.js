@@ -47,23 +47,13 @@ const P0 = LAY.pile;
 // eight frames) from RUN[0] to RUN[1] seconds into the shot, so each reads as a time. The wall clock's hands, the sky
 // and the light run smoothly through the same times (hoursAt).
 export const STORY_CLOCK = { 'night-desk': [9, 47, 'PM'], split: [9, 47, 'PM'], 'all-night': [9, 48, 'PM'], call: [9, 0, 'AM'], dinner: [6, 30, 'PM'] };
-const CLOCK_STEPS = [21.8, 22, 22.25, 22.5, 22.75, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 32.25, 32.5, 32.75, 33];   // hours from midnight (past 24 for the morning)
-const RUN = [1.4, 6.4], STEP_T = (RUN[1] - RUN[0]) / (CLOCK_STEPS.length - 1);
-const stepAt = (lt) => (lt < RUN[0] ? 0 : Math.min(CLOCK_STEPS.length - 1, 1 + Math.floor((lt - RUN[0]) / STEP_T)));
-// the smooth time: from one step's time to the next across that step's hold, eased, so the hands never jump
-const hoursAt = (lt) => { if (lt < RUN[0] - STEP_T) return CLOCK_STEPS[0]; const u = (lt - RUN[0] + STEP_T) / STEP_T, i = Math.min(CLOCK_STEPS.length - 2, Math.floor(u));
-  return lerp(CLOCK_STEPS[i], CLOCK_STEPS[i + 1], E.io(clamp(u - i))); };
-const minutesAt = (lt) => hoursAt(lt) * 60;
-export function storyClock(name, lt) {
+import { CLOCK_STEPS, stepAt, minutesAt, moonK, sunK, dayK, AN, ALL_NIGHT_TURN } from './night.js';   // (fur r4: the night's maths, pure)
+export { ALL_NIGHT_TURN };
+export function storyClock(name, lt) {   // lt: all-night's time in r3's terms (AN)
   if (name !== 'all-night') return STORY_CLOCK[name] || null;
   const hm = Math.round(CLOCK_STEPS[stepAt(lt)] * 60) % (24 * 60), h24 = Math.floor(hm / 60);
   return [((h24 + 11) % 12) + 1, hm % 60, h24 >= 12 ? 'PM' : 'AM'];
 }
-// the night, by the hour (all-night): the moon crosses the window from 9:48 PM and sets about 4 AM; the room comes up
-// from 3:30 AM to 8:30 AM; the sun is up from about 6 AM and climbs to 9 AM
-const moonK = (lt) => seg(hoursAt(lt), 21.8, 28.2), sunK = (lt) => seg(hoursAt(lt), 29.8, 33), dayK = (lt) => E.io(seg(hoursAt(lt), 27.5, 32.5));
-// "Life on hold?" joins the caption as the night turns to day: the first moment the room is half way to the morning
-export const ALL_NIGHT_TURN = (() => { for (let lt = 0; lt < 7; lt += 1 / 30) if (dayK(lt) >= 0.5) return Math.round(lt * 30) / 30; return 5; })();
 // The wall clock's hands (24 h) where the corner clock is hidden; kept shots keep their round 2 time
 const WALL = { handshake: [9, 20], handover: [9, 24], 'press-one': [9, 2], go: [9, 31], 'list-draft': [10, 10], 'list-file': [11, 30], 'list-report': [12, 55],
   'list-sheet': [14, 48], 'list-invoice': [16, 20], 'send-one': [16, 45], overnight: [16, 55], 'photo-end': [21, 47] };
@@ -85,7 +75,7 @@ export const STORY_OFFICE = ['night-desk', 'photo', 'all-night', 'call', 'handsh
 // the light of each office view (day.js LIGHT); all-night runs from the night to the morning (STORY_RAMP), and ends on a
 // warmer, stronger sun than the morning's ('sunup', day.js)
 export const STORY_LIGHT = { 'night-desk': 'night', photo: 'night', 'photo-end': 'night', 'home-wait': 'homeNight', call: 'morning', handshake: 'morning', handover: 'morning', overnight: 'late' };
-export const STORY_RAMP = { 'all-night': (lt) => ['night', 'sunup', dayK(lt)] };
+export const STORY_RAMP = { 'all-night': (lt) => ['night', 'sunup', dayK(AN(lt))] };
 // how many cards of the pile are left at the start of each view (PILE_N until the list; the teal enquiry is on top of
 // it from its drop in all-night until the first list shot, where it is eaten first). Each list shot shows one helper
 // eat EAT_N cards from the top; the pile is lower again at the next cut (the other two eat off screen).
@@ -446,7 +436,8 @@ export function makeStory({ scene, office }) {
     S.visible = isStory(view) && view !== 'photo-end:2';
     newPhoto.visible = false; rep.visible = false; caseG.visible = false; callPhone.visible = false; ovCard.visible = false;
     if (!S.visible) return;
-    const lt = t - shot.a, name = shot.name, light = STORY_LIGHT[view], night = light === 'night';
+    const name = shot.name, light = STORY_LIGHT[view], night = light === 'night';
+    const lt = view === 'all-night' ? AN(t - shot.a) : t - shot.a;   // r4: the night runs faster (AN, above)
     const idx = idxOf(view), from = (v) => idx >= STORY_OFFICE.indexOf(v);
 
     // ---- the office as the story has it (the 5:02 exit is day.js's own, 'after-evening') ----

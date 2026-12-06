@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { SHOTS as S, DURATION, STORY } from './src/shots.js';
+import { AN_INV, ALL_NIGHT_TURN } from './src/night.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
 const LIB = arg('lib', 'C:/Users/Meow/Documents/ChatGPT/Cavies Studio/studio-os/design/library');
@@ -97,10 +98,13 @@ each(11, (i) => cue(A('night-desk', 0.3 + i * 0.3), 'tap', -18)); cue(A('night-d
 cue(A('split', 0.3), 'slide', -13); cue(A('split', 2.2), 'soft', -15);
 // 3: the ping of the enquiry (0.2 s), it lands on the pile (0.7 s); the head sinks (1.4 s); typing through the night
 // (2.7 to 3.9 s and 5.3 s on); "Life on hold?" joins (4.47 s, overlay.js ALL_NIGHT_TURN); 9:00 AM (6.12 s)
+// r4 (10 beats, was 12): the night after 1.8 s runs faster (story.js AN), so each cue there is set at its r3 time put
+// through AN_INV (the same moment of the picture); the typing taps keep their 0.3 s spacing; the turn is ALL_NIGHT_TURN
+const AN1 = (s) => A('all-night', AN_INV(s));
 cue(A('all-night', 0.2), 'confirm', -5); cue(A('all-night', 0.25), 'light', -11); cue(A('all-night', 0.7), 'page', -7); cue(A('all-night', 0.72), 'soft', -10);
 cue(A('all-night', 1.4), 'heavy', -18);
-each(4, (i) => cue(A('all-night', 2.75 + i * 0.3), 'tap', -19)); each(4, (i) => cue(A('all-night', 5.4 + i * 0.3), 'tap', -19));
-cue(A('all-night', 4.47), 'light', -15); cue(A('all-night', 6.12), 'sparkle', -14);
+each(4, (i) => cue(AN1(2.75) + i * 0.3, 'tap', -19)); each(4, (i) => cue(AN1(5.4) + i * 0.3, 'tap', -19));
+cue(A('all-night', ALL_NIGHT_TURN), 'light', -15); cue(AN1(6.12), 'sparkle', -14);
 // 4: the call: two ringing tones
 cue(A('call', 0.35), 'confirm', -15); cue(A('call', 1.5), 'confirm', -16);   // r3: 3 dB lower (were -12, -13)
 // 5: the handshake: three soft shakes and a wheek
@@ -163,6 +167,10 @@ const RIDE_DB = -1.9;
 const END_RIDE = [[DUCK.a + 1.5 > 53.5 ? 0 : 53.5, 0], [55.5, -1.5]];
 // From 20.5 s to 28.5 s (the handover and the press) the track is at its loudest of the first half: the bed comes back
 // only to -0.8 dB there and eases to 0 by 31 s (r3's first mix read -13.0 LUFS momentary at 26 s, at the limit).
+// Fur r4 (104 beats): the night's points follow the cut (DUCK.a, all-night now starts at 8.13 s, was 8.73 s). The other
+// points are the track's own loud stretches, and the music is not re-timed (film second s is the track's 9 + s), so they
+// stay where the track has them: 16 to 17 s, 20.5 to 28.5 s and the loud bars from 55.0 s. The call now ends at 16.7 s
+// (was 18.4 s), so the hold to 17.5 s covers the track's two loud seconds, as before.
 const RIDE = STORY ? [[0, 0], [DUCK.a, 0], [DUCK.a + 1.5, RIDE_DB], [17.5, RIDE_DB], [20.5, -0.8], [28.5, -0.8], [31, 0], ...END_RIDE] : null;
 const rideExpr = (pts) => { let e = `${pts[pts.length - 1][1]}`;
   for (let i = pts.length - 2; i >= 0; i--) { const [t0, v0] = pts[i], [t1, v1] = pts[i + 1]; e = `if(lt(t,${t1}),${v0}+(${v1 - v0})*(t-${t0})/${(t1 - t0).toFixed(4)},${e})`; }

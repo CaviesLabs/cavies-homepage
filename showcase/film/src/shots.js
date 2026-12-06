@@ -57,30 +57,32 @@ const oldList = [
 // Pass 4 (TREATMENT-3.md, "Pass 2: Meow's notes on the animatic", 5 Dec 2026): 18 shots, 115 beats. The split
 // replaces home-wait and photo: one frame, two halves side by side (`split`: the view of each half, left and right).
 const storyList = [
-  ['night-desk', 8],                     // 1   9:47 PM  the owner types alone; the phone: "Dinner's getting cold"
-  ['split', 7, { split: ['home-wait', 'photo'] }],   // 2   9:47 PM  the dinner table at home | the photo on the desk
-  ['all-night', 12],                     // 3   9:48 PM to 9:00 AM  one more enquiry; the night runs into day
-  ['call', 5],                           // 4   9:00 AM  the paw holds the phone: "Cavies Studio", "Calling"
+  ['night-desk', 7],                     // 1   9:47 PM  the owner types alone; the phone: "Dinner's getting cold" (r4: 8 beats to 7)
+  ['split', 7, { split: ['home-wait', 'photo'], was: 8 }],   // 2   9:47 PM  the dinner table at home | the photo on the desk
+  ['all-night', 10],                     // 3   9:48 PM to 9:00 AM  one more enquiry; the night runs into day (r4: 12 beats to 10)
+  ['call', 5, { was: 27 }],              // 4   9:00 AM  the paw holds the phone: "Cavies Studio", "Calling"
   ['handshake', 6],                      // 5   the Cavies rep and the owner shake paws
   ['handover', 6],                       // 6   the case on the desk: the button and three helpers come out
   ['press-one', 5, { was: 24 }],         // 7   the paw presses the button
   ['go', 4],                             // 8   the helpers run to the pile
-  ['list-draft', 4],                     // 9   Proposals.
-  ['list-file', 4],                      // 10  Filing.
-  ['list-report', 4],                    // 11  Reports.
-  ['list-sheet', 4],                     // 12  Spreadsheets.
-  ['list-invoice', 4],                   // 13  Invoices.
+  ['list-draft', 4, { was: 53 }],        // 9   Proposals.
+  ['list-file', 4, { was: 57 }],         // 10  Filing.
+  ['list-report', 4, { was: 61 }],       // 11  Reports.
+  ['list-sheet', 4, { was: 65 }],        // 12  Spreadsheets.
+  ['list-invoice', 4, { was: 69 }],      // 13  Invoices.
   ['send-one', 7, { was: 55 }],          // 14  "Send P-0412 to Dana?" and the paw presses Send
   // 'overnight' (7 beats, "The long runs go overnight.") was cut on Meow's note of 6 Dec 2026 (fur r3): the laptop shut
   // in 'done' says the cavies keep working. Its view stays in story.js, unused.
-  ['done', 7, { cam: 'after-evening', lead: 0.3, stored: 87 }],    // 15  the laptop shut, a wave, the owner leaves; the lamp stays on
-  ['dinner', 7, { cam: 'after-dinner', was: 68 }],     // 16  6:30 PM  home
+  ['done', 7, { cam: 'after-evening', lead: 0.3 }],    // 15  the laptop shut, a wave, the owner leaves; the lamp stays on
+  ['dinner', 6, { cam: 'after-dinner', was: 68 }],     // 16  6:30 PM  home (r4: 7 beats to 6)
   ['photo-end', 14, { mid: 4, was: 83, stored: 101 }], // 17  the photo, the new photo | the end card (10 beats)
 ];
-// `stored` (fur r3): the beat the shot started on when its finished fur frames were made (round 2, before 'overnight'
-// was cut), so assemble.py reads frame n of today's cut from frame n - (a - stored) of its folder. The picture does not
-// change: 'done' is posed from its own start, and of photo-end only the end card (from its inner cut) is read this way;
-// its photo is read through `was`, as before.
+// Fur r4 (Meow's eight notes, 7 Dec 2026): 104 beats, 1,787 frames, 59.57 s. Three shots that are rendered again lose
+// beats (night-desk 8 to 7, all-night 12 to 10, dinner 7 to 6), so every shot after night-desk starts earlier. A kept
+// shot is posed at the time its finished frames were made (`was`: the split's right half, the call, the five list
+// shots, send-one, photo-end), so its picture does not change, and assemble.py reads frame n of today's cut from
+// frame n - (a - was) of its folder (KEPT there). The shots rendered again are posed at today's time (press-one keeps
+// round 2's `was`, as r3 rendered it) and their frames are numbered by today's cut, in out/final-r4/<shot>/.
 // The split's halves: `?half=left` or `?half=right` on the page (`--half left` in node) draws that half's view
 // full frame, as a plain view, so its passes and film.state() are those of an ordinary shot (the fur can follow).
 // Without it the page draws both halves and lays them side by side (main.js, SPLIT in story.js).

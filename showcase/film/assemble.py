@@ -55,6 +55,13 @@ last = cut[-1][2]
 # plate changed in pass 5) and is rendered at today's numbers; so is the end card of photo-end (from its inner cut on:
 # it was rebuilt and grew in pass 4); only its photo, before the inner cut, is read from round 2's frames.
 KEPT = ('night-desk', 'send-one', 'dinner', 'photo-end') if STORY else ()
+# Fur r4 (Meow's eight notes, 7 Dec 2026): 104 beats. Nine shots are rendered again, at today's frame numbers, into
+# out/final-r4/<shot>/ (never over r3's frames in out/final-story/, which slice 2 and the kept shots still need). The
+# kept shots are posed at the time their frames were made (`was` in shots.js) and read from out/final-story/ at
+# n - (a - was): the call, the five list shots, send-one and the photo of photo-end; the end card through `stored`.
+R4 = ('night-desk', 'split', 'all-night', 'handshake', 'handover', 'press-one', 'go', 'done', 'dinner') if STORY else ()
+R4_ROOT = 'out/final-r4'
+if STORY: KEPT = ('call', 'list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice', 'send-one', 'photo-end')
 # Fur r3 (6 Dec 2026): 'overnight' was cut, so the shots after it start 7 beats (120 frames) earlier. Their finished
 # frames keep their round 2 numbers on disk (nothing renamed): `stored` in shots.js is where each was numbered from, and
 # frame n is read from n - (a - stored). done whole, and photo-end's end card (its photo is read through `was`, above).
@@ -62,9 +69,10 @@ owner, shift = {}, {}
 for name, a, b, was, mid, stored in cut:
     for n in range(a, b + 1):
         owner[n] = name
+        if name in R4: continue                                                # rendered again at today's numbers
         if name in KEPT and (mid is None or n < mid): shift[n] = a - was if was is not None else 0
         elif stored is not None: shift[n] = a - stored
-src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else (lambda n: f'{FINAL}/{owner[n]}/{n - shift.get(n, 0):04d}.png')
+src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else (lambda n: f'{R4_ROOT if owner[n] in R4 else FINAL}/{owner[n]}/{n - shift.get(n, 0):04d}.png')
 
 if A.frames:                                                                   # a few frames only (a trial): each must be there
     frames = [int(x) for x in A.frames.split(',')]
