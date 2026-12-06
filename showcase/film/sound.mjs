@@ -5,7 +5,7 @@
 // Sources: studio-os/design/library (music beds by ACE-Step 1.5, effects by Stable Audio 3, all picked or kept
 // by Meow in November 2026). Nothing here is recorded from, or belongs to, a client.
 import { spawnSync } from 'node:child_process';
-import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { SHOTS as S, DURATION, STORY } from './src/shots.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
@@ -15,6 +15,9 @@ const video = arg('video', STORY ? 'out/story/one-press-story.mp4' : 'out/one-pr
 const out = arg('out', STORY ? 'out/story/one-press-story-sound.mp4' : 'out/one-press-sound.mp4');
 const cosy = process.argv.includes('--cosy');   // warmer bed, softer clicks
 const launch = process.argv.includes('--launch');   // a beat-led bed that leads the mix: the soft clicks of --cosy, the bed left bright and louder
+// --stem bed|cues|pre (story fur r3): write only that part of the mix as a WAV at --out, before the loudness pass
+// (pre: the whole mix before it), to measure the parts one by one. No picture is touched.
+const stem = arg('stem', '');
 const notch = (arg('notch', '') || '').split(',').filter(Boolean).map(Number);   // steady pad notes to take out of the bed, in Hz
 mkdirSync('out', { recursive: true });
 
@@ -99,7 +102,7 @@ cue(A('all-night', 1.4), 'heavy', -18);
 each(4, (i) => cue(A('all-night', 2.75 + i * 0.3), 'tap', -19)); each(4, (i) => cue(A('all-night', 5.4 + i * 0.3), 'tap', -19));
 cue(A('all-night', 4.47), 'light', -15); cue(A('all-night', 6.12), 'sparkle', -14);
 // 4: the call: two ringing tones
-cue(A('call', 0.35), 'confirm', -12); cue(A('call', 1.5), 'confirm', -13);
+cue(A('call', 0.35), 'confirm', -15); cue(A('call', 1.5), 'confirm', -16);   // r3: 3 dB lower (were -12, -13)
 // 5: the handshake: three soft shakes and a wheek
 each(3, (i) => cue(A('handshake', 0.75 + i * 0.5), 'soft', -11 - i)); cue(A('handshake', 1.05), 'wheek', -13);
 // 6: the case set down (0.55 s), the lid opens (0.8 s), the button out and over (1.3 s), it lands (2.35 s); three
@@ -121,14 +124,13 @@ each(5, (i) => cue(A('list-sheet', 0.55 + i * 0.18), 'tap', -18)); cue(A('list-s
 each(4, (i) => cue(A('list-invoice', 0.55 + i * 0.15), 'tap', -18)); cue(A('list-invoice', 1.3), 'slide', -9); cue(A('list-invoice', 1.8), 'soft', -10);
 // 14: the card, the paw presses Send at 2.1 s
 cue(A('send-one', 0.05), 'page', -7); cue(A('send-one', 2.1), 'tap', -2); cue(A('send-one', 2.18), 'confirm', -5); cue(A('send-one', 2.3), 'sparkle', -11);
-// 15: the card, the paw presses Run overnight at 2.1 s, a hop each, the first job starts
-cue(A('overnight', 0.05), 'page', -7); cue(A('overnight', 2.1), 'tap', -2); cue(A('overnight', 2.18), 'confirm', -5); cue(A('overnight', 2.3), 'wheek', -12); cue(A('overnight', 3.1), 'turn', -12);
-// 16: the old exit, 0.3 s later: the laptop shut, the cavies answer the wave, the door; results out and stamped
+// (15, 'overnight', was cut in fur r3 with its cues: the card, the paw on Run overnight, a hop each, the first job)
+// 15: the old exit, 0.3 s later: the laptop shut, the cavies answer the wave, the door; results out and stamped
 { const a = S.done.a + S.done.lead; cue(a + 0.78, 'wood', -9); cue(a + 1.65, 'wheek', -10); cue(a + 1.8, 'wheek', -12); cue(a + 2.1, 'soft', -11); cue(a + 3.4, 'wood', -14); }
 each(3, (i) => { cue(A('done', 0.5 + i * 1.1), 'turn', -12); cue(A('done', 1.15 + i * 1.1), 'wood', -11); });
-// 17: dinner
+// 16: dinner
 cue(A('dinner', 0.25), 'sparkle', -12); cue(A('dinner', 0.9), 'tap', -15); cue(A('dinner', 1.7), 'tap', -16);
-// 18: the new photo slides in (0.25 s) and settles (1.3 s); the end card (10 beats) and the cavies; on the card each
+// 17: the new photo slides in (0.25 s) and settles (1.3 s); the end card (10 beats) and the cavies; on the card each
 // element lands on a beat (overlay.js): the two lines (beats 1 and 3), the call to action (beat 5, the strongest
 // cue on the card). The music fades over the last four beats. (The address's tap at beat 6 is gone: since ?url=4, the
 // default, nothing stands under the call to action; the lockup at the top reads cavies.studio.)
@@ -143,25 +145,64 @@ cue(A('photo-end', CARD + 5 * BT), 'pop', -5); cue(A('photo-end', CARD + 5 * BT 
 const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(f));
 if (missing.length) { console.error('missing effect files:\n' + missing.join('\n')); process.exit(2); }
 
-// ---- the mix: the bed under everything, quieter at night; effects on top; one loudness pass at the end ----
+// ---- the mix: the bed under everything, quieter at night; effects on top; the loudness pass at the end ----
 // --bedfile takes a bed made for this film (sound/moods.json), outside the house library
 const bedFile = arg('bedfile', `${LIB}/music/${bed}/preview.wav`);
 if (!existsSync(bedFile)) { console.error('no such bed: ' + bedFile); process.exit(2); }
 const inputs = ['-stream_loop', '-1', '-i', bedFile]; cues.forEach((c) => inputs.push('-i', c.file));
 const DUCK = STORY ? S['all-night'] : S.night;   // the bed is quieter under the long runs at night (the story cut: the night at the desk)
-const nightDuck = `volume='if(between(t,${DUCK.a},${DUCK.b}),${STORY ? 0.6 : 0.5},1)':eval=frame`;
-// the end: the old cut fades the last 1.6 s; the story cut ends one beat short of the track's 96-beat phrase, so it
-// fades over the end card's last 4 beats (2.29 s) to silence on the last frame, not a dead stop
+// The story cut (fur r3, 6 Dec 2026; Meow: "why does the sound volume suddenly increase at around 15-16 seconds in?"):
+// until r2 the bed sat at 0.6 through all-night and came back to 1 in one frame at the call, just as the track itself
+// gets louder, and the single-pass loudnorm had raised its own gain through the quiet night. Now the bed rides slowly:
+// RIDE is [film seconds, dB], with straight lines (in dB) between the points, so it never steps. The night eases down
+// to -1.9 dB (0.8) over 1.5 s, holds through the call while the track builds, and eases back over 3 s. The old cut
+// keeps its duck.
+const RIDE_DB = -1.9;
+// The track's loudest bars start at beat 96 (55.0 s), as the end card comes in: the bed eases 1.5 dB down into them over
+// 2 s and stays there to the fade (it jumped 4.6 LU from 55 s to 56 s in r2).
+const END_RIDE = [[DUCK.a + 1.5 > 53.5 ? 0 : 53.5, 0], [55.5, -1.5]];
+const RIDE = STORY ? [[0, 0], [DUCK.a, 0], [DUCK.a + 1.5, RIDE_DB], [17.5, RIDE_DB], [20.5, 0], ...END_RIDE] : null;
+const rideExpr = (pts) => { let e = `${pts[pts.length - 1][1]}`;
+  for (let i = pts.length - 2; i >= 0; i--) { const [t0, v0] = pts[i], [t1, v1] = pts[i + 1]; e = `if(lt(t,${t1}),${v0}+(${v1 - v0})*(t-${t0})/${(t1 - t0).toFixed(4)},${e})`; }
+  return `pow(10,(${e})/20)`; };
+const nightDuck = STORY ? `volume='${rideExpr(RIDE)}':eval=frame` : `volume='if(between(t,${DUCK.a},${DUCK.b}),0.5,1)':eval=frame`;
+// the end: the old cut fades the last 1.6 s; the story cut fades over the end card's last 4 beats (2.29 s) to silence on
+// the last frame, not a dead stop. Fur r3: with 'overnight' cut the film ends at beat 108, on a bar line one bar before
+// the track's loud four-bar stretch (beats 96 to 111) drops back at beat 112, so the fade runs through its third bar
+// (r2 ended at beat 115, three beats after that drop)
 const FADE = STORY ? 4 * 0.57147 : 1.6;
 const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? `highpass=f=70,${notch.map((f) => `equalizer=f=${f}:t=q:w=5:g=-9`).join(',')}${notch.length ? ',' : ''}equalizer=f=220:t=q:w=0.9:g=-4,highshelf=f=6000:g=-2,volume=-10dB` : launch ? 'highpass=f=35,volume=-6dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - FADE).toFixed(2)}:d=${FADE}[bed]`];
-cues.forEach((c, i) => lines.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${c.db}dB,adelay=${Math.round(c.t * 1000)}:all=1[c${i}]`));
-lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,apad[mix]`);   // apad: never shorter than the picture
+if (stem !== 'bed') cues.forEach((c, i) => lines.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${c.db}dB,adelay=${Math.round(c.t * 1000)}:all=1[c${i}]`));
+if (stem === 'bed') lines.push('[bed]aresample=48000,apad[mix]');
+else if (stem === 'cues') { lines[0] = lines[0].replace(/\[bed\]$/, '[bedx]') + ';[bedx]anullsink'; lines.push(`${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length}:normalize=0:duration=longest,apad[mix]`); }
+else if (stem === 'pre') lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,apad[mix]`);
+// the story cut (fur r3): the mix is written as it is, then measured, then given one fixed gain (loudnorm in two passes,
+// linear), so nothing moves its level over time; the old cut keeps its single dynamic pass
+else if (STORY) lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,apad[mix]`);
+else lines.push(`[bed]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,apad[mix]`);   // apad: never shorter than the picture
 const GRAPH = STORY ? 'out/story/sound-graph.txt' : 'out/sound-graph.txt';
 if (STORY) mkdirSync('out/story', { recursive: true });
 writeFileSync(GRAPH, lines.join(';\n'));
 const wav = out.replace(/\.mp4$/, '.wav');
-let r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-/filter_complex', GRAPH, '-map', '[mix]', '-t', String(DURATION), wav], { stdio: 'inherit' });
+const raw = STORY && !stem ? wav.replace(/\.wav$/, '-raw.wav') : wav;
+let r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-/filter_complex', GRAPH, '-map', '[mix]', '-t', String(DURATION), raw], { stdio: 'inherit' });
 if (r.status) process.exit(r.status);
+if (stem) { console.log(`wrote the ${stem} stem to ${wav}`); process.exit(0); }
+if (STORY) {
+  // pass 1 measures the whole mix; pass 2 applies the one gain that brings it to -16 LUFS (linear=true). loudnorm falls
+  // back to its dynamic mode when that gain would push the true peak past -1.5 dBTP or the range is past 11 LU; that
+  // is refused here, so the level never rides
+  const LN = 'loudnorm=I=-16:TP=-1.5:LRA=11';
+  const json = (txt) => JSON.parse(txt.slice(txt.lastIndexOf('{'), txt.lastIndexOf('}') + 1));
+  const p1 = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', raw, '-af', `${LN}:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8' });
+  const m = json(p1.stderr);
+  const p2 = spawnSync('ffmpeg', ['-y', '-hide_banner', '-nostats', '-i', raw, '-af', `${LN}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=json,aresample=48000`, '-t', String(DURATION), wav], { encoding: 'utf8' });
+  if (p2.status) { console.error(p2.stderr); process.exit(p2.status); }
+  const n = json(p2.stderr);
+  console.log(`loudness: the mix ${m.input_i} LUFS, ${m.input_tp} dBTP, range ${m.input_lra} LU; ${n.normalization_type}, gain ${(-16 - Number(m.input_i)).toFixed(2)} dB`);
+  if (n.normalization_type !== 'linear') { console.error('loudnorm did not stay linear: lower the loud cues or the bed'); process.exit(3); }
+  rmSync(raw, { force: true });
+}
 // the sound is cut to the picture's own length (pass 1 used -shortest, and the mix, 0.03 s short, cut the last frames)
 const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' });
 const vdur = Number((probe.stdout || '').trim()) || DURATION;

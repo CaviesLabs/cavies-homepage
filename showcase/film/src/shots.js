@@ -71,11 +71,16 @@ const storyList = [
   ['list-sheet', 4],                     // 12  Spreadsheets.
   ['list-invoice', 4],                   // 13  Invoices.
   ['send-one', 7, { was: 55 }],          // 14  "Send P-0412 to Dana?" and the paw presses Send
-  ['overnight', 7],                      // 15  late afternoon: "Overnight runs", the paw presses Run overnight
-  ['done', 7, { cam: 'after-evening', lead: 0.3 }],    // 16  the laptop shut, a wave, the owner leaves; the lamp stays on
-  ['dinner', 7, { cam: 'after-dinner', was: 68 }],     // 17  6:30 PM  home
-  ['photo-end', 14, { mid: 4, was: 83 }],              // 18  the photo, the new photo | the end card (10 beats)
+  // 'overnight' (7 beats, "The long runs go overnight.") was cut on Meow's note of 6 Dec 2026 (fur r3): the laptop shut
+  // in 'done' says the cavies keep working. Its view stays in story.js, unused.
+  ['done', 7, { cam: 'after-evening', lead: 0.3, stored: 87 }],    // 15  the laptop shut, a wave, the owner leaves; the lamp stays on
+  ['dinner', 7, { cam: 'after-dinner', was: 68 }],     // 16  6:30 PM  home
+  ['photo-end', 14, { mid: 4, was: 83, stored: 101 }], // 17  the photo, the new photo | the end card (10 beats)
 ];
+// `stored` (fur r3): the beat the shot started on when its finished fur frames were made (round 2, before 'overnight'
+// was cut), so assemble.py reads frame n of today's cut from frame n - (a - stored) of its folder. The picture does not
+// change: 'done' is posed from its own start, and of photo-end only the end card (from its inner cut) is read this way;
+// its photo is read through `was`, as before.
 // The split's halves: `?half=left` or `?half=right` on the page (`--half left` in node) draws that half's view
 // full frame, as a plain view, so its passes and film.state() are those of an ordinary shot (the fur can follow).
 // Without it the page draws both halves and lays them side by side (main.js, SPLIT in story.js).
@@ -94,6 +99,12 @@ export const ORDER = list.map(([name, n, o = {}]) => {
   if (o.split) s.split = o.split;
   if (o.mid) s.mid = fr(BEAT0 + (beats + o.mid) * BEAT) - a;   // seconds into the shot
   if (o.lead) s.lead = o.lead;
+  if (o.stored !== undefined) {   // fur r3: where its finished frames are numbered from
+    s.stored = fr(BEAT0 + o.stored * BEAT);
+    // the inner cut keeps the frame it had then, counted from the shot's start (photo-end: 69 frames in; on today's grid
+    // the beat falls almost half way between two frames and would round one frame earlier). Still within 0.02 s of the beat.
+    if (o.mid) s.mid = fr(BEAT0 + (o.stored + o.mid) * BEAT) - s.stored;
+  }
   if (o.was !== undefined) { s.was = fr(BEAT0 + o.was * BEAT); s.wasB = fr(BEAT0 + (o.was + n) * BEAT); }   // the story cut: where a kept shot started and ended in round 2
   beats += n; SHOTS[name] = s; return s;
 });

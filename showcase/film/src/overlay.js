@@ -41,6 +41,10 @@ const OLD_CAPS = [
 // shown (shots 5 to 16), so the caption is clear of the people and the desk. panel: on its own dark panel, readable
 // on any room (all-night: the room runs from night to day behind it, so no colour of the room is safe for long); it
 // never dips. view: only in that view of the shot (photo-end: the photo, not the end card).
+// The last "No more" line, over the new photo in photo-end (fur r3, 6 Dec 2026; was "No more photos without you."). The one
+// place its wording lives: it is set as two lines, "No more" and the rest. Meow may still pick "No more memories without you."
+export const END_LINE = 'No more missed moments.';
+const END_HEAD = 'No more';
 const LIST = ['list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice'];
 const STORY_CAPS = STORY ? [
   { shot: 'all-night', panel: true, tl: true, lines: [{ text: 'Work piling up?', t: 0.72, join: true }, { text: 'Life on hold?', em: true, t: ALL_NIGHT_TURN }] },
@@ -51,14 +55,15 @@ const STORY_CAPS = STORY ? [
   { shot: 'go', lines: [{ text: 'The cavies do the rest.', t: 0.2 }] },
   { shot: LIST, list: true, lines: [{ text: ['Proposals.', 'Filing.', 'Reports.', 'Spreadsheets.', 'Invoices.'].join(' '), words: LIST.map((n) => S[n].a - S[LIST[0]].a + 0.08), join: true }] },
   { shot: 'send-one', lines: [{ text: 'Everything is one click.', t: 0.3 }] },
-  { shot: 'overnight', lines: [{ text: 'The long runs go overnight.', t: 0.4 }] },
   { shot: 'done', lines: [{ text: 'No more late nights.', t: 0.75 }] },
   { shot: 'dinner', lines: [{ text: 'No more', t: 0.35 }, { text: 'skipped dinners.', t: 0.55 }] },   // two lines: on one the full stop met the puppy
-  { shot: 'photo-end', view: 'photo-end', tr: true, lines: [{ text: 'No more photos', t: 1.35 }, { text: 'without you.', t: 1.6 }] },
+  // r3: the words start earlier (0.7 s, were 1.35), so the whole line stands 0.85 s before the cut to the end card
+  { shot: 'photo-end', view: 'photo-end', tr: true, lines: [{ text: END_HEAD, t: 0.7 }, { text: END_LINE.slice(END_HEAD.length).trim(), t: 0.92 }] },
 ] : [];
 const CAPS = STORY ? STORY_CAPS : OLD_CAPS;
 // the corner clock (story cut only): which shots make it land larger for a moment (the 9:47 PM mirror)
 const CLOCK_BIG = ['night-desk'];
+const CLOCK = false;   // fur r3: no corner clock in any shot
 // Chips that tick as the job sets itself up: [label, seconds into the job shot]
 const CHIPS = [['Job J-0188', 0.5], ['Folders', 1.6], ['Your templates', 2.9], ['Fees locked', 3.4]];
 const STEP = 0.08; // seconds between words
@@ -138,7 +143,9 @@ export function buildOverlay(root) {
       const END = STORY ? 'photo-end' : 'end';
       const on = view === `${END}:2`; end.style.visibility = on ? 'visible' : 'hidden';
       // the corner clock: the same corner in every shot of the story cut but the end card; it changes hard at a cut
-      const ck = STORY && !on && storyClock(shot.name, t - shot.a);
+      // fur r3 (Meow, 6 Dec 2026: "let's remove the time from the top left corner entirely"): the scenes carry the time
+      // (the phone, the wall clock, the window), so the corner clock is never shown. CLOCK brings it back.
+      const ck = STORY && CLOCK && !on && storyClock(shot.name, t - shot.a);
       clock.style.visibility = ck ? 'visible' : 'hidden';
       if (ck) {
         clock.textContent = `${ck[0]}:${String(ck[1]).padStart(2, '0')} ${ck[2]}`;

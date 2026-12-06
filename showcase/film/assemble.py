@@ -46,7 +46,7 @@ def png_ok(path):
 # the cut, from the film's own module: [name, first frame, last frame]
 js = ("import('./src/shots.js').then(m => console.log(JSON.stringify("
       "m.ORDER.map(s => [s.name, Math.round(s.a * 30), Math.round(s.b * 30) - 1, s.was === undefined ? null : Math.round(s.was * 30), "
-      "s.mid === undefined ? null : Math.round((s.a + s.mid) * 30)]))))")
+      "s.mid === undefined ? null : Math.round((s.a + s.mid) * 30), s.stored === undefined ? null : Math.round(s.stored * 30)]))))")
 cut = json.loads(subprocess.run(['node', '-e', js, '--'] + (['--cut', 'story'] if STORY else []), capture_output=True, text=True, check=True).stdout)
 last = cut[-1][2]
 # The story cut's kept shots (fur pass, 5 Dec 2026): their fur frames were rendered on 4 Dec, when the story cut was
@@ -55,11 +55,15 @@ last = cut[-1][2]
 # plate changed in pass 5) and is rendered at today's numbers; so is the end card of photo-end (from its inner cut on:
 # it was rebuilt and grew in pass 4); only its photo, before the inner cut, is read from round 2's frames.
 KEPT = ('night-desk', 'send-one', 'dinner', 'photo-end') if STORY else ()
+# Fur r3 (6 Dec 2026): 'overnight' was cut, so the shots after it start 7 beats (120 frames) earlier. Their finished
+# frames keep their round 2 numbers on disk (nothing renamed): `stored` in shots.js is where each was numbered from, and
+# frame n is read from n - (a - stored). done whole, and photo-end's end card (its photo is read through `was`, above).
 owner, shift = {}, {}
-for name, a, b, was, mid in cut:
+for name, a, b, was, mid, stored in cut:
     for n in range(a, b + 1):
         owner[n] = name
         if name in KEPT and (mid is None or n < mid): shift[n] = a - was if was is not None else 0
+        elif stored is not None: shift[n] = a - stored
 src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else (lambda n: f'{FINAL}/{owner[n]}/{n - shift.get(n, 0):04d}.png')
 
 if A.frames:                                                                   # a few frames only (a trial): each must be there
@@ -69,11 +73,11 @@ if A.frames:                                                                   #
 elif STORY:                                                                    # each frame from its own source; other files in a folder
     frames = list(range(0, last + 1))                                          # (an earlier round's frames, kept layers) are left alone
     faults = [f'frame {n} ({owner[n]}): not a whole 1920x1080 PNG at {src(n)}' for n in frames if not png_ok(src(n))]
-    print(f'{len(cut)} shots, frames 0 to {last} ({last + 1}), {len(shift)} of them from the kept shots; faults: {len(faults)}')
+    print(f'{len(cut)} shots, frames 0 to {last} ({last + 1}), {sum(1 for v in shift.values() if v)} of them read from other numbers; faults: {len(faults)}')
 else:
     frames = list(range(0, last + 1))
     faults, seen = [], {}
-    for name, a, b, _, _ in cut:
+    for name, a, b, *_ in cut:
         d = f'{FINAL}/{name}'
         if not os.path.isdir(d): faults.append(f'{name}: no folder'); continue
         for f in os.listdir(d):
