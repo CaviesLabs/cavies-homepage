@@ -31,6 +31,126 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## Meow's eight notes (7 Dec 2026)
+
+Meow's notes on `one-press-story-fur-r3.mp4` (studio-os `growth/showcase/TREATMENT-3.md`, "Pass 5"; his pictures in the
+showcase output folder, `r3-notes/`). Slice 1 of 2: the code, the trial frames in fur and three sheets
+(`one-press-story-fur-r4-trial.jpg`, `one-press-desk-r1-sheet.jpg`, `one-press-story-r4-trims.jpg`). Slice 2 renders.
+Everything here is the story cut only (`STORY`, or a view only the story cut has); the old 26-shot cut still renders.
+
+**The 3D check** (new, notes 1 and 7). `film.clear()` (main.js) spreads points over the surfaces of the visible objects
+named `clr-*` (the office lamp, laptop, chair and run screen; the home table, its pot, its plates and the three home
+chairs), in world space, at most 6,000 an object. `passes.mjs --only clear` writes them per frame (`clear.json`), and
+`blender/family_film.py --clearance <clear.json> --nofur --density 0.05` poses the Blender bodies exactly as for the
+render and prints, per frame, the signed distance from each body's skin to each object (negative: inside; inside is
+told by ray crossings piece by piece, so it holds where a piece's normals face inward, as the scarf's do). It renders
+nothing. The coat stands about 0.15 off the skin (0.22 x 1.2 long, leaning); the feet's felt 0.04.
+
+```
+node passes.mjs --cut story --shot done --dir <d> --only state,clear --frames 1384,1386,...
+python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" \
+  -b -P blender/family_film.py -- --state <d>/state.json --out <d>/x --clearance <d>/clear.json --nofur --density 0.05
+```
+
+1. **Bodies on the table** (home-wait in the split, and dinner). Cause: the seats were 0.1 to 0.3 into the table's edge
+   (measured: the daughter -0.24 into the table, -0.30 into the pot, -0.31 into her plate; the partner -0.13; the owner
+   -0.14 at dinner), the pot stood behind the table's middle, in front of the daughter, and her chin rested on her
+   paws on the table. Fix (day.js `PLACES_R4`, `POT_R4`, `PLATES_R4`, `FEET_DOWN`): the owner's and partner's seats
+   0.35 further out, the daughter's 0.45 back; the pot in the middle of the table at 0.85, plates at (-1.95, -0.45),
+   (1.95, -0.45) and (0, -1.8), each 0.14 or more from the table's edge, 0.18 or more from the pot and its handles;
+   the feet let down 0.36 over the seat's edge (the state now carries `feet` to Blender), their tops 0.1 under the
+   table top; at 9:47 PM the daughter slumps with her paws in her lap, her ears dropping flat, her head sinking toward
+   her side of the table. Measured after: table 0.065 or more (the feet, under its underside), plates 0.27 or more, pot
+   1.15 or more, in every checked frame of both shots. The only contact left is each member with its own chair (the
+   back against the chair back; the daughter's feet and the partner's scarf at the seat's front, up to 0.23).
+2. **The moon.** Cause: the moon was painted into the night sky's texture with its crescent shadow, on a plane seen at
+   a slant, so it was neither round nor full. Fix (story.js): the moon and the sun are discs of their own facing the
+   camera behind the window (`placeDiscs`), a full pale cream moon with three soft craters and a soft glow, a round sun;
+   the hills on their own plane in front; their paths keep clear of the window bars. Measured on browser frames
+   (`discdiff`, a render with and without the discs): every frame with the whole disc in the pane reads moon 94 x 94
+   and sun 102 x 102, within 1 px. The moon still passes behind the window's centre bar for 0.6 s and sets behind the
+   hills, as a moon does.
+3. **Drawers.** The desk's grooves and handles are hidden in the story cut (day.js). In their place (story.js,
+   `pileup`): two stacked archive boxes and an open one with folders, loose sheets, a wine bin of paper balls that
+   fills through the night (4, then up to 8), sticky notes along the top's front edge (right half only: go's caption
+   is bottom left); labels "P-0412". Shown in night-desk, all-night, handshake, handover, press-one and go; gone in
+   done. The kept shots are unchanged: their plates against r3's code at the first, middle and last frame of call,
+   the five list shots, send-one, photo-end (six frames) and the split's right half differ by 0, or by 1 on at most
+   123 pixels, which two renders of r3's own code also differ by (GPU noise).
+4. **The caption on the door.** Measured on the frame where the caption is complete (543 and 639), from the baseline
+   (y 267) to the door's top: handshake 4 px (its "y" touched the door), handover 33 px. Fix: the handshake's framing,
+   aimed 0.32 higher (story.js `HS_Y`); the captions are as they were. After: 33 px and 33 px; across every frame of
+   both shots the nearest ink, descenders included, is 18 px or more above the door.
+5. **The paw in the button.** Cause: the press came in from the viewer's side nearly level, and the pad was placed by
+   its tip along the forearm, so with a level forearm the pad's lower half sat inside the cap. Fix: the owner's paw
+   comes down from the far side, top right (he sits behind the desk), steep, so the pad faces down onto the cap and
+   the near rim stays in front of it; it rests (main.js `doPress`, `rest`): the pad's lowest point, from its ellipsoid
+   at that frame with the press squash, 0.08 over the cap top (the felt is 0.067 long), and the cap sinks under it.
+6. **Helpers at the desk's edge.** Feet against every desk edge, from the state (cavy.js's four feet, a body 1.3
+   wide): r3's least margins were -0.19 (ginger over the left end in done), -0.08 (teal at the front in handover),
+   0.04 (teal in go). Fix (story.js): the case 0.3 further in and the helpers leave it from its inner half; the wait
+   spots and go's run lines further back from the front edge; done's ginger 0.95 in from the left end. After: 0.67 or
+   more for every helper in every frame of done, go and handover (the need: 0.65).
+7. **The owner through the lamp.** Cause: his way to the door was a straight line 2.13 from the lamp's stem, his
+   half width 1.68 plus the shade's 0.64, mid hop as he passed: head and ears went into the shade (-0.155), and the
+   swivel chair's back swept through him as it turned (-0.57). The room behind the desk (its back edge z -1.75 to the
+   wall) is narrower than he is side on (3.36) but not facing us (2.71). Fix (day.js, story only): off the chair he
+   turns to us and hops sideways along a bent way (`EXIT`) behind the lamp, low beside it, then turns to the door; the
+   leap is shorter and lower; the chair turns with him while he sits and rolls 2.2 away to the right as he leaves.
+   The done lamp lights fur only down through its shade (a spot, the state's `shade`), so nothing passing beside the
+   shade is lit from a hand away. After, from the frame he leaves the seat (1410) to the door: chair 0.3 or more, lamp
+   0.2 or more, run screen 1.8, helpers 2.1, laptop 0.03 on that first frame and 0.27 or more after. Before 1410 he is
+   seated and r3's overlaps stay (his belly reaches the laptop's back edge as he shuts the lid, up to -0.5).
+8. **The cut** (shots.js, assemble.py, sound.mjs; the table below). night-desk 8 to 7 beats, all-night 12 to 10 (its
+   night runs 1.28 times as fast after its first 1.8 s, `src/night.js` `AN`, so the clock, the sky, the bin and its
+   cues finish; "Life on hold?" comes at `ALL_NIGHT_TURN`, 3.83 s, and stands whole 1.29 s), dinner 7 to 6. 104
+   beats, 1,787 frames, 59.57 s; the end card's fallback is not used. Kept shots are posed at their stored frame's own
+   time in whole frames (`was`; the float time once flipped list-draft's typing step), and list-file and list-sheet,
+   a frame longer on today's grid, hold their last stored frame. The r4 shots are read from `out/final-r4/<shot>/` at
+   today's numbers (`R4` in assemble.py). The sound's cues come from the same shot list; all-night's are mapped
+   through `AN_INV`; `RIDE`'s night points follow `DUCK.a`, its other points are the track's own loud stretches.
+
+| shot | r3 beats | r3 frames | r4 beats | r4 frames | r4 range | r4 picture |
+|---|---|---|---|---|---|---|
+| night-desk | 8 | 142 | 7 | 124 | 0-123 | render again |
+| split | 7 | 120 | 7 | 120 | 124-243 | render again (right half unchanged) |
+| all-night | 12 | 205 | 10 | 172 | 244-415 | render again |
+| call | 5 | 86 | 5 | 86 | 416-501 | kept (r3 467-552) |
+| handshake | 6 | 103 | 6 | 102 | 502-603 | render again |
+| handover | 6 | 103 | 6 | 103 | 604-706 | render again |
+| press-one | 5 | 85 | 5 | 86 | 707-792 | render again |
+| go | 4 | 69 | 4 | 69 | 793-861 | render again |
+| list-draft | 4 | 69 | 4 | 68 | 862-929 | kept (r3 913-980) |
+| list-file | 4 | 68 | 4 | 69 | 930-998 | kept (r3 982-1049, its last frame twice) |
+| list-report | 4 | 69 | 4 | 68 | 999-1066 | kept (r3 1050-1117) |
+| list-sheet | 4 | 68 | 4 | 69 | 1067-1135 | kept (r3 1119-1186, its last frame twice) |
+| list-invoice | 4 | 69 | 4 | 68 | 1136-1203 | kept (r3 1187-1254) |
+| send-one | 7 | 120 | 7 | 120 | 1204-1323 | kept (r3 1256-1375) |
+| done | 7 | 120 | 7 | 120 | 1324-1443 | render again |
+| dinner | 7 | 120 | 6 | 103 | 1444-1546 | render again |
+| photo-end | 14 | 240 | 14 | 240 | 1547-1786 | kept (end card from 1616) |
+| **total** | **108** | **1,856** | **104** | **1,787** | 59.57 s | 999 frames to render |
+
+**The fur trial** (slice 1): one frame for each note, in fur, through every stage, the final frames into
+`out/r4-trial/<shot>/` (scratch; the captions were laid on for the sheet as `assemble.py` lays them). Frames: split
+200 (home-wait), all-night 300 (the moon), handshake 543, handover 639 (the captions' last whole frame), press-one 764
+(the deepest press), done 1340 (helpers), 1418 and 1424 (the owner's nearest pass to the lamp), dinner 1525 (the peak of
+eating). `out/r4-scratch/trial.sh` runs, for each, `render_shot.py --cut story --shot <shot> --frames <n> --stage
+passes|blender|join --no-queue --final-root out/r4-trial`: the passes and the join under `job_slots.py --who
+"cavies-film render" --units 4`, Blender under `gpu_lock.py --who "cavies-film blender"`. Seconds a frame: Blender 12 to
+51 (the home's build is 33 to 36 of that, once a run), the join 7 to 11, the passes under a second. Seen in fur: the
+moon 92 x 92 px at its edge; at 1418 the owner's glasses rim passes behind the shade's edge (the shade is drawn in
+front, as in the browser's own depth: the shade 18.1 to 18.3 from the camera, the rim 19.6); the press pad on the cap,
+the near rim whole; the daughter's chin over the pot at dinner, her face above it at 9:47 PM.
+
+**Slice 2, the render.** The r4 shots in full, each `python render_shot.py --cut story --shot <shot> --final-root
+out/final-r4` (it queues its own stages): night-desk 124, split 120, all-night 172, handshake 102, handover 103,
+press-one 86, go 69, done 120, dinner 103 frames, 999 in all. Extrapolated from the trial: Blender about 20 s a frame
+(about 5.5 hours), the join about 8 s (about 2.2 hours, beside it under the queue). Then, as r3 was made (`out/r3-film.sh`),
+`python assemble.py --cut story --keep-overlay --out out/story/one-press-story-fur-r4-silent.mp4` (the kept shots from
+their stored frames, the r4 shots from `out/final-r4/`) and `node sound.mjs --cut story --launch --bedfile
+out/stylin-from-9s.wav --video out/story/one-press-story-fur-r4-silent.mp4 --out out/story/one-press-story-fur-r4.mp4`.
+
 ## The story cut in fur, round 2: four changes and group A (6 Dec 2026)
 
 The whole render is three groups. Group A is `split`, `all-night`, `call` and `handshake`; the browser passes of every
