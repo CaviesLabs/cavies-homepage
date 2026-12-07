@@ -28,12 +28,19 @@
 //   6. a set's own pieces and the ground under them;
 //   7. two figures' paws in each other (the handshake): a pair of figures whose every crossing point is within 0.5 of a
 //      paw of each.
+// Fur r7 (Meow's note on r6, the rep's arm through the desk, which this check called hidden): a pair with a body in it
+// (every body is furred in the film) is in view when one of its crossing points, grown by the fur's length (FUR, 0.15),
+// is in the frame and no solid prop is in front of it on the camera's ray: bodies are not counted in front (the fur can
+// show past the bare body), and the ray may stop up to FUR short. A pair of props keeps the strict test.
+// Meant pairs (the list above) are measured too and marked `meant` with its number; check-pierce.mjs prints one again
+// when it is deeper than MEANT_DEPTH by more than 0.05. REVIEWED (at the end): pairs in view that were read against
+// the fur film and left, each with its reason; printed again in the same way when deeper than reviewed by over 0.05.
 // A pair counts when it is deeper than the tolerance, 0.03 (about 4 px at the office's framings): a sheet of paper
 // under a box's rounded edge, a thing set flush on the floor or into the wall meet by 0.01 to 0.03 and are not
 // through anything.
 import * as THREE from 'three';
 
-const SAMPLE = 0.02, NEAR = 0.03, MAXPTS = 9000;
+const SAMPLE = 0.02, NEAR = 0.03, MAXPTS = 9000, FUR = 0.15;
 const RAYS = [new THREE.Vector3(0.5773, 0.5774, 0.5774).normalize(), new THREE.Vector3(-0.71, 0.31, 0.63).normalize(), new THREE.Vector3(0.21, -0.83, -0.51).normalize()];
 
 // ---------- a mesh's triangles in world space, with a BVH ----------
@@ -181,10 +188,10 @@ export function makePierce({ scene, camera, pose, cavies, family, SPLIT }) {
     (a, b) => b.body && b.key.startsWith('helper') && a.root.userData.eaten === b.key,   // 5. a card being eaten
     (a, b) => b.room && a.key.startsWith('Mesh#') && a.root.parent === scene,       // 6. a set and the ground
   ];
-  const excluded = (a, b) => EXCLUDE.some((f) => f(a, b) || f(b, a));
+  const excluded = (a, b) => { const i = EXCLUDE.findIndex((f) => f(a, b) || f(b, a)); return i < 0 ? 0 : i + 2; };   // the header's number, 0 if not meant
 
   function measure(t, half = null, opts = {}) {
-    const tol = opts.tol ?? 0.03;
+    const tol = opts.tol ?? 0.03, strict = !!opts.strict;   // strict: r6's test of in view for every pair (to compare)
     pose(t, half); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
     // the visible solid meshes, grouped into things
     const things = new Map(); const all = [];
@@ -200,8 +207,8 @@ export function makePierce({ scene, camera, pose, cavies, family, SPLIT }) {
     const pairs = [];
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const A = list[i], B = list[j];
-      if (!A.box.intersectsBox(B.box) || excluded(A, B)) continue;
-      const res = { a: label(A), b: label(B), depth: 0, at: null, cross: [] };
+      if (!A.box.intersectsBox(B.box)) continue;
+      const res = { a: label(A), b: label(B), depth: 0, at: null, cross: [], meant: excluded(A, B), furry: !strict && !!(A.body || B.body) };
       for (const ra of A.meshes) for (const rb of B.meshes) {
         if (!ra.box.intersectsBox(rb.box)) continue;
         const region = ra.box.clone().intersect(rb.box).expandByScalar(0.02);
@@ -209,11 +216,12 @@ export function makePierce({ scene, camera, pose, cavies, family, SPLIT }) {
       }
       if (res.depth <= tol) continue;
       const paws = (th) => th.root.userData.arms, nearPaw = (th, p) => paws(th).some((a) => a.world.distanceTo(new THREE.Vector3(...p)) < 0.5);
-      if (paws(A) && paws(B) && [res.at, ...res.cross].every((p) => nearPaw(A, p) && nearPaw(B, p))) continue;   // 7. paws in paws
+      if (!res.meant && paws(A) && paws(B) && [res.at, ...res.cross].every((p) => nearPaw(A, p) && nearPaw(B, p))) res.meant = 7;   // 7. paws in paws
       pairs.push(res);
     }
     // visibility: the crossing points, in the frame and first on the camera's ray
-    const meshes = all.map((r) => r.m), ray = new THREE.Raycaster(), cam = camera.getWorldPosition(new THREE.Vector3()), v = new THREE.Vector3();
+    const meshes = all.map((r) => r.m), props = all.filter((r) => !r.T.body).map((r) => r.m), ray = new THREE.Raycaster(), cam = camera.getWorldPosition(new THREE.Vector3()), v = new THREE.Vector3();
+    const side = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);   // the camera's right, for the fur's reach on screen
     const strip = SPLIT && half ? SPLIT.w / 2 : null;
     const gone = SPLIT && half === 'right' && opts.shotA !== undefined && SPLIT.layout(t - opts.shotA).right.alpha < 0.05;   // the right half not in yet
     for (const p of pairs) {
@@ -221,10 +229,12 @@ export function makePierce({ scene, camera, pose, cavies, family, SPLIT }) {
       for (const c of p.cross) {
         v.set(c[0], c[1], c[2]); const d = v.distanceTo(cam), s = v.clone().project(camera);
         const x = (s.x + 1) / 2 * 1920, y = (1 - s.y) / 2 * 1080;
-        if (gone || s.z > 1 || x < 0 || x > 1920 || y < 0 || y > 1080 || (strip && Math.abs(x - 960) > strip)) continue;
+        // fur r7: a body's fur reaches FUR past the crossing, on screen too (m pixels)
+        const m = p.furry ? Math.abs((v.clone().addScaledVector(side, FUR).project(camera).x - s.x) / 2 * 1920) : 0;
+        if (gone || s.z > 1 || x < -m || x > 1920 + m || y < -m || y > 1080 + m || (strip && Math.abs(x - 960) > strip + m)) continue;
         ray.set(cam, v.clone().sub(cam).normalize()); ray.near = 0; ray.far = d + 0.1;
-        const hit = ray.intersectObjects(meshes, false).find((h) => solid(h.object));
-        if (!hit || hit.distance >= d - 0.05) { vis++; if (!px) px = [Math.round(x), Math.round(y)]; }
+        const hit = ray.intersectObjects(p.furry ? props : meshes, false).find((h) => solid(h.object));
+        if (!hit || hit.distance >= d - 0.05 - (p.furry ? FUR : 0)) { vis++; if (!px) px = [Math.round(Math.min(1919, Math.max(0, x))), Math.round(Math.min(1079, Math.max(0, y)))]; }
       }
       p.visible = vis; p.px = px; p.crossN = p.cross.length; delete p.cross;
       p.depth = +p.depth.toFixed(3); p.at = p.at && p.at.map((x) => +x.toFixed(2));
@@ -291,3 +301,66 @@ export function makePierce({ scene, camera, pose, cavies, family, SPLIT }) {
   }
   return { measure, outline };
 }
+
+// ---- fur r7: what was read against the fur film ----
+// MEANT_DEPTH: each meant pair's deepest depth on the run that recorded it (shot|a|b, a and b in label order);
+// check-pierce.mjs prints a meant pair again when it goes over this by more than 0.05, or when it is not listed.
+export const MEANT_DEPTH = {
+  "handshake|case|rep": 0.066,
+  "handshake|owner|rep": 0.174,
+  "handover|case|helper2": 0.308,
+  "handover|case|helper1": 0.296,
+  "handover|case|helper0": 0.337,
+  "press-one|button|paw": 0.072,
+  "list-draft|enquiry|helper2": 0.132,
+  "list-draft|helper2|pile": 0.234,
+  "list-file|helper0|pile": 0.235,
+  "list-report|helper2|pile": 0.263,
+  "list-sheet|helper0|pile": 0.199,
+  "list-invoice|helper1|pile": 0.237,
+  "dinner|owner|set-K/Lathe#999": 0.15,
+  "dinner|partner|set-K/Lathe#1005": 0.244,
+  "dinner|child|set-K/Lathe#1011": 0.214,
+};
+// REVIEWED: pairs in view that were read against the fur film's frames and left: shot, the two things, the frames read,
+// the depth read, and why it does not show. Printed again when deeper than `depth` by more than 0.05.
+export const REVIEWED = [
+  { shot: "night-desk", a: "desk", b: "owner", frames: "0-123", read: 62, depth: 0.262, why: "seated: under the desk top, behind the laptop" },
+  { shot: "split(left)", a: "room(set-K)", b: "pup", frames: "124-243", read: 124, depth: 0.103, why: "the pup's feet sink into the rug's pile" },
+  { shot: "all-night", a: "desk", b: "owner", frames: "244-415", read: 296, depth: 0.599, why: "seated: under the desk top, behind the laptop" },
+  { shot: "call", a: "desk", b: "paw", frames: "416-501", read: 470, depth: 0.44, why: "the arm comes up from below the frame" },
+  { shot: "call", a: "paw", b: "pile", frames: "416-501", read: 464, depth: 0.174, why: "the arm passes in front of the pile; fur covers it" },
+  { shot: "handshake", a: "desk", b: "owner", frames: "502-603", read: 540, depth: 0.078, why: "the body's edge under the desk top; fur covers it" },
+  { shot: "handshake", a: "desk", b: "rep", frames: "502-603", read: 506, depth: 0.077, why: "the body's edge under the desk top; fur covers it" },
+  { shot: "handover", a: "desk", b: "owner", frames: "604-706", read: 646, depth: 0.267, why: "seated: under the desk top, behind the laptop" },
+  { shot: "handover", a: "desk", b: "helper0", frames: "604-666", read: 666, depth: 0.508, why: "one frame, still in the case as it climbs out" },
+  { shot: "handover", a: "desk", b: "helper2", frames: "604-652", read: 652, depth: 0.12, why: "one frame, climbing out of the case; fur covers it" },
+  { shot: "handover", a: "helper0", b: "helper1", frames: "604-690", read: 690, depth: 0.311, why: "deep only while packed in the closed case; in view at 690 only, fur meets fur" },
+  { shot: "handover", a: "helper0", b: "helper2", frames: "604-652", read: 652, depth: 0.244, why: "deep only while packed in the closed case; in view at 652 only, fur meets fur" },
+  { shot: "handover", a: "helper1", b: "helper2", frames: "604-706", read: 670, depth: 0.29, why: "deep only while packed in the case; in view side by side on the desk, fur meets fur" },
+  { shot: "handover", a: "button", b: "case", frames: "636-648", read: 636, depth: 0.062, why: "the button sits in the open case" },
+  { shot: "handover", a: "helper2", b: "button", frames: "654-654", read: 654, depth: 0.065, why: "one frame under the lifted button; fur covers it" },
+  { shot: "press-one", a: "photo-frame", b: "paw", frames: "735-777", read: 769, depth: 0.517, why: "the blurred arm passes in front, at the frame's top edge" },
+  { shot: "press-one", a: "paw", b: "story/Shape#1995", frames: "763-763", read: 763, depth: 0.048, why: "one frame, the paw on the button's ring" },
+  { shot: "list-draft", a: "desk", b: "helper2", frames: "874-892", read: 874, depth: 0.055, why: "feet 0.055 into the desk, under the caption and its blur" },
+  { shot: "list-draft", a: "pile", b: "draftS", frames: "878-882", read: 882, depth: 0.248, why: "the finished paper comes out of the pile top" },
+  { shot: "list-file", a: "desk", b: "helper0", frames: "940-954", read: 944, depth: 0.055, why: "feet 0.055 into the desk, under the caption and its blur" },
+  { shot: "list-file", a: "helper0", b: "fileF", frames: "986-986", read: 986, depth: 0.035, why: "one frame at the file's edge; fur covers it" },
+  { shot: "list-report", a: "pile", b: "reportS", frames: "1005-1015", read: 1005, depth: 0.208, why: "the finished paper comes out of the pile top" },
+  { shot: "list-report", a: "desk", b: "helper2", frames: "1009-1023", read: 1017, depth: 0.055, why: "feet 0.055 into the desk, under the caption and its blur" },
+  { shot: "list-sheet", a: "pile", b: "sheetS", frames: "1073-1073", read: 1073, depth: 0.217, why: "the finished paper comes out of the pile top" },
+  { shot: "list-sheet", a: "desk", b: "helper0", frames: "1077-1091", read: 1087, depth: 0.055, why: "feet 0.055 into the desk, under the caption and its blur" },
+  { shot: "list-sheet", a: "helper0", b: "sheetS", frames: "1117-1123", read: 1117, depth: 0.083, why: "the sheet's edge at the cheek; fur covers it" },
+  { shot: "list-invoice", a: "pile", b: "invS", frames: "1142-1142", read: 1142, depth: 0.192, why: "the finished paper comes out of the pile top" },
+  { shot: "list-invoice", a: "desk", b: "helper1", frames: "1146-1160", read: 1152, depth: 0.054, why: "feet 0.055 into the desk, under the caption and its blur" },
+  { shot: "send-one", a: "paw", b: "story/Extrude#2064", frames: "1268-1274", read: 1270, depth: 0.065, why: "the paw on the send button, a press" },
+  { shot: "done", a: "desk", b: "owner", frames: "1324-1408", read: 1342, depth: 0.566, why: "seated, behind the three helpers" },
+  { shot: "done", a: "owner", b: "clr-laptop", frames: "1324-1408", read: 1338, depth: 0.599, why: "seated, behind the three helpers" },
+  { shot: "done", a: "clr-screen", b: "result-1", frames: "1340-1342", read: 1340, depth: 0.149, why: "the result card leaves through the screen's lower edge (meant)" },
+  { shot: "done", a: "clr-screen", b: "result-2", frames: "1372-1376", read: 1372, depth: 0.151, why: "the result card leaves through the screen's lower edge (meant)" },
+  { shot: "done", a: "helper0", b: "helper2", frames: "1396-1436", read: 1396, depth: 0.04, why: "fur meets fur (0.04)" },
+  { shot: "done", a: "clr-screen", b: "result-3", frames: "1406-1408", read: 1406, depth: 0.149, why: "the result card leaves through the screen's lower edge (meant)" },
+  { shot: "dinner", a: "room(set-K)", b: "pup", frames: "1444-1546", read: 1444, depth: 0.1, why: "the pup's feet sink into the rug's pile" },
+];
+export const GROWTH = 0.05;
+
