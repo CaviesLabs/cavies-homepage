@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": Meow's note on r6 (the rep's arm through the desk) and six more overlaps fixed as r7, two small faults of r7 as r8: 8 December 2026 (morning)
+
+- **What shipped:** `one-press-story-fur-r8.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, true peak -2.8 dBTP). r7 (f219af5 to 9f1e72c): in `handover` the case stands on the desk when the shot opens and the rep's paws rest at its sides (the rep cannot reach over the desk top from the desk's end); the helpers run apart in `go` and ginger stops short of the pile; the pair in `send-one` sit side by side; the enquiry goes round the draft sheet in `list-draft`; the owner stops short of the shut door and the chair stays off the wall in `done`; `done` is rendered without the fur's floor clamp, which cut the teal's underside flat. `check-pierce.mjs` counts furred pairs by the fur's reach and has a `REVIEWED` list in `src/pierce.js`. r8 (94fe287, b27644f): the pair in `send-one` 0.04 right, the caption 34.5 px clear of fur (was 23); the `wood` cue at 20.68 s is out of `sound.mjs`, since no case lands any more.
+- **How to verify:** in `showcase/film`, `node check-pierce.mjs --cut story` ends `visible pairs left: 0 (reviewed and left: 36)` and `python assemble.py --cut story --check` reads 0 faults. Pictures: `one-press-story-fur-r7-fixes.jpg` and `one-press-story-fur-r8-fixes.jpg` in `output\showcase-2026-12\`.
+- **Not verified:** no agent has watched the film at speed or heard it. The seat read the two fixes sheets and about 30 frames, 7 at full size, not the 36 reviewed pairs one by one. The join flags the owner in `done` (1377 to 1443) and the paw in `send-one` (1231 to 1305), as before.
+- **Open:** Meow has not accepted a film; PR #53 stays a draft. Told to him and left: the rep no longer puts the case down (a step for the rep is his choice); the owner turns round in about 5 frames at the door; a small step by the teal's right foot in `done`; the sound's rise at 55 s; the figures on the invoice and the sheet.
+- **On disk** (`showcase/film/out/`, git-ignored, 23 GB): `final-r8` 1.8 GB, `final-r7` 4.1 GB, `final-r6` 5.8 GB, `final-r5` 5.1 GB, `final-r4` (go, handover, night-desk, press-one), `final-story` (the eight shots the cut still reads). The disk line of the entry below is stale: on Meow's word of 8 Dec the seat deleted `final` (the old cut) and every superseded shot folder, about 12 GB.
+- **Models:** Opus 5.5 (dev4) built r7 and r8, no sub-agents. Fable 5.2 (the seat) briefed and read the results.
+
 ## "One press": Meow's note on r5 (a paper through a box) fixed as r6, and a whole-film check for things through things: 8 December 2026
 
 - **What shipped:** `one-press-story-fur-r6.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, sound as r5). The leaning sheet now rests in front of the lower stacked box and touches nothing (15e3a0e). The three results cards in `done` no longer cross the screen's title (15e3a0e, `check-screen.mjs --title`). New check `check-pierce.mjs --cut story` (3a8d757) lists every pair of solid things passing through each other; its intended contacts are in `src/pierce.js`. Assembly reads `out/final-r6` (12db8b3). README section "Meow's note on r5" (91db7f6).
@@ -1051,29 +1060,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: removed the build output (`studio/out`, `.next`, `public/_img`) after the deploy; `node_modules` removed too.
 
 ---
-
-## cavies.xyz serves the site again instead of redirecting: 17 November 2026
-
-**What shipped**
-- Meow asked (17 Nov 2026) for cavies.xyz to stop redirecting to cavies.studio, because the AWS Activate application needs a website on the exact domain it names.
-- New assets-only Worker `cavies-xyz` (`studio/wrangler.xyz.jsonc`, zone route `cavies.xyz/*`), deployed with the new `npm run deploy:cf:xyz` (`studio/scripts/deploy-cf.mjs` mode `xyz`). Same static export as cavies.studio, direct form always off, no Worker code, no secrets, no `/api/enquiry`.
-- The cavies.xyz zone's Redirect Rule now matches `www.cavies.xyz` only and sends it to `https://cavies.xyz` (308, path and query kept). It used to send both hosts to cavies.studio.
-- No DNS record changed. cavies.studio, www.cavies.studio, mail records and the game subdomains were not touched.
-
-**Decisions (mine)**
-- A separate Worker instead of a second route on `cavies-studio`: the enquiry endpoint accepts `https://cavies.studio` only, so the production build's form would fail on cavies.xyz.
-- Canonical tags, robots.txt and the sitemap on cavies.xyz still name `https://cavies.studio`, so search engines keep indexing the canonical site. The pages still say cavies.studio in the contact addresses and privacy policy.
-
-**Open items**
-- Run `npm run deploy:cf:xyz` after each production deploy, or the copy drifts.
-- The 308 from cavies.xyz was the signal for the October domain move; with it gone, only the canonical tags tell Google which domain is the real one. Once AWS Activate is settled, Meow decides whether to put the redirect back (steps in `studio/docs/cloudflare-workers.md`, "cavies.xyz").
-- The retired `redirect/worker.js` and the smoke test that imports it still describe the old behaviour.
-
-**How to verify**
-- `curl -I https://cavies.xyz/` is 200; `curl -I "https://www.cavies.xyz/contact?a=1"` is 308 to `https://cavies.xyz/contact?a=1`.
-- `SITE_TEST_URL=https://cavies.xyz npm run test:smoke` passes 21 of 22; the enquiry-endpoint test fails by design (no endpoint there).
-- Checked after the deploy: home, /contact (composer, no Send button), a case page, 404, sitemap, security headers with HSTS, http to https; cavies.studio 200, www.cavies.studio 308, playables.cavies.xyz 200, MX unchanged. Not checked: screenshots (the pages are the same build as cavies.studio with the form off).
-
-**Disk**
-- Nothing new kept: the build reused `studio/out` (81 MB) and `node_modules` in the existing worktree `cavies-homepage-wt-cf`.
 
