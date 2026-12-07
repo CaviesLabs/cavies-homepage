@@ -528,9 +528,12 @@ export function makeStory({ scene, office }) {
     // the middle; teal last, in front. They start a little apart (the press close-up did not show them).
     go: [
       // (fur r4: the lines further back, teal's from z 2.1 to 1.5, lavender's from 1.2 to 0.9; r3's in the comment)
-      { y: DH, path: [ow(-3.0, 1.45), ow(-2.0, 1.55), ow(-1.0, 1.45)], t0: 0.3, t1: 1.75, f0: -0.45, f: -0.75 },   // r3 (-4.6, 2.1) (-3.1, 2.25) (-1.6, 2.1)
-      { y: DH, path: [ow(-1.7, 0.25), ow(-0.2, 0.35), ow(1.3, 0.25)], t0: 0.0, t1: 1.4, f0: -0.4, f: -0.75 },     // r3 z 0.3, 0.42, 0.3
-      { y: DH, path: [ow(-2.6, 0.85), ow(-1.2, 0.95), ow(0.2, 0.85)], t0: 0.15, t1: 1.6, f0: -0.42, f: -0.75 },    // r3 (-3.15, 1.2) (-1.65, 1.35) (-0.15, 1.2)
+      // (fur r7, the check of things through things: r4's lines stood the three 0.3 to 0.54 into each other, and ginger ran
+      // 0.51 into the pile face first and 0.26 into the laptop's front. Now ginger stops left of the pile, its nose clear,
+      // in front of the laptop; the three 1.65 apart, so the bare bodies are clear and the fur may touch. r4's in the comment)
+      { y: DH, path: [ow(-3.85, 1.6), ow(-3.15, 1.6), ow(-2.5, 1.3)], t0: 0.3, t1: 1.75, f0: -0.45, f: -0.75 },   // r4 (-3.0, 1.45) (-2.0, 1.55) (-1.0, 1.45)
+      { y: DH, path: [ow(-0.5, 0.68), ow(0.1, 0.8), ow(0.7, 0.85)], t0: 0.0, t1: 1.4, f0: -0.4, f: -0.75 },     // r4 (-1.7, 0.25) (-0.2, 0.35) (1.3, 0.25)
+      { y: DH, path: [ow(-2.3, 0.95), ow(-1.55, 1.05), ow(-0.85, 1.05)], t0: 0.15, t1: 1.6, f0: -0.42, f: -0.75 },    // r4 (-2.6, 0.85) (-1.2, 0.95) (0.2, 0.85)
     ],
     'list-draft': listPose('list-draft', 'draft', 1.4), 'list-file': listPose('list-file', 'file', 1.45), 'list-report': listPose('list-report', 'report', 1.4),
     'list-sheet': listPose('list-sheet', 'sheet', 1.4), 'list-invoice': listPose('list-invoice', 'invoice', 1.45),

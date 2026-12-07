@@ -719,7 +719,7 @@ async function boot() {
   const screenBlock = () => story.runBlock().map((p) => { const q = p.clone().project(camera); return [+((q.x + 1) / 2 * 1920).toFixed(1), +((1 - q.y) / 2 * 1080).toFixed(1)]; });
   // fur r6 (Meow's note on r5): the whole-film check of things through things (pierce.js, check-pierce.mjs)
   const pierce = makePierce({ scene, camera, pose, cavies, family, SPLIT: story ? SPLIT : null });
-  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM, clear, pierce, debug: { scene, camera, pose }, ...(story ? { screenBlock } : {}) };   // debug (fur r7): the scene for probes (out of the render)
+  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM, clear, pierce, debug: { scene, camera, pose, cavies, family }, ...(story ? { screenBlock } : {}) };   // debug (fur r7): the scene for probes (out of the render)
   window.film = film;
 
   if (CAPTURE) { update(0); return; }
