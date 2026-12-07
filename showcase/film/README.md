@@ -31,6 +31,121 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## Meow's note on r5 (7 Dec 2026)
+
+Meow's words on `one-press-story-fur-r5.mp4`: "there's a paper piercing the box here on the ground" (his picture:
+`r5-notes/1-paper-through-box.png` in the showcase output folder, a crop of `handshake`). The film is
+`one-press-story-fur-r6.mp4`.
+
+**A. The paper.** Cause: the `lean` card in story.js's pileup (r4) stood at (2.42, 0.42, FZ + 1.08), tilted 0.35 and
+turned 0.3: it stood 0.233 into the lower stacked box and 0.063 into the open box (the check below). Fix: it leans on the
+lower stacked box, set from that box's own transform: its top back edge 0.004 off the lid's front at height 0.80, its
+foot 0.026 up (on the floor sheet under it), its right edge left of the box's label, its left part past the box's corner,
+in front of the open box. The check finds nothing it passes into, at a tolerance of 0.002 as at 0.03.
+
+**B. The check of things through things** (the method change: three passes in a row failed on this kind of fault, each
+found by Meow). `node check-pierce.mjs --cut story [--shots a,b] [--step 2] [--tol 0.03] [--json f]`, src/pierce.js.
+In the film's own three.js scene, every shot of the story cut at its first, middle and last frame and every second frame
+between (a pose change lasts longer than that; both halves of the split), each pair of visible solid things that pass
+into each other by more than 0.03 (about 4 px at the office framings): every mesh's own triangles in world space, a BVH
+each; for a pair whose boxes meet, both surfaces sampled about 0.02 apart; a closed mesh's inside by ray parity (two of
+three rays), the depth by the nearest point of its surface; an open sheet (the floor, a label, the shade) by side, the
+depth the lesser of the two sides' reach. Visible: a point where the two surfaces cross is in the frame (in the split,
+in its half's strip, the right half once it shows) and the camera's ray reaches it first, to within 0.05. Bodies are the
+bare browser bodies, the clay stand-ins the Blender bodies are posed from: the fur (about 0.15) and the feet's felt (0.04)
+may brush past them, and the fur may hide or widen what the bare body shows. Left out as meant (pierce.js's header):
+parts of one model; a held thing and its holder (`userData.heldBy`); a helper and the case; the paw and the button it
+presses; a card on its way into a helper's mouth (`userData.eaten`, main.js `feed`); a set and the ground under it;
+two figures' paws in each other (the handshake). Things drawn without depth (glows, the moon and sun discs) are not
+things. One run: 974 frames in 11 minutes.
+
+The run on r6's code: 83 pairs, 47 hidden, **36 visible**. That is more than 8, so this pass fixed A only and the list
+goes to the seat. Shot, pair, deepest depth, its frame, the frames where the camera sees it (count), first seen at (px):
+
+| shot | pair | depth | frame | seen | px |
+|---|---|---|---|---|---|
+| night-desk | desk, owner | 0.262 | 70 | 0-60 (31) | 1029,658 |
+| all-night | desk, owner | 0.599 | 296 | 244-415 (65) | 1029,658 |
+| call | desk, paw | 0.440 | 470 | 416-501 (45) | 900,1026 |
+| handover | desk, owner | 0.267 | 646 | 638-706 (35) | 1315,586 |
+| handover | desk, helper0 | 0.508 | 666 | 666-666 (1) | 791,682 |
+| handover | desk, helper2 | 0.120 | 604 | 652-652 (1) | 712,677 |
+| handover | helper1, helper2 | 0.290 | 622 | 670-670 (1) | 1001,486 |
+| handover | button, case | 0.062 | 636 | 636-636 (1) | 685,640 |
+| handover | helper2, button | 0.065 | 654 | 654-654 (1) | 774,459 |
+| press-one | photo-frame, paw | 0.517 | 769 | 735-739 (3) | 1500,50 |
+| go | helper0, helper2 | 0.537 | 793 | 793-841 (15) | 458,442 |
+| go | helper1, helper2 | 0.301 | 797 | 795-831 (9) | 596,433 |
+| go | clr-laptop, helper1 | 0.257 | 831 | 807-861 (24) | 851,372 |
+| go | helper1, pile | 0.508 | 831 | 823-861 (20) | 1315,508 |
+| list-draft | enquiry, draftS | 0.254 | 868 | 868-870 (2) | 971,456 |
+| list-draft | desk, helper2 | 0.055 | 874 | 874-892 (7) | 330,959 |
+| list-draft | pile, draftS | 0.248 | 882 | 878-882 (2) | 668,714 |
+| list-file | desk, helper0 | 0.055 | 944 | 940-954 (5) | 308,970 |
+| list-file | helper0, fileF | 0.035 | 986 | 986-986 (1) | 619,581 |
+| list-report | pile, reportS | 0.208 | 1005 | 1005-1015 (2) | 883,666 |
+| list-report | desk, helper2 | 0.055 | 1017 | 1009-1023 (6) | 375,971 |
+| list-sheet | pile, sheetS | 0.217 | 1073 | 1073-1073 (1) | 692,686 |
+| list-sheet | desk, helper0 | 0.055 | 1087 | 1077-1091 (6) | 313,967 |
+| list-sheet | helper0, sheetS | 0.083 | 1117 | 1117-1123 (4) | 631,486 |
+| list-invoice | pile, invS | 0.192 | 1142 | 1142-1142 (1) | 819,694 |
+| list-invoice | desk, helper1 | 0.054 | 1152 | 1146-1160 (5) | 283,962 |
+| send-one | photo-frame, helper0 | 0.478 | 1286 | 1272-1286 (8) | 1662,537 |
+| send-one | helper0, helper1 | 0.365 | 1284 | 1204-1323 (61) | 1430,645 |
+| done | desk, owner | 0.566 | 1342 | 1396-1400 (3) | 1496,654 |
+| done | clr-screen, result-1 | 0.149 | 1340 | 1340-1342 (2) | 853,569 |
+| done | clr-screen, result-2 | 0.151 | 1372 | 1372-1376 (3) | 852,570 |
+| done | clr-screen, result-3 | 0.149 | 1406 | 1406-1408 (2) | 850,570 |
+| done | room(set-O), clr-chair | 0.150 | 1410 | 1410-1443 (18) | 1497,464 |
+| done | room(set-O), owner | 0.589 | 1436 | 1440-1440 (1) | 723,638 |
+| done | set-O/RoundedBox#479, owner | 0.600 | 1438 | 1440-1443 (3) | 617,354 |
+| dinner | room(set-K), pup | 0.100 | 1444 | 1444-1546 (53) | 1188,1024 |
+
+Read with the frames: the owner seated into the desk's back edge (night-desk, all-night, handover, done) is the belly
+behind the desk top; the call's paw is the forearm coming up through the desk to hold the phone (a kept shot); the
+helpers through each other in go and send-one are their runs and the press; helper1 runs into the pile and the laptop in
+go; the list shots' feet 0.055 into the desk top and the finished thing coming out through the pile's top are kept r2
+shots; the results cards start inside the run screen (they come out of it); the swivel chair rolls 0.15 into the wall
+from 1410; the owner walks through the wall beside the door at the end of done (the door does not open); the pup's
+feet 0.1 into the home floor. Hidden (47): among them the owner's belly into the laptop (done, all-night), the seated
+owner and his chair, helpers in each other inside the case, the home chairs' legs 0.06 to 0.1 into the rug.
+
+**C. Two faults left from r5.**
+- The title in done. Cause: each results card rose from the screen's middle on an arc 1.2 high, edge on, across the
+  title: all three of them (1344 to 1348, 1377 to 1381, 1410 to 1414; `node check-screen.mjs --cut story --title`,
+  new: each card's outline on screen against the title's band). Fix (story.js `RUN_SRC_Y`, `RUN_LIFT`): they leave from
+  the screen's lower edge on an arc 0.4 high. After: no card over the title in any of the 120 frames, the nearest
+  87.6 px. done's 53 frames whose plate changed (1340 to 1356, 1372 to 1389, 1405 to 1422) are joined again from r5's
+  kept layers.
+- The teal's hard lower edge (1390, 1430). Not a join matter: joined again with `join.py --debug`, the visibility matte
+  is 1 over the cut and the fur layer's own alpha (the Blender EXR) ends in the straight line. Left; it needs Blender.
+
+**How r6 was made.** The pileup is in the plate. Plates of the six pileup shots were drawn with r5's code (a checkout at
+72d6bb3) and r6's: press-one and go differ only by 1 level on at most 158 pixels (GPU noise; the sheet is out of
+frame), so they are kept. night-desk changes in frames 0 to 50 (the sheet at the frame's bottom edge until the push
+takes it out), all-night, handshake and handover in every frame. The patch (`patch_plate.py`: the new plate's pixels
+where the plates differ, only where the finished frame equals its old plate, grown by 8 px) was tried on the three shots
+with no kept layers and failed its proof on all three: changed pixels under the fur's and contact shadow's reach
+night-desk 161,782, all-night 454,461, handshake 2,081,764 (the join darkens the floor round the boxes). So they were
+rendered again in Blender: all-night and handshake whole, night-desk 0 to 52. handover was joined again whole from kept
+layers (604 to 665 r5's, 666 to 706 r4's, hard links in `out/final-r6/handover/layers/`); done's 53 frames from r5's.
+`assemble.py` reads `R6` and `R6_FRAMES` from `out/final-r6/`.
+
+RENDER_NOTES
+
+```
+node check-pierce.mjs --cut story --json <f>
+node check-screen.mjs --cut story --title
+bash out/r6-render/retry.sh handshake            # python render_shot.py --cut story --shot <s> --final-root out/final-r6 --keep-layers
+bash out/r6-render/retry.sh night-desk --frames 0-52
+bash out/r6-render/retry.sh all-night
+bash out/r6-render/retry.sh handover --rejoin
+bash out/r6-render/retry.sh done --rejoin --frames 1340-1356,1372-1389,1405-1422
+python assemble.py --cut story --check
+bash out/r6-film.sh
+python loudness.py out/story/one-press-story-fur-r6.mp4 --json out/r6-loud.json
+```
+
 ## Meow's two notes on r4 (7 Dec 2026)
 
 Meow's notes on `one-press-story-fur-r4.mp4`, with his three pictures in the showcase output folder, `r4-notes/`. The
