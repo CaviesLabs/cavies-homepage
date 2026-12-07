@@ -23,7 +23,7 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 **Open**: the conductor may narrow the mixed cases (list in the purge document); not done here by rule ("when unsure, keep").
 
-**How to verify**: the count command in `docs/purge-2026-12.md`; `python ~/.cavies/gate.py run`.
+**How to verify**: the count command in `docs/purge-2026-12.md`; `python ~/.cavies/gate.py run` (passed on `deae775`: 7 ran, 0 same, 2 m 06 s). A push touching `studio/tests` runs all seven checks before and after, so the gate's work per push is unchanged.
 
 **Not verified**: the 21 remaining crawl cases against a built Worker (only `node --check`); nothing deployed.
 
