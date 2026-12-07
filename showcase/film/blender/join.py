@@ -170,11 +170,12 @@ FRAME = {f['frame']: f for f in st['frames']}
 
 def cavy_layer(n, expo):
     c, zc, idx, sh = read_exr(f'{CAV}/{n:04d}.exr'); a = c[..., 3:4]
-    # fur r5 (Meow's r4 film, handover 604 to 611): a helper waiting inside the case stands 1.3 under the desk top, and its
-    # crest's tips came up through the desk in front of the case as grey grains. A helper whose place is 0.5 or more
+    # fur r5 (Meow's r4 film, handover 604 to 665): a helper waiting inside the case stands 1.3 under the desk top, and its
+    # crest's tips came up through the desk in front of the case as grey grains. A helper whose place is 1.2 or more
     # under the ground it stands on (state: matrixWorld's y, ground) is not shown at all: its pixels (the object index,
-    # edge pixels that read 0 taking the nearest number) are cleared, colour and alpha
-    hid = [cv['index'] + 1 for cv in FRAME[n].get('cavies', []) if cv.get('visible') and cv.get('ground') is not None and cv['matrixWorld'][13] < cv['ground'] - 0.5]
+    # edge pixels that read 0 taking the nearest number) are cleared, colour and alpha. Only a helper settled in the
+    # case: one rising out of it (handover 666, 0.83 under) already shows above the case and must stay
+    hid = [cv['index'] + 1 for cv in FRAME[n].get('cavies', []) if cv.get('visible') and cv.get('ground') is not None and cv['matrixWorld'][13] < cv['ground'] - 1.2]
     if hid:
         lab0 = np.rint(idx).astype(int)
         if ((a[..., 0] > 0) & (lab0 == 0)).any(): _, (iy, ix) = ndimage.distance_transform_edt(lab0 == 0, return_indices=True); lab0 = lab0[iy, ix]
