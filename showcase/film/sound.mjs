@@ -111,7 +111,9 @@ cue(A('call', 0.35), 'confirm', -15); cue(A('call', 1.5), 'confirm', -16);   // 
 each(3, (i) => cue(A('handshake', 0.75 + i * 0.5), 'soft', -11 - i)); cue(A('handshake', 1.05), 'wheek', -13);
 // 6: the case set down (0.55 s), the lid opens (0.8 s), the button out and over (1.3 s), it lands (2.35 s); three
 // helpers pop out of the case (1.55, 1.8, 2.05 s), land 0.7 s later, and hop
-cue(A('handover', 0.55), 'wood', -8); cue(A('handover', 0.8), 'flip', -8); cue(A('handover', 1.3), 'swish', -10); cue(A('handover', 2.35), 'soft', -7);
+// (fur r8, the seat's note on r7: the case is already down when the shot opens, so its landing, the wood knock at 0.55 s,
+// is gone. Its turn is still counted, so every later wood cue keeps the take it had in r7)
+turn.wood = (turn.wood || 0) + 1; cue(A('handover', 0.8), 'flip', -8); cue(A('handover', 1.3), 'swish', -10); cue(A('handover', 2.35), 'soft', -7);
 each(3, (i) => { const t0 = A('handover', 1.55 + i * 0.25); cue(t0 + 0.05, 'pop', -9); cue(t0 + 0.7, 'soft', -10); }); cue(A('handover', 2.8), 'wheek', -11); cue(A('handover', 3.05), 'wheek', -13);
 // 7: the press at 1.75 s
 cue(A('press-one', 1.71), 'soft', -8); cue(A('press-one', 1.75), 'tap', -2); cue(A('press-one', 1.83), 'confirm', -5);

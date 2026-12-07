@@ -541,7 +541,9 @@ export function makeStory({ scene, office }) {
     // (fur r7, the check of things through things: round 2's teal (3.9, -0.7) stood 0.37 into ginger (2.85, -0.35) and
     // 0.48 into the photo frame. Now side by side, teal to ginger's right and a little nearer, both bodies clear; ginger
     // turned 0.3 more to the camera, so its face stays right of the caption's end)
-    'send-one': [{ p: ow(3.9, 0.05), y: DH, f: -HALF - 0.75, pop: [2.25] }, { p: ow(2.62, -0.6), y: DH, f: -HALF - 0.4, pop: [2.32] }, null],
+    // (fur r8, the seat's note on r7: the caption's full stop ended 23 px from ginger's fur by its left foot and cheek. The
+    // pair moves 0.04 right together, so the caption's ink is at least 24 px clear of the fur in every frame)
+    'send-one': [{ p: ow(3.94, 0.05), y: DH, f: -HALF - 0.75, pop: [2.25] }, { p: ow(2.66, -0.6), y: DH, f: -HALF - 0.4, pop: [2.32] }, null],   // r7 (3.9, 0.05) (2.62, -0.6)
     // overnight: all three right of the card, turned to it; a hop each at the press, then off to the first job
     // (pass 4: further apart, a loose slant, not a tight row)
     overnight: [{ p: ow(1.6, -0.75), y: DH, f: -HALF - 0.8, pop: [2.25, 3.1] }, { p: ow(2.95, -0.1), y: DH, f: -HALF - 0.65, pop: [2.35, 3.2] }, { p: ow(4.25, 0.6), y: DH, f: -HALF - 0.5, pop: [2.45, 3.3] }],
