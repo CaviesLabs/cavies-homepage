@@ -708,7 +708,9 @@ export function makeStory({ scene, office }) {
     // finished thing comes out
     if (LIST.includes(view)) {
       const ci = LIST_CI[view]; let a0 = shot.a + 0.08;
-      if (view === 'list-draft') { ctx.feed(enq, t, a0, 0.6, ci, enqLie(), { s0: ENQ_S, s1: 0.19, len: 2.0, yaw0: ENQ_YAW }); a0 += 0.32; }
+      // (fur r7, the check of things through things: the enquiry flew from the pile through the draft sheet in front of
+      // it; now it swings forward round the sheet's right edge and across its front to the helper's mouth)
+      if (view === 'list-draft') { ctx.feed(enq, t, a0, 0.6, ci, enqLie(), { s0: ENQ_S, s1: 0.19, len: 2.0, yaw0: ENQ_YAW, via: L(3.7, DH + 1.6, 3.6) }); a0 += 0.32; }
       for (let j = 0; j < EAT_N - (view === 'list-draft' ? 1 : 0); j++) { const i = left - 1 - j; if (i < 0) break; ctx.feed(pile[i], t, a0 + j * 0.16, 0.45, ci, pile[i].userData.from, { len: 1.4, yaw0: pile[i].userData.yaw, s1: 0.5 }); }
     }
 

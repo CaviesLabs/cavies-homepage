@@ -303,7 +303,7 @@ async function boot() {
   // number tape) that is eaten from its near end instead of sliding in whole: its far end stays put, it gets shorter,
   // and the callback scrolls its texture.
   function feed(item, t, a, dur, ci, from, o = {}) {
-    const { s0 = 1, s1 = 0.5, len = 1.4, yaw0 = 0, lift = 0.45, consume = null } = o;
+    const { s0 = 1, s1 = 0.5, len = 1.4, yaw0 = 0, lift = 0.45, consume = null, via = null } = o;   // via (fur r7): a world point the flight curves through, in place of the arc
     const k = seg(t, a, a + dur); const c = base[ci];
     item.userData.eaten = k > 0 && k < 1 ? `helper${ci}` : null;   // fur r6: on its way into helper ci's mouth (pierce.js leaves it out)
     if (consume) consume(seg(k, lift, 1));
@@ -316,7 +316,8 @@ async function boot() {
       const m = cavies[ci].userData.b.localToWorld(mouthV.copy(MOUTH));
       const Lr = consume ? L * Math.max(0.001, 1 - kb) : L;
       const sx = m.x + fx * (Lr / 2 + 0.06), sz = m.z + fz * (Lr / 2 + 0.06), slide = consume ? 0 : L * kb;
-      item.position.set(lerp(from.x, sx, ka) - fx * slide, lerp(from.y, m.y, ka) + Math.sin(ka * Math.PI) * 0.45, lerp(from.z, sz, ka) - fz * slide);
+      if (via) { const u = 1 - ka, b = (p, q, r) => u * u * p + 2 * u * ka * q + ka * ka * r; item.position.set(b(from.x, via.x, sx) - fx * slide, b(from.y, via.y, m.y), b(from.z, via.z, sz) - fz * slide); }
+      else item.position.set(lerp(from.x, sx, ka) - fx * slide, lerp(from.y, m.y, ka) + Math.sin(ka * Math.PI) * 0.45, lerp(from.z, sz, ka) - fz * slide);
     });
     let yawT = Math.atan2(-fx, -fz); while (yawT - yaw0 > Math.PI) yawT -= Math.PI * 2; while (yawT - yaw0 < -Math.PI) yawT += Math.PI * 2;
     item.rotation.set(-HALF + 0.06 * ka, lerp(yaw0, yawT, ka), 0, 'YXZ');
