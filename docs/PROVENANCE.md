@@ -26,6 +26,7 @@ This site shows art, audio and video made in other repositories. Their provenanc
 | Asset path | Tool and model (licence) | Batch or prompt reference | Seed | Date | Edits | Decided by |
 |---|---|---|---|---|---|---|
 | No rows recorded yet; see `studio/docs/portfolio-sources.md` and the provenance records in `meowttt7/oddly-orderly` | | | | | | |
+| `showcase/film/public/photo-old.jpg`, `showcase/film/public/photo-new.jpg` (the two photos in the "One press" film's photo frame; the film is not part of the site build) | Blender 5.2.3 (GPL; its output is ours), Cycles, 128 samples, 768x960. Built in code: no model, no generated or downloaded picture | `showcase/film/blender/photo_stills.py` at commit 1f4f174, from the accepted family and puppy in `family_lib.py` | fixed in code: family seeds 21, 22, 23 (owner, partner, child), puppy 31, park trees 9 | 3 Dec 2026 | rendered to PNG, saved as JPEG (ffmpeg -q:v 2); the print's white border is drawn in `src/tex3.js` | the render worker made them to the treatment; Meow has not seen them yet |
 
 Files under `studio/public/games/oddly-orderly/` (screenshots, trailer, capsule, icon, wordmark) the Butterpaw artwork (its brand capsule and memory illustrations; the prototype frame is a capture), the All Brain No Luck island art (`all-brain-no-luck-*.webp`) and the Lantern Burst art (`playables-lantern-burst-*.webp`), all under `studio/public/work/`, are the ones that include generated art or music. `studio/docs/portfolio-sources.md` says which frames carry it. Rows for them should be added from the game repositories' records, not guessed.
 
@@ -38,6 +39,7 @@ The Amoeba captures (`studio/public/work/amoeba-*.webp`, 11 November 2026) show 
 |---|---|---|---|
 | `@fontsource-variable/manrope` 5.3.0 | OFL-1.1 (from the package's `package.json`) | https://www.npmjs.com/package/@fontsource-variable/manrope | Loaded in `studio/app/layout.tsx`; installed from npm (`studio/package.json`) |
 | `@fontsource/dm-serif-display` 5.3.0 | OFL-1.1 (from the package's `package.json`) | https://www.npmjs.com/package/@fontsource/dm-serif-display | Loaded in `studio/app/layout.tsx` (400 italic); installed from npm (`studio/package.json`) |
+| "Stylin'" by JMHBM (music; mp3 kept outside the repo, SHA-256 f4676506715fc17ad63cbbe5fe6de41ae073d987845970bc8d07e9346b73b465; the page says not AI-generated, instrumental) | CC BY 4.0, read 2 December 2026: https://creativecommons.org/licenses/by/4.0/ | https://freemusicarchive.org/music/beat-mekanik/single/stylin/ | The music bed of the "One press" film (`showcase/film/`, not part of the site build), picked by Meow on 2 December 2026 ("i like stylin'. let's lock it in"). Edited: started 9 s in, trimmed to the film, faded, mixed under effects. Wherever the film is posted, carry this line: "Stylin'" by JMHBM, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), edited. Source: Free Music Archive. Not checked: whether a Content ID claim can arrive. |
 
 Portfolio captures of other products are recorded case by case in `studio/docs/portfolio-sources.md`.
 

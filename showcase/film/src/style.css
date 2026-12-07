@@ -1,0 +1,73 @@
+html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: #eeeee7; }
+#gl { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+#overlay { --scrim: #eeeee7; --fg: #39292d; --accent: #69313e; position: absolute; inset: 0; font-family: "Manrope Variable", system-ui, sans-serif; color: var(--fg); }
+
+.scrim { position: absolute; left: 0; bottom: 0; width: 1500px; height: 520px; opacity: 0.85; background: radial-gradient(ellipse 100% 100% at 0% 100%, var(--scrim) 0%, var(--scrim) 38%, transparent 72%); }
+
+.w, .eyebrow, .small { display: inline-block; will-change: transform, opacity; }
+.w.em, .em { font-style: italic; color: var(--accent); }
+
+.cap { position: absolute; left: 104px; bottom: 92px; max-width: 1500px; }
+.cap .eyebrow { display: block; font-weight: 750; font-size: 26px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 16px; }
+.cap .head { font-family: "DM Serif Display", Georgia, serif; font-size: 92px; line-height: 1.04; letter-spacing: -0.01em; }
+.cap.tr { left: auto; bottom: auto; right: 104px; top: 92px; text-align: right; }
+.cap.tl { bottom: auto; top: 92px; }
+.scrim.tl { bottom: auto; top: 0; background: radial-gradient(ellipse 100% 100% at 0% 0%, var(--scrim) 0%, var(--scrim) 34%, transparent 70%); }
+
+.checks { position: absolute; right: 104px; top: 92px; display: flex; flex-direction: column; gap: 14px; }
+.check { display: flex; align-items: center; gap: 16px; font-weight: 700; font-size: 32px; background: rgba(255, 253, 248, 0.94); border-radius: 999px; padding: 10px 28px 10px 10px; box-shadow: 0 6px 22px rgba(57, 41, 45, 0.1); color: #39292d; --on: 0; }
+.check .dot { width: 46px; height: 46px; border-radius: 50%; background: #e9e7de; display: grid; place-items: center; position: relative; }
+.check .dot::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #dcf59b; transform: scale(var(--on)); }
+.check .dot svg { width: 29px; height: 29px; position: relative; transform: scale(var(--on)); }
+
+.end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; color: #39292d; background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 50%, rgba(247, 247, 242, 0) 72%); }
+.end .brand { margin-top: 56px; display: flex; align-items: center; gap: 18px; }
+.end .mark { width: 92px; height: 92px; border-radius: 20px; }
+.end .word { font-size: 44px; letter-spacing: -0.01em; font-weight: 500; color: #68615f; }
+.end .word b { font-weight: 800; color: #39292d; }
+.end .pitch { font-family: "DM Serif Display", Georgia, serif; font-size: 118px; line-height: 1.03; text-align: center; margin-top: 30px; letter-spacing: -0.015em; }
+.end .pitch span { display: inline-block; }
+.end .pitch .em { color: #69313e; }
+.end .calls { margin-top: 26px; font-weight: 700; font-size: 44px; letter-spacing: -0.005em; color: #39292d; }
+.end .day { margin-top: 18px; font-family: "DM Serif Display", Georgia, serif; font-style: italic; font-size: 64px; line-height: 1.05; color: #69313e; }
+.end .url { margin-top: 26px; font-weight: 750; font-size: 34px; letter-spacing: 0.04em; background: #dcf59b; padding: 14px 34px; border-radius: 999px; }
+
+/* the story cut: the corner clock, top left, the one place a time is written; the list caption on one line */
+.clock { position: absolute; left: 92px; top: 72px; transform-origin: 0 0; font-weight: 750; font-size: 44px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+  color: #39292d; background: rgba(250, 249, 244, 0.9); padding: 10px 26px; border-radius: 999px; box-shadow: 0 6px 22px rgba(57, 41, 45, 0.12); }
+.clock.night { color: #f7f7f2; background: rgba(29, 23, 32, 0.82); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
+.cap.list { max-width: 1760px; }
+.cap.list .head { font-size: 74px; white-space: nowrap; }
+.cap.br { left: auto; right: 104px; text-align: right; }
+.scrim.br { left: auto; right: 0; background: radial-gradient(ellipse 100% 100% at 100% 100%, var(--scrim) 0%, var(--scrim) 38%, transparent 72%); }
+/* the story cut, round 3: the end card has two lines; the second ("You make the calls.") in the caption's serif */
+.end.story .calls { margin-top: 34px; font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 76px; letter-spacing: -0.01em; }
+.end.story .url { margin-top: 36px; }
+/* the story cut, pass 4: a caption on its own dark panel (all-night: the room runs from night to day behind it) */
+.cap.panel { top: 176px; left: 92px; }
+.cap.panel .head { font-size: 80px; color: #f7f7f2; }
+.cap.panel .line { display: flex; gap: 18px; }
+.cap.panel .chip { display: inline-block; background: rgba(29, 23, 32, 0.82); padding: 14px 40px 22px; border-radius: 30px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.25); will-change: transform, opacity; }
+.cap.panel .w.em { color: #dcf59b; }
+/* the story cut, pass 4: the end card. Two lines, the call to action (the strongest thing on the card), the address */
+.end.p4 { background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 58%, rgba(247, 247, 242, 0) 78%); }
+.end.p4 .brand { margin-top: 44px; }
+.end.p4 .mark { width: 76px; height: 76px; border-radius: 17px; }
+.end.p4 .word { font-size: 38px; }
+.end.p4 .pitch { font-size: 86px; margin-top: 24px; }
+.end.p4 .calls { margin-top: 6px; font-size: 56px; color: #68615f; }
+.end.p4 .cta { margin-top: 46px; font-weight: 800; font-size: 80px; letter-spacing: -0.015em; color: #2b1d21; background: #dcf59b; padding: 30px 84px 36px; border-radius: 999px;
+  border: 4px solid #39292d; box-shadow: 0 16px 0 -2px #a9d63f, 0 22px 48px rgba(57, 41, 45, 0.32); display: inline-block; will-change: transform, opacity; }
+.end.p4 .url { margin-top: 36px; background: none; padding: 0; font-weight: 700; font-size: 42px; letter-spacing: 0.03em; color: #39292d; }
+/* story fur r2: the address in a pill again, smaller than the call to action (?url=1|2|3 on the page; 2 the default) */
+.end.p4.u1 .url, .end.p4.u2 .url, .end.p4.u3 .url { margin-top: 40px; padding: 12px 40px 14px; border-radius: 999px; font-size: 40px; font-weight: 750; }
+.end.p4.u1 .url { background: #dcf59b; color: #2b1d21; }
+.end.p4.u2 .url { background: #69313e; color: #f7f7f2; }
+.end.p4.u3 .url { background: none; border: 4px solid #39292d; padding: 8px 36px 10px; color: #39292d; }
+/* 6 Dec: the address is the lockup at the top, "cavies.studio" (?url=4|5|6); nothing under the call to action */
+.end.p4.u4 .url, .end.p4.u5 .url, .end.p4.u6 .url { display: none; }
+.end.p4.u5 .brand, .end.p4.u6 .brand { margin-top: 40px; gap: 20px; }
+.end.p4.u5 .mark, .end.p4.u6 .mark { width: 100px; height: 100px; border-radius: 22px; }
+.end.p4.u5 .word, .end.p4.u6 .word { font-size: 54px; }
+.end.p4.u6 .word { color: #39292d; }
