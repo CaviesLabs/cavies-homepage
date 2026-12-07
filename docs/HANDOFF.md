@@ -15,6 +15,20 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Test purge, plan row 24: 7 December 2026
+
+**What shipped** (branch `pipeline/site-test-purge`, tag `pre-purge-2026-12` on `a99dc3b`; pull request open, nothing deployed)
+- Three cases deleted from `studio/tests/site-smoke.test.mjs` (62 lines), cases 109 before, 3 deleted, 106 after (`docs/purge-2026-12.md` has the count command and every case by name with its rule): `featured work follows the owner's order` (T0 rule 1), `support covers contact, saves...` (rule 1), `the retired magpie is on no page of the site` (rule 2). The plan said about 20; they are three cases holding about 25 pinned items. The other cases the plan may have counted mix pins with a structural check, or guard the crawl, the enquiry, a copy or disclosure rule or user data, so they stay; the pinned assertions inside them are listed in the purge document as a proposal.
+- No `gate.toml` entry, script or doc served the three cases; no check was left without a test. The crawl file is not a gate check (it runs in `deploy:cf` and `ship:content`), so the gate's work per push is unchanged.
+
+**Open**: the conductor may narrow the mixed cases (list in the purge document); not done here by rule ("when unsure, keep").
+
+**How to verify**: the count command in `docs/purge-2026-12.md`; `python ~/.cavies/gate.py run` (passed on `deae775`: 7 ran, 0 same, 2 m 06 s). A push touching `studio/tests` runs all seven checks before and after, so the gate's work per push is unchanged.
+
+**Not verified**: the 21 remaining crawl cases against a built Worker (only `node --check`); nothing deployed.
+
+**Disk:** worktree `cavies-homepage-wt-purge` with its `node_modules` removed after the merge. Models: Sonnet 5.5 did the work and read the cases itself (three files of tests, no Haiku reader); the supervisor (Haiku 5.5) reads the pull request.
+
 ## The production deploy asks `deploy-ok`: 7 December 2026
 
 **What shipped** (branch `pipeline/deploy-ok`, follow-up 10-17; the pull request is open, nothing deployed)
