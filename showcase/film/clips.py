@@ -7,7 +7,7 @@ From this folder (showcase/film). Nothing here renders: the picture is the film'
 (assemble.py --sources says where each is read from), the sound is the film's own mix (out/story/one-press-story-fur-
 r8.wav). For each clip frame: a 1080 px wide window of the 1920x1080 frame, placed shot by shot (WINDOWS), with the
 film's own caption lines laid on again in the film's type (DM Serif Display, Manrope) at a size a phone can read.
-Two shapes: square 1080x1080 (captions on the film's scrim, bottom left; the list top left) and upright 1080x1920 (the same square
+Two shapes: square 1080x1080 (captions on the film's scrim, bottom left; the list top left on the film's dark pill) and upright 1080x1920 (the same square
 picture, the caption and the mark in a paper band above it). The end card is set again for the square from its parts.
 The sound: the film's mix for the same frames, joined at the cut with a 10 ms crossfade, a short fade in at the start,
 then one linear gain to -16 LUFS (checked: true peak under -1.5 dBTP). The accepted film and its commands are not
@@ -56,7 +56,8 @@ FILM = [n for a, b in PARTS for n in range(a, b + 1)]                         # 
 # Each shot's window: the left edge x0 of a 1080 px window of the 1920 frame, as [(seconds into the shot, x0)], eased
 # (smoothstep) between points. No zoom: the picture is the film's pixels.
 WINDOWS = {
-    'handover': [(0, 140)],
+    'handover': [(0, 345)],                                                  # pass b (was 140): the owner's head 980 to 1410 whole, the
+                                                                             # rep's eye at 435 to 475, the small helpers 800 to 1180
     'press-one': [(0, 380)],                                                 # the card, the button and the paw's pad whole
     'go': [(0, 0), (1.9, 250)],                                              # follows the three as they run in
     'list-draft': [(0, 60)],
@@ -102,7 +103,7 @@ CAPS = [
     dict(shots=['press-one'], lines=[words('You press one button.', 0.3)]),
     dict(shots=['go'], lines=[words('The cavies do the rest.', 0.2)]),
     dict(shots=LIST, lines=[_lw[:3], _lw[3:]], list=True, top=True),       # top left: at the bottom its two lines met the helpers' chins
-]
+]                                                                              # pass b: in the square, on the film's dark pill (below)
 def cap_at(n):
     s = shot_of(n)
     for c in CAPS:
@@ -119,7 +120,39 @@ def draw_lines(img, lines, lt, px, x, y_top, lh=1.04):
             if k > 0: d.text((cx, base + (1 - k) * 0.35 * px), w, font=f, fill=FG + (round(255 * k),), anchor='la')
             cx += f.getlength(w) + sp
 
-def text_w(lines, px): f = font(SERIF, px); return max(sum(f.getlength(w) for w, _ in ln) + f.getlength(' ') * (len(ln) - 1) for ln in lines)
+# Pass b: the square's list line on the film's dark caption pill (style.css .cap.panel .chip: rgba(29, 23, 32, 0.82),
+# padding 14 40 22, radius 30, shadow 0 10 34 rgba(0, 0, 0, 0.25), at 80 px type; here in proportion to PILL_PX), cream
+# type. One pill a line, stacked, top left. Each pill comes in with its line's first word as in overlay.js (opacity and
+# a lift of 0.2 em, out5 from 0.06 s before the word to 0.34 s after) and widens with each word as it lands.
+PILL_PX, PILL_X, PILL_Y, PILL_GAP = 56, 36, 28, 12
+PILL_BG = (29, 23, 32)
+def draw_pills(img, lines, lt, px, x, y):
+    k8 = px / 80; pt, pb, padx, rad = 14 * k8, 22 * k8, 40 * k8, round(30 * k8)
+    f = font(SERIF, px); sp = f.getlength(' '); asc = f.getmetrics()[0]; desc = f.getmetrics()[1]
+    lh = 1.04 * px; ch = pt + lh + pb; base_off = pt + (lh - asc - desc) / 2 + asc
+    W, H = img.size; lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh = Image.new('L', (W, H), 0)
+    dl, ds = ImageDraw.Draw(lay), ImageDraw.Draw(sh); txt = []
+    for li, ln in enumerate(lines):
+        w0 = ln[0][1]; kp = out5(seg(lt, w0 - 0.06, w0 + 0.34))
+        if kp <= 0: continue
+        top = y + li * (ch + PILL_GAP) + (1 - kp) * 0.2 * px
+        tw = 0.0; cx = x + padx
+        for j, (w, t) in enumerate(ln):
+            kw = out5(seg(lt, t, t + 0.45))
+            tw += (f.getlength(w) + (sp if j else 0)) * (1 if j == 0 else kw)
+            if kw > 0: txt.append((cx, top + base_off + (1 - kw) * 0.35 * px, w, kw * kp))
+            cx += f.getlength(w) + sp
+        box = (x, round(top), round(x + 2 * padx + tw), round(top + ch))
+        dl.rounded_rectangle(box, rad, fill=PILL_BG + (round(255 * 0.82 * kp),))
+        ds.rounded_rectangle((box[0], box[1] + round(10 * k8), box[2], box[3] + round(10 * k8)), rad, fill=round(255 * 0.25 * kp))
+    if not txt: return
+    shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); shadow.putalpha(sh.filter(ImageFilter.GaussianBlur(34 * k8 / 2)))
+    img.alpha_composite(shadow); img.alpha_composite(lay)
+    tl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(tl)       # its own layer: ImageDraw replaces pixels, it does not blend
+    for tx, ty, w, a in txt: d.text((tx, ty), w, font=f, fill=PAPER + (round(255 * a),), anchor='ls')
+    img.alpha_composite(tl)
+
+def text_w(lines, px):f = font(SERIF, px); return max(sum(f.getlength(w) for w, _ in ln) + f.getlength(' ') * (len(ln) - 1) for ln in lines)
 
 # square: captions bottom left, 56 px in, the film's scrim (a paper ellipse from the corner) behind them
 SQ_PX, SQ_LIST_PX, SQ_X, SQ_BOTTOM = 76, 66, 56, 56
@@ -196,6 +229,8 @@ def up_px(lines, want):
 UP_PX = min(up_px(c['lines'], 104 if not c.get('list') else 92) for c in CAPS if not c.get('list'))
 UP_LIST_PX = up_px(CAPS[2]['lines'], 92)
 
+END_I = next((i for i, n in enumerate(FILM) if shot_of(n) == 'photo-end'), len(FILM))   # the end card's first clip frame
+
 def frame(i):
     """Clip frame i: (square, upright) as PIL RGB images."""
     n = FILM[i]; x0 = window(n)
@@ -205,7 +240,9 @@ def frame(i):
     else:
         pic_up = pic
         c, lt = cap_at(n); sq = pic
-        if c:
+        if c and c.get('list'):                                               # pass b: the pill, no scrim
+            sq = pic.convert('RGBA'); draw_pills(sq, c['lines'], lt, PILL_PX, PILL_X, PILL_Y); sq = sq.convert('RGB')
+        elif c:
             a = np.asarray(pic).astype(np.float32); al = (SCRIM_T if c.get('top') else SCRIM_A)[..., None]
             sq = Image.fromarray((a * (1 - al) + np.array(SCRIM, np.float32) * al).round().astype(np.uint8)).convert('RGBA')
             px = SQ_LIST_PX if c.get('list') else SQ_PX
@@ -213,7 +250,12 @@ def frame(i):
             sq = sq.convert('RGB')
     up = Image.new('RGBA', (1080, 1920), PAPER + (255,))
     up.paste(pic_up, (0, UP_PIC_Y))
-    lockup(up, 0, UP_MARK_Y, UP_MARK, UP_WORD, align='left', x=UP_X)
+    # pass b: the band's lockup fades out over the last half beat before the end card, whose own lockup is then the only one
+    ka = clamp((END_I - i) / FPS / (BEAT / 2))
+    if ka > 0:
+        lay = Image.new('RGBA', up.size, (0, 0, 0, 0)); lockup(lay, 0, UP_MARK_Y, UP_MARK, UP_WORD, align='left', x=UP_X)
+        if ka < 1: lay.putalpha(Image.fromarray((np.asarray(lay.getchannel('A')).astype(np.float32) * ka).astype(np.uint8)))
+        up.alpha_composite(lay)
     c, lt = cap_at(n)
     if c and shot_of(n) != 'photo-end':
         px = UP_LIST_PX if c.get('list') else UP_PX
@@ -276,7 +318,7 @@ for i in range(len(FILM)):
 e1.stdin.close(); e2.stdin.close()
 if e1.wait() or e2.wait(): sys.exit('ffmpeg failed')
 print(f'wrote {SQ_OUT} and {UP_OUT}: {len(FILM)} frames, {len(FILM) / FPS:.2f} s, in {time.time() - t0:.0f} s')
-json.dump(dict(clip=A.clip, parts=PARTS, frames=len(FILM), seconds=round(len(FILM) / FPS, 3), windows=WINDOWS, square_px=[SQ_PX, SQ_LIST_PX],
+json.dump(dict(clip=A.clip, parts=PARTS, frames=len(FILM), seconds=round(len(FILM) / FPS, 3), windows=WINDOWS, square_px=[SQ_PX, PILL_PX],
                upright_px=[UP_PX, UP_LIST_PX], loudness_before=[I0, TP0], gain_db=round(gain, 2), loudness=[I1, TP1]),
           open(f'{WORK}/{A.clip}-{A.name}.json', 'w'), indent=1)
 
@@ -294,6 +336,11 @@ rows = [('Square 1080x1080, one frame a shot (its last frame in the clip), capti
         ('Upright 1080x1920, the same frames; last cell: the apps\' buttons cover the red areas (top 250, bottom 400, right 130)', [u for _, u in shots] + [cover], CW, round(CW * 1920 / 1080)),
         ('At 390 px wide, true size: what a phone shows (square)', [s for s, _ in shots], 390, 390),
         ('At 390 px wide, true size: what a phone shows (upright)', [u for _, u in shots], 390, 693)]
+# pass b: the five list frames and the opening frame of the square at full size, so the pill and the faces can be read
+full = [(0, frame(0)[0])] + [(i, sq) for (s, i), (sq, _) in zip(picks, shots) if s in LIST]
+rows.append(('Square at full size, 1080 px: the opening frame and the five list frames (the pill: DM Serif %d px, cream on the film\'s dark pill)' % PILL_PX,
+             [im for _, im in full], 1080, 1080))
+FULL_LAB = [f'{shot_of(FILM[i])}  clip {i}, film {FILM[i]}' for i, _ in full]
 W = max(len(r[1]) * (r[2] + GAP) for r in rows) + GAP
 H = 70 + sum(LAB + r[3] + LAB + GAP for r in rows)
 sheet = Image.new('RGB', (W, H), (24, 24, 24)); d = ImageDraw.Draw(sheet)
@@ -303,7 +350,7 @@ for title, ims, w, h in rows:
     d.text((GAP, y + 4), title, fill=(255, 255, 255), font=label_font(24)); y += LAB
     for k, im in enumerate(ims):
         x = GAP + k * (w + GAP)
-        lab = f'{picks[k][0]}  clip {picks[k][1]}, film {FILM[picks[k][1]]}' if k < len(picks) else 'covered areas'
+        lab = FULL_LAB[k] if w == 1080 else f'{picks[k][0]}  clip {picks[k][1]}, film {FILM[picks[k][1]]}' if k < len(picks) else 'covered areas'
         d.text((x, y + 4), lab, fill=(220, 220, 220), font=label_font(18))
         sheet.paste(im.resize((w, h), Image.LANCZOS), (x, y + LAB - 6))
     y += LAB + h + GAP
