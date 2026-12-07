@@ -191,7 +191,7 @@ export function makeStory({ scene, office }) {
 
   // ---- the desk and what was on it, moved for this cut ----
   office.desk.scale.set(LAY.desk[0], 1, LAY.desk[1]); office.desk.position.z = 1.75 * (LAY.desk[1] - 1);
-  photoO.position.set(LAY.frame[0], DH, LAY.frame[1]); photoO.rotation.y = LAY.frame[2]; photoO.scale.setScalar(LAY.frameScale);
+  photoO.name = 'photo-frame'; photoO.position.set(LAY.frame[0], DH, LAY.frame[1]); photoO.rotation.y = LAY.frame[2]; photoO.scale.setScalar(LAY.frameScale);
   phone.position.set(LAY.phone[0], DH, LAY.phone[1]); phone.rotation.y = LAY.phone[2]; phone.scale.setScalar(1.15);
   // the new photo, ready to slide into the office frame at the end (as the end frame's in day.js)
   const newPhoto = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 1.3), mat('#ffffff', { map: T3.photoTex('new'), roughness: 0.6 }));
@@ -256,11 +256,11 @@ export function makeStory({ scene, office }) {
   const pile = Array.from({ length: PILE_N }, (_, i) => {
     const c = card(1.0, 1.4, { d: 0.02, r: 0.03, tex: T.docTex(docNames[i % 8], i + 70) });
     c.userData.from = L(P0[0] + (R() - 0.5) * 0.55, DH + 0.015 + i * 0.04, P0[1] + (R() - 0.5) * 0.4);
-    c.userData.yaw = (R() - 0.5) * 1.1; S.add(c); return c;
+    c.userData.yaw = (R() - 0.5) * 1.1; c.name = `pile-${i}`; S.add(c); return c;
   });
   // the one more enquiry (9:48 pm), a teal envelope with "New enquiry" on it. It lies tilted up toward the front
   // (ENQ_TILT), its back edge on the pile's uneven top, so the words read to the camera.
-  const enq = card(3.0, 2.0, { d: 0.09, r: 0.12, color: C.teal, tex: T.enquiryTex() }); S.add(enq);
+  const enq = card(3.0, 2.0, { d: 0.09, r: 0.12, color: C.teal, tex: T.enquiryTex() }); enq.name = 'enquiry'; S.add(enq);
   const ENQ_S = 0.6, ENQ_TILT = 0.42, ENQ_YAW = 0.12;
   const enqRest = () => L(P0[0] + 0.05, DH + 0.06 + PILE_N * 0.04, P0[1] + 0.1);
   const enqLie = () => enqRest().add(V(0, Math.sin(ENQ_TILT) * 1.0 * ENQ_S, 0));   // its middle, lifted by the tilt
@@ -293,9 +293,9 @@ export function makeStory({ scene, office }) {
       return g;
     };
     // two boxes stacked (the top one turned a little and set back), a third open beside them with folders standing in it
-    const A = archive(1.3, 0.92, 0.95, true); A.position.copy(L(3.25, 0, FZ + 0.62)); A.rotation.y = 0.06; pileup.add(A);
-    const B = archive(1.2, 0.82, 0.9, true); B.position.copy(L(3.18, 0.92, FZ + 0.6)); B.rotation.y = -0.16; pileup.add(B);
-    const Cb = new THREE.Group(); Cb.position.copy(L(1.85, 0, FZ + 0.7)); Cb.rotation.y = 0.22; pileup.add(Cb);
+    const A = archive(1.3, 0.92, 0.95, true); A.name = 'box-low'; A.position.copy(L(3.25, 0, FZ + 0.62)); A.rotation.y = 0.06; pileup.add(A);
+    const B = archive(1.2, 0.82, 0.9, true); B.name = 'box-top'; B.position.copy(L(3.18, 0.92, FZ + 0.6)); B.rotation.y = -0.16; pileup.add(B);
+    const Cb = new THREE.Group(); Cb.name = 'box-open'; Cb.position.copy(L(1.85, 0, FZ + 0.7)); Cb.rotation.y = 0.22; pileup.add(Cb);
     { const b = new THREE.Mesh(box(1.15, 0.78, 0.9, 0.03), board); b.position.y = 0.39; Cb.add(b);
       const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.24), mat('#ffffff', { map: labelT, roughness: 0.8 })); lab.position.set(0, 0.36, 0.456); Cb.add(lab);
       [[C.manila, -0.3, 0.12, -0.12], ['#8a4a5a', -0.05, 0.2, 0.05], [C.teal, 0.22, 0.08, 0.16], [C.manila, 0.38, 0.15, -0.05]].forEach(([c, x, up, tilt]) => {
@@ -303,10 +303,18 @@ export function makeStory({ scene, office }) {
     // loose sheets on the floor round them, and one leaning on the stack
     const R = rng(404);
     [[2.55, FZ + 1.35, 0.6], [4.05, FZ + 1.3, -0.4], [1.2, FZ + 1.3, 1.1], [3.7, FZ + 1.6, 0.2]].forEach(([x, z, yaw], i) => {
-      const sh = card(0.62, 0.86, { d: 0.012, r: 0.02, tex: T.docTex(['Letter', 'Invoice', 'To do', 'Quote'][i], 120 + i) }); sh.position.copy(L(x, 0.008 + i * 0.002, z)); sh.rotation.set(-HALF, yaw + (R() - 0.5) * 0.2, 0, 'YXZ'); pileup.add(sh); });
-    const lean = card(0.62, 0.86, { d: 0.012, r: 0.02, tex: T.docTex('Report', 131) }); lean.position.copy(L(2.42, 0.42, FZ + 1.08)); lean.rotation.set(-0.35, 0.3, 0.05, 'YXZ'); pileup.add(lean);
+      const sh = card(0.62, 0.86, { d: 0.012, r: 0.02, tex: T.docTex(['Letter', 'Invoice', 'To do', 'Quote'][i], 120 + i) }); sh.position.copy(L(x, 0.008 + i * 0.002, z)); sh.rotation.set(-HALF, yaw + (R() - 0.5) * 0.2, 0, 'YXZ'); sh.name = `floor-sheet-${i}`; pileup.add(sh); });
+    // fur r6 (Meow's note on r5, "a paper piercing the box"): r5's sheet (at 2.42, 0.42, FZ + 1.08, tilted 0.35, turned
+    // 0.3) stood 0.23 into the stacked box and 0.06 into the open one. It now leans on the lower stacked box: its top
+    // back edge 0.004 off the lid's front (A's local z 0.505, at height 0.80), its foot on the floor sheet under it
+    // (0.026), left of the box's label (its right edge at A's local x -0.36, the label from -0.27), the left part past
+    // the box's corner, in front of the open box (check-pierce.mjs: nothing it passes into)
+    const lean = card(0.62, 0.86, { d: 0.012, r: 0.02, tex: T.docTex('Report', 131) });
+    { const yB = 0.026, yT = 0.80, th = Math.acos((yT - yB) / 0.86), at = V(-0.67, yB + 0.43 * Math.cos(th), 0.505 + 0.004 + 0.43 * Math.sin(th));
+      lean.position.copy(A.position).add(at.applyAxisAngle(V(0, 1, 0), A.rotation.y)); lean.rotation.set(-th, A.rotation.y, 0, 'YXZ'); }
+    lean.name = 'leaning-sheet'; pileup.add(lean);
     // the waste bin, full of paper balls (all-night: it fills through the night)
-    const bin = new THREE.Group(); bin.position.copy(L(4.55, 0, FZ + 0.62)); pileup.add(bin);
+    const bin = new THREE.Group(); bin.name = 'bin'; bin.position.copy(L(4.55, 0, FZ + 0.62)); pileup.add(bin);
     { const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.86, 32, 1, true), mat(C.wine, { roughness: 0.6, side: THREE.DoubleSide })); wall.position.y = 0.43; bin.add(wall);
       const bot = new THREE.Mesh(new THREE.CircleGeometry(0.34, 32), mat(C.wine)); bot.rotation.x = -HALF; bot.position.y = 0.02; bin.add(bot);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 8, 32), mat('#7a3a49')); rim.rotation.x = HALF; rim.position.y = 0.86; bin.add(rim);
@@ -318,7 +326,7 @@ export function makeStory({ scene, office }) {
     const TOPZ = 1.75 * LAY.desk[1] + office.desk.position.z + 0.012;
     // (on the right half only, above the boxes: on the left half they stood just over go's caption)
     [[0.7, C.lime, 0.08], [1.55, '#f7c9d2', -0.1], [2.15, C.cream, 0.05], [3.3, C.lime, -0.06], [3.95, C.manila, 0.12], [4.6, '#f7c9d2', -0.04]].forEach(([x, c, rz]) => {
-      const n = new THREE.Mesh(box(0.34, 0.34, 0.012, 0.01), mat(c, { roughness: 0.85 })); n.position.copy(L(x, DH - 0.2, TOPZ)); n.rotation.z = rz; pileup.add(n); });
+      const n = new THREE.Mesh(box(0.34, 0.34, 0.012, 0.01), mat(c, { roughness: 0.85 })); n.position.copy(L(x, DH - 0.2, TOPZ)); n.rotation.z = rz; n.name = 'sticky'; pileup.add(n); });
     shadowed(pileup); }
   pileup.visible = false;
 
@@ -327,7 +335,7 @@ export function makeStory({ scene, office }) {
   // a, the wine cap, is the film's).
   const CAP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cap')) || 'a', CAPK = T3.CAPS[CAP] || T3.CAPS.a;
   const BTN = L(LAY.button[0], DH, LAY.button[1]), BS = LAY.buttonScale;
-  const button = new THREE.Group(); button.position.copy(BTN); button.scale.setScalar(BS); S.add(button);
+  const button = new THREE.Group(); button.name = 'button'; button.position.copy(BTN); button.scale.setScalar(BS); S.add(button);
   const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.04, 0.3, 64), mat(C.white)); bBase.position.y = 0.15; button.add(bBase);
   const bCap = new THREE.Group(); button.add(bCap);
   const capM = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.34, 64), mat(CAPK.side, { roughness: 0.45 })); capM.position.y = 0.17; bCap.add(capM);
@@ -377,7 +385,7 @@ export function makeStory({ scene, office }) {
   // The case: wine, a lid hinged at the back, a handle at the back edge, the small Cavies mark on the lid. Lying flat on
   // the desk it opens toward the camera; carried, it hangs from the handle with the lid (and the mark) to the front.
   const CW = 1.3, CH = 0.32, CD = 0.9;
-  const caseG = new THREE.Group(); S.add(caseG); caseG.visible = false;
+  const caseG = new THREE.Group(); caseG.name = 'case'; caseG.userData.heldBy = 'rep'; S.add(caseG); caseG.visible = false;   // (names and heldBy: pierce.js)
   const caseBody = new THREE.Group(); caseG.add(caseBody);   // its origin: the middle of the bottom
   { const wine = mat(C.wine, { roughness: 0.5 }), lining = mat('#f4ead8', { roughness: 0.9 });
     const bot = new THREE.Mesh(box(CW, 0.06, CD, 0.03), wine); bot.position.y = 0.03; caseBody.add(bot);
@@ -393,7 +401,7 @@ export function makeStory({ scene, office }) {
 
   // ---- round 3: the phone in the owner's paw at 9:00 AM (the call): the desk phone's body, a call on its screen ----
   const callT = T3.callTex();
-  const callPhone = card(0.86, 1.56, { d: 0.08, r: 0.13, tex: callT, color: '#2a2226' }); S.add(callPhone); callPhone.visible = false;
+  const callPhone = card(0.86, 1.56, { d: 0.08, r: 0.13, tex: callT, color: '#2a2226' }); S.add(callPhone); callPhone.visible = false; callPhone.name = 'call-phone'; callPhone.userData.heldBy = 'paw';
   callPhone.userData.face.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: callT, emissive: '#ffffff', emissiveMap: callT, emissiveIntensity: 0.85, roughness: 0.4 });
   const CALL_AT = L(1.7, DH + 1.55, 2.0), CALL_YAW = 0.2;
   const CALL_PAW = [0.06, -0.48, -0.68], CALL_DIR = [0.8, -1.38, 0.82];   // the holding paw in the phone's frame, and its forearm's way
@@ -414,6 +422,7 @@ export function makeStory({ scene, office }) {
   const invFolder = folder(2.2, 1.5, { color: '#8a4a5a', tabX: -0.5, tabW: 0.95, tabTex: T.tabTex('Invoices', C.wine, '#ffffff'), d: 0.1 });
   invFolder.position.copy(W).add(V(-1.9, 0, -1.6)); invFolder.rotation.y = 0.3; invFolder.scale.setScalar(0.7); S.add(invFolder);
   const invCopy = card(0.8, 1.0, { d: 0.02, r: 0.03, tex: T.docTex('Invoice', 4) }); S.add(invCopy);
+  Object.entries({ draftS, reportS, sheetS, invS, fileF, invFolder }).forEach(([k, o]) => { o.name = k; });
   const listProps = { 'list-draft': [draftS], 'list-file': [fileF], 'list-report': [reportS], 'list-sheet': [sheetS], 'list-invoice': [invS, invFolder] };
 
   // ---- the send card ----
@@ -449,10 +458,11 @@ export function makeStory({ scene, office }) {
     { name: 'office window light', set: 'office', light: winLight, on: () => (winLight.visible ? 1 : 0), fill: [0.88, 0.734] },
     { name: 'button glow', set: 'office', light: glowL, on: () => (glowL.intensity > 0 ? 1 : 0) }];
   const stampT = T.stampTex();
+  const RUN_SRC_Y = 0.95, RUN_LIFT = 0.4;   // fur r6: where the results leave the screen (its local y) and the arc's lift
   const results = [1, 2, 3].map((n) => {
     const s = card(1.0, 1.4, { d: 0.02, r: 0.04, tex: T.resultTex(n) });
     const st = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), new THREE.MeshStandardMaterial({ map: stampT, transparent: true, roughness: 0.6, emissive: C.lime, emissiveMap: stampT, emissiveIntensity: 0.25 }));
-    st.position.set(0.15, -0.32, 0.03); st.rotation.z = -0.2; s.add(st); s.userData.stamp = st; S.add(s); return s;
+    st.position.set(0.15, -0.32, 0.03); st.rotation.z = -0.2; s.add(st); s.userData.stamp = st; s.name = `result-${n}`; S.add(s); return s;
   });
 
   // ================= cameras: [target x, y, z, distance, azimuth, elevation], start and end =================
@@ -804,10 +814,12 @@ export function makeStory({ scene, office }) {
     if (view === 'after-evening') {
       const lt2 = lt - (shot.lead || 0);
       runT.set(lerp(0.05, 0.55, seg(lt, 0.2, shot.b - shot.a)));
-      runG.updateMatrixWorld(true); const src = runG.localToWorld(V(0.3, 1.4, 0.2)), RS = 0.55;
+      // fur r6: each card leaves from the screen's lower edge on a low arc (was its middle, 1.4, with a lift of 1.2: every
+      // card rose over the title, and "runs" smudged; check-screen.mjs --title)
+      runG.updateMatrixWorld(true); const src = runG.localToWorld(V(0.3, RUN_SRC_Y, 0.2)), RS = 0.55;
       results.forEach((s, i) => {
         const a0 = 0.5 + i * 1.1, k = tw(lt2 + 0.3, a0, a0 + 0.6, E.io); s.visible = k > 0;
-        s.position.copy(arc(src, L(-2.75 + i * 0.05, DH + 0.03 + i * 0.03, 2.3 + (i % 2) * 0.05), k, 1.2)); s.rotation.set(-HALF, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.5, 1, k) * RS);
+        s.position.copy(arc(src, L(-2.75 + i * 0.05, DH + 0.03 + i * 0.03, 2.3 + (i % 2) * 0.05), k, RUN_LIFT)); s.rotation.set(-HALF, 0, lerp(0, (i - 1) * 0.16, k)); s.scale.setScalar(lerp(0.5, 1, k) * RS);
         const sk = seg(lt2 + 0.3, a0 + 0.65, a0 + 0.9); s.userData.stamp.visible = sk > 0; s.userData.stamp.scale.setScalar(Math.max(0.0001, lerp(2.2, 1, E.out5(sk)))); s.userData.stamp.material.opacity = sk;
       });
     }
