@@ -37,7 +37,8 @@ Clip 2, "One button", cut from the accepted film's own frames in two shapes. The
 `growth/showcase/clips/TARGET.md`. Nothing is rendered: `clips.py` reads the finished frames without captions
 (`assemble.py --sources` says where each one is), lays the film's caption lines on again and takes the film's own mix
 (`out/story/one-press-story-fur-r8.wav`). The film and its commands are unchanged (`--sources` is a new option, off by
-default). Out: `Cavies Studio/output/showcase-2026-12/clips/one-button-{square,upright}-r1.mp4` and `one-button-r1-sheet.jpg`.
+default). Out: `Cavies Studio/output/showcase-2026-12/clips/one-button-{square,upright}-r1.mp4` and `one-button-r1-sheet.jpg`. Pass b (8 Dec) corrected three things in place under the same names: the list on a dark pill, one mark on the upright's
+end card, the opening window. The sheet has one more row: the opening frame and the five list frames at full size.
 
 **The cut.** Film frames 690 to 1203 (beats 40 to 70: the last beat of handover, press-one, go and the five list shots,
 run on as in the film), then 1684 to 1786 (beats 98 to 104: the end card from just before the call to action lands to
@@ -49,22 +50,27 @@ two beats of handover make 37 beats, 21.1 s, so the clip starts on beat 40, a ba
 0.07 s over the brief's 20.5 s.
 
 **Windows** (left edge of the 1080 px window in the 1920 frame; eased between points, seconds into the shot): handover
-140; press-one 380 (the card, the button and the paw's pad whole); go 0 to 250 over 1.9 s (follows the three as they run
+345 (pass b, was 140: the owner's head, 980 to 1410, was cut in half; now it and the small helpers are whole, and the
+rep's face, eye at 435 to 475, stays in); press-one 380 (the card, the button and the paw's pad whole); go 0 to 250 over 1.9 s (follows the three as they run
 in); list-draft 60; list-file 140; list-report 110; list-sheet 100, then 100 to 180 from 1.0 to 2.0 s; list-invoice 110;
 the end card 420. list-sheet cannot hold the helper and the sheet whole (140 to 620 and 600 to 1390): the face stays
 whole and the sheet's Check column is cut at its right edge.
 
 **Captions.** The film's lines and word timing (overlay.js), in DM Serif Display and the film's ink. Square: "You press
-one button." and "The cavies do the rest." 76 px, bottom left on the film's scrim; the list 66 px on two lines
-("Proposals. Filing. Reports." and "Spreadsheets. Invoices."), top left on the scrim from that corner (at the bottom its
-two lines met the helpers' chins). At 390 px wide that is 27 and 24 px. Upright: 86 px and the list 73 px, in the paper
+one button." and "The cavies do the rest." 76 px, bottom left on the film's scrim. The list (pass b): 56 px on two lines
+("Proposals. Filing. Reports." and "Spreadsheets. Invoices."), top left, in cream on the film's dark caption pill
+(`.cap.panel .chip`: rgba(29, 23, 32, 0.82), padding, radius and shadow scaled from 80 px to 56 px: padding 10 28 15,
+radius 21). One pill a line, 83 px high, 12 px apart, from x 36, y 28; each comes in with its line's first word and widens
+as each word lands. On the scrim in r1 the ink type crossed the dark chair back and could not be read. The second pill
+ends at y 207, above the invoice's firm name (y 237). At 390 px wide the type is 27 and 20 px. Upright: 86 px and the list 73 px, in the paper
 band, left at 64 px, clear of the right 130 px. The end card set again for the square from its parts: the lockup (mark
 100 px, cavies.studio 54 px), "We build the systems." 86 px, "You make the calls." 56 px, "Get your time back now" 70 px
 in its lime pill, landing on its beat with the film's easing; the three helpers are the frame's own.
 
 **Upright layout.** The seat's start (mark 260 to 330, caption 360 to 520, picture 540 to 1620) changed: the picture
 500 to 1580, the caption band 336 to 492, the lockup at 262 (mark 60 px, word 44 px). Lifted 40 px so the end card's
-helpers' faces stay above the apps' bottom 400 px.
+helpers' faces stay above the apps' bottom 400 px. Pass b: the band's lockup fades out over the half beat before the end
+card, so the end card's own lockup is the only mark there.
 
 **Sound.** The film's mix for the same frames: a 12 ms fade in, a 10 ms equal power crossfade at the cut (70 to 98),
 the film's own fade over the last four beats, one gain of -0.30 dB. The mp4s: -16.1 LUFS, true peak -3.4 dBTP
