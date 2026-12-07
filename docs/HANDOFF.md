@@ -15,6 +15,17 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": Meow's note on r5 (a paper through a box) fixed as r6, and a whole-film check for things through things: 8 December 2026
+
+- **What shipped:** `one-press-story-fur-r6.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, sound as r5). The leaning sheet now rests in front of the lower stacked box and touches nothing (15e3a0e). The three results cards in `done` no longer cross the screen's title (15e3a0e, `check-screen.mjs --title`). New check `check-pierce.mjs --cut story` (3a8d757) lists every pair of solid things passing through each other; its intended contacts are in `src/pierce.js`. Assembly reads `out/final-r6` (12db8b3). README section "Meow's note on r5" (91db7f6).
+- **How to verify:** in `showcase/film`, `node check-pierce.mjs --cut story` (about 11 minutes; last line is the count of visible pairs) and `python assemble.py --cut story --check` (0 faults). The proof picture is `one-press-story-fur-r6-fixes.jpg` in `output\showcase-2026-12\`.
+- **Not verified:** no agent has watched the film at speed or heard it. The check measures the bare browser bodies, not the fur. The seat read the fixes sheet, a crop at each of the 36 listed pairs and 16 whole frames, not every frame.
+- **Open:** the check's last line reads 36 visible pairs, not 0 (list: `out/r6-render/pierce-list.txt`, git-ignored, and the README). The worker stopped at the list, as briefed for more than 8. The seat's read of them in the fur film: most do not show; these do: helper1's face in the paper pile in `go` (823 to 861), the enquiry card through the draft sheet in `list-draft` (868 to 870), the helpers through each other in `go` and `send-one`, the owner at the wall beside the door at the end of `done` (1440 to 1443). A pass r7 for these was started on 8 Dec.
+- **Open:** the teal helper's hard lower edge at 1390 and 1430 is in the Blender fur layer itself; not fixed.
+- **Open:** Meow has not accepted a film. PR #53 stays a draft until he does.
+- **On disk** (`showcase/film/out/`, git-ignored): `final-r6` 5.8 GB (its kept layers are hard links to r5's and r4's), `final-r5` 5.1 GB, `final-r4` 4.1 GB, `final-story` 7.3 GB, `final` 3.6 GB, `story` 572 MB, two overlay caches 529 MB. Assembly reads from r4, r5, r6 and `final-story`.
+- **Models:** Opus 5.5 (dev4) built all of it, no sub-agents. Fable 5.2 (the seat) briefed and read the result.
+
 ## "One press": Meow's two bugs on r4, fixed as r5 and put to him and his partner: 7 December 2026 (night)
 
 - **What shipped:** `one-press-story-fur-r5.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, true peak -2.8 dBTP) in
