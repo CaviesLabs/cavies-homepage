@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press" clips, round 1: clip 2, "One button", in square and upright, put to Meow: 8 December 2026
+
+- **What shipped:** `showcase/film/clips.py` cuts a clip from the accepted film's finished frames without captions and lays the captions on again at phone size (commits 5b5e4b2 to 5bf07be). Round 1 is clip 2, "One button": film frames 690 to 1203, then 1684 to 1786; 617 frames, 20.57 s; square 1080x1080 and upright 1080x1920 (the square picture with the caption in a band above it); -16.1 LUFS, true peak -3.4 dBTP. `assemble.py` has one new option, `--sources`, off by default. The files are in `output/showcase-2026-12/clips/` beside the workspace: `one-button-square-r1.mp4`, `one-button-upright-r1.mp4`, `one-button-r1-sheet.jpg`. The target and the round log are in studio-os, `growth/showcase/clips/`.
+- **How to verify:** in `showcase/film`, the README's section "Clips, round 1" has the commands as run; `python assemble.py --cut story --check` still reads 0 faults. Both need the renders in `out/`, which are git-ignored and only in the checkout `cavies-homepage-wt-film`.
+- **Not verified:** no agent has watched a clip at speed or heard it. Nothing was played on a phone or in a feed app.
+- **Open:** Meow's verdict on round 1. Known and told to him: the clip is 0.57 s over the target's 20 seconds; the two plain captions pop in where the film fades them (a one-line fix, held for the next pass); the square cuts the Check column in `list-sheet`; in the upright the orange helper's face at the end of `go` and the owner's right eye in the opening beat are under the feed apps' right-hand buttons. Clips 1 and 3 follow once the pattern is accepted.
+- **On disk:** nothing new is kept in `showcase/film/out/` but the worker's report, `clips-r1-report.md`.
+- **Models:** Opus 5.5 (two workers on meowttt7@, no sub-agents) built it. Fable 5.2 (the seat) briefed, read the sheets and wrote this entry.
+
 ## "One press": the film accepted; PR #53 leaves draft and lands: 8 December 2026
 
 - **What shipped:** Meow accepted `one-press-story-fur-r8.mp4` on 8 Dec 2026 ("accepted."). On his word of the same day ("3. yes") PR #53 leaves draft and lands with this entry: the film's code in `showcase/film/`, its provenance rows and the film's handoff entries below. Nothing of the website changed. `main` was merged into the branch first. The only conflicts were this file and `docs/handoff/2026-11.md`: both sides are kept, main's three entries of 7 December stand below the film's of that day, and the entry of 17 November stays in the archive, where `handoff_rotate.py` had put it.
@@ -998,24 +1007,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - Left: the worktree itself, for the daily sweep once merged.
 
 ---
-
-## Correction: Cloudflare Web Analytics is off for cavies.studio: 25 November 2026
-
-**What changed**
-- The entry below this one (Tide Jars deploy) says automatic injection was turned off with `--auto-install=false` and that the beacon still loaded. That was right about the symptom but not the fix. `auto_install=false` alone left the zone's Web Analytics ruleset enabled and the beacon (`static.cloudflareinsights.com/beacon.min.js`) was still injected; the update also reset the site's `lite` flag from `true` to `false` (a PUT replaces the fields it is not given).
-- The lead then set the site to `auto_install: true`, `enabled: false`, `lite: true` (account Dev@cavies.xyz, site tag `967c0d32...`): `cf rum site-info update <site-id> --auto-install=true --enabled=false --lite=true`. A compressed fetch with a browser User-Agent (`curl -sL --compressed -H "User-Agent: Mozilla/5.0 Chrome/130" -H "Accept: text/html" "https://cavies.studio/contact?x=$RANDOM"`) now finds no `cloudflareinsights` on `/contact` and `/playable-ads` (25 Nov, about 20:00 UTC). The first check of that day used curl without `--compressed`, so its "0 matches" was meaningless; do not trust a curl that does not decompress.
-- Why: the published privacy policy (`studio/lib/studio-privacy.ts`) says the site has no analytics. The site had been created in Web Analytics on 22 Oct with automatic injection on.
-
-**Decisions**
-- Meow, 25 Nov 2026: "what do you recommend? will follow your recommendations" (the lead recommended turning it off).
-
-**Open items**
-- To turn it back on: `cf rum site-info update <site-id> --auto-install=true --enabled=true --lite=true`, and update the privacy policy first.
-- Other zones in that Cloudflare account (other products) have their own Web Analytics sites with automatic injection on; not touched here.
-
-**How to verify**
-- The curl above, and `cf rum site-info list --per-page 50` with `CLOUDFLARE_ACCOUNT_ID` set to the Dev@cavies.xyz account: `auto_install: true`, `enabled: false`, `lite: true` for cavies.studio.
-
-**Disk**
-- Nothing made.
 
