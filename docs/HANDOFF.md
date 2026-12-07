@@ -15,6 +15,35 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": Meow's two bugs on r4, fixed as r5 and put to him and his partner: 7 December 2026 (night)
+
+- **What shipped:** `one-press-story-fur-r5.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, true peak -2.8 dBTP) in
+  `output\showcase-2026-12\`, with its sheet, 17 strips and a fixes sheet. Commits 69ea47d, 222a423, 51e073c,
+  4dc55fa, 0fdcfa9 on `showcase/automation-film` (draft PR #53). Meow's words on r4 (7 Dec): "leg and body
+  piercing into chair" and "the left cavy is now blocking the monitor, perhaps move him to the right of the
+  purple cavy?". In r5 everyone sits on the cushion with both feet on it (split, dinner); the helpers stand
+  teal, lilac, ginger, clear of the screen's title and rows in all 120 frames of `done`; the owner stays in
+  view at the door to frame 1443; the grey grains in `handover` 604 to 665 are gone (a join from r4's kept
+  layers, no render). Three shots rendered again (split, dinner, done); 14 reused from r4. Also:
+  `render_shot.py` now runs Blender as a job of the queue ("cavies-film blender", 6 units) inside the GPU
+  lock, so it is counted and runs below normal.
+- **Open:** Meow has not accepted a film; PR #53 stays a draft and is not merged before he does. Faults
+  left, told to him: the word "runs" on the screen is smudged about frames 1374 to 1382 (a results card
+  leaving; in r4 too); the teal helper's lower edge is cut hard while it hops (seen at 1390 and 1430); the
+  owner's face is half behind the teal's hop at 1390 and behind the lamp at 1417; the door does not open;
+  the sound rises 3.8 LU from 55 s to 56 s; the invoice and spreadsheet show figures.
+- **How to verify:** open the fixes sheet `one-press-story-fur-r5-fixes.jpg` (his three pictures beside the
+  same crop in r5). In `showcase/film/`: `python assemble.py --cut story --check` reads 0 faults. The README
+  section "Meow's two notes on r4 (7 Dec 2026)" has the 3D check's numbers and the commands as run.
+- **Disk:** C: 433 GB free. Left in `showcase/film/out/` (22 GB, git-ignored): `final-r5` 5.1 GB with layers,
+  `final-story` 7.3 GB, `final-r4` 4.1 GB (r5 reuses 14 of its shots), `final` 3.6 GB, `story` 491 MB,
+  `story-overlay` 262 MB. Kept while the round is open. In the output folder r4's film is deleted and its
+  sheet, strips and fixes sheet are in `old-rounds\`.
+- **Models and what was not verified:** Opus 5.5 (dev4) built and rendered r5; Fable 5.2 (the seat) briefed
+  it and read the fixes sheet, three strips and 15 frames at full size. No agent has watched the film at
+  speed or heard it. The 3D chair check measures bare bodies, not fur. Split and dinner were read at every
+  sixth frame by the worker. The look is Meow's to accept.
+
 ## "One press": Meow's eight notes on r3, made as r4 (59.57 s) and put to him and his partner: 7 December 2026
 
 **What shipped**
