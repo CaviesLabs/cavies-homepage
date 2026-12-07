@@ -9,15 +9,15 @@
 [gate]
 # A push touching any of these runs every check: the gate's own files, dependencies and toolchain, the
 # enquiry form, endpoint and rate-limit ledger (visitors' messages), the privacy pages' source, and the
-# Worker build, deploy and redirect configs.
+# Worker build and deploy configs and the content-path script.
 never_skip = [
   "gate.toml", "lefthook.yml",
   "package.json", "package-lock.json", ".npmrc", ".nvmrc",
   "tsconfig*.json", "eslint.config.*", "next.config.*", "wrangler*.jsonc",
   "studio/worker", "studio/lib/enquiry.ts", "studio/lib/contact.ts", "studio/lib/*privacy*.ts",
   "studio/components/enquiry-*", "studio/app/contact",
-  "studio/scripts/build-cf.mjs", "studio/scripts/deploy-cf.mjs",
-  "studio/redirect",
+  "studio/scripts/build-cf.mjs", "studio/scripts/deploy-cf.mjs", "studio/scripts/deploy-ok.mjs",
+  "studio/scripts/ship-content.mjs",
 ]
 versions = ["node --version", "npm --version"]
 # What a fresh checkout needs before any check: the npm install in studio/. `npm ci` reinstalls everything
@@ -28,35 +28,66 @@ setup = "cd studio && { [ node_modules/.package-lock.json -nt package-lock.json 
 [paths]
 # Markdown and the docs folders: code, tests and the build name them only in comments (checked 25 Nov 2026).
 docs = ["*.md", "docs/**", "studio/docs/**"]
+# The unmerged film branch (showcase/automation-film) adds showcase/film/** and nothing the site reads: the
+# app is in studio/, no check imports from showcase/ (148 of 220 gate executions touched no site file,
+# plan G9). Checked 7 Dec 2026.
+film = ["showcase/**"]
+# Content: the case studies' data files (plain data only: scripts/ship-content.mjs refuses a data file that
+# holds anything else) and the pictures and trailer they show. Only `types` reads them: the build and the
+# deploy step (deploy-cf.mjs test, which crawls the test Worker) read them again before anything ships.
+# No test here imports them (enquiry and scope tests read lib/enquiry.ts, lib/project-scope.ts and
+# worker/; workerd's own fixtures are in tests/workerd/). Plan G9: a content change runs `types` only.
+content = [
+  "studio/lib/additional-projects.ts", "studio/lib/game-projects.ts", "studio/lib/project-galleries.ts",
+  "studio/public/work/**", "studio/public/brand/**",
+  "studio/public/games/**/*.{jpg,jpeg,png,webp,avif,gif,mp4}",
+]
 
 [[check]]
 name = "lint"
 run = "cd studio && npm run lint"
-skip = ["docs"]
+skip = ["docs", "film", "content"]
 # eslint ignores everything the build writes (.next, out, public/_img, next-env.d.ts) and writes no file.
 beside = true
 
 [[check]]
 name = "types"
 run = "cd studio && npm run typecheck"
-skip = ["docs"]
+skip = ["docs", "film"]
 # Not beside: tsconfig includes .next/types, which the build writes, and tsc writes tsconfig.tsbuildinfo.
 units = 2
 
 [[check]]
 name = "build"
 run = "cd studio && npm run build"
-skip = ["docs"]
+skip = ["docs", "film", "content"]
 units = 4
 
 [[check]]
 name = "enquiry and scope tests"
 run = "cd studio && npm run test:enquiry && npm run test:scope"
-skip = ["docs"]
+skip = ["docs", "film", "content"]
 
 [[check]]
 name = "workerd test"
 run = "cd studio && npm run test:workerd"
-skip = ["docs"]
+skip = ["docs", "film", "content"]
 units = 2
 ports = 3
+
+[[check]]
+name = "content path tests"
+run = "cd studio && npm run test:content"
+# Reads scripts/ship-content.mjs, its test and the typescript package (a never_skip manifest). Its fixtures are
+# strings, so no page, component, Worker or library file can change its result.
+skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/lib", "studio/worker", "studio/public"]
+beside = true
+
+[[check]]
+name = "deploy gate tests"
+run = "cd studio && npm run test:deploy-gate"
+# The production deploy script asks `gate.py deploy-ok` first. The test runs scripts/deploy-cf.mjs and
+# scripts/deploy-ok.mjs (both never_skip) in a temp folder against a fake gate, a fake build and a fake
+# wrangler: nothing deploys, no real network. No page, component, Worker or library file can change its result.
+skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/lib", "studio/worker", "studio/public"]
+beside = true

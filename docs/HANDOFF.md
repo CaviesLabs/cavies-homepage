@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": the film accepted; PR #53 leaves draft and lands: 8 December 2026
+
+- **What shipped:** Meow accepted `one-press-story-fur-r8.mp4` on 8 Dec 2026 ("accepted."). On his word of the same day ("3. yes") PR #53 leaves draft and lands with this entry: the film's code in `showcase/film/`, its provenance rows and the film's handoff entries below. Nothing of the website changed. `main` was merged into the branch first. The only conflicts were this file and `docs/handoff/2026-11.md`: both sides are kept, main's three entries of 7 December stand below the film's of that day, and the entry of 17 November stays in the archive, where `handoff_rotate.py` had put it.
+- **How to verify:** in `showcase/film`, `python assemble.py --cut story --check` reads 0 faults. It needs the renders in `out/`, which are git-ignored and only in the checkout `cavies-homepage-wt-film` on the studio PC.
+- **Not verified:** no agent has watched the film at speed or heard it. The film's checks were not run again after the merge: `main` has no file under `showcase/`, so the merge changed none of the film's.
+- **Open:** the clips and the page are the next goals (studio-os `growth/showcase/clips/TARGET.md` and `page/TARGET.md`, Meow's yes to both on 8 Dec). The clips are cut on the branch `showcase/clips`. The credit line for the music (Stylin' by JMHBM, CC BY 4.0) goes wherever the film or a clip is posted.
+- **On disk** (`showcase/film/out/`, git-ignored, 23 GB): kept. The clips and the page are cut from it.
+- **Models:** Fable 5.2 (the seat) merged `main` and wrote this entry. Opus 5.5 workers built the film.
+
 ## "One press": Meow's note on r6 (the rep's arm through the desk) and six more overlaps fixed as r7, two small faults of r7 as r8: 8 December 2026 (morning)
 
 - **What shipped:** `one-press-story-fur-r8.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, true peak -2.8 dBTP). r7 (f219af5 to 9f1e72c): in `handover` the case stands on the desk when the shot opens and the rep's paws rest at its sides (the rep cannot reach over the desk top from the desk's end); the helpers run apart in `go` and ginger stops short of the pile; the pair in `send-one` sit side by side; the enquiry goes round the draft sheet in `list-draft`; the owner stops short of the shut door and the chair stays off the wall in `done`; `done` is rendered without the fur's floor clamp, which cut the teal's underside flat. `check-pierce.mjs` counts furred pairs by the fur's reach and has a `REVIEWED` list in `src/pierce.js`. r8 (94fe287, b27644f): the pair in `send-one` 0.04 right, the caption 34.5 px clear of fur (was 23); the `wood` cue at 20.68 s is out of `sound.mjs`, since no case lands any more.
@@ -84,6 +93,60 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 **Models and what was not verified**
 - Fable 5.2 (the seat, handed from dev1 to dev4 at about 03:45) wrote the briefs and read the sheet, the fixes sheet, the `done` strip and 28 frames of the film, 10 of them at full size. Opus 5.5 built, rendered and assembled. No agent has watched the film at speed or heard it. The 3D clearances of notes 1 and 7 and the helpers' margins were read by eye on the full render, not measured again. Simulated: nothing. Real time: about 6 hours of Blender.
+
+## Test purge, plan row 24: 7 December 2026
+
+**What shipped** (branch `pipeline/site-test-purge`, tag `pre-purge-2026-12` on `a99dc3b`; pull request open, nothing deployed)
+- Three cases deleted from `studio/tests/site-smoke.test.mjs` (62 lines), cases 109 before, 3 deleted, 106 after (`docs/purge-2026-12.md` has the count command and every case by name with its rule): `featured work follows the owner's order` (T0 rule 1), `support covers contact, saves...` (rule 1), `the retired magpie is on no page of the site` (rule 2). The plan said about 20; they are three cases holding about 25 pinned items. The other cases the plan may have counted mix pins with a structural check, or guard the crawl, the enquiry, a copy or disclosure rule or user data, so they stay; the pinned assertions inside them are listed in the purge document as a proposal.
+- No `gate.toml` entry, script or doc served the three cases; no check was left without a test. The crawl file is not a gate check (it runs in `deploy:cf` and `ship:content`), so the gate's work per push is unchanged.
+
+**Open**: the conductor may narrow the mixed cases (list in the purge document); not done here by rule ("when unsure, keep").
+
+**How to verify**: the count command in `docs/purge-2026-12.md`; `python ~/.cavies/gate.py run` (passed on `deae775`: 7 ran, 0 same, 2 m 06 s). A push touching `studio/tests` runs all seven checks before and after, so the gate's work per push is unchanged.
+
+**Not verified**: the 21 remaining crawl cases against a built Worker (only `node --check`); nothing deployed.
+
+**Disk:** worktree `cavies-homepage-wt-purge` with its `node_modules` removed after the merge. Models: Sonnet 5.5 did the work and read the cases itself (three files of tests, no Haiku reader); the supervisor (Haiku 5.5) reads the pull request.
+
+## The production deploy asks `deploy-ok`: 7 December 2026
+
+**What shipped** (branch `pipeline/deploy-ok`, follow-up 10-17; the pull request is open, nothing deployed)
+- `studio/scripts/deploy-cf.mjs production` now runs `python ~/.cavies/gate.py deploy-ok` as its first step, before the build and before any wrangler call (`studio/scripts/deploy-ok.mjs`, `requireGate`). It is asked in the script's own folder (so for the repository that holds the script, whatever folder node started in), with a 60-second timeout. Exit 0 is the only yes. A no, a gate that cannot start (no python, no gate.py), a crash, a signal and a timeout all stop the deploy with exit 1, the gate's own words and one line: make the gate green, do not call wrangler by hand.
+- Paths that reach production: only `deploy-cf.mjs production` (`npm run deploy:cf:production`). `npm run deploy:cf` and `npm run ship:content` end in `deploy-cf.mjs test`, which deploys the test Worker `cavies-studio-test` (`wrangler.jsonc`, workers.dev, noindex) and is not gated. No other script, workflow or package script deploys; GitHub Actions is off, and a merge to main deploys nothing.
+- Test: `tests/deploy-gate.test.mjs` (`npm run test:deploy-gate`, new gate check "deploy gate tests", the two scripts are `never_skip`). It runs the real script in a temp folder against a fake `gate.py` (found through HOME, as the real one is), a fake build and a fake wrangler that write a marker file. No gate: neither the build nor wrangler starts; yes: both do; a crashing or missing gate.py: refused; the test deploy never asks. The timeout cases use an injected spawn, so nothing waits on a clock. Before the change 3 of its 8 tests failed (the refusals); after, all 8 pass.
+- Notes: one paragraph in `studio/docs/cloudflare-workers.md` ("Build and deploy") and one sentence in `CLAUDE.md` say what a no means: make the gate green, never call wrangler by hand.
+- No money or sign-in code here, so nothing is marked `protected`; no check changed tier; no DNS, Cloudflare setting or content touched.
+
+**Open**: none. The two nearest-to-sensitive checks (enquiry and scope tests, workerd test) stay unmarked, as in the 7 December gate entry.
+
+**How to verify**: `python ~/.cavies/gate.py run` (passed: 7 ran, 4 m 04 s); `npm run test:deploy-gate` from `studio/`. `python ~/.cavies/gate.py deploy-ok` by hand in this worktree, on the commit before the first full run, said NO: "no full pass on these exact files on this PC for: lint, types, build, ..." and printed `gate.py run --full`. That is the answer it should give a branch with no full pass.
+
+**Not verified**: a real production deploy with the call in (none was made, by order); the 60-second figure itself (a real run of `askGate` with a 2-second timeout against a fake gate that hangs and leaves a child holding its output open refused at 2.0 s, so a hung gate does not hang the script); `deploy-ok` saying yes on a green commit (needs `gate.py run --full` on the merged commit).
+
+**Disk:** worktree `cavies-homepage-wt-deployok`, `node_modules` and build output removed after the merge; log files in the project root removed. Models: Sonnet 5.5 did the work; the supervisor (Haiku 5.5) reads the pull request.
+
+## Site gate tiers, the content path, the redirect Worker's files removed: 7 December 2026
+
+**What shipped** (branch `pipeline/site-gate-tiers`; plan rows G9 and X2, brief 14; the pull request is open, nothing deployed)
+- G9, `gate.toml`: `showcase/**` (the unmerged film branch) is a skip path of every check. The case studies' three plain-data files and the pictures and trailer are `content`: a push of only those runs `types` and skips the rest. `gate.py plan`, before then after, for a pushed branch of one change (medians over 30 days, this repo: lint 50 s, types 13 s, build 1 m 50 s, enquiry and scope 2 s, workerd 9 s):
+  - content (a data file and a picture): lint, types, build, enquiry and scope, workerd -> types only (13 s of 3 m 24 s).
+  - film (`showcase/film/**`): all five -> none.
+  - page (`studio/app/page.tsx`): all five -> the same five, plus a new `content path tests` check that skips itself.
+- The sitemap crawl joins the test deploy: `npm run deploy:cf` waits for the test Worker to answer, then runs `tests/site-smoke.test.mjs` against it and fails the deploy when the crawl fails. The crawl asserted every page is indexable and the test Worker is a noindex build, so it could not have passed; `SITE_TEST_NOINDEX=1` (set by the deploy step) now makes it expect noindex. The 24 smoke tests passed against a local `wrangler dev` of a `SITE_NOINDEX=1` build.
+- `npm run ship:content` (`studio/scripts/ship-content.mjs`, tests in `tests/ship-content.test.mjs`, a new gate check): one command that refuses anything but content, type-checks, builds and deploys the test Worker, crawls it, and stops before the push to main. It tells content from code and page structure by path (pictures and the trailer under `public/work`, `public/brand`, `public/games`, added or edited; the three data files; the handoff, provenance and portfolio-sources records) and, for a data file, by syntax: with every top-level value taken out the file must equal origin/main's, every value must be plain data, and each picture it names must exist. `--check` classifies only; on this branch it refuses, on a content-only branch it passes, with a function added to a data file it refuses. This change keeps its pull request; the rules rewrite (row 19) is what lets a content change skip it.
+- X2: read only, with `cf`: no Worker `cavies-studio-redirect` exists in the account (`cf workers get`: error 10007), and `www.cavies.studio`, `cavies.xyz` and `www.cavies.xyz` answer 308 to `https://cavies.studio` with path and query kept, from Cloudflare (the Redirect Rules). Deleted: the `deploy:cf:redirect` script, `studio/redirect/`, the smoke test that imported it, and its entries in `tsconfig.json`, `gate.toml` (`never_skip`) and the docs.
+
+**Open, for the conductor**
+- Waiting for the nightly tier: none (the plan's row has no nightly check here).
+- Checks I would mark `protected = true`: none by the five categories (money, sign-in, account deletion, contracts, migrations). The nearest are `enquiry and scope tests` and `workerd test` (visitors' messages and the rate-limit ledger); left unmarked.
+- Deploy path for `deploy-ok`: `npm run deploy:cf:production` (and the test deploy) run `node scripts/deploy-cf.mjs`, which calls wrangler inside; a guard that reads only the `package.json` script text probably does not see it (not verified). When the fix has landed: call `gate.py deploy-ok` at the top of `deploy-cf.mjs production`.
+- Not done: no `protected`, no `deploy-ok` wiring, no `tier` change (the brief's two limits). Not added: `gate.toml` in each check's skip (`gate.py check` warns; not in the row).
+
+**How to verify**: `python ~/.cavies/gate.py plan` on a branch that adds only `studio/public/work/x.webp` (types only) and one that adds only `showcase/film/x.js` (nothing). `gate.py run` passed all six checks on `09f776f` (3 m 24 s, build 3 m 02 s waiting for memory); the later commit changes the smoke test and the deploy script and was run again.
+
+**Not verified**: a deploy to the real test Worker (nothing deployed here: the crawl is proved against a local noindex build, not against workers.dev); `ship:content` past `--check` (the type check and deploy steps were not run); `gate.py skips` for the new skip lists.
+
+**Disk:** worktree `cavies-homepage-wt-gate` (build output and `node_modules` removed before the handoff; the worktree is swept later); scratch worktrees and branches removed. Models: Sonnet 5.5 did the work; the supervisor reads the pull request. One slip: a `taskkill /IM workerd.exe` of mine, run to clear my own stale dev server, could have stopped another thread's workerd run; I stopped my own servers by PID after that.
 
 ## "One press": Meow's four notes on the film in fur, made as r3 and put to him and his partner: 6 December 2026 (evening)
 
