@@ -577,6 +577,23 @@ if CLR is not None:
         bodies = {r: m.root for r, m in FAM.items() if f['family'][r].get('visible')}
         bodies.update({'helper%d' % i: HELP[i]['root'] for i in HELP if f['cavies'][i]['visible']})
         trees = {k: body_tree(r) for k, r in bodies.items()}
+        # fur r5: each member's lowest point, the body (everything but the feet) and the feet apart, film coordinates
+        dg = bpy.context.evaluated_depsgraph_get()
+        for r, m in FAM.items():
+            if r not in bodies: continue
+            low = {}
+            for o in [m.root] + list(m.root.children_recursive):
+                if o.type != 'MESH' or o.hide_render: continue
+                nm = o.name.lower()
+                if any(k in nm for k in ('fur', 'hair', 'fibre', 'strand', 'contact', 'shadow')): continue
+                e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+                kind = 'feet' if '-foot' in nm else 'body'
+                for v in me.vertices:
+                    q = from_bl(mw @ v.co)
+                    if kind not in low or q.y < low[kind].y: low[kind] = q
+                e.to_mesh_clear()
+            for kind, q in low.items():
+                print('LOW %d %s %s %.3f at %s' % (n, r, kind, q.y, (round(q.x, 2), round(q.z, 2))), flush=True)
         for k, (tree, Vb) in trees.items():
             if not tree: continue
             for lab, flat in sets.items():

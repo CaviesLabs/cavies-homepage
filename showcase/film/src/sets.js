@@ -121,16 +121,18 @@ export function tableLamp() {
   return g;
 }
 // A chair like the still's: seat, cushion, four legs, two back posts and two rails. The sitter faces +x.
-export function homeChair(sc) {
-  const g = new THREE.Group(); const W = 2.75 * sc, D = 2.2 * sc, h = SEAT_H - 0.18;
+// deep (fur r5, the story cut's home chairs): the seat that much deeper at the back, its front edge where it was
+export function homeChair(sc, deep = 0) {
+  const g0 = new THREE.Group(), g = new THREE.Group(); g0.add(g); g.position.x = -deep / 2; const W = 2.75 * sc, D = 2.2 * sc + deep, h = SEAT_H - 0.18;
   const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
-  add(box(D, 0.14, W, 0.04), WOOD2, 0, h - 0.07, 0);
-  add(box(D * 0.9, 0.16, W * 0.92, 0.07), CUSHION, 0.02, h + 0.08, 0);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(0.09, 0.09, h - 0.14, 14), WOOD2, sx * (D / 2 - 0.15), (h - 0.14) / 2, sz * (W / 2 - 0.15));
-  for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(0.09, 0.09, 2.1 * sc, 14), WOOD2, -D / 2 + 0.12, h + 1.05 * sc, sz * (W / 2 - 0.12));
-  add(box(0.12, 0.34 * sc, W - 0.1, 0.05), WOOD2, -D / 2 + 0.12, h + 1.95 * sc, 0);
-  add(box(0.08, 0.14, W - 0.2, 0.03), WOOD2, -D / 2 + 0.12, h + 1.15 * sc, 0);
-  return shadowed(g);
+  // (fur r5: each piece tagged, so the 3D check, film.clear, measures the cushion, the seat board, the legs and the back apart)
+  add(box(D, 0.14, W, 0.04), WOOD2, 0, h - 0.07, 0).userData.part = 'seat';
+  add(box(D * 0.9, 0.16, W * 0.92, 0.07), CUSHION, 0.02, h + 0.08, 0).userData.part = 'cushion';
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(0.09, 0.09, h - 0.14, 14), WOOD2, sx * (D / 2 - 0.15), (h - 0.14) / 2, sz * (W / 2 - 0.15)).userData.part = 'legs';
+  for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(0.09, 0.09, 2.1 * sc, 14), WOOD2, -D / 2 + 0.12, h + 1.05 * sc, sz * (W / 2 - 0.12)).userData.part = 'back';
+  add(box(0.12, 0.34 * sc, W - 0.1, 0.05), WOOD2, -D / 2 + 0.12, h + 1.95 * sc, 0).userData.part = 'back';
+  add(box(0.08, 0.14, W - 0.2, 0.03), WOOD2, -D / 2 + 0.12, h + 1.15 * sc, 0).userData.part = 'back';
+  return shadowed(deep ? g0 : g);
 }
 // A plate (the still's), with something on it.
 export function plate(food = 'toast') {

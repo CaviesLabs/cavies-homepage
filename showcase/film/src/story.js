@@ -432,7 +432,12 @@ export function makeStory({ scene, office }) {
   { const scr = card(2.2, 1.12, { d: 0.08, r: 0.1, tex: runT, back: C.tower }); scr.position.y = 1.4; scr.rotation.x = -0.1; runG.add(scr);
     scr.userData.face.material = new THREE.MeshStandardMaterial({ color: '#ffffff', map: runT, emissive: '#ffffff', emissiveMap: runT, emissiveIntensity: 0.9, roughness: 0.4 });
     const stem = new THREE.Mesh(box(0.16, 0.9, 0.12, 0.04), mat(C.tower)); stem.position.set(0, 0.45, -0.04); runG.add(stem);
-    const foot = new THREE.Mesh(box(0.9, 0.08, 0.5, 0.03), mat(C.tower)); foot.position.y = 0.04; runG.add(foot); shadowed(runG); }
+    const foot = new THREE.Mesh(box(0.9, 0.08, 0.5, 0.03), mat(C.tower)); foot.position.y = 0.04; runG.add(foot); shadowed(runG); runG.userData.scr = scr; }
+  // fur r5 (note B, the check): the screen's text block, the title, the three rows, their bars and ticks (runTex: canvas
+  // x 60 to 1035, y 20 to 490 of 1100 x 560, on kit.js card's face: 2.16 x 1.08 at z 0.083), as four corners, in world space; the empty strip below
+  // the last row is left out (a helper may cross it)
+  const runBlock = () => { runG.updateMatrixWorld(true); const sc = runG.userData.scr, u = (x) => -1.08 + (x / 1100) * 2.16, v = (y) => 0.54 - (y / 560) * 1.08;
+    return [[60, 20], [1035, 20], [1035, 490], [60, 490]].map(([x, y]) => sc.localToWorld(V(u(x), v(y), 0.083))); };
   // round 2's warm bounce light for its night desk; no shot of round 3 uses it (it stays at 0, in the state's lamps)
   const bounce = new THREE.PointLight('#ffdcae', 0, 10, 1.6); bounce.position.copy(L(-2.6, DH + 1.2, 3.9)); S.add(bounce);
   // the fur pass (5 Dec 2026): two lamps for the Blender side only, so the fur takes the light the room has. The window
@@ -530,7 +535,12 @@ export function makeStory({ scene, office }) {
     // further right; each clear of the others)
     // (fur r4: teal 0.3 back, ginger 0.95 in from the left end and clear of the run screen, lavender 0.15 off the
     // laptop: r3 (-1.75, 1.75), (-4.85, 1.25), (-0.2, 0.6))
-    'after-evening': [{ p: ow(-1.75, 1.45), y: DH, f: -0.85, pop: [1.72, 3.0] }, { p: ow(-3.9, 1.3), y: DH, f: -0.3, pop: [2.0] }, { p: ow(-0.2, 0.75), y: DH, f: -1.0, pop: [2.29] }],
+    // (fur r5, Meow's note B on r4: ginger stood in front of the screen's rows. Now from the left teal, lavender, ginger,
+    // all right of the screen, in a slant back to the right, so each one in front covers only the back of the one behind
+    // it (they face right and toward us): teal 0.2 right, its hops lower (popH 0.45, was 0.7) so they clear the screen's
+    // rows; lavender between; ginger right of lavender, back, clear of the photo frame and below the wave. r4: (-1.75,
+    // 1.45), (-3.9, 1.3), (-0.2, 0.75))
+    'after-evening': [{ p: ow(-1.45, 1.45), y: DH, f: -0.85, pop: [1.72, 3.0], popH: 0.45 }, { p: ow(1.15, 0.5), y: DH, f: -1.2, pop: [2.0] }, { p: ow(-0.15, 1.0), y: DH, f: -1.0, pop: [2.29] }],
     'photo-end:2': 'end:2',
   };
 
@@ -809,5 +819,5 @@ export function makeStory({ scene, office }) {
     }
   }
 
-  return { CAM, SHOWN, POSE, pose, presses: () => presses, isStory, lamps, rep };
+  return { CAM, SHOWN, POSE, pose, presses: () => presses, isStory, lamps, rep, runBlock };
 }

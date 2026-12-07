@@ -170,6 +170,15 @@ FRAME = {f['frame']: f for f in st['frames']}
 
 def cavy_layer(n, expo):
     c, zc, idx, sh = read_exr(f'{CAV}/{n:04d}.exr'); a = c[..., 3:4]
+    # fur r5 (Meow's r4 film, handover 604 to 611): a helper waiting inside the case stands 1.3 under the desk top, and its
+    # crest's tips came up through the desk in front of the case as grey grains. A helper whose place is 0.5 or more
+    # under the ground it stands on (state: matrixWorld's y, ground) is not shown at all: its pixels (the object index,
+    # edge pixels that read 0 taking the nearest number) are cleared, colour and alpha
+    hid = [cv['index'] + 1 for cv in FRAME[n].get('cavies', []) if cv.get('visible') and cv.get('ground') is not None and cv['matrixWorld'][13] < cv['ground'] - 0.5]
+    if hid:
+        lab0 = np.rint(idx).astype(int)
+        if ((a[..., 0] > 0) & (lab0 == 0)).any(): _, (iy, ix) = ndimage.distance_transform_edt(lab0 == 0, return_indices=True); lab0 = lab0[iy, ix]
+        c = c * (~np.isin(lab0, hid))[..., None]; a = c[..., 3:4]
     cp = f'{D}/contact/{n:04d}.exr'; zsh = None
     if os.path.exists(cp):                                                           # the contact shadow, rendered at half size
         with OpenEXR.File(cp, separate_channels=True) as f_:

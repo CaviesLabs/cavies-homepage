@@ -283,7 +283,7 @@ async function boot() {
       const sN = travel + Math.atan2(Math.sin(f0 - travel), Math.cos(f0 - travel)), hd2 = lt < sp.t0 + 0.25 ? lerp(sN, hd, tw(lt, sp.t0, sp.t0 + 0.25)) : hd;   // and from f0 into the run
       return { x: lerp(a[0], b[0], u), z: lerp(a[1], b[1], u), y: Y0, ground: Y0, heading: lt < sp.t0 ? f0 : hd2, hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.25 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
     }
-    if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, sleep: !!sp.sleep, ground: Y0 }; }
+    if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, popH: sp.popH, sleep: !!sp.sleep, ground: Y0 }; }   // popH (fur r5, the story's done): the hop's height, 0.7 if not given
     const k = E.out(seg(lt, 0, sp.t1));
     const dx = sp.p1[0] - sp.p0[0], dz = sp.p1[1] - sp.p0[1], L = Math.hypot(dx, dz);
     const moving = k < 0.995, ph = (L * k) / 0.95 + i * 0.37, travel = Math.atan2(-dz, dx);
@@ -626,7 +626,7 @@ async function boot() {
       const sq = s.sq * (pk ? 1 + 0.14 * Math.sin(pk * Math.PI * 2) : 1);
       const night = nightAll || s.sleep ? 1 : 0;   // the story cut: one helper asleep while the others work
       const breathe = 1 + Math.sin(t * (night ? 1.6 : 3.2) + i * 1.7) * (night ? 0.035 : 0.015);
-      o.position.set(s.x, s.y + s.hop + (pk ? Math.sin(pk * Math.PI) * 0.7 : 0), s.z);
+      o.position.set(s.x, s.y + s.hop + (pk ? Math.sin(pk * Math.PI) * (s.popH ?? 0.7) : 0), s.z);
       o.rotation.set(0, s.heading + (pk ? Math.sin(pk * Math.PI) * 0.35 : 0), (eating ? -0.05 + 0.035 * wob : 0) + (s.roll || 0));
       o.userData.b.scale.set((1 / Math.sqrt(sq)) * (1 + 0.03 * wob), sq * breathe * (night ? 0.92 : 1) * (1 - 0.03 * wob), 1 / Math.sqrt(sq));
       const blink = Math.sin(t * 1.3 + i * 2.1) > 0.985;
@@ -684,9 +684,12 @@ async function boot() {
     const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
     scene.traverse((o) => {
       if (!o.name.startsWith('clr-') || !shown(o)) return;
-      const tris = [];
+      // fur r5: a piece tagged userData.part (the home chairs' cushion, seat, legs, back) is measured under its own
+      // label, <object>:<part>; the rest of the object under the object's label
+      const byLab = {};
       o.traverse((m) => {
         if (!m.isMesh || !shown(m) || !m.geometry?.attributes?.position) return;
+        const tris = (byLab[o.name.slice(4) + (m.userData.part ? `:${m.userData.part}` : '')] ||= []);
         const P = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : P.count;
         for (let i = 0; i + 2 < n; i += 3) {
           const [i0, i1, i2] = I ? [I.getX(i), I.getX(i + 1), I.getX(i + 2)] : [i, i + 1, i + 2];
@@ -694,6 +697,7 @@ async function boot() {
           const area = b.clone().sub(a).cross(c.clone().sub(a)).length() / 2; if (area > 0) tris.push([a.clone(), b.clone(), c.clone(), area]);
         }
       });
+      for (const [lab, tris] of Object.entries(byLab)) {
       const tot = tris.reduce((s, x) => s + x[3], 0), N = Math.min(6000, Math.ceil(tot / 0.0025)); let seed = 12345;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       const cum = []; let s = 0; for (const x of tris) cum.push((s += x[3]));
@@ -703,11 +707,15 @@ async function boot() {
         const [A, B, Cc] = tris[lo]; let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
         const p = A.clone().addScaledVector(B.clone().sub(A), u).addScaledVector(Cc.clone().sub(A), v); pts.push(+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4));
       }
-      out[o.name.slice(4)] = pts;
+      out[lab] = pts;
+      }
     });
     return out;
   };
-  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM, clear };
+  // fur r5 (note B's check, story cut only): the run screen's text block on screen at the frame last drawn, four corners in
+  // pixels of the 1920 x 1080 frame (y down)
+  const screenBlock = () => story.runBlock().map((p) => { const q = p.clone().project(camera); return [+((q.x + 1) / 2 * 1920).toFixed(1), +((1 - q.y) / 2 * 1080).toFixed(1)]; });
+  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM, clear, ...(story ? { screenBlock } : {}) };
   window.film = film;
 
   if (CAPTURE) { update(0); return; }
