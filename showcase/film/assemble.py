@@ -30,6 +30,7 @@ ap.add_argument('--frames', default=None, help='story: only these frames (with -
 ap.add_argument('--png', default=None, help='story: write the overlaid frames as PNGs into this folder, no film')
 ap.add_argument('--src', default=None, help='story: read the finished frames from this flat folder of NNNN.png')
 ap.add_argument('--keep-overlay', action='store_true', help='story: keep out/story-overlay/ after')
+ap.add_argument('--sources', default=None, help='write {frame: finished frame path} as JSON to this file and stop (clips.py)')
 A = ap.parse_args()
 os.chdir(HERE)
 STORY = A.cut == 'story'
@@ -109,6 +110,9 @@ def src_of(n):
     if owner[n] in R7 or n in R7_FRAMES: return f'{R7_ROOT}/{owner[n]}/{n:04d}.png'
     return f'{R6_ROOT if owner[n] in R6 or n in R6_FRAMES else R5_ROOT if owner[n] in R5 or n in R5_FRAMES else R4_ROOT if owner[n] in R4 else FINAL}/{owner[n]}/{n - shift.get(n, 0):04d}.png'
 src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else src_of
+if A.sources:                                                                  # the clips (clips.py): where each frame is read from, no check
+    with open(A.sources, 'w') as f: json.dump({n: src(n) for n in range(0, last + 1)}, f)
+    sys.exit(0)
 
 if A.frames:                                                                   # a few frames only (a trial): each must be there
     frames = [int(x) for x in A.frames.split(',')]
