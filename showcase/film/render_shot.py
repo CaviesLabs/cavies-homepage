@@ -5,7 +5,8 @@
 
 From this folder (showcase/film). For each chunk of frames not yet finished:
   1. browser passes (passes.mjs: plate, overlay, depth, mask, held) for those frames, in the job slots;
-  2. Blender (blender/family_film.py --layer both: the fur and the contact layer from one scene build), under the GPU lock;
+  2. Blender (blender/family_film.py --layer both: the fur and the contact layer from one scene build), under the GPU lock, inside it in the job slots
+     (`job_slots.py --who "cavies-film blender" --units 6`, at the queue's below-normal priority; 7 Dec 2026);
   3. the join (blender/join.py --check), in the job slots;
   4. each joined frame is checked (a whole 1920x1080 PNG), moved to out/final/<shot>/NNNN.png, and that frame's plates,
      depth, mask and EXRs are deleted.
@@ -43,6 +44,9 @@ import argparse, json, os, queue, shutil, struct, subprocess, sys, threading, ti
 HERE = os.path.dirname(os.path.abspath(__file__))
 BLENDER = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe'
 GPU_LOCK = ['python', 'C:/Users/Meow/oo-ml/gpu_lock.py', '--who', 'cavies-film blender', '--']
+# (7 Dec 2026, the pipeline conductor: Blender ran at normal priority on about 6 processors outside the job queue.) Blender
+# runs as the queue's own child inside the GPU lock: the lock outside, so a wait for the GPU holds no heavy slot
+BLENDER_SLOTS = ['python', os.path.expanduser('~/.cavies/job_slots.py'), '--who', 'cavies-film blender', '--units', '6', '--']
 SLOTS = os.path.expanduser('~/.cavies/job_slots.py')
 UV = ['uv', 'run', '--with', 'numpy', '--with', 'pillow', '--with', 'scipy', '--with', 'OpenEXR', 'python']
 FAM_ROLES = ('owner', 'partner', 'child', 'rep', 'pup', 'paw')
@@ -88,7 +92,7 @@ def run(cmd, tag):
     return time.time() - t0, waited or 0.0, lines
 
 def slots(units, who, cmd): return cmd if A.no_queue else ['python', SLOTS, '--who', who, '--units', str(units), '--'] + cmd
-def gpu(cmd): return cmd if A.no_queue else GPU_LOCK + cmd
+def gpu(cmd): return cmd if A.no_queue else GPU_LOCK + BLENDER_SLOTS + cmd
 
 def png_ok(path):
     """A whole PNG of the film's size: the signature, the IHDR size and the IEND chunk at the end."""
@@ -146,8 +150,9 @@ class Unit:
                                '--contact-out', f'{self.D}/contact', '--layer', 'both', '--frames', fl(need)]), f'blender {self.tag}')
         fr = [ln for ln in lines if ln.startswith('FRAME ')]; built = next((float(ln.split()[1][:-1]) for ln in lines if ln.startswith('BUILT')), 0.0)
         loop = next((float(ln.split('total ')[1].rstrip('s')) for ln in lines if ln.startswith('TIMES')), 0.0)
-        w = 0.0 if A.no_queue else max(0.0, t - built - loop - 4.0)       # the GPU lock's wait: the call's time less Blender's start (about 4 s), build and frames
-        log(stage='blender', half=self.half, frames=need, s=round(t, 1), waited=round(w, 1), built=built, per_frame=round((t - w) / len(need), 2), frame_lines=fr)
+        w_slot = w                                                        # the job queue's own wait (CAVIES-SLOT-WAITED), inside the lock's
+        w = 0.0 if A.no_queue else max(0.0, t - built - loop - 4.0)       # the whole wait, the GPU lock's and the queue's: the call's time less Blender's start (about 4 s), build and frames
+        log(stage='blender', half=self.half, frames=need, s=round(t, 1), waited=round(w, 1), waited_slots=round(w_slot, 1), built=built, per_frame=round((t - w) / len(need), 2), frame_lines=fr)
         return t, w
     def join(self, ch):
         t = w = 0.0; furs = [n for n in ch if self.fur(n)]; flags = []; chk = []

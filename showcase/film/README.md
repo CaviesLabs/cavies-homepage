@@ -1135,7 +1135,7 @@ python render_shot.py --shot after-morning --mp4 <abs>/one-press-fur-after-morni
 
 It exports the whole shot's state, then takes the frames not yet in `out/final/<shot>/` in chunks of 16 (`--chunk`):
 the browser passes for the chunk (`passes.mjs --only plate,overlay,depth,mask,held --frames ...`, in the job slots), the
-fur and the contact layer (`family_film.py --layer both`, one Blender call a chunk, under the GPU lock), the join
+fur and the contact layer (`family_film.py --layer both`, one Blender call a chunk, under the GPU lock and, inside it, in the job slots as "cavies-film blender", 6 units, since 7 Dec 2026), the join
 (`join.py --check`, in the job slots). The three overlap: the next chunk's passes and the last chunk's join run while
 Blender renders. Each joined frame is checked (a whole 1920x1080 PNG) and moved to `out/final/<shot>/NNNN.png`, and
 that frame's plate, overlay, depth, mask and EXRs are deleted at once; when every frame is finished `out/<shot>/` is
