@@ -31,6 +31,91 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## Meow's two notes on r4 (7 Dec 2026)
+
+Meow's notes on `one-press-story-fur-r4.mp4`, with his three pictures in the showcase output folder, `r4-notes/`. The
+film is `one-press-story-fur-r5.mp4`: r4's cut, with split, done and dinner rendered again and handover 604 to 665
+joined again. Everything is story cut only (`STORY`, or a view only the story cut has); the old 26-shot cut still runs
+(`passes.mjs --shot munch --frames 400 --only plate,mask,state`).
+
+**A. The chairs** (the split's left half, and dinner). Cause: the feet hung 0.36 over the seat's front edge, below the
+cushion (r4's `FEET_DOWN`), and the bodies sat low into the seats. Measured on r4 with the 3D check: the feet up to
+0.66 under the cushion top, the seat -0.15, the chair backs -0.235, the daughter's body -0.109. Fix (day.js; sets.js
+`homeChair(sc, deep)`):
+- The story's home chairs are 0.45 deeper, growing backward, so the front edge stays where it was. Their parts are tagged
+  `seat`, `cushion`, `legs` and `back`, and the check reads each part.
+- The owner's and partner's places are 0.1 further out (x ±4.24).
+- The feet rest on the cushion at the body's front (`FEET_ON`, `seatFeet` corrects the lift for the lean).
+- The daughter's slump leans less and no longer drops.
+
+The 3D check now also prints each member's lowest body and foot point (`LOW` lines). Numbers after, the least over the
+checked frames (split 124 to 243 and dinner 1444 to 1546; first, middle and last frames and every pose change). The body's
+low point is measured against the cushion top (world y 1.43); every other column is the nearest distance.
+
+| | body low | feet low | cushion | seat | legs | back | other chairs | table | pot | plates |
+|---|---|---|---|---|---|---|---|---|---|---|
+| split: partner | +0.045 | +0.029 | +0.030 | +0.189 | +0.728 | +0.081 | +1.897 | +0.092 | +1.821 | +0.721 |
+| split: child | +0.006 | +0.032 | +0.007 | +0.166 | +0.563 | +0.485 | +2.012 | +0.264 | +1.253 | +0.329 |
+| dinner: owner | +0.070 | +0.031 | +0.032 | +0.192 | +0.732 | +0.288 | +1.904 | +0.141 | +2.125 | +0.784 |
+| dinner: partner | +0.069 | +0.031 | +0.032 | +0.191 | +0.738 | +0.069 | +1.909 | +0.102 | +1.911 | +0.746 |
+| dinner: child | +0.080 | +0.042 | +0.042 | +0.203 | +0.590 | +0.257 | +2.101 | +0.354 | +1.307 | +0.479 |
+
+Each foot's low point lies over its own cushion's top face (the nearest top-face sample 0.010 to 0.041 away; samples are
+about 0.05 apart). The nearest member to the table is the partner's foot, at the felt's length (0.04).
+
+**B. The helpers off the run screen** (done, 1324 to 1443). Cause: r4 stood ginger in front of the screen, inside the
+text block in every frame (down to -66 px), and teal's hops crossed it (-20 px). Fix (story.js, the `'after-evening'`
+pose): from the left teal (-1.45, 1.45), lavender (-0.15, 1.0), ginger (1.15, 0.5), all inside the desk (x ±3.9, z -0.5
+to 1.55); teal's hop is lower (`popH` 0.45, main.js), and ginger stays clear of the photo and the owner's wave. New check:
+`node check-screen.mjs --cut story` draws the mask pass for every frame of done, projects the screen's text block
+(story.js `runBlock`, `film.screenBlock`), and prints each helper's least distance to it in pixels. All 120 frames
+are clear by more than 14 px (the fur's reach). The least is 32.6 px (teal, 1432), and no frame has a helper inside the
+block. Ginger's outline reaches x 1683 at most; the photo's faces start at about 1740.
+
+**C. The owner at the door.** Cause: day.js hid the owner once the walk was 78 percent done. The story keeps the owner
+shown (`!story`), so the owner is in every frame through 1443 (the check's owner box, frame by frame).
+
+**D. The grains** (handover). Cause: a helper waiting in the case stands 1.3 under the desk top, and its crest's tips
+came up through the desk in front of the case as grey grains. They show from 604 to 665, not only to 608. Fix (join.py,
+no new render): a helper 1.2 or more under its ground is cleared from the fur layer. A first try at 0.5 also cleared the
+teal helper at 666, which is rising out of the case at 0.83 under, and left a dark shadow. At 1.2, 666 joins identical
+to r4 (0 pixels differ). Handover 604 to 665 are joined again from r4's kept Blender layers; against r4 only the area
+round the case changes (5 to 660 pixels a frame).
+
+**How assemble reads r5.** `assemble.py`: `R5 = ('split', 'done', 'dinner')` read from `out/final-r5/<shot>/`, and
+`R5_FRAMES` (604 to 665) read from `out/final-r5/handover/`. The other shots are read as r4 read them, from
+`out/final-r4/` and `out/final-story/`. The 14 kept shots' plates against r4's code (commit 8228402) differ by 0 in
+47 of 48 plates; list-invoice 1203 differs by 1 level on 1 pixel.
+
+**The film.** `bash out/r5-film.sh`. It moves the overlay cache's frames for split, done and dinner aside (343 frames) so
+assemble draws them again, then runs assemble, `sound.mjs` and `sheet.py` as r4 did. The 343 frames drawn again equal
+r4's exactly. Loudness: -16.0 LUFS integrated, -2.8 dBTP true peak, as r4; no second more than 0.3 LU off r4.
+`assemble.py --cut story --check`: 0 faults. ffprobe: 1,787 frames, 59.57 s, 1920x1080, 30 fps.
+
+Commands as run (each under `out/r5-render/retry.sh`, which starts the run again when it fails; it resumes):
+
+```
+python render_shot.py --cut story --shot split --final-root out/final-r5 --keep-layers
+python render_shot.py --cut story --shot dinner --final-root out/final-r5 --keep-layers
+python render_shot.py --cut story --shot done --final-root out/final-r5 --keep-layers
+python render_shot.py --cut story --shot handover --frames 604-665 --final-root out/final-r5 --rejoin --keep-layers
+node check-screen.mjs --cut story --grow 14 --json <f>
+bash out/r5-film.sh
+python loudness.py out/story/one-press-story-fur-r5.mp4 --json out/r5-loud.json
+```
+
+Seconds a frame (work, not waiting; RTX 4090, three shots sharing the GPU lock):
+
+| shot | passes | Blender | join |
+|---|---|---|---|
+| split (left half) | 2.9 | 23.2 | 4.9 |
+| done | 9.0 | 31.8 | 17.8 |
+| dinner | 4.7 | 30.8 | 10.0 |
+| handover (rejoin) | 3.8 | none | 15.1 |
+
+Left as it was: in done, around 1374 to 1382, a results card leaving the screen smudges the word "runs". It is in r4,
+and in Meow's picture.
+
 ## Meow's eight notes (7 Dec 2026)
 
 Meow's notes on `one-press-story-fur-r3.mp4` (studio-os `growth/showcase/TREATMENT-3.md`, "Pass 5"; his pictures in the
