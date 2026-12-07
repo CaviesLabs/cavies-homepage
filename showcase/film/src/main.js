@@ -24,6 +24,7 @@ import { makeDay } from './day.js';
 import { pressPaw, posePaw, BODY as FBODY, ARM } from './family.js';
 import * as T3 from './tex3.js';
 import { makePasses } from './passes.js';
+import { makePierce } from './pierce.js';
 
 export const FPS = 30;
 const W = 1920, H = 1080;
@@ -63,7 +64,7 @@ async function boot() {
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
   // One group per station. A station is drawn only in its own shots and in the closing wide shot.
-  const G = {}; for (const k of 'ABCDEFGHOKPZ') { G[k] = new THREE.Group(); scene.add(G[k]); }
+  const G = {}; for (const k of 'ABCDEFGHOKPZ') { G[k] = new THREE.Group(); G[k].name = `set-${k}`; scene.add(G[k]); }   // (names: pierce.js's report)
   const SHOWN = { pile: 'A', press: 'A', munch: 'A', enquiry: 'A', board: 'B', draft: 'B', send: 'B', won: 'B', job: 'C', night: 'D', inbox: 'E', report: 'F', sheet: 'G', money: 'H', wide: 'ABCDEFGH' };
   const P = (x, y, z) => new THREE.Vector3(x, y, z);
   const stand = (group, tex, w, h, at, scale = 1.25, yaw = 0.08) => {
@@ -304,6 +305,7 @@ async function boot() {
   function feed(item, t, a, dur, ci, from, o = {}) {
     const { s0 = 1, s1 = 0.5, len = 1.4, yaw0 = 0, lift = 0.45, consume = null } = o;
     const k = seg(t, a, a + dur); const c = base[ci];
+    item.userData.eaten = k > 0 && k < 1 ? `helper${ci}` : null;   // fur r6: on its way into helper ci's mouth (pierce.js leaves it out)
     if (consume) consume(seg(k, lift, 1));
     if (k <= 0 || !c) { item.visible = k <= 0; item.position.copy(from); item.rotation.set(-HALF, yaw0, 0, 'YXZ'); item.scale.setScalar(s0); return; }
     if (k >= 1) { item.visible = false; return; }
@@ -715,7 +717,9 @@ async function boot() {
   // fur r5 (note B's check, story cut only): the run screen's text block on screen at the frame last drawn, four corners in
   // pixels of the 1920 x 1080 frame (y down)
   const screenBlock = () => story.runBlock().map((p) => { const q = p.clone().project(camera); return [+((q.x + 1) / 2 * 1920).toFixed(1), +((1 - q.y) / 2 * 1080).toFixed(1)]; });
-  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM, clear, ...(story ? { screenBlock } : {}) };
+  // fur r6 (Meow's note on r5): the whole-film check of things through things (pierce.js, check-pierce.mjs)
+  const pierce = makePierce({ scene, camera, pose, cavies, family, SPLIT: story ? SPLIT : null });
+  const film = { duration: DURATION, fps: FPS, render: update, ready: true, pass: passes.render, read: passes.read, state: passes.state, arm: ARM, clear, pierce, ...(story ? { screenBlock } : {}) };
   window.film = film;
 
   if (CAPTURE) { update(0); return; }

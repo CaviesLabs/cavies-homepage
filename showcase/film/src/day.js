@@ -137,7 +137,7 @@ export function makeDay({ scene, G, story = null }) {
     for (const [y, h] of [[3.55, 1.6], [1.25, 1.7]]) { const p = new THREE.Mesh(box(1.9, h, 0.06, 0.04), mat('#7a3a49', { roughness: 0.7 })); p.position.set(0, y, 0.1); door.add(p); }
     const k = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), mat('#e8d6a0', { metalness: 0.6, roughness: 0.3 })); k.position.set(0.95, 2.4, 0.2); door.add(k); shadowed(door); }
   const officeClock = clock(G.O, V(OWIN[0], 7.75, -4.8), 0.68);
-  const desk = new THREE.Group(); G.O.add(desk);
+  const desk = new THREE.Group(); desk.name = 'desk'; G.O.add(desk);
   { const top = new THREE.Mesh(box(8.6, 0.24, 3.5, 0.06), mat('#f6f3ea', { roughness: 0.8 })); top.position.set(0, DH - 0.12, 0); desk.add(top);
     const front = new THREE.Mesh(box(8.2, DH - 0.5, 0.14, 0.04), mat(C.white)); front.position.set(0, (DH - 0.24) / 2 + 0.25, 1.55); desk.add(front);
     for (const s of [-1, 1]) { const side = new THREE.Mesh(box(0.16, DH - 0.24, 3.3, 0.04), mat(C.white)); side.position.set(s * 4.1, (DH - 0.24) / 2, 0); desk.add(side); }
@@ -252,6 +252,8 @@ export function makeDay({ scene, G, story = null }) {
   const bowls = { owner: bowl(), partner: bowl(), child: bowl() }; for (const b of Object.values(bowls)) G.K.add(b);
   // the held vessels: passes.js draws them alone in the 'held' pass, so join.py can hide fur inside them
   for (const o of [mugOwnerK, mugPartnerK, ...Object.values(bowls)]) o.userData.vessel = true;
+  // who holds what (pierce.js leaves a held thing and its holder out)
+  mugOwnerK.userData.heldBy = 'owner'; mugPartnerK.userData.heldBy = 'partner'; for (const [r, o] of Object.entries(bowls)) o.userData.heldBy = r;
   // the story cut, round 3 (home-wait): the partner's phone, and the steam over the pot and the plates
   const phoneK = card(0.36, 0.66, { d: 0.04, r: 0.06, color: '#2a2226' }); G.K.add(phoneK); phoneK.visible = false;
   { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.58), new THREE.MeshStandardMaterial({ color: '#cfe0ff', emissive: '#cfe0ff', emissiveIntensity: 0.9, roughness: 0.4 })); f.position.z = 0.045; f.userData.noCast = true; phoneK.add(f); phoneK.userData.face = f; }
@@ -261,7 +263,7 @@ export function makeDay({ scene, G, story = null }) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamT, transparent: true, depthWrite: false, opacity: 0 })); m.userData = { at: V(K.x + x, y, K.z + z), ph: (j / 3 + si * 0.17) % 1 }; m.visible = false; scene.add(m); return m; }));
   // render group 3: the held drawings go into the state (passes.js propState: the card's middle is its origin, it faces
   // its own +z, size is [width, height, thickness]), so family_film.py keeps the child's fur clear of the paper
-  for (const o of [heldDrawing, heldDrawing2]) o.userData.prop = { kind: 'drawing', holder: 'child', size: [2.0, 1.5, 0.02] };
+  for (const o of [heldDrawing, heldDrawing2]) o.userData.prop = { kind: 'drawing', holder: 'child', size: [2.0, 1.5, 0.02] }; heldDrawing.userData.heldBy = heldDrawing2.userData.heldBy = 'child';
   // sets r2: the evening light is a floor lamp at the left, behind the owner's chair (it was a pendant over the table,
   // whose cord crossed the opening caption and whose shade sat on the child's drawing at dinner)
   const pendant = new THREE.Group(); pendant.position.set(-7.3, 0, -3.3); G.K.add(pendant);

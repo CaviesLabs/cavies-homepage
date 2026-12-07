@@ -1,6 +1,7 @@
 // The run screen check (fur r5, Meow's note B on r4): in every frame of 'done', each helper's browser outline (the mask
 // pass) against the "Overnight runs" screen's text block (the title, the rows, their bars and ticks; story.js runBlock).
 //   node check-screen.mjs [--frames 1324-1443] [--grow 14] [--json out.json]
+//   node check-screen.mjs --title     (fur r6: the results cards against the title)
 // Per frame and helper: the pixels of its outline inside the block, and the least distance in pixels from its outline
 // to the block (negative: inside). --grow: how far the fur stands out past the browser outline, in pixels (the coat is
 // about 0.15 long; at this camera a helper's body, 1.3 wide, is about 120 px, so 0.15 is about 14 px). A helper clears
@@ -31,6 +32,31 @@ const segD = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay,
 const inQuad = (px, py, q) => { let s = 0; for (let i = 0; i < 4; i++) { const [ax, ay] = q[i], [bx, by] = q[(i + 1) % 4]; const c = (bx - ax) * (py - ay) - (by - ay) * (px - ax); if (c !== 0) { if (s && Math.sign(c) !== s) return false; s = Math.sign(c); } } return true; };
 const sdQuad = (px, py, q) => { const d = Math.min(...[0, 1, 2, 3].map((i) => segD(px, py, q[i], q[(i + 1) % 4]))); return inQuad(px, py, q) ? -d : d; };
 
+// fur r6 (the seat's note on r5: a results card leaving the screen smudged "runs", about 1374 to 1382): --title measures
+// instead each results card (story.js `result-1` to `result-3`, its outline: the hull of its vertices on screen) against
+// the title's band of the block (canvas y 20 to 175 of the screen's 560, the whole width of the block), and prints the
+// least distance in pixels (negative: overlapping) per frame and the frames where a card is over the title.
+const hull = (P) => { P = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = []; for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of [...P].reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
+const overlap = (A, B) => { for (const Q of [A, B]) for (let i = 0; i < Q.length; i++) { const [ax, ay] = Q[i], [bx, by] = Q[(i + 1) % Q.length], nx = by - ay, ny = ax - bx;
+  const pa = A.map(([x, y]) => x * nx + y * ny), pb = B.map(([x, y]) => x * nx + y * ny); if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return false; } return true; };
+const polyD = (A, B) => (overlap(A, B) ? -1 : Math.min(...A.flatMap((p) => B.map((q, i) => segD(p[0], p[1], q, B[(i + 1) % B.length]))), ...B.flatMap((p) => A.map((q, i) => segD(p[0], p[1], q, A[(i + 1) % A.length])))));
+if (process.argv.includes('--title')) {
+  const over = []; let least = 1e9;
+  for (const n of frames) {
+    const blk = await page.evaluate((tt) => { window.film.pass(tt, 'plate'); return window.film.screenBlock(); }, n / 30);
+    const k = (175 - 20) / (490 - 20), lerp2 = (a, b) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    const title = [blk[0], blk[1], lerp2(blk[1], blk[2]), lerp2(blk[0], blk[3])];
+    const cards = [];
+    for (const name of ['result-1', 'result-2', 'result-3']) for (const pts of await page.evaluate(([tt, nm]) => window.film.pierce.outline(tt, nm), [n / 30, name])) cards.push([name, polyD(hull(pts), title)]);
+    const d = cards.length ? Math.min(...cards.map((c) => c[1])) : null; if (d !== null) least = Math.min(least, d);
+    if (d !== null && d < 0) over.push(n);
+    console.log(`${n} ${cards.map(([nm, dd]) => `${nm} ${dd < 0 ? 'OVER THE TITLE' : dd.toFixed(1) + ' px'}`).join(' | ') || '-'}`);
+  }
+  console.log(`frames ${frames.length}; a card over the title in ${over.length}${over.length ? ` (${over.join(',')})` : ''}; least distance ${least === 1e9 ? '-' : least < 0 ? 'overlapping' : least.toFixed(1) + ' px'}`);
+  await browser.close(); await server.close(); process.exit(0);
+}
 const rows = []; let worst = { d: 1e9 };
 for (const n of frames) {
   const t = n / 30;
