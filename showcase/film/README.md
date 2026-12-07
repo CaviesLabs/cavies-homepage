@@ -31,6 +31,128 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## The check's pairs that show (8 Dec 2026)
+
+The seat read r6's fur frames at the check's 36 pairs in view and found six that show; Meow added a seventh ("hand
+piercing table here", his picture `r6-notes/1-hand-through-table.png`). The film is `one-press-story-fur-r7.mp4`. The
+proof of each, r6 beside r7 at the same frame and crop, is `one-press-story-fur-r7-fixes.jpg`.
+
+1. **go, ginger into the pile and the laptop** (807 to 861). Cause: ginger's run line (helper1, r4) ended at
+   (1.3, 0.25), 0.51 inside the pile, and passed 0.26 into the laptop's front. Fix (story.js `go`): it runs from
+   (-0.5, 0.68) to (0.7, 0.85) and stops left of the pile, nose clear, in front of the laptop.
+2. **go, the three through each other** (793 to 841). Cause: r4's three lines lay 0.3 to 0.54 into each other. Fix: the
+   lines start and end 1.65 apart (teal from (-3.85, 1.6), lavender from (-2.3, 0.95)), so the bare bodies are clear
+   and the fur may touch. Their order and timing are r4's.
+3. **send-one, the pair through each other and the photo frame** (1204 to 1323). Cause: round 2's teal (3.9, -0.7)
+   stood 0.37 into ginger (2.85, -0.35) and went 0.48 into the photo frame in its hop. Fix: teal (3.9, 0.05), ginger
+   (2.62, -0.6), turned 0.3 more to the camera so its face stays right of the caption's end. Side by side, both faces
+   whole, both clear of each other and the frame.
+4. **list-draft, the enquiry through the draft sheet** (868 to 870). Cause: the card flew in a plain arc from the pile
+   to the mouth, through the sheet standing in front of the pile. Fix: main.js `feed` takes a `via` point (a curve
+   through it in place of the arc); the enquiry swings forward round the sheet's right edge and across its front.
+5. **done, the chair and the owner into the wall and the door** (1410 to 1443). Cause: the way out (day.js `EXIT`)
+   ended on the wall (z -4.8); the hops ran 0.53 past its end, and he turned side on (3.36 wide) in the gap between the
+   desk's back (z -1.75) and the door's face (-4.72), which is narrower; the chair rolled back 0.2 as it turned. Fix:
+   he hops on facing us (2.71 deep) until past the desk's left end (x -5.16), comes forward clear of the knob, turns to
+   the door over the last 0.55 of the way and stops there, his nose 0.4 from it, in view to 1443. Three hops of 0.18
+   (were four of 0.22) end on the way's end. The chair rolls forward 0.15 as it turns. The door stays shut.
+6. **done, teal's straight lower edge** (1390, 1430). Cause: cavy_lib's floor clamp: every fibre is held at or above
+   0.004 in the model's own frame, so the coat's underside is cut flat, and that flat cut shows whenever the body is off
+   the ground in a hop. Fix: `cavy_lib.configure(floor=-1.0)` for done only (family_film.py), so the fibres hang round
+   below the body. After: the underside is round in both frames. Left: a small step in the outline beside the right
+   foot, where the lavender helper meets it, the same in r6 and r7 (likely the join's matte between the two); its
+   45 minutes were spent.
+7. **handover, the rep's arm through the desk top** (604 to 626; the check had it as hidden, desk x rep 0.288). Cause:
+   standing at the desk's left end, the rep's shoulder is 0.83 under the desk top and 0.4 outside its end; a straight
+   arm to the case on the desk cuts the corner. No pose reaches the case over the top. Fix: the case is down when the
+   shot opens (`down = 1`) and the rep's paws rest at its sides, as they did from 0.9 on before. The paw does not rest
+   on the case: it cannot reach it. A step or stool for the rep is an option for Meow, not built.
+
+**The check.** `check-pierce.mjs` and `src/pierce.js`:
+- In view, for a pair with a furred body in it (owner, rep, partner, child, pup, helpers, paw): a crossing point
+  counts when it is in the frame, with a margin of the fur's length (`FUR` 0.15) on screen, and no solid prop is in
+  front of it on the camera's ray; bodies do not count as in front, and the ray may stop up to `FUR` short. Pairs of
+  props keep r6's test (`--strict` runs r6's test for every pair). On r7's code, 10 pairs moved from hidden to in view.
+- The meant pairs are measured too. `MEANT_DEPTH` records each one's depth; one deeper by more than 0.05 (`GROWTH`) is
+  printed as VISIBLE again.
+- `REVIEWED`: the pairs in view read against the fur frames and left, with the shot, the frames, the frame read and the
+  reason. One deeper than recorded by more than 0.05 is VISIBLE again.
+- Every pair in view and every hidden pair with a furred body (61 in all) was read against the fur frame at its deepest
+  frame in view (the deepest overall when hidden). The hidden furred ones are all behind the laptop, under the desk top
+  or out of frame. The seat's list of pairs that do not show was read the same way: agreed on each.
+- The last line on r7's code: `pairs 87: meant 15, hidden 36, reviewed 36; visible pairs left: 0 (reviewed and left: 36)`.
+  The full list: `out/r7-render/pierce-list.txt`.
+
+Reviewed against the fur film and left (shot, pair, depth, frames, frame read, why):
+
+| shot | pair | depth | frames | read | why |
+|---|---|---|---|---|---|
+| night-desk | desk, owner | 0.262 | 0-123 | 62 | seated: under the desk top, behind the laptop |
+| split(left) | room(set-K), pup | 0.103 | 124-243 | 124 | the pup's feet sink into the rug's pile |
+| all-night | desk, owner | 0.599 | 244-415 | 296 | seated: under the desk top, behind the laptop |
+| call | desk, paw | 0.440 | 416-501 | 470 | the arm comes up from below the frame |
+| call | paw, pile | 0.174 | 416-501 | 464 | the arm passes in front of the pile; fur covers it |
+| handshake | desk, owner | 0.078 | 502-603 | 540 | the body's edge under the desk top; fur covers it |
+| handshake | desk, rep | 0.077 | 502-603 | 506 | the body's edge under the desk top; fur covers it |
+| handover | desk, owner | 0.267 | 604-706 | 646 | seated: under the desk top, behind the laptop |
+| handover | desk, helper0 | 0.508 | 604-666 | 666 | one frame, still in the case as it climbs out |
+| handover | desk, helper2 | 0.120 | 604-652 | 652 | one frame, climbing out of the case; fur covers it |
+| handover | helper0, helper1 | 0.311 | 604-690 | 690 | deep only while packed in the closed case; in view at 690 only, fur meets fur |
+| handover | helper0, helper2 | 0.244 | 604-652 | 652 | deep only while packed in the closed case; in view at 652 only, fur meets fur |
+| handover | helper1, helper2 | 0.290 | 604-706 | 670 | deep only while packed in the case; in view side by side on the desk, fur meets fur |
+| handover | button, case | 0.062 | 636-648 | 636 | the button sits in the open case |
+| handover | helper2, button | 0.065 | 654-654 | 654 | one frame under the lifted button; fur covers it |
+| press-one | photo-frame, paw | 0.517 | 735-777 | 769 | the blurred arm passes in front, at the frame's top edge |
+| press-one | paw, story/Shape#1995 | 0.048 | 763-763 | 763 | one frame, the paw on the button's ring |
+| list-draft | desk, helper2 | 0.055 | 874-892 | 874 | feet 0.055 into the desk, under the caption and its blur |
+| list-draft | pile, draftS | 0.248 | 878-882 | 882 | the finished paper comes out of the pile top |
+| list-file | desk, helper0 | 0.055 | 940-954 | 944 | feet 0.055 into the desk, under the caption and its blur |
+| list-file | helper0, fileF | 0.035 | 986-986 | 986 | one frame at the file's edge; fur covers it |
+| list-report | pile, reportS | 0.208 | 1005-1015 | 1005 | the finished paper comes out of the pile top |
+| list-report | desk, helper2 | 0.055 | 1009-1023 | 1017 | feet 0.055 into the desk, under the caption and its blur |
+| list-sheet | pile, sheetS | 0.217 | 1073-1073 | 1073 | the finished paper comes out of the pile top |
+| list-sheet | desk, helper0 | 0.055 | 1077-1091 | 1087 | feet 0.055 into the desk, under the caption and its blur |
+| list-sheet | helper0, sheetS | 0.083 | 1117-1123 | 1117 | the sheet's edge at the cheek; fur covers it |
+| list-invoice | pile, invS | 0.192 | 1142-1142 | 1142 | the finished paper comes out of the pile top |
+| list-invoice | desk, helper1 | 0.054 | 1146-1160 | 1152 | feet 0.055 into the desk, under the caption and its blur |
+| send-one | paw, story/Extrude#2064 | 0.065 | 1268-1274 | 1270 | the paw on the send button, a press |
+| done | desk, owner | 0.566 | 1324-1408 | 1342 | seated, behind the three helpers |
+| done | owner, clr-laptop | 0.599 | 1324-1408 | 1338 | seated, behind the three helpers |
+| done | clr-screen, result-1 | 0.149 | 1340-1342 | 1340 | the result card leaves through the screen's lower edge (meant) |
+| done | clr-screen, result-2 | 0.151 | 1372-1376 | 1372 | the result card leaves through the screen's lower edge (meant) |
+| done | helper0, helper2 | 0.040 | 1396-1436 | 1396 | fur meets fur (0.04) |
+| done | clr-screen, result-3 | 0.149 | 1406-1408 | 1406 | the result card leaves through the screen's lower edge (meant) |
+| dinner | room(set-K), pup | 0.100 | 1444-1546 | 1444 | the pup's feet sink into the rug's pile |
+
+**How r7 was made.** Blender through `render_shot.py` (out/r7-render/retry.sh, into `out/final-r7/`, layers kept):
+go and send-one whole; handover 604 to 631, list-draft 864 to 874, done 1375 to 1443. Everything else is r6's.
+`assemble.py` reads `R7` and `R7_FRAMES` from `out/final-r7/` at today's frame numbers. The overlay of handover, go,
+list-draft, send-one and done was drawn again. The sound is r6's: the case's landing sound at handover's start now
+plays with no landing in view (the case is already down).
+
+```
+node check-pierce.mjs --cut story --json out/r7-scratch/pierce-new.json
+node check-pierce.mjs --cut story --strict --json out/r7-scratch/pierce-strict.json
+node check-pierce.mjs --cut story > out/r7-render/pierce-list.txt
+node check-reach.mjs --cut story
+node check-screen.mjs --cut story --grow 14
+node check-screen.mjs --cut story --title
+bash out/r7-render/retry.sh handover --frames 604-631   # python render_shot.py --cut story --shot <s> --final-root out/final-r7 --keep-layers
+bash out/r7-render/retry.sh go
+bash out/r7-render/retry.sh list-draft --frames 864-874
+bash out/r7-render/retry.sh send-one
+bash out/r7-render/retry.sh done --frames 1375-1443
+bash out/r7-film.sh                                     # assemble.py --check, the film, the sound, the sheets
+python loudness.py out/story/one-press-story-fur-r7.mp4 --json out/r7-loud.json
+```
+
+The film: 1,787 frames, 59.567 s, -16.0 LUFS integrated, true peak -2.8 dBTP, every second's loudness as r6's.
+`assemble.py --cut story --check`: 0 faults. `check-reach.mjs --cut story`: worst 1.345 against the limit 1.35 (night-desk,
+as before). `check-screen.mjs --cut story --grow 14`: every helper more than 14 px off the screen's text in all 120
+frames (least 32.6). `--title`: no card over the title (least 87.6 px). The join's fur-against-mask flags in done (the
+owner, 1377 to 1443, iou 0.66 to 0.78) are the same frames and sizes as r5 and r6's; send-one's (the paw leaving the
+frame's edge, 1231 to 1305) are the paw going out of frame.
+
 ## Meow's note on r5 (7 Dec 2026)
 
 Meow's words on `one-press-story-fur-r5.mp4`: "there's a paper piercing the box here on the ground" (his picture:
