@@ -68,8 +68,9 @@ R4_ROOT = 'out/final-r4'
 R5 = ('split', 'done', 'dinner') if STORY else ()
 R5_ROOT = 'out/final-r5'
 # and handover's first frames, joined again from r4's kept Blender layers (join.py hides a helper still inside the case):
-# those frames from out/final-r5/handover/, the rest of handover from out/final-r4/
-R5_FRAMES = set(range(604, 612)) if STORY else set()
+# 604 to 665, the frames with a helper still deep in the case (the last one rises out of it from 666), from
+# out/final-r5/handover/; the rest of handover from out/final-r4/
+R5_FRAMES = set(range(604, 666)) if STORY else set()
 if STORY: KEPT = ('call', 'list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice', 'send-one', 'photo-end')
 # Fur r3 (6 Dec 2026): 'overnight' was cut, so the shots after it start 7 beats (120 frames) earlier. Their finished
 # frames keep their round 2 numbers on disk (nothing renamed): `stored` in shots.js is where each was numbered from, and
