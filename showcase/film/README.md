@@ -31,6 +31,33 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## Two small faults of r7 (8 Dec 2026)
+
+The seat read r7 and found two things r7 brought in. The film is `one-press-story-fur-r8.mp4`; the proof of the first,
+r7 beside r8 at 1230, 1250 and 1300 in the same crop, is `one-press-story-fur-r8-fixes.jpg`.
+
+1. **send-one, the caption's full stop against ginger's fur** (1204 to 1323). Cause: r7's pair (teal (3.9, 0.05),
+   ginger (2.62, -0.6)) left the full stop of "Everything is one click." 23 px from ginger's fur by its left foot and
+   cheek. Fix (story.js `send-one`): the pair moves 0.04 right together, teal (3.94, 0.05), ginger (2.66, -0.6). The
+   caption, the camera, the card and the paw are r7's. Probed first in the browser mask pass: the bare body 32.0 px from
+   the ink in r7, 43.7 px after the move (the fur reaches about 9 px past the body here). The least distance from the
+   caption's ink (overlay alpha over 128, dark) to the fur (the Blender layer's alpha over 0.03) over the whole shot:
+   r7 23.0 px (frame 1253), r8 34.5 px (frame 1228); with alpha over 0.005, 22.4 and 34.2.
+2. **handover, the case's landing sound** (604 on). The case is down when the shot opens, but r7 still played its
+   landing: the `wood` cue at 0.55 s (sfx/impacts/wood-v2, -10 dB, at 20.68 s). Fix (sound.mjs): that cue is gone; its
+   turn is still counted, so every later wood cue keeps its r7 take. Nothing else in the mix changed.
+
+The film: 1,787 frames, -16.0 LUFS integrated, true peak -2.8 dBTP, as r7. Per second (momentary, short term), r7 then
+r8: 19 s -15.1, -15.4 and the same; 20 s -15.9, -15.3 and the same; 21 s -14.7, -14.8 and -14.8, -14.8; 22 s -14.8,
+-14.3 and the same; 23 s -15.9, -14.5 and the same. No second differs from r7 by more than 0.1 LU.
+`assemble.py --cut story --check`: 0 faults. `check-pierce.mjs --cut story`: `visible pairs left: 0 (reviewed and left: 36)`.
+The overlay of send-one drawn again is the same as r7's, pixel for pixel.
+
+**How r8 was made.** `bash out/r8-render/retry.sh send-one` (`python render_shot.py --cut story --shot send-one
+--final-root out/final-r8 --keep-layers`), then `bash out/r8-film.sh` (r7-film.sh with send-one's overlay frames moved
+aside, the r8 names) and `python loudness.py out/story/one-press-story-fur-r8.mp4 --json out/r8-loud.json`.
+`assemble.py` reads `R8` (send-one) from `out/final-r8/`; the rest as r7 read it.
+
 ## The check's pairs that show (8 Dec 2026)
 
 The seat read r6's fur frames at the check's 36 pairs in view and found six that show; Meow added a seventh ("hand
