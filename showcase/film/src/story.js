@@ -667,19 +667,21 @@ export function makeStory({ scene, office }) {
       const lookC = CASE_AT.clone().add(V(0, 0.3, 0)).lerp(BTN, tw(lt, 1.3, 2.3));
       poseFigure(owner, { at: OWNER_O, heading: H0 - 0.2, lean: LEAN0 });
       poseFigure(owner, { at: OWNER_O, heading: H0 - 0.2, lean: LEAN0 + 0.06 * tw(lt, 0.9, 1.4), hop: bump(lt, 2.4, 2.75) * 0.25, hands: [REST(-1), REST(1)], holds: [null, null], look: lookC, face: lt > 0.9 ? 'happy' : 'flat', blink: blinkAt(t, 1), eyesFollow: true });
-      // the rep at the desk's left end: sets the case down (0 to 0.55), its left paw lets go (0.55 to 0.9), and turns
+      // the rep at the desk's left end beside the case it has set down (fur r7: down before the shot opens), and turns
       // a little to the owner as the case opens
       const RO = [-6.75, 0, 1.6], hR = -0.25 - 0.2 * tw(lt, 1.0, 1.6);
       rep.visible = true;
-      const down = tw(lt, 0.0, 0.55, E.out);
+      // fur r7 (Meow's note on r6, "hand piercing table here"): standing, the rep is too short to reach over the desk top
+      // (its shoulder 0.83 under the top and 0.4 outside the desk's end; a straight arm to the case cuts the corner by
+      // up to 0.29). So the case is down when the shot opens and the rep's paws rest at its sides, as from 0.9 before.
+      const down = 1;
       caseG.visible = true; caseG.rotation.set(0, 0, 0); caseBody.position.set(0, 0, 0);
       caseG.position.copy(CASE_AT).add(V(-0.45 * (1 - down), 0.22 * (1 - down), 0.12 * (1 - down))); caseG.rotation.z = 0.12 * (1 - down);
       lidPivot.rotation.x = -1.95 * tw(lt, 0.75, 1.1, E.out);
       caseG.updateMatrixWorld(true);
       const grip = caseBody.localToWorld(V(-CW / 2 + 0.08, CH + 0.06, -0.1));
       poseFigure(rep, { at: RO, heading: hR, seated: false });
-      const let_ = tw(lt, 0.55, 0.9), gB = toBody(rep, grip), rL = gB.map((g, j) => lerp(g, REST(-1)[j], let_));
-      poseFigure(rep, { at: RO, heading: hR, seated: false, lean: 0.1 * (1 - let_), hands: [rL, null], holds: [let_ < 0.5 ? 'case' : null, null], look: lt < 1.0 ? grip : owner.userData.body.localToWorld(V(BODY.eye[0], BODY.eye[1], 0)), face: 'happy', blink: blinkAt(t, 6) });
+      poseFigure(rep, { at: RO, heading: hR, seated: false, hands: [null, null], holds: [null, null], look: lt < 1.0 ? grip : owner.userData.body.localToWorld(V(BODY.eye[0], BODY.eye[1], 0)), face: 'happy', blink: blinkAt(t, 6) });
     }
 
     // ---- the pile ----
