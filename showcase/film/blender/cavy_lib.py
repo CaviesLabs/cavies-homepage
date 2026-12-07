@@ -12,7 +12,10 @@ import bpy, math
 import numpy as np
 from mathutils import Vector, Matrix, Euler
 
-SET = dict(density=1.0, fine=1.0, hair=1.0, rough=0.6)
+# floor (fur r7): the lowest a fibre may go in the model's own frame (0.004: nothing through the floor it stands on).
+# The clamp makes the fur's underside a flat plane at the feet; standing, the ground hides it, but in a hop seen from low
+# (the story cut's done) it showed as a straight lower edge. -1 turns it off (the join's depth hides what is under a set).
+SET = dict(density=1.0, fine=1.0, hair=1.0, rough=0.6, floor=0.004)
 def configure(**kw):
     for k, v in kw.items():
         if k not in SET: raise KeyError(k)
@@ -87,7 +90,7 @@ def grow(P0, N, T, L, F, sigma, rng, lean=(54, 10), clump=(0.35, 0.75), power=1.
     sp = s[None]                                                                                   # (1, 1, 5, 1)
     pts = roots[:, :, None, :] + Q[:, None, :, :] * lf - (roots - P0[:, None, :])[:, :, None, :] * c * sp ** power
     pts = pts + (L[:, None, None, None] * fz) * sp ** 1.5 * rng.normal(0, 1, (G, F, 1, 3)) + (L[:, None, None, None] * 0.018) * sp * rng.normal(0, 1, (G, F, 5, 3))
-    pts[..., 1] = np.maximum(pts[..., 1], 0.004)                                                   # nothing goes through the floor
+    pts[..., 1] = np.maximum(pts[..., 1], SET['floor'])                                            # nothing goes through the floor (SET['floor'])
     return pts.reshape(G * F, 5, 3).astype(np.float32), roots.reshape(G * F, 3)
 
 def body_fur(coatA, coatB, happy, rng):
