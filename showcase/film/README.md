@@ -151,6 +151,73 @@ press-one 86, go 69, done 120, dinner 103 frames, 999 in all. Extrapolated from 
 their stored frames, the r4 shots from `out/final-r4/`) and `node sound.mjs --cut story --launch --bedfile
 out/stylin-from-9s.wav --video out/story/one-press-story-fur-r4-silent.mp4 --out out/story/one-press-story-fur-r4.mp4`.
 
+**Slice 2, as made.** The film is `one-press-story-fur-r4.mp4` (1,787 frames, 59.57 s, 1920x1080, 30 fps), its sheet
+`one-press-story-fur-r4-sheet.jpg`, the strips in `story-fur-r4-shots/` and the two fixes on
+`one-press-story-fur-r4-fixes.jpg`, in the showcase output folder.
+
+- **Fix A, the moon's glow** (story.js `placeDiscs`, all-night only). Cause: each disc and glow is a plane that faces the
+  camera, set 0.05 in front of the sky picture; the camera sees the sky at a slant, so the far side of the plane went
+  behind the sky and failed the depth test there: a straight slanted edge across the glow (the sun's glow had it too).
+  Fix: each plane slides toward the camera along its own line of sight, scaled by the same factor, so it is drawn at
+  the same place and size, until its whole round extent stands 0.03 or more in front of the sky; it stays well behind
+  the wall and the window frame, so the frame, the bars and the hills still cut it. Read on browser frames of all-night
+  at every tenth frame (244 to 415) and in fur from 244 to 415: a whole round halo, cut only by the frame, the bars
+  and the hills. night-desk and the split's left half show the night sky with no disc and no glow. The kept shots'
+  plates against r3's code (first, middle and last frame of call, the five list shots, send-one, photo-end and the
+  split's right half): 0, except list-file's last frame, 1 pixel by 1 level.
+- **Fix B, the press pad** (tried, not kept). The pad's face is square to the forearm, so the pad lies within 25
+  degrees of the cap top only when the forearm stands within 25 degrees of upright. On this camera "New enquiry" sits
+  straight above the button: a forearm that steep (tried at seven directions, the browser paw read on plate and mask)
+  crosses the label's last letters at the deepest press and after it, before the fur adds its 0.15. A wrist (the pad
+  tilting on the forearm's end) needs `PressPaw` split in Blender (the pad, its felt and the forearm are one built
+  piece) and the browser paw to match: more than the hour this was given. Slice 1's pose is kept (the pad rests on the
+  cap top, the near rim whole); it meets Meow's words.
+- **The render.** Three runs side by side so the GPU never waited on a shot's start: done, split, handover, night-desk;
+  dinner, handshake, go; all-night and press-one from the fix A commit. Each was cut at the harness's two hours and
+  started again (`render_shot.py` resumes; a cut run leaves its Blender chunk and join running with no parent: stop them
+  by PID before the restart, or the chunk is rendered twice). Blender, seconds a frame as measured: press-one 9.2,
+  all-night 13.2, night-desk 13.5, dinner 19.9, go 22.0, handover 25.1, handshake 26.2, done 26.8; the join 6 to 9.5;
+  the passes 1 to 3.6. 03:00 to 08:45, 5 h 45 min of wall time.
+- **The overlay cache.** `assemble.py --keep-overlay` reads `out/story-overlay/overlay/NNNN.png` by frame number only.
+  r3's 1,856 frames were still there, so the first r4 assembly laid r3's captions on r4's frames (the call's caption on
+  the handshake). They are moved to `out/story-overlay-r3/`; delete `out/story-overlay/` whenever the cut changes.
+- **The sound.** Every cue comes from the new cut: 139 cues, each inside its shot, the last at 56.97 s; all-night's
+  through `AN_INV` (its "Life on hold?" light at 3.83 s, was 4.47). Measured on the film (`loudness.py`): integrated
+  -16.0 LUFS, true peak -2.8 dBTP, loudnorm linear at +2.91 dB; no second over -13.0 momentary (the loudest -13.8, at
+  26 s and 37 s), short-term at most -14.1 (r3 -14.1). The end of the night into the call (the cut now at 13.87 s, was
+  15.57) and the end card (in at 53.87 s, was 56.17), momentary / short-term:
+
+  | s | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | r3 M | -14.5 | -17.4 | -16.2 | -16.3 | -16.8 | -16.0 | -14.8 | -14.7 | -16.5 |
+  | r3 S | -15.6 | -15.4 | -15.4 | -15.6 | -15.6 | -15.7 | -15.8 | -15.3 | -15.6 |
+  | r4 M | -14.9 | -17.4 | -16.2 | -16.2 | -16.5 | -16.0 | -14.8 | -14.6 | -16.3 |
+  | r4 S | -15.9 | -15.8 | -15.7 | -15.5 | -15.5 | -15.6 | -15.7 | -15.3 | -15.6 |
+
+  | s | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | r3 M | -16.1 | -15.9 | -16.5 | -19.2 | -18.0 | -13.9 | -15.0 | -15.2 | -15.3 |
+  | r3 S | -16.3 | -15.9 | -16.1 | -16.4 | -16.9 | -16.1 | -15.4 | -14.9 | -15.0 |
+  | r4 M | -16.3 | -15.9 | -16.4 | -18.4 | -18.1 | -14.3 | -15.0 | -17.2 | -24.6 |
+  | r4 S | -16.4 | -15.9 | -16.1 | -16.1 | -16.6 | -16.0 | -15.4 | -15.1 | -16.5 |
+
+  The call: no step; short-term stays within 0.4 LU from 12 s to 18 s. To listen for: 55 s to 56 s still rises 3.8 LU
+  momentary, the track entering its loudest bars, now 2.1 s after the end card comes in (the music is not re-timed).
+- **Faults seen and left.** handover 604 to 608: the grey grains on the desk by the case (r3's blobs) are still there.
+  Cause: helper 2 (index 2 in the Blender layer) waits inside the case and its crest tips stand out under the case's
+  bottom, where the browser's case does not cover them (416 px at x 690 to 828, y 653 to 684 in 605); from 612 the case
+  covers them.
+- The old 26-shot cut still draws (`passes.mjs --shot munch --frames 400`).
+
+```
+bash out/r4-render/chain.sh done split handover night-desk     # each: python render_shot.py --cut story --shot <s> --final-root out/final-r4
+bash out/r4-render/chain.sh dinner handshake go
+python render_shot.py --cut story --shot all-night --final-root <film>/out/final-r4    # from a checkout at fix A; then press-one
+python assemble.py --cut story --check
+bash out/r4-film.sh                                             # assemble --keep-overlay, sound.mjs, sheet.py --name r4
+python loudness.py out/story/one-press-story-fur-r4.mp4 --json out/r4-loud.json
+```
+
 ## The story cut in fur, round 2: four changes and group A (6 Dec 2026)
 
 The whole render is three groups. Group A is `split`, `all-night`, `call` and `handshake`; the browser passes of every
