@@ -15,6 +15,27 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press": Meow's eight notes on r3, made as r4 (59.57 s) and put to him and his partner: 7 December 2026
+
+**What shipped**
+- Nothing on the site. Meow answered on r3 on 7 Dec: "very good now, some faults need fixing before i show others for feedback", with eight notes (his words: studio-os `growth/showcase/TREATMENT-3.md`, "Pass 5"). The film with them in it: `Cavies Studio/output/showcase-2026-12/one-press-story-fur-r4.mp4` (17 shots, 104 beats, 1,787 frames, 59.57 s, sound at -16.0 LUFS, true peak -2.8 dBTP), its sheet `one-press-story-fur-r4-sheet.jpg`, a strip a shot in `story-fur-r4-shots/` and `one-press-story-fur-r4-fixes.jpg`. It is still row 7 of goal 7 in `ROUNDS.md`: fixes, not a story round.
+- Two slices, one Opus 5.5 worker each (9ff71f2 to 14a060b, then 2fb0541 and a3b3708). Nine shots rendered again in fur. Nobody touches the table, the plates, the food or the pot; a full round moon with a whole glow; the desk's camera side is a plain panel with archive boxes, a bin and sticky notes, gone in `done`; the caption sits 34 and 35 px above the door in `handshake` and `handover`; the press paw rests on the cap; the helpers stand inside the desk's edges; the owner leaves behind the lamp; the cut is 104 beats (`all-night` 12 to 10, `night-desk` 8 to 7, `dinner` 7 to 6).
+
+**Open**
+- Meow's and his partner's verdict on r4, and his answers on the desk's props, the full moon and the length. PR #53 stays a draft until he accepts a film.
+- Not met: the press paw's pad lying flat on the cap. One try failed (a forearm that steep crosses "New enquiry"), so the pad stands on its edge, facing the camera. It does not go into the button. A wrist needs the fur paw split from its forearm in Blender.
+- Left as they are: `handover` 604 to 608, grey grains on the desk by the case (a helper's crest tips under the case; the layers are kept, so it is a join); the owner is gone from the door in `done`'s last frame, 1443, as in r3; the sound rises 3.8 LU from 55 s to 56 s; the screen in `done` still reads "Overnight runs".
+- The fur layers are kept only for `handover`, `press-one` and `go`. A change of the desk's props in the other six shots is about 4 hours of Blender again.
+
+**How to verify**
+- `showcase/film/README.md`, "Meow's eight notes (7 Dec 2026)" and its slice 2 part: the commands as run, the loudness table. `python assemble.py --cut story --check` reports 0 faults.
+
+**Disk**
+- Removed by the worker: `out/r4-png`, its scratch worktrees and trial frames. Kept in `showcase/film/out/`, 16 GB: `final-story/` 7.3 GB, `final-r4/` 4.1 GB (2.5 GB of it the three shots' layers), `final/` 3.6 GB, `story/` 410 MB, `story-overlay/` 262 MB, `story-overlay-r3/` 267 MB, `r4-trial/` 15 MB, `r4-film.sh` and its logs. r3's film (39 MB) is deleted from the output folder; its sheet and strips are in `old-rounds/`. C: 860 GB free.
+
+**Models and what was not verified**
+- Fable 5.2 (the seat, handed from dev1 to dev4 at about 03:45) wrote the briefs and read the sheet, the fixes sheet, the `done` strip and 28 frames of the film, 10 of them at full size. Opus 5.5 built, rendered and assembled. No agent has watched the film at speed or heard it. The 3D clearances of notes 1 and 7 and the helpers' margins were read by eye on the full render, not measured again. Simulated: nothing. Real time: about 6 hours of Blender.
+
 ## "One press": Meow's four notes on the film in fur, made as r3 and put to him and his partner: 6 December 2026 (evening)
 
 **What shipped**
