@@ -1,0 +1,493 @@
+"use client";
+
+import { ArrowLeft, ArrowRight, Play, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  allApprovedMessage,
+  approveFirstMessage,
+  blockedMessage,
+  endCard,
+  madeUpNote,
+  openingCard,
+  openings,
+  recording as recordingFiles,
+  sceneLine,
+  sceneSteps,
+  still,
+  toolNote,
+  type RecordingStep,
+} from "@/lib/in-action";
+import type { Rect, SceneHandle } from "./scene";
+import styles from "./stage.module.css";
+
+const STOPS = sceneSteps.length + 2;
+const APPROVE = 4;
+const OUT = 5;
+const END = STOPS - 1;
+const complete = openings.map((o) => o.height !== null);
+
+/** The /in-action stage: the shell, the controls and the visitor's presses over the live scene. */
+export function InActionStage({ recording }: { recording: RecordingStep[] | null }) {
+  const stageRef = useRef<HTMLElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const sceneRef = useRef<SceneHandle | null>(null);
+  const pausedRef = useRef(false);
+  const startRef = useRef<() => void>(() => {});
+  const watchRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const [mode, setMode] = useState<"live" | "fallback">("live");
+  const [ready, setReady] = useState(false);
+  const [stop, setStop] = useState(0);
+  const [approved, setApproved] = useState<boolean[]>(() => openings.map(() => false));
+  const [message, setMessage] = useState("");
+  const [watching, setWatching] = useState(false);
+  const [recLabel, setRecLabel] = useState("");
+
+  const allApproved = approved.every((a, i) => a || !complete[i]);
+  const stopRef = useRef(stop);
+  const allRef = useRef(allApproved);
+  useEffect(() => {
+    stopRef.current = stop;
+    allRef.current = allApproved;
+  }, [stop, allApproved]);
+
+  const goTo = useCallback((next: number) => {
+    const target = Math.max(0, Math.min(END, next));
+    if (target > APPROVE && stopRef.current <= APPROVE && !allRef.current) {
+      setStop(APPROVE);
+      setMessage(approveFirstMessage);
+      return;
+    }
+    stopRef.current = target;
+    setStop(target);
+    setMessage("");
+  }, []);
+  const next = useCallback(() => goTo(stopRef.current + 1), [goTo]);
+  const back = useCallback(() => goTo(stopRef.current - 1), [goTo]);
+
+  useEffect(() => {
+    sceneRef.current?.go(stop);
+  }, [stop]);
+  useEffect(() => {
+    sceneRef.current?.setApprovals(approved);
+  }, [approved]);
+
+  // Load the scene: only with motion allowed and WebGL 2 present, and only on this page.
+  useEffect(() => {
+    const host = hostRef.current;
+    const stage = stageRef.current;
+    if (!host || !stage) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches || !document.createElement("canvas").getContext("webgl2")) {
+      void Promise.resolve().then(() => setMode("fallback"));
+      return;
+    }
+    let disposed = false;
+    let frame = 0;
+    let visible = true;
+    let last = 0;
+    const rect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+
+    const loop = (now: number) => {
+      frame = 0;
+      const scene = sceneRef.current;
+      if (!scene || disposed || !visible || document.hidden || pausedRef.current) return;
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+      last = now;
+      scene.frame(dt, now / 1000);
+      // The card presses ride on the cards.
+      const pos = scene.position();
+      // data-settled marks a step that has finished playing (the screenshots wait for it)
+      const settled = pos === stopRef.current ? "true" : "false";
+      if (stage.dataset.settled !== settled) stage.dataset.settled = settled;
+      const live = stopRef.current === APPROVE && pos > 3.55 && pos < 4.05;
+      cardRefs.current.forEach((button, i) => {
+        if (!button) return;
+        if (live && scene.cardRect(i, rect)) {
+          button.style.transform = `translate(${rect.x}px, ${rect.y}px)`;
+          button.style.width = `${rect.w}px`;
+          button.style.height = `${rect.h}px`;
+          button.hidden = false;
+        } else button.hidden = true;
+      });
+      frame = requestAnimationFrame(loop);
+    };
+    const start = () => {
+      if (!frame && !disposed) {
+        last = 0;
+        frame = requestAnimationFrame(loop);
+      }
+    };
+    startRef.current = start;
+    const fail = () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+      setMode("fallback");
+    };
+
+    (async () => {
+      try {
+        // The canvas text needs the site's fonts before it is drawn.
+        await Promise.race([
+          Promise.all([
+            document.fonts.load('800 40px "Manrope Variable"'),
+            document.fonts.load('italic 400 40px "DM Serif Display"'),
+          ]),
+          new Promise((resolve) => setTimeout(resolve, 2500)),
+        ]);
+        const { createScene } = await import("./scene");
+        if (disposed) return;
+        const scene = createScene(host, fail);
+        sceneRef.current = scene;
+        scene.go(stopRef.current);
+        setReady(true);
+        start();
+      } catch {
+        fail();
+      }
+    })();
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) start();
+      },
+      { threshold: 0.01 },
+    );
+    io.observe(stage);
+    const ro = new ResizeObserver(() => sceneRef.current?.resize());
+    ro.observe(host);
+    const onVisibility = () => {
+      if (!document.hidden) start();
+    };
+    const onMotion = () => {
+      if (motion.matches) fail();
+    };
+    // Depth that follows the pointer, or the phone's tilt where the browser gives it freely.
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const b = stage.getBoundingClientRect();
+      sceneRef.current?.setPointer(
+        ((e.clientX - b.left) / b.width - 0.5) * 2,
+        ((e.clientY - b.top) / b.height - 0.5) * 2,
+      );
+    };
+    let tilt0: number | null = null;
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null || e.beta === null) return;
+      if (tilt0 === null) tilt0 = e.beta;
+      sceneRef.current?.setPointer(e.gamma / 25, (e.beta - tilt0) / 25);
+    };
+    const needsPermission =
+      typeof DeviceOrientationEvent !== "undefined" &&
+      typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission ===
+        "function";
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    if (!needsPermission) window.addEventListener("deviceorientation", onTilt, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+    motion.addEventListener("change", onMotion);
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      io.disconnect();
+      ro.disconnect();
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("deviceorientation", onTilt);
+      document.removeEventListener("visibilitychange", onVisibility);
+      motion.removeEventListener("change", onMotion);
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+    };
+  }, []);
+
+  // Arrow keys and the space bar, while the stage fills most of the screen. Space on a
+  // button presses that button, as it always does.
+  useEffect(() => {
+    if (mode !== "live") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (watching || e.altKey || e.ctrlKey || e.metaKey) return;
+      const stage = stageRef.current;
+      if (!stage) return;
+      const b = stage.getBoundingClientRect();
+      const shown = Math.min(b.bottom, window.innerHeight) - Math.max(b.top, 0);
+      if (shown < Math.min(b.height, window.innerHeight) * 0.6) return;
+      const el = e.target as HTMLElement;
+      const typing = el.closest("input, textarea, select, [contenteditable]");
+      if (typing) return;
+      if (e.key === "ArrowRight") next();
+      else if (e.key === "ArrowLeft") back();
+      else if (e.key === " " && !el.closest("button, a, video, summary")) next();
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mode, watching, next, back]);
+
+  // A swipe across the stage steps; an up or down swipe still scrolls the page.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button, a, video")) return;
+    swipe.current = { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || watching) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) next();
+      else back();
+    }
+  };
+
+  const pressCard = (i: number) => {
+    if (!complete[i]) {
+      setMessage(blockedMessage);
+      return;
+    }
+    const nextApproved = approved.map((a, k) => (k === i ? !a : a));
+    setApproved(nextApproved);
+    const all = nextApproved.every((a, k) => a || !complete[k]);
+    setMessage(
+      all
+        ? allApprovedMessage
+        : nextApproved[i]
+          ? `${openings[i].id} approved by Dana Whitlock.`
+          : `${openings[i].id} returned to pending review.`,
+    );
+  };
+
+  // The recording: loads only when asked, never plays by itself.
+  const openRecording = () => {
+    pausedRef.current = true;
+    setWatching(true);
+  };
+  const closeRecording = useCallback(() => {
+    videoRef.current?.pause();
+    pausedRef.current = false;
+    setWatching(false);
+    setRecLabel("");
+    startRef.current();
+    requestAnimationFrame(() => watchRef.current?.focus());
+  }, []);
+  useEffect(() => {
+    if (!watching) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRecording();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [watching, closeRecording]);
+  const onTime = () => {
+    const t = videoRef.current?.currentTime ?? 0;
+    let label = "";
+    for (const step of recording ?? []) if (t >= step.time) label = step.label;
+    setRecLabel(label);
+  };
+
+  const inScene = stop > 0 && stop < END;
+  const step = inScene ? sceneSteps[stop - 1] : null;
+  const status = step
+    ? `Step ${stop} of ${sceneSteps.length}. ${step.name}.`
+    : stop === 0
+      ? openingCard.line
+      : endCard.line;
+
+  if (mode === "fallback")
+    return (
+      <section className={`${styles.stage} ${styles.still}`} aria-labelledby="in-action-line">
+        <StillView id="in-action-line" />
+        <p className={styles.note}>{madeUpNote}</p>
+      </section>
+    );
+
+  return (
+    <section
+      ref={stageRef}
+      className={styles.stage}
+      aria-labelledby="in-action-line"
+      data-ready={ready ? "true" : undefined}
+      data-stop={stop}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => (swipe.current = null)}
+    >
+      <div ref={hostRef} className={styles.canvas} />
+      <noscript>
+        <style>{`.${styles.live}{display:none!important}.${styles.noscript}{display:grid!important}`}</style>
+      </noscript>
+      <div className={styles.noscript}>
+        <StillView />
+      </div>
+
+      <div className={styles.live}>
+        <div className={styles.top} data-shown={inScene || undefined}>
+          <h2 id="in-action-line" className={styles.line}>
+            {sceneLine}
+          </h2>
+          <p className={styles.stepName} aria-hidden="true">
+            {step && (
+              <>
+                <span className={styles.stepVerb}>{step.name.split(":")[0]}</span>
+                {step.name.includes(":") && <span>{step.name.slice(step.name.indexOf(":") + 1)}</span>}
+              </>
+            )}
+          </p>
+        </div>
+        <p className="visually-hidden" aria-live="polite">
+          {status}
+        </p>
+
+        {stop === 0 && (
+          <div className={styles.card}>
+            <span className={styles.eyebrow}>{openingCard.eyebrow}</span>
+            <p className={styles.cardLine}>{openingCard.line}</p>
+            <p className={styles.cardHow}>{openingCard.how}</p>
+            <p className={styles.cardTool}>{toolNote}</p>
+            <button type="button" className={styles.primary} onClick={next}>
+              Start <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {stop === END && (
+          <div className={styles.card}>
+            <p className={styles.cardLine}>{endCard.line}</p>
+            <div className={styles.cardActions}>
+              <a href="/contact" className={styles.primary}>
+                {endCard.button} <ArrowRight size={18} aria-hidden="true" />
+              </a>
+              <button type="button" className={styles.ghost} onClick={() => goTo(0)}>
+                <RotateCcw size={16} aria-hidden="true" /> Watch again
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className={styles.presses}>
+          {openings.map((o, i) => {
+            const ok = complete[i];
+            const done = approved[i];
+            return (
+              <button
+                key={o.id}
+                type="button"
+                hidden
+                ref={(el) => {
+                  cardRefs.current[i] = el;
+                }}
+                className={styles.press}
+                data-kind={ok ? (done ? "approved" : "approve") : "stopped"}
+                aria-pressed={ok ? done : undefined}
+                aria-label={
+                  ok
+                    ? done
+                      ? `${o.id} approved. Press to return it to pending review.`
+                      : `Approve ${o.id}: ${o.width} by ${o.height} millimetres.`
+                    : `${o.id} is stopped: its height is missing. It cannot be approved.`
+                }
+                onClick={() => pressCard(i)}
+              >
+                <span className={styles.pill}>{ok ? (done ? "Approved" : "Approve") : "Stopped"}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {recording && stop === OUT && !watching && (
+          <button ref={watchRef} type="button" className={styles.watch} onClick={openRecording}>
+            <Play size={16} aria-hidden="true" /> Watch the real tool
+          </button>
+        )}
+
+        <p className={styles.message} role="status">
+          {message}
+        </p>
+
+        {stop > 0 && (
+          <nav className={styles.controls} aria-label="Scene steps">
+            <button type="button" className={styles.nav} onClick={back} aria-label="Back">
+              <ArrowLeft size={20} aria-hidden="true" />
+            </button>
+            <ol className={styles.ticks} aria-hidden="true">
+              {Array.from({ length: STOPS }, (_, k) => (
+                <li key={k} data-state={k === stop ? "now" : k < stop ? "done" : undefined} />
+              ))}
+            </ol>
+            {stop < END ? (
+              <button
+                type="button"
+                className={styles.nav}
+                onClick={next}
+                aria-label="Next"
+                aria-disabled={stop === APPROVE && !allApproved ? "true" : undefined}
+              >
+                <ArrowRight size={20} aria-hidden="true" />
+              </button>
+            ) : (
+              <span className={styles.navSpace} />
+            )}
+          </nav>
+        )}
+        <p className={styles.note}>{madeUpNote}</p>
+      </div>
+
+      {watching && recording && (
+        <div className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-rec">
+          <div className={styles.recPanel}>
+            <div className={styles.recHead}>
+              <p id="in-action-rec">{recordingFiles.mark}</p>
+              <button ref={closeRef} type="button" className={styles.nav} onClick={closeRecording} aria-label="Close the recording">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <video
+              ref={videoRef}
+              className={styles.video}
+              src={recordingFiles.video}
+              poster={recordingFiles.poster}
+              controls
+              playsInline
+              muted
+              preload="none"
+              width={1280}
+              height={800}
+              onTimeUpdate={onTime}
+            />
+            <p className={styles.recLabel} aria-live="polite">
+              {recLabel || "Press play to watch the pilot on its sample project."}
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Reduced motion, no WebGL or no JavaScript: the line, a still and the link. The steps follow as text below. */
+function StillView({ id }: { id?: string }) {
+  return (
+    <div className={styles.stillView}>
+      <h2 id={id} className={styles.stillLine}>
+        {sceneLine}
+      </h2>
+      <picture>
+        <source media="(max-width: 700px)" srcSet={still.tall} />
+        <img src={still.wide} alt={still.alt} width={1380} height={550} loading="lazy" decoding="async" />
+      </picture>
+      <p className={styles.stillHint}>The steps of the scene are written out below.</p>
+      <a href="/contact" className={styles.primary}>
+        {endCard.button} <ArrowRight size={18} aria-hidden="true" />
+      </a>
+    </div>
+  );
+}

@@ -1,0 +1,52 @@
+.main {
+  background: var(--paper);
+}
+.text {
+  padding-block: 64px 80px;
+  max-width: 1100px;
+}
+.text h2 {
+  margin-top: 16px;
+  font-size: clamp(32px, 4vw, 52px);
+}
+.steps {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 0;
+}
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  column-gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.steps li::before {
+  content: counter(step, decimal-leading-zero);
+  grid-row: span 2;
+  font-weight: 800;
+  color: var(--wine);
+}
+.steps strong {
+  font-weight: 800;
+}
+.steps span {
+  color: var(--muted);
+}
+.tool {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  .text {
+    padding-block: 44px 56px;
+  }
+  .steps li {
+    grid-template-columns: 36px 1fr;
+  }
+}
