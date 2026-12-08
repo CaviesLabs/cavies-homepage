@@ -1,6 +1,0 @@
-.env*
-node_modules
-.next
-docs
-*.tsbuildinfo
-test-results
