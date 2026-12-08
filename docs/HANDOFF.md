@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Showcase page `/in-action`: the pattern scene accepted by Meow, not merged: 9 December 2026
+
+- **What shipped:** nothing is merged or in production. On the branch `showcase/in-action` (draft PR #61, commits 5fa96b0 to 9c9f2fa) there is a new page at `/in-action`: a full-screen stage drawn live with three.js, an opening card, one scene ("A marked-up drawing becomes a report", the Emberline pilot's own steps on made-up data, with a 43 s recording of the real pilot loaded only when asked) and an end card linking to `/contact`. It is noindex, out of the sitemap and linked from nowhere. Meow accepted its look as the pattern for the page on 9 Dec: "yes, very impressive, let's go!". The earlier video page (draft PR #60, `/one-press`) was not accepted on 8 Dec and is closed.
+- **How to verify:** `https://cavies-studio-test.dev-226.workers.dev/in-action` on the test Worker; `python ~/.cavies/gate.py run` on the branch (the smoke test walks the scene by keyboard in a headless browser); `studio/docs/in-action.md` says how a scene is put together.
+- **Not verified:** a real phone or its graphics chip, Safari, Firefox, a screen reader. 60 frames a second was measured on a desktop graphics card with the CPU slowed. No agent has watched it at speed. The reviewer read the branch once at 14d536e (findings fixed in bcab652); it has not read the round 3 rewrite (7dc033d to 9c9f2fa), and must before any merge.
+- **Open:** the other scenes, built on this pattern, and Meow's wish that the drawing scene show more fields than fire openings (his words are in `studio-os/growth/showcase/page/TARGET.md`). The page is merged only when Meow accepts the whole page. Rows in `docs/FEEDBACK.md`: tilt on an iPhone, the site's stale product links, the enquiry test's local ledger that returns 429 after many gate runs in one checkout.
+- **On disk:** in the checkout `cavies-homepage-wt-film`: the workers' report `showcase/film/out/in-action-r2-report.md` (git-ignored), build output in `studio/.next` and `studio/out` (about 240 MB, reused by the next build). A dev server for that checkout runs on port 3217 (PID 25144, started by another session).
+- **Models:** Opus 5.5 workers built every pass and did the review; Sonnet 5.5 workers made the recording and the survey of the work; Fable 5.2 (the showcase seat) briefed, judged the sheets and wrote this entry.
+
 ## "One press" clips, round 2: "The late night" and "The evening back", put to Meow: 8 December 2026
 
 - **What shipped:** Meow accepted clip 2, "One button", as the pattern on 8 Dec ("accepted, pls og as per your recommendations."). `showcase/film/clips.py` now cuts all three clips, and every caption fades in over 0.45 s as the film's do (commits 3bbcec6, 636539d). Clip 1, "The late night": film frames 0 to 415, then 1650 to 1786; 553 frames, 18.43 s; -16.0 LUFS. Clip 3, "The evening back": film frames 1324 to 1786, the film's own ending; 463 frames, 15.43 s; -16.0 LUFS. Clip 2 built again with the fade only: on the 501 frames where no caption is fading, the largest pixel difference from round 1 is 0. Each clip is square 1080x1080 and upright 1080x1920. The files are in `output/showcase-2026-12/clips/` beside the workspace, named `-r2`, with `clips-r2-sheet.jpg`.
@@ -945,28 +954,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: removed `studio/node_modules`, `studio/out`, `.next`, `public/_img` and `.wrangler` from the worktree `cavies-homepage-wt-email`, then the worktree itself. DNS snapshots (about 20 KB) are in `review/email-sending-2026-11-25/` in the Cavies Studio workspace.
 
 ---
-
-## cavies.xyz redirects to cavies.studio again: 25 November 2026
-
-**What shipped**
-- Meow said (25 Nov 2026) the AWS Activate credit has arrived and asked for cavies.xyz to redirect to cavies.studio again, undoing the 17 November change.
-- The cavies.xyz zone's Redirect Rule (ref `cavies_xyz_to_cavies_studio`) matches `cavies.xyz` and `www.cavies.xyz` again and sends both to `https://cavies.studio` (308, path and query kept). Changed with `cf rulesets rules update`.
-- The assets-only Worker `cavies-xyz` and its route `cavies.xyz/*` are deleted (`wrangler delete`), after the rule was live and checked.
-- Repo: `studio/wrangler.xyz.jsonc`, the `deploy:cf:xyz` script and the `xyz` mode of `studio/scripts/deploy-cf.mjs` are removed. `CLAUDE.md`, `studio/README.md`, `studio/docs/seo.md`, `studio/docs/cloudflare-workers.md` and the comment in `studio/public/_redirects` describe the redirect.
-- No DNS record changed. cavies.studio was not deployed or touched.
-
-**Decisions (mine)**
-- Deleted the Worker instead of leaving it without traffic: the rule runs before it, so it could never answer, and a stale copy of the site is one more thing to drift.
-- The docs say the redirects are Cloudflare Redirect Rules, not the text from before 17 November, which still named the retired `redirect/` Worker.
-
-**Open items**
-- None for cavies.xyz. Nobody needs to run `deploy:cf:xyz` any more; it no longer exists.
-- Still stale from before: `studio/redirect/` (retired Worker), the `deploy:cf:redirect` script, three lines in `studio/docs/cloudflare-workers.md` (11, 23, 51) that describe that Worker as live, and the smoke test that imports it.
-
-**How to verify**
-- `curl -I https://cavies.xyz/` and `curl -I "https://www.cavies.xyz/contact?a=1"` are 308 to the same path and query on `https://cavies.studio`.
-- Checked after the change: cavies.xyz (https and http), a path with a query on both hosts, cavies.studio 200, www.cavies.studio 308, playables.cavies.xyz 200. Not checked: Search Console (the 308 is the signal it needs; nothing to do there).
-
-**Disk**
-- Nothing new kept. The worktree `cavies-homepage-wt-cf` keeps its `studio/node_modules` and `studio/out` from earlier threads.
 
