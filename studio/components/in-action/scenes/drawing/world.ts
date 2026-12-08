@@ -147,11 +147,11 @@ function layout(tall: boolean) {
       tabs: [P(COLUMN.x - 1.75, 3.62, COLUMN.z + 1.45, 0.14, 1), P(COLUMN.x - 1.75, 3.02, COLUMN.z + 1.45, 0.14, 1)],
       shots: [
         { at: [0.2, 0, 0.2], yaw: 0.25, pitch: 1.05, fit: [13, 7.5], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
-        { at: [o1.x + 0.1, 0, o1.z - 0.05], yaw: 0.42, pitch: 0.46, fit: [3.4, 1.6], rect: [0.36, 0.08, 0.96, 0.62], ap: 0.075, dim: 1, via: [4.5, 0.75, 2.2] },
+        { at: [o1.x + 0.1, 0, o1.z - 0.05], yaw: 0.42, pitch: 0.46, fit: [3.4, 1.6], rect: [0.36, 0.08, 0.96, 0.62], ap: 0.032, dim: 1, via: [4.5, 0.75, 2.2] },
         { at: [N.x, N.y, N.z], yaw: 0.12, pitch: 0.06, fit: [PW, PH], rect: [0.6, 0.07, 0.9, 0.79], ap: 0.06, dim: 1, arc: 0.6 },
         { at: [flag.x, flag.y, flag.z], yaw: 0.12, pitch: 0.06, fit: [PW, PH], rect: [0.6, 0.07, 0.9, 0.79], ap: 0.065, dim: 1 },
         { at: [front.x, front.y, front.z], yaw: 0.12, pitch: 0.05, fit: [PW, PH], rect: [0.58, 0.05, 0.92, 0.83], ap: 0.065, dim: 1 },
-        { at: [(cover.x + table.x) / 2, 2.95, (cover.z + table.z) / 2], yaw: -0.04, pitch: 0.06, fit: [4.15, 2.7], rect: [0.42, 0.06, 0.96, 0.7], ap: 0.04, dim: 1, arc: 0.8 },
+        { at: [(cover.x + table.x) / 2, 2.95, (cover.z + table.z) / 2], yaw: -0.04, pitch: 0.06, fit: [4.15, 2.7], rect: [0.42, 0.06, 0.96, 0.7], ap: 0.028, dim: 1, arc: 0.8 },
         { at: [COLUMN.x, 2.2, COLUMN.z + 0.5], yaw: -0.35, pitch: 0.42, fit: [15, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
       ] as Shot[],
     };
@@ -161,8 +161,8 @@ function layout(tall: boolean) {
   const line = (k: number) => P(N.x + D.x * k, N.y + D.y * k, N.z + D.z * k, 0.1 + 0.04 * k);
   const flag = P(N.x + 0.1, N.y, N.z + 1.3, 0.05);
   const front = P(N.x, N.y, N.z + 0.3, 0.04);
-  const cover = P(COLUMN.x - 0.4, 2.2, COLUMN.z + 1.25, 0.08, 1.0);
-  const table = P(COLUMN.x + 0.8, 3.1, COLUMN.z + 0.85, -0.12, 1.0);
+  const cover = P(COLUMN.x - 0.62, 2.0, COLUMN.z + 1.25, 0.08, 0.93);
+  const table = P(COLUMN.x + 0.98, 3.24, COLUMN.z + 0.85, -0.05, 0.96);
   return {
     N,
     D,
@@ -179,11 +179,11 @@ function layout(tall: boolean) {
     tabs: [P(COLUMN.x - 0.95, 4.78, COLUMN.z + 1.7, 0.06, 1.0), P(COLUMN.x + 0.45, 4.78, COLUMN.z + 1.7, 0.06, 1.0)],
     shots: [
       { at: [-0.4, 0, -0.2], yaw: 0.2, pitch: 1.1, fit: [6.5, 11], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
-      { at: [o1.x + 0.02, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [1.95, 1.0], rect: [0.03, 0.1, 0.97, 0.58], ap: 0.06, dim: 1, via: [3.2, 0.8, 2.6] },
-      { at: [N.x, N.y, N.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.06, dim: 1, arc: 0.6 },
+      { at: [o1.x + 0.02, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [1.95, 1.0], rect: [0.03, 0.1, 0.97, 0.58], ap: 0.028, dim: 1, via: [3.2, 0.8, 2.6] },
+      { at: [N.x, N.y, N.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.06, dim: 0.88, arc: 0.6 },
       { at: [flag.x, flag.y, flag.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.065, dim: 1 },
       { at: [front.x, front.y, front.z], yaw: 0.06, pitch: 0.05, fit: [PW, PH], rect: [0.1, 0.08, 0.9, 0.59], ap: 0.065, dim: 1 },
-      { at: [(cover.x + table.x) / 2, (cover.y + table.y) / 2, (cover.z + table.z) / 2], yaw: -0.05, pitch: 0.06, fit: [3.05, 3.4], rect: [0.03, 0.27, 0.97, 0.72], ap: 0.035, dim: 1, arc: 0.8 },
+      { at: [(cover.x + table.x) / 2, (cover.y + table.y) / 2, (cover.z + table.z) / 2], yaw: -0.05, pitch: 0.06, fit: [3.05, 3.4], rect: [0.03, 0.27, 0.97, 0.72], ap: 0.028, dim: 1, arc: 0.8 },
       { at: [COLUMN.x, 2.6, COLUMN.z + 0.4], yaw: -0.3, pitch: 0.4, fit: [8, 12], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
     ] as Shot[],
   };
@@ -244,8 +244,9 @@ export function createWorld(s: Shared): World<DrawingApi> {
   // a pool of light under the markup the camera looks at
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#ffb978"));
   pool.rotation.x = -Math.PI / 2;
-  pool.position.y = 0.006;
-  pool.renderOrder = 3;
+  // under the markups, so their dark label gaps stay dark and the values read
+  pool.position.y = 0.002;
+  pool.renderOrder = 1;
   root.add(pool);
 
   // The export, lying off to the side in the dark, in light on glass: far, dim and soft.
@@ -294,8 +295,9 @@ export function createWorld(s: Shared): World<DrawingApi> {
     });
     // the seal: a ring of lime light that ripples out when the visitor approves
     const ripple = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial(LIME, 0.5));
-    ripple.position.z = 0.02;
-    ripple.renderOrder = 7;
+    // behind the glass: its light rings the pane's edge, never over its words
+    ripple.position.z = -0.04;
+    ripple.renderOrder = 4; // before the glass (4.5), which covers it
     ripple.visible = false;
     g.add(ripple);
     root.add(g);
@@ -436,7 +438,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
     const now = s.view.now;
     // the end of the example: the faces go dark under the end's words (their rims stay), so none of the
     // scene's words can be read behind the page's
-    const end = lerp(1, 0.05, seg(p, 5.1, 5.55));
+    const end = lerp(1, 0, seg(p, 5.1, 5.55));
     look.copy(s.view.look);
     root.worldToLocal(look);
     // the drawing: a pool of light where the camera looks; the markups light as their step comes
@@ -453,7 +455,8 @@ export function createWorld(s: Shared): World<DrawingApi> {
     const kM = 1 - Math.exp(-dt * 8);
     markups.forEach((m, i) => {
       const lit = i === 0 ? kIn * (1 - 0.93 * tw(p, 1.35, 1.8)) : kIn * 0.07 * (1 - tw(p, 1, 1.4));
-      const read = kRead(i) * (1 - 0.93 * tw(p, 1.35 + i * 0.13, 1.8 + i * 0.13));
+      // each has faded by the time Read is at rest (p 2)
+      const read = kRead(i) * (1 - 0.93 * tw(p, 1.35 + i * 0.1, 1.7 + i * 0.1));
       const want = Math.max(lit, read, 0.03 * tw(p, 0, 0.5));
       markGlow[i] = p < 1.9 ? want : lerp(markGlow[i], want, kM);
       const k = markGlow[i];
@@ -462,7 +465,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
       c.setRGB(g, g * 0.92, g * 0.82);
       m.visible = k > 0.01;
     });
-    pool.position.set(markAt[0].x, 0.006, markAt[0].z);
+    pool.position.set(markAt[0].x, 0.002, markAt[0].z);
     pool.scale.setScalar(4.2);
     (pool.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.28 * kIn * (1 - tw(p, 1.2, 1.8));
     const rows = Math.floor(seg(p, 0.45, 0.95) * exportRowCount + 1e-4);
@@ -581,7 +584,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
       const isApproved = approved[i] && p > 3.2;
       const failed = stopped ? kFail : 0;
       (u.rim.value as THREE.Color).copy(isApproved ? LIME : AMBER).lerp(WINE, failed);
-      u.rimK.value = (0.55 + 0.35 * failed + (isApproved ? 0.25 : 0)) * Math.min(1, gain + 0.2) + sealK * 1.4;
+      u.rimK.value = (0.55 + 0.35 * failed + (isApproved ? 0.25 : 0)) * Math.min(1, gain + 0.2) + sealK * 0.6;
       (u.glass.value as THREE.Color).copy(GLASS).lerp(WINE_GLASS, failed);
       // light catches the edge as the camera moves past
       u.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + i * 1.9) + (pn.g.position.x + root.position.x - camera.position.x) * 0.05;
@@ -619,7 +622,10 @@ export function createWorld(s: Shared): World<DrawingApi> {
       tu.to.value = kLift;
       const tc = tu.color.value as THREE.Color;
       tc.setRGB(1.0, 0.72, 0.4).lerp(WINE_THREAD, failed);
-      tu.intensity.value = kLift * (1 - fly) * Math.min(1, gain + 0.15) * lerp(1, 0.7, kQ) * alpha * end;
+      // only the subject's thread is bright; from the visitor's step on, each pane shows its own crop and
+      // the threads are a trace, so none lies bright across the page's words
+      const tie = lerp(0.1, 1, clamp((face[i] - QUIET) / (1 - QUIET))) * lerp(1, 0.1, tw(p, 2.7, 3.0));
+      tu.intensity.value = kLift * (1 - fly) * Math.min(1, gain + 0.15) * lerp(1, 0.7, kQ) * alpha * end * tie;
       tu.pulse.value = failed > 0.5 ? 0 : 1;
       th.mesh.visible = tu.intensity.value > 0.002;
     });
@@ -663,7 +669,8 @@ export function createWorld(s: Shared): World<DrawingApi> {
         if (closeK[j] > 0) pose = mix(pose, closePose(j, closeOut), E.io(closeK[j]));
         apply(pp.g, pose);
         u.reveal.value = kForm;
-        u.gain.value = end;
+        // under the bloom, so the white does not spill over its small words
+        u.gain.value = 0.88 * end;
         u.rimK.value = 0.18 + (1 - kForm) * 1.5;
       } else {
         // The register and the record rest as small tabs of glass; brought close, the paper grows out
