@@ -1,0 +1,193 @@
+/* The workflow demo film's page: heading, film, chapters, enquiry link.
+   The film is shown whole at 16:9 on a paper stage, like the Oddly Orderly trailer. */
+
+.hero {
+  padding-block: 82px 44px;
+}
+
+.hero h1 {
+  max-width: 1050px;
+  margin-top: 30px;
+  font-size: clamp(48px, 6.2vw, 92px);
+  line-height: 1.02;
+}
+
+.hero h1 em {
+  color: var(--wine);
+}
+
+.lead {
+  max-width: 680px;
+  margin-top: 34px;
+  color: var(--muted);
+  font-size: 19px;
+}
+
+.filmSection {
+  padding-bottom: 76px;
+}
+
+.film {
+  margin: 0;
+}
+
+.stage {
+  padding: 30px;
+  border-radius: 4px;
+  background: #eeeee6;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: 0 20px 50px #2222;
+}
+
+.video:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 6px;
+}
+
+.caption {
+  display: grid;
+  gap: 2px;
+  padding-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chapters {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 6vw;
+  padding-block: 76px;
+  border-top: 1px solid var(--line);
+}
+
+.chapters h2,
+.next h2 {
+  font-size: clamp(36px, 4vw, 58px);
+}
+
+.chapters h2 em,
+.next h2 em {
+  color: var(--wine);
+}
+
+.chapterList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapterList li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chapterList li:first-child {
+  padding-top: 0;
+}
+
+.number {
+  color: var(--wine);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  line-height: 2.2;
+}
+
+.chapterList h3 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.chapterList p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.next {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 48px;
+  padding-block: 70px 90px;
+  border-top: 1px solid var(--line);
+}
+
+.nextBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  max-width: 440px;
+}
+
+.nextBody p {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+@media (max-width: 900px) {
+  .chapters {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .next {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding-block: 52px 32px;
+  }
+
+  .lead {
+    margin-top: 24px;
+    font-size: 16px;
+  }
+
+  .stage {
+    padding: 12px;
+  }
+
+  .filmSection {
+    padding-bottom: 52px;
+  }
+
+  .chapters,
+  .next {
+    padding-block: 52px;
+  }
+
+  .chapters h2,
+  .next h2 {
+    font-size: 34px;
+  }
+
+  .chapterList li {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+  }
+}

@@ -43,3 +43,5 @@
   Cache-Control: public, max-age=86400, must-revalidate
 /in-action/*.json
   Cache-Control: public, max-age=86400, must-revalidate
+/showcase/workflow-demo*
+  Cache-Control: public, max-age=86400, must-revalidate
