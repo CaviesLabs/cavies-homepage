@@ -456,7 +456,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     const busyA = tw(p, 3.3, 3.8) * (1 - tw(p, 4.2, 4.7));
     const busyO = tw(p, 4.2, 4.7) * (1 - tw(p, 5.3, 5.7));
     const padTop = tall ? 104 : 112;
-    const padBottom = (tall ? 98 : 100) + busyA * (tall ? 112 : 88) + busyO * (tall ? 62 : 66);
+    const padBottom = (tall ? 98 : 100) + busyA * (tall ? 112 : 118) + busyO * (tall ? 62 : 66);
     const usable = clamp((height - padTop - padBottom) / height, 0.4, 0.9);
     const visH = Math.max(s.h / usable, s.w / camera.aspect / 0.94);
     const rise = ((padBottom - padTop) / 2 / height) * visH;
@@ -486,7 +486,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     closeAt.x = lerp(s.cx, cam.x, t);
     closeAt.y = lerp(s.cy, cam.y, t);
     closeAt.m = 1 / (1 - t);
-    closeAt.availH = visH * usable * 1.06;
+    closeAt.availH = visH * usable * (tall ? 1.04 : 0.94);
     closeAt.availW = visH * camera.aspect * (tall ? 0.94 : 0.8);
     const closeNow = Math.max(...closeK);
     focusPoint.set(s.cx, s.cy, lerp(s.fz, CLOSE_Z, closeNow));
