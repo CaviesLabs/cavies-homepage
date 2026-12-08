@@ -541,6 +541,29 @@ await test("the demo files are served and may be framed by our own page only", a
   await page.arrayBuffer();
 });
 
+await test("the workflow demo page is noindex, out of the sitemap, and plays its film on request", async () => {
+  const response = await request("/workflow");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
+  assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
+  const video = html.match(/<video[^>]*>/)?.[0] ?? "";
+  assert.ok(video.includes('preload="metadata"'), "preload metadata");
+  assert.ok(video.includes("controls"), "controls");
+  assert.ok(!video.includes("autoplay"), "no autoplay");
+  assert.ok(video.includes('poster="/showcase/workflow-demo-poster.webp"'));
+  assert.ok(html.includes('src="/showcase/workflow-demo.mp4"'));
+  assert.ok(html.includes('href="/contact"'), "links the enquiry form");
+  const ogImage = html.match(/<meta property="og:image" content="([^"]*)"/)?.[1];
+  assert.equal(ogImage, `${canonicalOrigin}/showcase/workflow-demo-poster.webp`);
+  const sitemap = await (await request("/sitemap.xml")).text();
+  assert.ok(!sitemap.includes("/workflow"), "not in the sitemap");
+  for (const path of ["/showcase/workflow-demo.mp4", "/showcase/workflow-demo-poster.webp"]) {
+    const file = await request(path, { method: "HEAD" });
+    assert.equal(file.status, 200, path);
+  }
+});
+
 await test("missing routes are real noindex 404s", async () => {
   const response = await request("/this-page-does-not-exist");
   assert.equal(response.status, 404);
