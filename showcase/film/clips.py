@@ -2,6 +2,8 @@
 
   python clips.py [--clip one-button] [--name r1] [--out <folder>]
   python clips.py --frames 700,760 --png <dir>          # a few clip frames as PNGs (both shapes), no film
+  python clips.py --clip page --name r1                  # the /one-press page: the whole film, square, no captions
+  python clips.py --pieces ../../studio/public/one-press --name r1   # its six pieces and eight stills (studio/docs/one-press.md)
 
 From this folder (showcase/film). Nothing here renders: the picture is the film's finished frames without captions
 (assemble.py --sources says where each is read from), the sound is the film's own mix (out/story/one-press-story-fur-
@@ -23,6 +25,7 @@ ap.add_argument('--frames', default=None, help='clip frame numbers (0 = the clip
 ap.add_argument('--png', default=None)
 ap.add_argument('--no-sheet', action='store_true')
 ap.add_argument('--combine', default=None, help='clips, comma separated: put their sheets (out/clips/<clip>-<name>-sheet.png) on one, <out>/clips-<name>-sheet.jpg')
+ap.add_argument('--pieces', default=None, help='the /one-press page: cut the film and out/clips/page-square-<name>.mp4 into the page\'s three pieces and its stills, in this folder')
 A = ap.parse_args()
 os.chdir(HERE)
 try:
@@ -41,6 +44,37 @@ FPS, BEAT = 30, 0.57147
 MIX = 'out/story/one-press-story-fur-r8.wav'                                  # the accepted film's mix, before its AAC
 WORK = 'out/clips'
 os.makedirs(WORK, exist_ok=True)
+
+# ---- the /one-press page (8 Dec 2026, studio/docs/one-press.md): the film in three pieces, cut at the two holds ----
+# A piece ends on its hold frame and the next starts on the frame after it, so the page shows each hold as the last frame
+# of the piece before. The holds: 728 (press-one, 0.70 s in: "You press one button." in, the paw not yet in the frame; it
+# enters at the top right from 730) and 1236 (send-one, 1.07 s in: the card "Send P-0412 to Dana?" whole and still in
+# the square's window, the caption in, the paw not yet in; it enters at the left from about 1240). Wide: the accepted
+# film as it is. Square: `--clip page` (the whole film, the clips' square windows, no captions; the end card set again).
+HOLDS, LAST = (728, 1236), 1786
+FILM_MP4 = os.path.normpath(os.path.join(HERE, '../../../output/showcase-2026-12/one-press-story-fur-r8.mp4'))
+WEB = {'wide': dict(scale='1920:1080', crf=25, ab='96k'), 'square': dict(scale='1080:1080', crf=26, ab='96k')}   # under the page's budgets: wide 20 MB, square 8 MB
+if A.pieces:
+    os.makedirs(A.pieces, exist_ok=True)
+    src = {'wide': FILM_MP4, 'square': f'out/clips/page-square-{A.name}.mp4'}
+    cuts = [(0, HOLDS[0]), (HOLDS[0] + 1, HOLDS[1]), (HOLDS[1] + 1, LAST)]
+    for shape, path in src.items():
+        w = WEB[shape]
+        for k, (a, b) in enumerate(cuts, 1):
+            dst = f'{A.pieces}/{shape}-{k}.mp4'
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', path,
+                            '-vf', f'trim=start_frame={a}:end_frame={b + 1},setpts=PTS-STARTPTS,scale={w["scale"]}:flags=lanczos',
+                            '-af', f'atrim=start={a / FPS:.6f}:end={(b + 1) / FPS:.6f},asetpts=PTS-STARTPTS',
+                            '-c:v', 'libx264', '-preset', 'veryslow', '-crf', str(w['crf']), '-pix_fmt', 'yuv420p', '-g', '60',
+                            '-c:a', 'aac', '-b:a', w['ab'], '-movflags', '+faststart', dst], check=True)
+            print(f'{dst}: film frames {a} to {b}, {os.path.getsize(dst):,} bytes')
+        for nm, n in (('start', 0), ('hold-1', HOLDS[0]), ('hold-2', HOLDS[1]), ('end', LAST)):    # the posters and the stills
+            png = f'{WORK}/still-{shape}-{n}.png'
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', path, '-vf', f'select=eq(n\\,{n}),scale={w["scale"]}:flags=lanczos', '-frames:v', '1', png], check=True)
+            dst = f'{A.pieces}/{shape}-{nm}.webp'; Image.open(png).convert('RGB').save(dst, quality=78, method=6); os.remove(png)
+            print(f'{dst}: film frame {n}, {os.path.getsize(dst):,} bytes')
+    sys.exit(0)
+
 
 # ---- the film's cut and where each finished frame is ----
 js = ("import('./src/shots.js').then(m => console.log(JSON.stringify(m.ORDER.map(s => [s.name, s.a, s.b, "
@@ -64,7 +98,8 @@ def shot_of(n): return next(k for k, s in SH.items() if s['fa'] <= n <= s['fb'])
 # on as in the film with no join. 27 beats, 463 frames, 15.43 s.
 CLIPS = {'one-button': [(690, 1203), (1684, 1786)],
          'the-late-night': [(0, 415), (1650, 1786)],
-         'the-evening-back': [(1324, 1786)]}
+         'the-evening-back': [(1324, 1786)],
+         'page': [(0, 1786)]}                                                   # the /one-press page: the whole film, square, no captions
 PARTS = CLIPS[A.clip]
 FILM = [n for a, b in PARTS for n in range(a, b + 1)]                         # clip frame i shows film frame FILM[i]
 AN_TURN = float(subprocess.run(['node', '-e', "import('./src/night.js').then(m => console.log(m.ALL_NIGHT_TURN))"], capture_output=True, text=True, check=True).stdout)
@@ -101,6 +136,15 @@ WINDOWS_BY = {'one-button': {
     'dinner': [(0, 410)],                                                    # the three faces 420 to 1490, the puppy 1165 to 1265
     'photo-end': [(0, 0)],                                                   # the photo frame 30 to 750
 }}
+# the page: the whole film, each shot in its clip's window; three shots no clip used, set by the same rule (the faces and
+# the thing being worked on whole, a back may be cut)
+WINDOWS_BY['page'] = {**WINDOWS_BY['the-late-night'], **WINDOWS_BY['one-button'], **WINDOWS_BY['the-evening-back'],
+    'call': [(0, 300)],                                                      # the phone 570 to 930 whole, the enquiry card 930 to 1370; the photo cut
+    'handshake': [(0, 220)],                                                 # the two faces 300 to 1260 (teal's back cut at its left)
+    'send-one': [(0, 330), (0.15, 330), (0.75, 60), (1.9, 60), (2.6, 820)],  # with the push in to the card; the card 108 to 948 and Send
+                                                                             # 165 to 435 whole for the hold (1.07 s) and the press; then a
+                                                                             # slide right to the two helpers' faces (990 to 1890) as they pop
+}
 WINDOWS = WINDOWS_BY[A.clip]
 def window(n):
     if is_end(n): return END_X
@@ -147,7 +191,7 @@ CAPS = {'one-button': [
     dict(shots=['done'], lines=[words('No more late nights.', 0.75)]),
     dict(shots=['dinner'], lines=[words('No more', 0.35), words('skipped dinners.', 0.55)]),
     dict(shots=['photo-end'], view='photo', lines=[words('No more', 0.7), words('missed moments.', 0.92)], pill=True, top=True, right=True),
-]}[A.clip]
+], 'page': []}[A.clip]                                                          # the page writes the captions as text
 def cap_at(n):
     s = shot_of(n)
     for c in CAPS:
@@ -325,6 +369,7 @@ def frame(i):
     if shot_of(n) == 'split': pic = split_pic(full, n)
     else: x0 = window(n); pic = full.crop((x0, 0, x0 + 1080, 1080))
     if is_end(n): sq = end_card(pic, n); pic_up = sq
+    elif A.clip == 'page': return pic, None
     else:
         pic_up = pic
         c, lt = cap_at(n); sq = pic
@@ -403,19 +448,21 @@ def enc(w, h, path):
                              '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p',
                              '-c:a', 'aac', '-b:a', '192k', '-t', f'{len(FILM) / FPS:.4f}', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
 SQ_OUT, UP_OUT = f'{A.out}/{A.clip}-square-{A.name}.mp4', f'{A.out}/{A.clip}-upright-{A.name}.mp4'
-t0 = time.time(); e1, e2 = enc(1080, 1080, SQ_OUT), enc(1080, 1920, UP_OUT)
+if A.clip == 'page': SQ_OUT, UP_OUT = f'{WORK}/page-square-{A.name}.mp4', None   # the page's source; --pieces cuts it
+t0 = time.time(); e1 = enc(1080, 1080, SQ_OUT); e2 = UP_OUT and enc(1080, 1920, UP_OUT)
 SHEET_AT = {}                                                                 # for the sheet: one frame a part, its caption whole
 for i in range(len(FILM)):
-    sq, up = frame(i); e1.stdin.write(sq.tobytes()); e2.stdin.write(up.tobytes())
+    sq, up = frame(i); e1.stdin.write(sq.tobytes())
+    if e2: e2.stdin.write(up.tobytes())
     SHEET_AT[part_of(FILM[i])] = i                                           # the part's last frame in the clip
-e1.stdin.close(); e2.stdin.close()
-if e1.wait() or e2.wait(): sys.exit('ffmpeg failed')
+e1.stdin.close(); e2 and e2.stdin.close()
+if e1.wait() or (e2 and e2.wait()): sys.exit('ffmpeg failed')
 print(f'wrote {SQ_OUT} and {UP_OUT}: {len(FILM)} frames, {len(FILM) / FPS:.2f} s, in {time.time() - t0:.0f} s')
 json.dump(dict(clip=A.clip, parts=PARTS, frames=len(FILM), seconds=round(len(FILM) / FPS, 3), windows=WINDOWS, square_px=[SQ_PX, PILL_PX],
                upright_px=sorted({up_px_of(c) for c in CAPS}), loudness_before=[I0, TP0], gain_db=round(gain, 2), loudness=[I1, TP1]),
           open(f'{WORK}/{A.clip}-{A.name}.json', 'w'), indent=1)
 
-if A.no_sheet: sys.exit(0)
+if A.no_sheet or A.clip == 'page': sys.exit(0)
 # ---- the sheet (written to out/clips; `--combine` puts the round's clips on one sheet): per shape one frame a part
 # (its last frame in the clip: the caption whole), one upright with the apps' covered areas, the same frames at 390 px
 # wide (true size, what a phone shows) and the square at full size; then each clip's own rows (round 2: the split's two
