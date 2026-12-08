@@ -69,12 +69,14 @@ export function OnePressFilm() {
   const [presses, setPresses] = useState(0);
   const [time, setTime] = useState(0);
   const [muted, setMuted] = useState(true);
+  // The piece on screen did not load or would not play: its hold's still stands in, with its press.
+  const [failed, setFailed] = useState(false);
   const reduced = useMedia(reducedQuery);
   const videos = useRef<(HTMLVideoElement | null)[]>([null, null, null]);
   const stage = useRef<HTMLDivElement>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const targetRefs = useRef<Partial<Record<Target, HTMLElement | null>>>({});
-  const run = useRef({ shape: "wide" as Shape, mode: "press" as Mode });
+  const run = useRef({ shape: "wide" as Shape, mode: "press" as Mode, piece: -1 });
 
   // The clock of the film while a piece plays: the captions and the jobs count from it.
   useEffect(() => {
@@ -97,8 +99,9 @@ export function OnePressFilm() {
     const target =
       phase === "hold" ? (piece === 0 ? "button" : "send") : phase === "end" ? "cta" : null;
     if (!target) return;
+    // Only from the stage itself (where a press leaves it) or nowhere, never from a control in use.
     const active = document.activeElement;
-    if (active && active !== document.body && !stage.current?.contains(active)) return;
+    if (active && active !== document.body && active !== stage.current) return;
     targetRefs.current[target]?.focus({ preventScroll: true });
   }, [phase, piece]);
 
@@ -106,7 +109,8 @@ export function OnePressFilm() {
     const video = videos.current[index];
     if (!video) return null;
     const src = pieceSrc(at, index);
-    if (video.dataset.src !== src) {
+    // A file that failed is asked for again.
+    if (video.dataset.src !== src || video.error) {
       video.dataset.src = src;
       video.poster = stillSrc(at, pieceStill[index]);
       video.preload = "auto";
@@ -118,18 +122,42 @@ export function OnePressFilm() {
 
   function play(index: number, at: Shape) {
     const video = load(index, at);
+    run.current.piece = index;
     setPiece(index);
     setPhase("playing");
+    setFailed(false);
     setTime(pieceStarts[index] / fps);
     if (!video) return;
     video.currentTime = 0;
-    video.play().catch(() => {
+    start(video, index);
+  }
+
+  function start(video: HTMLVideoElement, index: number) {
+    const refused = (error: unknown) => {
+      // A pause or a new source cuts a play short: that is not a failure.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      fail(index);
+    };
+    video.play().catch((error: unknown) => {
+      if (video.muted) return refused(error);
       // A browser that will not start sound without a fresh press: play it silent and say so.
-      if (video.muted) return;
       video.muted = true;
       setMuted(true);
-      video.play().catch(() => undefined);
+      video.play().catch(refused);
     });
+  }
+
+  // The piece on screen will not play: show its hold's still and the press there, as reduced motion does.
+  // In Play straight through the visitor carries on by pressing.
+  function fail(index: number) {
+    if (run.current.piece !== index) return;
+    run.current.piece = -1;
+    videos.current[index]?.pause();
+    run.current.mode = "press";
+    setMode("press");
+    setFailed(true);
+    setTime(pieceEnd(index));
+    setPhase(index === 2 ? "end" : "hold");
   }
 
   function stopAll() {
@@ -142,6 +170,17 @@ export function OnePressFilm() {
     stage.current?.focus({ preventScroll: true });
   }
 
+  // Back from another page with the back button, a piece that was playing is paused: play it on.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      const index = run.current.piece;
+      const video = videos.current[index];
+      if (event.persisted && index >= 0 && video?.paused) start(video, index);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  });
+
   function begin(nextMode: Mode) {
     holdFocus();
     const at: Shape = window.matchMedia(squareQuery).matches ? "square" : "wide";
@@ -149,10 +188,11 @@ export function OnePressFilm() {
     // The captions' upright face (one-press-film.module.css), fetched now so it is in before the first one.
     if (at === "square") document.fonts?.load('26px "One Press Serif"').catch(() => undefined);
     stopAll();
-    run.current = { shape: at, mode: nextMode };
+    run.current = { shape: at, mode: nextMode, piece: -1 };
     setShape(at);
     setMode(nextMode);
     setStills(still);
+    setFailed(false);
     setPresses(nextMode === "press" ? 1 : 0);
     if (still) {
       setPiece(0);
@@ -181,6 +221,7 @@ export function OnePressFilm() {
   }
 
   function onEnded(index: number) {
+    run.current.piece = -1;
     setTime(pieceEnd(index));
     if (index === 2) setPhase("end");
     else if (run.current.mode === "watch") play(index + 1, run.current.shape);
@@ -189,6 +230,8 @@ export function OnePressFilm() {
 
   function again() {
     stopAll();
+    run.current.piece = -1;
+    setFailed(false);
     setPhase("idle");
     setPiece(0);
     setPresses(0);
@@ -209,7 +252,7 @@ export function OnePressFilm() {
   const boxes = targets[shape];
   const atHold = (index: number) => phase === "hold" && piece === index && mode === "press";
   const still: Still | null =
-    phase === "idle" || !stills
+    phase === "idle" || !(stills || failed)
       ? null
       : phase === "end"
         ? "end"
@@ -220,12 +263,13 @@ export function OnePressFilm() {
     phase === "idle"
       ? "Press Start."
       : atHold(0)
-        ? "Your turn. Press the button."
+        ? "Press the button."
         : atHold(1)
-          ? "Your turn. Press Send."
+          ? "Press Send."
           : phase === "end"
-            ? "Your turn. Press the lime button."
+            ? "Press the lime button."
             : "";
+  const lead = failed ? "This part did not play. " : phase === "idle" || !hint ? "" : "Your turn. ";
 
   return (
     <div
@@ -237,6 +281,7 @@ export function OnePressFilm() {
     >
       <div className={styles.bar}>
         <p className={styles.hint} aria-live="polite">
+          {lead}
           {hint}
         </p>
         <div className={styles.counter} aria-label="Score">
@@ -270,7 +315,7 @@ export function OnePressFilm() {
               videos.current[i] = el;
             }}
             className={styles.video}
-            data-on={(!stills && phase !== "idle" && piece === i) || undefined}
+            data-on={(!stills && !failed && phase !== "idle" && piece === i) || undefined}
             preload="none"
             playsInline
             muted
@@ -279,6 +324,7 @@ export function OnePressFilm() {
             tabIndex={-1}
             onPlaying={() => onPlaying(i)}
             onEnded={() => onEnded(i)}
+            onError={() => fail(i)}
           />
         ))}
         {still ? (
@@ -340,7 +386,7 @@ export function OnePressFilm() {
               <span
                 key={wi}
                 className={styles.word}
-                data-on={stills || word.at <= time || undefined}
+                data-on={stills || failed || word.at <= time || undefined}
               >
                 {word.text}{" "}
               </span>
