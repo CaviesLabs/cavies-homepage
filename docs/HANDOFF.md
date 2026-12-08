@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## /one-press: the film as a page with three presses, on the test Worker, put to Meow: 8 December 2026
+
+- **What shipped:** a new page, `/one-press` (`studio/app/one-press/`, `studio/components/one-press-film.tsx`, `studio/lib/one-press.ts`; commits 72b7e64 to 8b98932). The visitor makes the film's own three presses: Start, the button in the picture, Send on the card. A counter shows the visitor's presses against the jobs the cavies did (3 against 5 at the end). The end card's "Get your time back now" is a link to `/contact`. Laptop: the 16:9 film in three pieces. Phone: the square picture in three pieces, with the captions written by the page. Media in `studio/public/one-press/`: 9.6 MB for the laptop, 6.1 MB for the phone, loaded piece by piece. Reduced motion shows stills; without JavaScript the browser's own players show. The page is noindex, in no sitemap and linked from no page. It is on the test Worker only (`cavies-studio-test`, version ff43bdd9); production is untouched. `showcase/film/clips.py` has two new options for the page's pieces (`--clip page`, `--pieces`). Where the pieces come from: `studio/docs/one-press.md`.
+- **Decisions:** Meow said yes to the page's target on 8 Dec (studio-os `growth/showcase/page/TARGET.md`). The seat's and the worker's own calls: the counter sits above the picture, not on it; the hold frames are film frames 728 and 1236; the end hint reads "Your turn. Press the lime button."
+- **How to verify:** `python ~/.cavies/gate.py run` (the smoke test has the route: status 200, noindex, the three buttons). Pictures of every step, phone 390x844 and laptop 1440x900: `output/showcase-2026-12/page/one-press-page-r1-sheet.jpg` beside the workspace.
+- **Not verified:** a real phone, Safari, Firefox, a screen reader. Headless Edge only. No agent has watched the film play on the page at speed or heard its sound. No test enquiry was sent.
+- **Open:** Meow's verdict on the page; until then the PR stays open and nothing goes to production. Known: on the phone's second hold one helper's face is cut by the edge; on the laptop at 1440x900 the controls under the film start just below the fold; on an iPhone with Safari's bars showing the sound switch may be cut; the page uses the site's default share picture. After his accept: index it, add it to the sitemap, decide where the site links to it.
+- **On disk:** `showcase/film/out/clips/page-square-r1.mp4` (20 MB, git-ignored), the square source the phone's pieces are cut from.
+- **Models:** Opus 5.5 (two workers on dev4, no sub-agents) built it. Fable 5.2 (the seat) briefed, read the sheets and wrote this entry.
+
 ## "One press" clips, round 2: "The late night" and "The evening back", put to Meow: 8 December 2026
 
 - **What shipped:** Meow accepted clip 2, "One button", as the pattern on 8 Dec ("accepted, pls og as per your recommendations."). `showcase/film/clips.py` now cuts all three clips, and every caption fades in over 0.45 s as the film's do (commits 3bbcec6, 636539d). Clip 1, "The late night": film frames 0 to 415, then 1650 to 1786; 553 frames, 18.43 s; -16.0 LUFS. Clip 3, "The evening back": film frames 1324 to 1786, the film's own ending; 463 frames, 15.43 s; -16.0 LUFS. Clip 2 built again with the fade only: on the 501 frames where no caption is fading, the largest pixel difference from round 1 is 0. Each clip is square 1080x1080 and upright 1080x1920. The files are in `output/showcase-2026-12/clips/` beside the workspace, named `-r2`, with `clips-r2-sheet.jpg`.
@@ -945,28 +955,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: removed `studio/node_modules`, `studio/out`, `.next`, `public/_img` and `.wrangler` from the worktree `cavies-homepage-wt-email`, then the worktree itself. DNS snapshots (about 20 KB) are in `review/email-sending-2026-11-25/` in the Cavies Studio workspace.
 
 ---
-
-## cavies.xyz redirects to cavies.studio again: 25 November 2026
-
-**What shipped**
-- Meow said (25 Nov 2026) the AWS Activate credit has arrived and asked for cavies.xyz to redirect to cavies.studio again, undoing the 17 November change.
-- The cavies.xyz zone's Redirect Rule (ref `cavies_xyz_to_cavies_studio`) matches `cavies.xyz` and `www.cavies.xyz` again and sends both to `https://cavies.studio` (308, path and query kept). Changed with `cf rulesets rules update`.
-- The assets-only Worker `cavies-xyz` and its route `cavies.xyz/*` are deleted (`wrangler delete`), after the rule was live and checked.
-- Repo: `studio/wrangler.xyz.jsonc`, the `deploy:cf:xyz` script and the `xyz` mode of `studio/scripts/deploy-cf.mjs` are removed. `CLAUDE.md`, `studio/README.md`, `studio/docs/seo.md`, `studio/docs/cloudflare-workers.md` and the comment in `studio/public/_redirects` describe the redirect.
-- No DNS record changed. cavies.studio was not deployed or touched.
-
-**Decisions (mine)**
-- Deleted the Worker instead of leaving it without traffic: the rule runs before it, so it could never answer, and a stale copy of the site is one more thing to drift.
-- The docs say the redirects are Cloudflare Redirect Rules, not the text from before 17 November, which still named the retired `redirect/` Worker.
-
-**Open items**
-- None for cavies.xyz. Nobody needs to run `deploy:cf:xyz` any more; it no longer exists.
-- Still stale from before: `studio/redirect/` (retired Worker), the `deploy:cf:redirect` script, three lines in `studio/docs/cloudflare-workers.md` (11, 23, 51) that describe that Worker as live, and the smoke test that imports it.
-
-**How to verify**
-- `curl -I https://cavies.xyz/` and `curl -I "https://www.cavies.xyz/contact?a=1"` are 308 to the same path and query on `https://cavies.studio`.
-- Checked after the change: cavies.xyz (https and http), a path with a query on both hosts, cavies.studio 200, www.cavies.studio 308, playables.cavies.xyz 200. Not checked: Search Console (the 308 is the signal it needs; nothing to do there).
-
-**Disk**
-- Nothing new kept. The worktree `cavies-homepage-wt-cf` keeps its `studio/node_modules` and `studio/out` from earlier threads.
 
