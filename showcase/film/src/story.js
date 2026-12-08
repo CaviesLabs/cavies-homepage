@@ -59,7 +59,8 @@ export function storyClock(name, lt) {   // lt: all-night's time in r3's terms (
 }
 // The wall clock's hands (24 h) where the corner clock is hidden; kept shots keep their round 2 time
 const WALL = { handshake: [9, 20], handover: [9, 24], 'press-one': [9, 2], go: [9, 31], 'list-draft': [10, 10], 'list-file': [11, 30], 'list-report': [12, 55],
-  'list-sheet': [14, 48], 'list-invoice': [16, 20], 'send-one': [16, 45], overnight: [16, 55], 'photo-end': [21, 47] };
+  'list-sheet': [14, 48], 'list-invoice': [16, 20], 'send-one': [16, 45], overnight: [16, 55], 'photo-end': [21, 47],
+  yes: [16, 48], next: [16, 56] };   // r9: the clock runs on from send-one to done's 5:02
 
 // The split (pass 4, shot 2): two halves side by side, each the middle w pixels of its own full-frame view, with a thin
 // paper gutter between. The left half (home) is there from the first frame; the right half (the photo) slides in
@@ -74,16 +75,16 @@ export const SPLIT = {
 };
 
 const LIST = ['list-draft', 'list-file', 'list-report', 'list-sheet', 'list-invoice'];
-export const STORY_OFFICE = ['night-desk', 'photo', 'all-night', 'call', 'handshake', 'handover', 'press-one', 'go', ...LIST, 'send-one', 'overnight', 'photo-end'];
+export const STORY_OFFICE = ['night-desk', 'photo', 'all-night', 'call', 'handshake', 'handover', 'press-one', 'go', ...LIST, 'send-one', 'reply', 'next', 'overnight', 'photo-end'];
 // the light of each office view (day.js LIGHT); all-night runs from the night to the morning (STORY_RAMP), and ends on a
 // warmer, stronger sun than the morning's ('sunup', day.js)
-export const STORY_LIGHT = { 'night-desk': 'night', photo: 'night', 'photo-end': 'night', 'home-wait': 'homeNight', call: 'morning', handshake: 'morning', handover: 'morning', overnight: 'late' };
+export const STORY_LIGHT = { 'night-desk': 'night', photo: 'night', 'photo-end': 'night', 'home-wait': 'homeNight', call: 'morning', handshake: 'morning', handover: 'morning', overnight: 'late', reply: 'afternoon', next: 'afternoon' };
 export const STORY_RAMP = { 'all-night': (lt) => ['night', 'sunup', dayK(AN(lt))] };
 // how many cards of the pile are left at the start of each view (PILE_N until the list; the teal enquiry is on top of
 // it from its drop in all-night until the first list shot, where it is eaten first). Each list shot shows one helper
 // eat EAT_N cards from the top; the pile is lower again at the next cut (the other two eat off screen).
 const PILE_N = 26, EAT_N = 3;
-const PILE_LEFT = { 'list-draft': 26, 'list-file': 21, 'list-report': 16, 'list-sheet': 11, 'list-invoice': 6, 'send-one': 0, overnight: 0, 'photo-end': 0, 'after-evening': 0 };
+const PILE_LEFT = { 'list-draft': 26, 'list-file': 21, 'list-report': 16, 'list-sheet': 11, 'list-invoice': 6, 'send-one': 0, reply: 0, next: 0, overnight: 0, 'photo-end': 0, 'after-evening': 0 };
 
 // A sky for the night running into day (all-night), pass 4: the moon, larger, crosses the window from its right to
 // its left and sets behind the hills (km, 0 to 1); the sky comes up through dawn to morning (kc); the sun rises at the
@@ -430,6 +431,11 @@ export function makeStory({ scene, office }) {
   const sendCard = card(3.0, 1.44, { d: 0.05, r: 0.12, tex: sendTex }); S.add(sendCard);
   const SEND_AT = L(0.45, DH + 1.95, 0.4), SEND_S = 0.8;
 
+  // ---- r9: the reply under the Sent card ('yes', the view 'reply') ----
+  const replyCard = card(3.0, 1.08, { d: 0.05, r: 0.12, tex: T.replyTex() }); replyCard.name = 'reply-card'; S.add(replyCard); replyCard.visible = false;
+  // ---- r9: in 'next' the button stands at the owner's right paw, left of the laptop, where a seated paw reaches it ----
+  const BTN_N = L(-1.6, DH, -0.35), NEXT_UP = 0.6;
+
   // ---- round 3: the overnight card over the laptop ----
   const ovTex = overnightTex();
   const ovCard = card(3.0, 1.9, { d: 0.05, r: 0.12, tex: ovTex }); S.add(ovCard); ovCard.visible = false;
@@ -498,6 +504,10 @@ export function makeStory({ scene, office }) {
     // go: the helpers at the left, the pile and the button at the right
     go: [[...o(-0.2, DH + 0.5, 1.1), 13.8, -0.03, 0.32], [...o(-0.2, DH + 0.5, 1.1), 13.3, -0.03, 0.32]],
     'send-one': [[...o(1.8, DH + 1.35, -0.8), 9.3, -0.1, 0.5], [...o(1.8, DH + 1.35, -0.8), 8.9, -0.1, 0.5]],
+    // r9 'yes': the set of send-one from a little right of it, closer and lower, so the cut reads and the reply has room
+    reply: [[...o(1.75, DH + 1.15, 0.1), 10.2, 0.12, 0.3], [...o(1.75, DH + 1.15, 0.1), 9.8, 0.12, 0.3]],
+    // r9 'next': all-night's framing, held still: the mirror
+    next: [NIGHT[0], NIGHT[0]],
     // (pass 4: further back and aimed lower, so the three have room and the button is whole in the frame)
     overnight: [[...o(0.95, DH + 1.2, 0.5), 13.9, 0.02, 0.27], [...o(0.95, DH + 1.2, 0.5), 13.4, 0.02, 0.27]],
     // done (pass 4): the old 5:02 view brought in on the desk's left half, the door, the lamp and the chair, so the
@@ -544,6 +554,17 @@ export function makeStory({ scene, office }) {
     // (fur r8, the seat's note on r7: the caption's full stop ended 23 px from ginger's fur by its left foot and cheek. The
     // pair moves 0.04 right together, so the caption's ink is at least 24 px clear of the fur in every frame)
     'send-one': [{ p: ow(3.94, 0.05), y: DH, f: -HALF - 0.75, pop: [2.25] }, { p: ow(2.66, -0.6), y: DH, f: -HALF - 0.4, pop: [2.32] }, null],   // r7 (3.9, 0.05) (2.62, -0.6)
+    // r9 'yes': send-one's pair where they stood, the same order; they cheer when the reply lands (two hops each)
+    reply: [{ p: ow(3.94, 0.05), y: DH, f: -HALF - 0.75, pop: [1.05, 1.62] }, { p: ow(2.66, -0.6), y: DH, f: -HALF - 0.4, pop: [1.15, 1.72] }, null],
+    // r9 'next': the three wait at the desk's left end, left of the button, so none stands in front of the press (the mug
+    // is off the desk here); a hop at the press, then they run to the envelope at the pile's place, one after another
+    // (lavender, teal, ginger last round the button's front), and stand in a row in front of it and cheer. Body centres
+    // 1.53 or more apart all the way (the bare bodies touch at about 1.48), 1.6 or more from the button's
+    next: [
+      { y: DH, path: [ow(-3.9, 1.55), ow(2.35, 1.45)], t0: 1.75, t1: 2.85, f0: -0.75, f: -1.57, pop: [1.45, 3.2], popH: 0.5 },
+      { y: DH, path: [ow(-3.45, -0.1), ow(-2.4, 1.25), ow(0.8, 1.5)], t0: 2.2, t1: 3.2, f0: -0.6, f: -1.2, pop: [1.5, 3.35], popH: 0.5 },
+      { y: DH, path: [ow(-2.35, 1.25), ow(3.9, 1.55)], t0: 1.55, t1: 2.6, f0: -0.9, f: -1.95, pop: [1.55, 3.05], popH: 0.5 },
+    ],
     // overnight: all three right of the card, turned to it; a hop each at the press, then off to the first job
     // (pass 4: further apart, a loose slant, not a tight row)
     overnight: [{ p: ow(1.6, -0.75), y: DH, f: -HALF - 0.8, pop: [2.25, 3.1] }, { p: ow(2.95, -0.1), y: DH, f: -HALF - 0.65, pop: [2.35, 3.2] }, { p: ow(4.25, 0.6), y: DH, f: -HALF - 0.5, pop: [2.45, 3.3] }],
@@ -576,7 +597,7 @@ export function makeStory({ scene, office }) {
   function pose(t, shot, view, ctx) {
     presses = []; bounce.intensity = 0;
     S.visible = isStory(view) && view !== 'photo-end:2';
-    newPhoto.visible = false; rep.visible = false; caseG.visible = false; callPhone.visible = false; ovCard.visible = false;
+    newPhoto.visible = false; rep.visible = false; caseG.visible = false; callPhone.visible = false; ovCard.visible = false; replyCard.visible = false;
     hideDiscs();
     if (!S.visible) return;
     const name = shot.name, light = STORY_LIGHT[view], night = light === 'night';
@@ -585,7 +606,8 @@ export function makeStory({ scene, office }) {
 
     // ---- the office as the story has it (the 5:02 exit is day.js's own, 'after-evening') ----
     const nk = view === 'all-night' ? dayK(lt) : 0;
-    winLight.intensity = 0; winLight.visible = view === 'all-night';
+    winLight.intensity = 0; winLight.visible = view === 'all-night' || view === 'next';
+    if (view === 'next') placeWin(-0.42, 0.5, sunCol, 55);   // r9: the afternoon sun from the window's left (the morning's came from its right)
     if (view === 'all-night') {
       // the moon's light: from the window's right, high, swinging over to the left as the moon crosses; gone as it sets.
       // The sun's: from low at the right, climbing, warm and strong by 9 AM.
@@ -596,7 +618,7 @@ export function makeStory({ scene, office }) {
     if (view !== 'after-evening') {
       hideDiscs();
       if (view === 'all-night') { nightSky.set(moonK(lt), nk, sunK(lt)); officeSky.material.map = nightSky; placeDiscs(moonK(lt), sunK(lt), ctx.camera); }
-      else officeSky.material.map = night ? skies.night : light === 'morning' ? skies.morning : light === 'late' ? skies.late : skies.day;
+      else officeSky.material.map = night ? skies.night : light === 'morning' ? skies.morning : light === 'late' ? skies.late : light === 'afternoon' ? skies.afternoon : skies.day;
       // the wall clock: the corner clock's time where it shows (it runs in all-night), else WALL
       const ck = storyClock(name, lt);
       if (view === 'all-night') { const m = minutesAt(lt); officeClock.userData.set(Math.floor(m / 60) % 24, m % 60); }
@@ -604,13 +626,14 @@ export function makeStory({ scene, office }) {
       else { const [hh, mm] = WALL[name] || [9, 2]; officeClock.userData.set(hh, mm); }
       office.hideOld();
       officeClock.visible = lapO.visible = lampO.visible = photoO.visible = mugO.visible = true;
+      if (view === 'next') mugO.visible = false;   // r9: the desk's left end is the helpers' place in 'next'
       // the phone: on the desk until the owner takes it up to call (round 2: on the desk until 5:02)
       phone.visible = ['night-desk', 'photo', 'all-night'].includes(view);
-      owner.visible = ['night-desk', 'all-night', 'handshake', 'handover'].includes(view); chair.visible = true;
+      owner.visible = ['night-desk', 'all-night', 'handshake', 'handover', 'next'].includes(view); chair.visible = true;
       chair.position.copy(CHAIR_O); chair.rotation.y = 0;
       // the laptop: open while the owner works, shut once the owner has gone home; half shut behind the Send card
       const shut = view === 'photo-end';
-      lapO.userData.hinge.rotation.x = shut ? -1.52 : view === 'send-one' ? -0.5 : 0.22; lapO.userData.screen.material.emissiveIntensity = shut ? 0 : 0.5; lapO.updateMatrixWorld(true);
+      lapO.userData.hinge.rotation.x = shut ? -1.52 : view === 'send-one' || view === 'reply' ? -0.5 : 0.22; lapO.userData.screen.material.emissiveIntensity = shut ? 0 : 0.5; lapO.updateMatrixWorld(true);
       // the lamp: on at night, fading out as the day comes in all-night, on again for the overnight runs
       const lampOn = night ? 1 : view === 'all-night' ? 1 - seg(nk, 0.55, 0.9) : view === 'overnight' ? 1 : 0; lampO.userData.set(lampOn); lampsOn.office = lampOn;
       lampO.updateMatrixWorld(true); lampO.userData.lightAt.getWorldPosition(lampOL.position); lampOL.intensity = lampOn * 16;
@@ -705,6 +728,13 @@ export function makeStory({ scene, office }) {
       const k = tw(lt, 0.25, 0.7, E.in); enq.visible = lt > 0.2;
       const top = enqLie(); enq.position.set(top.x + wob * 0.09, lerp(top.y + 3.2, top.y, k) + bump(lt, 0.7, 0.92) * 0.18, top.z);
       enq.rotation.set(-HALF + ENQ_TILT * k + (1 - k) * 0.5 + bump(lt, 0.7, 0.92) * 0.12, ENQ_YAW - (1 - k) * 0.6, -wob * 0.05, 'YXZ'); enq.scale.setScalar(ENQ_S);
+    } else if (view === 'next') {
+      // r9: the mirror. The same drop to the same place at the same times, but the pile is gone: it comes to rest where
+      // the pile's top was and hangs there, as the film's cards do, with a slow bob. NEXT_UP higher than the pile's top,
+      // so the helpers' cheering hops in front of it stay under it
+      const k = tw(lt, 0.25, 0.7, E.in); enq.visible = lt > 0.2;
+      const top = enqLie().add(V(0, NEXT_UP, 0)); enq.position.set(top.x, lerp(top.y + 3.2, top.y, k) + bump(lt, 0.7, 0.92) * 0.18 + Math.sin((lt - 1.0) * 1.7) * 0.03 * seg(lt, 0.92, 1.4), top.z);
+      enq.rotation.set(-HALF + ENQ_TILT * k + (1 - k) * 0.5 + bump(lt, 0.7, 0.92) * 0.12, ENQ_YAW - (1 - k) * 0.6, 0, 'YXZ'); enq.scale.setScalar(ENQ_S);
     } else if (enqOn) { enq.visible = true; enq.position.copy(enqLie()); enq.rotation.set(-HALF + ENQ_TILT, ENQ_YAW, 0, 'YXZ'); enq.scale.setScalar(ENQ_S); }
     // the list: the shot's helper eats from the top of the pile (the enquiry first, in the first list shot), then the
     // finished thing comes out
@@ -726,10 +756,11 @@ export function makeStory({ scene, office }) {
     tray.visible = view === 'night-desk' || view === 'all-night' || view === 'press-one';
     // pass 5: the button is on the desk in three shots only: it arrives (handover), it is pressed (press-one), the
     // helpers leave from it (go). From the first list shot on, its job is done and it is gone.
-    button.visible = view === 'handover' || view === 'press-one' || view === 'go';
-    button.position.copy(BTN); button.scale.setScalar(BS); button.rotation.set(0, 0, 0);
-    const HIT = shot.a + 1.75;
-    bCap.position.y = 0.28 - (name === 'press-one' ? bump(t, HIT - 0.02, HIT + 0.3) * 0.15 : 0);
+    button.visible = view === 'handover' || view === 'press-one' || view === 'go' || view === 'next';
+    const BP = view === 'next' ? BTN_N : BTN;   // r9: in 'next' the button stands at the owner's right paw
+    button.position.copy(BP); button.scale.setScalar(BS); button.rotation.set(0, 0, 0);
+    const HIT = shot.a + 1.75, NHIT = shot.a + 1.45;   // NHIT: r9 'next', the owner's own press
+    bCap.position.y = 0.28 - (name === 'press-one' ? bump(t, HIT - 0.02, HIT + 0.3) * 0.15 : view === 'next' ? bump(t, NHIT - 0.02, NHIT + 0.3) * 0.15 : 0);
     { const k = view === 'handover' ? seg(lt, 2.35, 3.2) : 0; ring.visible = k > 0 && k < 1; ring.scale.setScalar(BS * (1 + E.out(k) * 4)); ring.material.opacity = (1 - k) * 0.6; }
     if (view === 'handover') {
       // out of the open case (1.05 to 1.3), up and over to its place at the front right (1.3 to 2.35), a small bounce
@@ -745,12 +776,15 @@ export function makeStory({ scene, office }) {
     // the magic (pass 5): at the hit the rim glows lime (up in 0.15 s, and at full strength to the cut; story fur r2, it
     // settled to a soft glow by 0.9 s); a soft glow stays on through 'go'; one ring runs out across the desk (1.1 s); the
     // sparkles rise and are gone within about 0.8 s
-    const tH = t - HIT, pressed = name === 'press-one' && tH >= 0;
-    const glow = view === 'go' ? 0.45 : pressed ? E.out(seg(tH, 0, 0.15)) : 0;
+    const tH = t - HIT, pressed = name === 'press-one' && tH >= 0, tN = t - NHIT, nPressed = view === 'next' && tN >= 0;
+    // r9 'next': the rim glows at the press and settles to go's soft glow; one ring runs out (no sparkles: press-one's
+    // magic stays its own)
+    const glow = view === 'go' ? 0.45 : pressed ? E.out(seg(tH, 0, 0.15)) : nPressed ? E.out(seg(tN, 0, 0.15)) * (1 - 0.55 * seg(tN, 0.4, 1.0)) : 0;
+    pool.position.set(BP.x, DH + 0.012, BP.z); magicRing.position.set(BP.x, DH + 0.022, BP.z);
     rimM.color.copy(rimCol).lerp(limeCol, clamp(glow * 2)); rimM.emissiveIntensity = glow * 1.1;
     pool.visible = glow > 0; pool.material.opacity = glow * 0.4;
     glowL.intensity = name === 'press-one' ? glow * GLOW_I : 0; glowL.position.set(BTN.x, DH + (bCap.position.y + 0.343) * BS + 0.08, BTN.z); glowL.updateMatrixWorld();
-    { const k = pressed ? seg(tH, 0.02, 1.12) : 0; magicRing.visible = k > 0 && k < 1;
+    { const k = pressed ? seg(tH, 0.02, 1.12) : nPressed ? seg(tN, 0.02, 1.12) : 0; magicRing.visible = k > 0 && k < 1;
       magicRing.scale.setScalar(BS * (1.0 + E.out(k) * 4.2)); magicRing.material.opacity = Math.pow(1 - k, 0.95) * E.out(seg(k, 0, 0.06)); }   // (story fur r2: a little brighter; was 0.95 (1 - k)^1.3)
     for (const sp of sparks) {
       const u = sp.userData.s, k = pressed ? (tH - u.t0) / u.life : -1;
@@ -769,6 +803,34 @@ export function makeStory({ scene, office }) {
       // pass 5: the paw lifts soon after the press (from 0.3 s) and is gone by 0.72 s, so the glowing mark shows again
       // before the cut
       presses.push({ paw: 'owner', in: shot.a + 0.4, hit: HIT, lift: HIT + 0.3, out: HIT + 0.72, at: L(LAY.button[0], DH + (bCap.position.y + 0.343) * BS, LAY.button[1]), size: 1.4, edge: PQ.edge, near: PQ.near, dip: 0, rest: PQ.rest });
+    }
+
+    // ---- r9 'next': the owner looks up at the envelope, glad, and presses the button with the right paw ----
+    // press-one's rule: the pad rests on the cap's top (its lowest point PQ.rest over it, the felt's fibres between) and
+    // goes down with the cap. The paw is the stand-in's own (BODY.paw, along the arm), so its lowest point is worked out
+    // from its ellipsoid as main.js doPress does for the pressing paw.
+    if (view === 'next') {
+      const NH = NHIT - shot.a;
+      const look1 = tw(lt, 0.55, 0.85), reach = tw(lt, 0.95, NH - 0.04, E.io) * (1 - tw(lt, NH + 0.32, NH + 0.8, E.io));
+      const lookB = tw(lt, 0.85, 1.1) * (1 - tw(lt, NH + 0.45, NH + 0.9));
+      // up off the seat as it leans in (hop), so the shoulder stays above the cap and the arm comes down onto it
+      const lean = LEAN0 + 0.2 * reach, heading = H0 + 0.16 * look1 * (1 - lookB) - 0.14 * reach, hop = 0.07 * look1 * (1 - reach) + 0.62 * reach;
+      poseFigure(owner, { at: OWNER_O, heading, lean, hop });
+      button.updateMatrixWorld(true);
+      const capW = button.localToWorld(V(0, bCap.position.y + 0.343, 0));
+      const cB = V(...toBody(owner, capW)), uB = V(...toBody(owner, capW.clone().add(V(0, 1, 0)))).sub(cB).normalize();
+      const SH = V(BODY.shoulder[0], BODY.shoulder[1], BODY.shoulder[2]), PH = BODY.paw, restB = PQ.rest / owner.userData.sc;
+      const qq = new THREE.Quaternion(), u = V(0, 0, 0); let pb = cB.clone().addScaledVector(uB, PH[1] + restB);
+      for (let it = 0; it < 3; it++) {
+        qq.setFromUnitVectors(V(0, 1, 0), pb.clone().sub(SH).normalize()); u.copy(uB).applyQuaternion(qq.clone().invert());
+        pb = cB.clone().addScaledVector(uB, Math.hypot(PH[0] * u.x, PH[1] * u.y, PH[2] * u.z) + restB);
+      }
+      const typing = lt < 0.55 || lt > NH + 0.8;
+      const keyL = keysAt(owner, 1, typing ? t : 0.13), keyR = keysAt(owner, -1, typing ? t : 0.13);
+      const offL = tw(lt, 0.6, 0.9) * (1 - tw(lt, NH + 0.6, NH + 0.95));
+      const hands = [REST(-1).map((r, j) => lerp(keyL[j], r, offL)), keyR.map((k0, j) => lerp(k0, pb.getComponent(j), reach) + uB.getComponent(j) * 0.5 * Math.sin(Math.PI * reach))]   // over the cap's rim on the way in and out;
+      const look = scr().lerp(pileTop.clone().add(V(0, NEXT_UP, 0)), look1 * (1 - lookB) * (1 - tw(lt, NH + 1.2, NH + 1.7))).lerp(capW, lookB);
+      poseFigure(owner, { at: OWNER_O, heading, lean, hop, hands, holds: [null, null], look, face: lt > 0.6 ? 'happy' : 'flat', blink: blinkAt(t, 1), eyesFollow: true });
     }
 
     // ---- the call: the phone in the owner's paw ----
@@ -809,6 +871,14 @@ export function makeStory({ scene, office }) {
       sendCard.scale.multiplyScalar(1 - bump(t, SHIT - 0.04, SHIT + 0.2) * 0.05); sendTex.set(t >= SHIT + 0.05 ? 1 : 0);
       sendCard.updateMatrixWorld(true);
       presses.push({ paw: 'card', in: shot.a + 0.9, hit: SHIT, out: SHIT + 1.3, at: sendCard.localToWorld(V(-0.72, -0.3, 0.06)), size: 1.25 * SEND_S, edge: [-1.25, -0.35], near: 0.8, dip: 0.08 });
+    }
+
+    // ---- r9 'yes' (the view 'reply'): the Sent card holds; the reply slides up under it and settles ----
+    if (view === 'reply') {
+      hover(sendCard, SEND_AT, t, shot.a - 1, ctx.camera, SEND_S); sendTex.set(1); sendCard.updateMatrixWorld(true);
+      const k = seg(lt, 0.45, 0.85); replyCard.visible = k > 0;
+      replyCard.position.copy(sendCard.localToWorld(V(0.15 - 0.5 * (1 - E.out(k)), -1.38 - 0.4 * (1 - E.out(k)), 0)));
+      replyCard.quaternion.copy(sendCard.quaternion); replyCard.scale.setScalar(Math.max(0.0001, E.back(k)) * SEND_S * (1 + bump(lt, 0.85, 1.1) * 0.04));
     }
 
     // ---- overnight: the card over the laptop; the paw presses Run overnight; the first bar starts ----

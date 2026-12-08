@@ -108,6 +108,18 @@ export function confirmTex(title, sub, btn, done, doneSub = sub) {
   return t;
 }
 
+// r9 (TREATMENT-4.md): the made-up client's reply under the Sent card ('yes'). Drawn at the Send card's scale (333 canvas
+// px to a world unit), so its smallest line (44 px, the name) is larger than the Send card's smallest (40 px).
+export const replyTex = () => canvasTex(1000, 360, (ctx, w, h) => {
+  ctx.fillStyle = C.white; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = C.teal; ctx.fillRect(0, 0, 22, h);
+  ctx.fillStyle = C.lilac; ctx.beginPath(); ctx.arc(126, 112, 56, 0, 7); ctx.fill();
+  txt(ctx, 'DW', 126, 130, f(800, 44), C.ink, 'center');
+  txt(ctx, 'Dana Whitlock', 210, 128, f(750, 46), C.ink);
+  txt(ctx, 'Accepted.', 70, 236, f(400, 70, SERIF), C.ink);
+  txt(ctx, 'When can you start?', 70, 316, f(400, 70, SERIF), C.ink);
+});
+
 export const docTex = (title, seed = 1) => canvasTex(500, 700, (ctx, w, h) => {
   ctx.fillStyle = C.white; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = [C.wine, C.teal, C.lilac, C.limeDeep][seed % 4]; ctx.fillRect(40, 40, 46, 46);

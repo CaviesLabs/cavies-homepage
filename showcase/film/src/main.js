@@ -282,7 +282,7 @@ async function boot() {
       const moving = k > 0.002 && k < 0.998, ph = (k * L) / 0.95 + i * 0.37, travel = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
       const f0 = sp.f0 ?? sp.f, fN = travel + Math.atan2(Math.sin(sp.f - travel), Math.cos(sp.f - travel)), hd = lt < sp.t0 ? f0 : lt > sp.t1 ? sp.f : lerp(travel, fN, tw(lt, sp.t1 - 0.3, sp.t1));   // fN: f by the shorter turn
       const sN = travel + Math.atan2(Math.sin(f0 - travel), Math.cos(f0 - travel)), hd2 = lt < sp.t0 + 0.25 ? lerp(sN, hd, tw(lt, sp.t0, sp.t0 + 0.25)) : hd;   // and from f0 into the run
-      return { x: lerp(a[0], b[0], u), z: lerp(a[1], b[1], u), y: Y0, ground: Y0, heading: lt < sp.t0 ? f0 : hd2, hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.25 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop };
+      return { x: lerp(a[0], b[0], u), z: lerp(a[1], b[1], u), y: Y0, ground: Y0, heading: lt < sp.t0 ? f0 : hd2, hop: moving ? Math.abs(Math.sin(ph * Math.PI)) * 0.25 : 0, sq: moving ? 1 + 0.08 * Math.cos(ph * Math.PI * 2) : 1, pop, popH: sp.popH };   // popH: r9 'next' (none of the older runs sets it)
     }
     if (sp.p) { let sq = 1; for (const s0 of sp.stretch || []) sq *= 1 + 0.3 * bump(lt, s0, s0 + 0.6); return { x: sp.p[0], z: sp.p[1], y: sp.y || 0, heading: sp.f, hop: 0, sq, pop, popH: sp.popH, sleep: !!sp.sleep, ground: Y0 }; }   // popH (fur r5, the story's done): the hop's height, 0.7 if not given
     const k = E.out(seg(lt, 0, sp.t1));

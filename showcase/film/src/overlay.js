@@ -2,7 +2,7 @@
 // transitions, so any frame can be drawn alone. No frame is type alone: every caption sits over a scene
 // (the three full-screen cards became the scenes arrive, yes and everyday on 2 Dec 2026).
 import { E, seg, bump } from './kit.js';
-import { SHOTS as S, STORY, BEAT } from './shots.js';
+import { SHOTS as S, STORY, BEAT, R9 } from './shots.js';
 import { storyClock, ALL_NIGHT_TURN } from './story.js';
 
 // A line is { text, t: seconds after the shot starts (optional), em: italic accent, join: stay on this line }.
@@ -55,6 +55,9 @@ const STORY_CAPS = STORY ? [
   { shot: 'go', lines: [{ text: 'The cavies do the rest.', t: 0.2 }] },
   { shot: LIST, list: true, lines: [{ text: ['Proposals.', 'Filing.', 'Reports.', 'Spreadsheets.', 'Invoices.'].join(' '), words: LIST.map((n) => S[n].a - S[LIST[0]].a + 0.08), join: true }] },
   { shot: 'send-one', lines: [{ text: 'Everything is one click.', t: 0.3 }] },
+  // r9 (TREATMENT-4.md, the seat's picks; Meow may change the words): next's on all-night's dark panel, in its place, the mirror
+  ...(R9 ? [{ shot: 'yes', lines: [{ text: 'Reply the same day.', t: 0.3 }] },
+    { shot: 'next', panel: true, tl: true, lines: [{ text: 'Room for more clients.', t: 0.75 }] }] : []),
   { shot: 'done', lines: [{ text: 'No more late nights.', t: 0.75 }] },
   { shot: 'dinner', lines: [{ text: 'No more', t: 0.35 }, { text: 'skipped dinners.', t: 0.55 }] },   // two lines: on one the full stop met the puppy
   // r3: the words start earlier (0.7 s, were 1.35), so the whole line stands 0.85 s before the cut to the end card

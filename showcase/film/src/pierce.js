@@ -328,6 +328,8 @@ export const REVIEWED = [
   { shot: "night-desk", a: "desk", b: "owner", frames: "0-123", read: 62, depth: 0.262, why: "seated: under the desk top, behind the laptop" },
   { shot: "split(left)", a: "room(set-K)", b: "pup", frames: "124-243", read: 124, depth: 0.103, why: "the pup's feet sink into the rug's pile" },
   { shot: "all-night", a: "desk", b: "owner", frames: "244-415", read: 296, depth: 0.599, why: "seated: under the desk top, behind the laptop" },
+  // r9 (9 Dec 2026, read against the browser frames, the animatic: no fur yet)
+  { shot: "next", a: "desk", b: "owner", frames: "1410-1529", read: 1452, depth: 0.258, why: "seated: under the desk top, behind the laptop, as all-night (only with --r9)" },
   { shot: "call", a: "desk", b: "paw", frames: "416-501", read: 470, depth: 0.44, why: "the arm comes up from below the frame" },
   { shot: "call", a: "paw", b: "pile", frames: "416-501", read: 464, depth: 0.174, why: "the arm passes in front of the pile; fur covers it" },
   { shot: "handshake", a: "desk", b: "owner", frames: "502-603", read: 540, depth: 0.078, why: "the body's edge under the desk top; fur covers it" },
