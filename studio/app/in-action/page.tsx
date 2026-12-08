@@ -9,7 +9,7 @@ import styles from "./page.module.css";
 
 const title = "In action";
 const description =
-  "The studio's tools at work, drawn live: a marked-up drawing becomes a draft report, with a person approving each opening.";
+  "The studio's tools at work, drawn live on made-up data: an email becomes a job, an invoice goes out, a drawing becomes a report, and customers get an answer. A person keeps the step that matters.";
 
 // Not public yet: noindex, not in the sitemap, linked from no other page (Meow's call once it is accepted).
 export const metadata: Metadata = {
