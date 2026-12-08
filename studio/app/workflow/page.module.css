@@ -53,10 +53,18 @@
 }
 
 .caption {
+  display: grid;
+  gap: 2px;
   padding-top: 14px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
+}
+
+.credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .chapters {
