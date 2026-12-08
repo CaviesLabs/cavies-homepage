@@ -143,7 +143,7 @@ export function drawPhone(st: PhoneState) {
       });
       if (b.who === "reai") phoneAnchors.reply = { x: x0 + bw / 2, y: top + bh / 2 - scroll };
       if (b.isAsk) phoneAnchors.ask = { x: x0 + bw / 2, y: top + bh / 2 - scroll };
-      if (b.pill) tagPill(ctx, b.pill.s, left ? PAD : w - PAD, top + bh + 18, b.pill.tone, 38, left ? "left" : "right");
+      if (b.pill) tagPill(ctx, b.pill.s, left ? PAD : w - PAD, top + bh + 18, b.pill.tone, 44, left ? "left" : "right");
       phoneAnchors.last = { x: x0 + bw, y: top - scroll };
     });
     ctx.restore();
@@ -152,7 +152,7 @@ export function drawPhone(st: PhoneState) {
     ctx.fillRect(0, 0, w, HEAD);
     txt(ctx, clock, w / 2, 104, font(800, 76), L.amber, "center");
     txt(ctx, customer, w / 2, 166, font(800, 46), L.text, "center");
-    txt(ctx, "Sample conversation, made up", w / 2, 218, font(700, 40), L.muted, "center");
+    txt(ctx, "Sample conversation, made up", w / 2, 220, font(700, 44), L.muted, "center");
     ctx.fillStyle = L.faint;
     ctx.fillRect(PAD, HEAD - 4, w - 2 * PAD, 2);
   };

@@ -120,7 +120,7 @@ export function drawCard(confirmed: boolean) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     txt(ctx, "Proposed job", 44, 84, font(800, 46), L.text);
-    tagPill(ctx, confirmed ? "Confirmed" : "Proposed", w - 44, 36, confirmed ? L.lime : L.amber, 30);
+    tagPill(ctx, confirmed ? "Confirmed" : "Proposed", w - 44, 32, confirmed ? L.lime : L.amber, 40);
     const figure = confirmed ? L.lime : L.amber;
     const row = (label: string, value: string, source: string, y: number, px: number) => {
       txt(ctx, label, 44, y, font(700, 34), L.muted);
@@ -176,7 +176,7 @@ export function drawTile(k: number, state: "empty" | "made" | "full") {
 }
 
 export const LIST_PX = { w: 1180, h: 640 };
-const COLS = [44, 380, 800];
+const COLS = [40, 350, 740]; // the longest client ends inside the new row's band
 /** The list of jobs: three rows already there, and the row the new job takes (an outline until made). */
 export const listAnchors = { last: { x: COLS[0] + 130, y: 372 } as Pt, made: { x: COLS[0], y: 470 } as Pt };
 export function drawList(made: boolean) {

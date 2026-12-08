@@ -125,7 +125,7 @@ function layout(tall: boolean) {
         on(em, EW, EH, [0.5, 0.06, 0.95, 0.86], { turn: 0.04 }),
         on(card, CW, CH, [0.6, 0.08, 0.94, 0.84], { turn: 0.12, ap: 0.065, arc: 0.3 }),
         on(card, CW, CH, [0.56, 0.05, 0.92, 0.86], { turn: 0, ap: 0.07 }),
-        on(stack, TW, STACK_H, [0.56, 0.05, 0.94, 0.94], { turn: 0.06, ap: 0.05, arc: 0.6 }),
+        on(stack, TW, STACK_H, [0.56, 0.05, 0.94, 0.86], { turn: 0.06, ap: 0.05, arc: 0.6 }),
         on(list, LW, LH, [0.42, 0.06, 0.97, 0.74], { turn: 0.04, ap: 0.05, arc: 0.4 }),
         { at: [-0.4, 2.4, -1.8], yaw: -0.15, pitch: 0.3, fit: [11, 6], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
@@ -220,20 +220,20 @@ export function createWorld(s: Shared): World<EmailApi> {
     }
     // one subject: at Read the email is the source behind the card, at Your step it steps back further
     const emFace = kEm > 0 ? 0.7 : lerp(lerp(1, 0.4, tw(p, 1.5, 1.9)), 0.14, tw(p, 2.05, 2.5));
-    lightPane(em, {
+    lightPane(em, { fade: end,
       gain: emFace,
       opacity: seg(p, 0.12, 0.3) * (1 - seg(kEm, 0.85, 1)),
-      rimK: 0.55 + (1 - kLand) * 1.6 + kEm * 1.2,
+      rimK: 0.55 * lerp(1, 0.15, tw(p, 2.05, 2.5)) + (1 - kLand) * 1.6 + kEm * 1.2,
       now,
     });
-    pool.set(L.em.x, 0.01, L.em.z, 5, 0.3 * kLand * (1 - tw(p, 1.0, 1.6)) + 0.6 * Math.exp(-Math.abs(p - 0.85) * 12) * kLand);
+    pool.set(L.em.x, 0.01, L.em.z, 5, (s.view.tall ? 0.4 : 1) * (0.3 * kLand * (1 - tw(p, 1.0, 1.6)) + 0.6 * Math.exp(-Math.abs(p - 0.85) * 12) * kLand));
     email.attachments.forEach((_, j) => {
       const a = atts[j];
       const k = tw(p, 3.56 + j * 0.06, 3.88 + j * 0.06);
       onPane(em, EMAIL_PX.w, EMAIL_PX.h, emailAnchors.att[j].x, emailAnchors.att[j].y, A);
       const from = { ...L.em, x: A.x, y: A.y, z: A.z + 0.03, s: 1 };
       apply(a.g, flyPose(from, { ...into, x: into.x + 0.1 * j, s: 0.15 }, k, 1.1 + 0.2 * j, fly));
-      lightPane(a, { gain: 1, opacity: k > 0 && k < 1 ? 1 - seg(k, 0.85, 1) : 0, rimK: 0.9, now, seed: j });
+      lightPane(a, { fade: end, gain: 1, opacity: k > 0 && k < 1 ? 1 - seg(k, 0.85, 1) : 0, rimK: 0.9, now, seed: j });
     });
 
     // ---------- Read: the card comes forward; threads tie each value to its source ----------
@@ -250,11 +250,11 @@ export function createWorld(s: Shared): World<EmailApi> {
     }
     const since = now - pressedAt;
     const showPressed = pressed && p > 2.5;
-    lightPane(card, {
+    lightPane(card, { fade: end,
       gain: lerp(1, 0.18, kBack),
       opacity: seg(kCard, 0, 0.3) * (1 - kBack),
       rim: showPressed ? LIME : AMBER,
-      rimK: 0.6 + (showPressed ? 0.3 : 0) + (since < 1.2 ? Math.exp(-since * 2.2) * 1.4 : 0),
+      rimK: 0.6 + (since < 1.2 ? Math.exp(-since * 2.2) * 0.6 : 0),
       now,
       seed: 1,
     });
@@ -276,6 +276,7 @@ export function createWorld(s: Shared): World<EmailApi> {
       apply(t.pane.g, { ...at, z: at.z + (1 - E.out(madeK)) * -0.25 });
       const flash = t.madeAt > 0 && p > 3 ? Math.exp(-(now - t.madeAt) * 3) : 0;
       lightPane(t.pane, {
+        fade: end,
         gain: tileFace * end,
         opacity: kOut * lerp(0.55, 1, madeK),
         rimK: lerp(0.05, 0.6, madeK) + flash * 1.6,
@@ -291,14 +292,14 @@ export function createWorld(s: Shared): World<EmailApi> {
     apply(list.g, L.list);
     // the list is a source at Read (the last number), quiet while the job is made, the subject at Out
     const listFace = p < 2.05 ? 0.35 : p < 4.25 ? 0.12 : lerp(0.12, 1, tw(p, 4.25, 4.6));
-    lightPane(list, { gain: listFace * end, opacity: kOut, rimK: 0.45, now, seed: 7 });
+    lightPane(list, { fade: end, gain: listFace * end, opacity: kOut, rimK: 0.45, now, seed: 7 });
     onPane(list, LIST_PX.w, LIST_PX.h, LIST_PX.w / 2, listAnchors.made.y, A);
     // the new row's glow sits behind the list: a halo at its edge, not on its words
     rowGlow.set(A.x, A.y, A.z - 0.12, 3.2, 0.3 * tw(p, 4.3, 4.6) * end);
 
     // the templates, copied into 03 Proposal
     apply(tpl.g, L.tpl);
-    lightPane(tpl, { gain: (p < 3.2 ? 0.2 : p < 4.3 ? 0.45 : 0.12) * end, opacity: tw(p, 1.6, 2.2), rimK: 0.45, now, seed: 9 });
+    lightPane(tpl, { fade: end, gain: (p < 3.2 ? 0.2 : p < 4.3 ? 0.45 : 0.12) * end, opacity: tw(p, 1.6, 2.2), rimK: 0.45, now, seed: 9 });
     const dest = L.tile(templateFolder);
     templates.forEach((_, j) => {
       const k = tw(p, 3.66 + j * 0.06, 3.96 + j * 0.03);

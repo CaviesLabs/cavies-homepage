@@ -119,7 +119,7 @@ function layout(tall: boolean) {
         on(phone, PW, PH, R, { turn: 0.04 }),
         on(phone, PW, PH, R, { turn: -0.04, arc: 0.15 }),
         on(phone, PW, PH, [0.57, 0.04, 0.86, 0.96], { turn: -0.16, ap: 0.065, arc: 0.2 }),
-        on(card, CW, CH, [0.56, 0.06, 0.94, 0.86], { turn: -0.02, ap: 0.065 }),
+        on(card, CW, CH, [0.56, 0.06, 0.94, 0.86], { turn: -0.02, ap: 0.065, dim: 0.88 }),
         on(record, KW, KH, [0.52, 0.08, 0.96, 0.84], { turn: -0.03, ap: 0.055, arc: 0.3 }),
         { at: [0.3, 2.4, -1.5], yaw: -0.2, pitch: 0.3, fit: [10, 6], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
@@ -210,11 +210,11 @@ export function createWorld(s: Shared): World<ReaiApi> {
     // the phone steps back once the handover is the visitor's, and stays back while the record shows
     const phoneFace = lerp(1, 0.12, tw(p, 3.35, 3.7));
     const msgFlash = MSG.reduce((a, m) => a + Math.exp(-Math.abs(p - m) * 16) * (p >= m ? 1 : 0), 0);
-    lightPane(phone, {
+    lightPane(phone, { fade: end,
       gain: phoneFace * end,
       opacity: seg(p, 0.1, 0.3),
       rim: st.sent ? LIME : st.checked && p < 3.2 ? LIME : AMBER,
-      rimK: 0.55 + 0.8 * msgFlash + 1.4 * Math.exp(-Math.abs(p - 2.9) * 8) * (st.checked ? 1 : 0) + 1.0 * Math.exp(-Math.abs(p - 4.3) * 12),
+      rimK: 0.55 * lerp(1, 0.15, tw(p, 3.35, 3.7)) + 0.8 * msgFlash + 1.4 * Math.exp(-Math.abs(p - 2.9) * 8) * (st.checked ? 1 : 0) + 1.0 * Math.exp(-Math.abs(p - 4.3) * 12),
       now,
     });
     // the clock's glow sits behind the glass: a halo round the phone's top, never on its words
@@ -232,7 +232,7 @@ export function createWorld(s: Shared): World<ReaiApi> {
     }
     const kRing = tw(p, 0.55, 0.75);
     apply(ring.g, mix({ ...L.ring, y: L.ring.y - 0.3, s: L.ring.s * 0.8 }, L.ring, kRing));
-    lightPane(ring, {
+    lightPane(ring, { fade: end,
       gain: 1,
       opacity: seg(kRing, 0, 0.4) * (1 - tw(p, 2.05, 2.3)),
       rim: done ? LIME : AMBER,
@@ -250,7 +250,7 @@ export function createWorld(s: Shared): World<ReaiApi> {
       listTex.redraw(drawListing(p >= 2.4));
     }
     // a source, not the subject: dim and soft; it goes once the question it cannot answer comes
-    lightPane(list, { gain: 0.3, opacity: seg(kList, 0, 0.3) * (1 - tw(p, 3.2, 3.45)), rimK: 0.5, now, seed: 2 });
+    lightPane(list, { fade: end, gain: 0.3, opacity: seg(kList, 0, 0.3) * (1 - tw(p, 3.2, 3.45)), rimK: 0.5, now, seed: 2 });
     const tone = st.checked ? LIME : AMBER;
     // each thread leaves its listing line's left edge and arrives at the reply box's right edge, on the
     // fact's line: it crosses no label and no word of the reply
@@ -285,11 +285,11 @@ export function createWorld(s: Shared): World<ReaiApi> {
     if (kGo > 0) apply(card.g, flyPose(L.card, { ...L.card, x: B.x, y: B.y, z: B.z + 0.02, s: 0.25 }, kGo, 0.3, fly));
     const since = now - pressedAt;
     const showPressed = pressed && p > 3.5;
-    lightPane(card, {
+    lightPane(card, { fade: end,
       gain: 1,
       opacity: seg(kCard, 0, 0.35) * (1 - seg(kGo, 0.6, 1)),
       rim: showPressed ? LIME : WINE,
-      rimK: 0.7 + (showPressed ? 0.3 : 0) + (since < 1.2 ? Math.exp(-since * 2.2) * 1.4 : 0) + kGo,
+      rimK: 0.7 + (since < 1.2 ? Math.exp(-since * 2.2) * 0.6 : 0) + kGo,
       now,
       seed: 3,
     });
@@ -305,7 +305,7 @@ export function createWorld(s: Shared): World<ReaiApi> {
       recordShown = shown;
       recordTex.redraw(drawRecord(shown));
     }
-    lightPane(rec, { gain: end, opacity: seg(kRec, 0, 0.3), rim: LIME, rimK: 0.5, now, seed: 4 });
+    lightPane(rec, { fade: end, gain: end, opacity: seg(kRec, 0, 0.3), rim: LIME, rimK: 0.5, now, seed: 4 });
   };
 
   return {

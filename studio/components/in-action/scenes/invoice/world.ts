@@ -101,7 +101,7 @@ function layout(tall: boolean) {
   if (!tall) {
     const sheet = P(0, 2.4, 0, 0.08);
     // left of the sheet: with the number framed on the right, the sheet falls right too, clear of the words
-    const strip = P(-0.7, 4.05, 1.5, -0.04);
+    const strip = P(-1.4, 4.05, 1.5, -0.04);
     const reg = P(3.6, 2.45, -2.4, -0.32);
     const page = P(-2.8, 2.6, -1.9, 0.34);
     const draft = P(0.9, 2.35, 1.7, -0.08);
@@ -127,7 +127,8 @@ function layout(tall: boolean) {
   const sheet = P(0, 2.4, 0, 0.03);
   const strip = P(0, 4.0, 1.4, 0);
   const reg = P(0.4, 4.5, -2.6, -0.06);
-  const page = P(-0.6, 2.7, -1.9, 0.08);
+  // off to the left and turned: the camera's line to it passes no other pane
+  const page = P(-3.2, 2.7, -1.0, 0.3);
   // in front of where the camera stands for the invoice, so it is never between the lens and the page
   const draft = P(0, 2.35, 3.1, 0);
   const away = P(2.4, 8, -6, -0.2, 0.2);
@@ -207,8 +208,8 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       sheetTex.redraw(drawSheet(rows, moved));
     }
     // the subject at In; a source at Number; far and quiet after
-    const sheetFace = p < 1.2 ? 1 : p < 2.15 ? 0.3 : 0.14;
-    lightPane(sheet, { gain: sheetFace * end, opacity: seg(p, 0.1, 0.3), rimK: 0.5, now });
+    const sheetFace = p < 1.2 ? 1 : p < 2.15 ? 0.3 : 0.07;
+    lightPane(sheet, { fade: end, gain: sheetFace * end, opacity: seg(p, 0.1, 0.3), rimK: 0.5, now });
     onPane(sheet, SHEET_PX.w, SHEET_PX.h, sheetAnchors.row.x, sheetAnchors.row.y, A);
     const pulse = 0.85 + 0.15 * Math.sin(now * 3);
     // the due row's glow sits behind the sheet: a halo at its edges, never on its words
@@ -223,7 +224,7 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       numberTex.redraw(drawNumber(shown));
     }
     const stripFace = p < 2.3 ? 1 : 0.2;
-    lightPane(strip, { gain: stripFace, opacity: seg(kStrip, 0, 0.3) * (1 - tw(p, 3.0, 3.4)), rimK: 0.55, now, seed: 1 });
+    lightPane(strip, { fade: end, gain: stripFace, opacity: seg(kStrip, 0, 0.3) * (1 - tw(p, 3.0, 3.4)), rimK: 0.55, now, seed: 1 });
     const kReg = tw(p, 1.05, 1.45);
     apply(reg.g, mix({ ...L.reg, z: L.reg.z - 1.2, s: 0.85 }, L.reg, kReg));
     const state = p >= 4.45 ? 2 : p >= 2.68 ? 1 : 0;
@@ -233,7 +234,7 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     }
     // a source at Number, quiet while the invoice is made, the subject at Out
     const regFace = p < 2.15 ? 0.3 : p < 4.2 ? 0.14 : lerp(0.14, 1, tw(p, 4.2, 4.5));
-    lightPane(reg, { gain: regFace * end, opacity: seg(kReg, 0, 0.3), rim: state === 2 && p > 4.5 ? LIME : AMBER, rimK: 0.5 + 1.2 * Math.exp(-Math.abs(p - 4.5) * 10), now, seed: 2 });
+    lightPane(reg, { fade: end, gain: regFace * end, opacity: seg(kReg, 0, 0.3), rim: state === 2 && p > 4.5 ? LIME : AMBER, rimK: 0.5 + 1.2 * Math.exp(-Math.abs(p - 4.5) * 10), now, seed: 2 });
     onPane(reg, REG_PX.w, REG_PX.h, regAnchors.made.x, regAnchors.made.y, A);
     regGlow.set(A.x, A.y, A.z - 0.12, 3.0, 0.3 * tw(p, 4.4, 4.6) * end);
     // the threads: the code and the date from the row, the sequence from the register. Each leaves its
@@ -247,8 +248,10 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       else onPane(sheet, SHEET_PX.w, SHEET_PX.h, src.x, src.y, A);
       onPane(strip, NUMBER_PX.w, NUMBER_PX.h, partAnchors[i].x, partAnchors[i].y, B);
       // on a phone the sheet fills the width: the thread goes well out to the side, round its labels
-      const side = s.view.tall ? 1.3 : 0.6;
-      out.set(src.x < 100 ? -side : side, s.view.tall ? 0 : 0.2, s.view.tall ? 0.5 : 0.2);
+      // on a laptop the sheet sits right of the words: the code's thread goes up its left edge, not out
+      // over them
+      if (s.view.tall) out.set(src.x < 100 ? -1.3 : 1.3, 0, 0.5);
+      else out.set(src.x < 100 ? -0.1 : 0.6, src.x < 100 ? 0.7 : 0.2, 0.2);
       threads[i].set(A, B, k, 0.9, AMBER, out, up);
     });
 
@@ -256,11 +259,11 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     const kTpl = tw(p, 2.05, 2.3);
     const kPage = tw(p, 2.3, 2.65);
     apply(tpl.g, mix({ ...L.page, z: L.page.z - 0.8, s: 0.8 }, L.page, kTpl));
-    lightPane(tpl, { gain: 1, opacity: seg(kTpl, 0, 0.4) * (1 - seg(kPage, 0.6, 1)), rimK: 0.5, now, seed: 3 });
+    lightPane(tpl, { fade: end, gain: 1, opacity: seg(kTpl, 0, 0.4) * (1 - seg(kPage, 0.6, 1)), rimK: 0.5, now, seed: 3 });
     apply(page, { ...L.page, z: L.page.z + 0.01 });
     page.visible = kPage > 0.001 && p < 5.6;
     pageMat.uniforms.reveal.value = kPage;
-    const pageFace = p < 3.0 ? 1 : p < 4.3 ? 0.2 : 0.12;
+    const pageFace = p < 3.0 ? 1 : p < 4.3 ? 0.2 : 0.06;
     pageMat.uniforms.gain.value = 0.95 * pageFace * end;
     pageMat.uniforms.rimK.value = 0.18 + (1 - kPage) * 1.4;
     // a thread from the strip's foot to the page's left edge, on its number's line, as it fills
@@ -273,18 +276,19 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     // Out: the email goes
     const kGo = tw(p, 4.05, 4.45, E.io);
     if (kGo > 0) apply(draft.g, flyPose(L.draft, L.away, kGo, 1.2, fly));
-    const ds = p >= 4.05 ? "sent" : p >= 2.9 ? "draft" : "forming";
+    // sent once the visitor has pressed (the press says Sent), and as it goes
+    const ds = p >= 4.05 || (pressed && p > 3.5) ? "sent" : p >= 2.9 ? "draft" : "forming";
     if (ds !== draftState) {
       draftState = ds;
       draftTex.redraw(drawDraft(ds as "forming" | "draft" | "sent"));
     }
     const since = now - pressedAt;
     const showPressed = pressed && p > 3.5;
-    lightPane(draft, {
+    lightPane(draft, { fade: end,
       gain: p < 3.0 ? 0.3 : 1,
       opacity: seg(kDraft, 0, 0.3) * (1 - seg(kGo, 0.7, 1)),
       rim: showPressed ? LIME : AMBER,
-      rimK: 0.6 + (showPressed ? 0.3 : 0) + (since < 1.2 ? Math.exp(-since * 2.2) * 1.4 : 0) + kGo * 1.5,
+      rimK: 0.6 + (since < 1.2 ? Math.exp(-since * 2.2) * 0.6 : 0) + kGo * 1.5,
       now,
       seed: 4,
     });
@@ -296,7 +300,7 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     A.set(0, -IH * 0.3, 0.02).applyMatrix4(page.matrix);
     onPane(draft, DRAFT_PX.w, DRAFT_PX.h, draftAnchors.att.x, draftAnchors.att.y, B);
     apply(chip.g, flyPose({ ...L.page, x: A.x, y: A.y, z: A.z, s: 1 }, { ...L.draft, x: B.x, y: B.y, z: B.z + 0.02, s: 1 }, kChip, 0.6, fly));
-    lightPane(chip, { gain: 1, opacity: kChip > 0 && kChip < 1 ? 1 - seg(kChip, 0.85, 1) : 0, rimK: 1, now, seed: 5 });
+    lightPane(chip, { fade: end, gain: 1, opacity: kChip > 0 && kChip < 1 ? 1 - seg(kChip, 0.85, 1) : 0, rimK: 1, now, seed: 5 });
   };
 
   return {

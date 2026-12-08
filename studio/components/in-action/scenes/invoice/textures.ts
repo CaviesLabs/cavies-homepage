@@ -29,7 +29,7 @@ const rowY = (i: number) => 262 + i * 100;
 export const sheetAnchors = { code: { x: 30, y: rowY(due) - 18 } as Pt, date: { x: SHEET_PX.w - 30, y: rowY(due) - 18 } as Pt, row: { x: 600, y: rowY(due) - 16 } as Pt };
 const HEAD_F = font(800, 40);
 const ROW_F = font(800, 48);
-const PILL_PX = 30;
+const PILL_PX = 40; // 12 px on a phone
 /** moved: the due row shows its next date. The columns are measured, and "Due" has a column of its own
  * after the date, so it never sits on a value. */
 export function drawSheet(rowsShown: number, moved: boolean) {
@@ -188,12 +188,12 @@ export function drawDraft(state: "forming" | "draft" | "sent") {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, "Email", 48, 76, font(800, 38), L.muted);
+    txt(ctx, "Email", 52, 94, font(800, 40), "#fff8ec");
     const sent = state === "sent";
     tagPill(ctx, sent ? "Sent" : "Draft: not sent", w - 48, 26, sent ? L.lime : L.amber, 36);
-    txt(ctx, "To", 48, 160, font(700, 38), L.muted);
+    txt(ctx, "To", 48, 160, font(700, 38), L.text);
     txt(ctx, draftEmail.to, 150, 160, font(800, 40), L.text);
-    txt(ctx, "Subject", 48, 226, font(700, 38), L.muted);
+    txt(ctx, "Subject", 48, 226, font(700, 38), L.text);
     txt(ctx, draftEmail.subject, 232, 226, font(800, 40), L.text);
     ctx.fillStyle = L.faint;
     ctx.fillRect(48, 262, w - 96, 2);
