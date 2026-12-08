@@ -22,6 +22,7 @@ ap.add_argument('--out', default=os.path.normpath(os.path.join(HERE, '../../../o
 ap.add_argument('--frames', default=None, help='clip frame numbers (0 = the clip\'s first frame), with --png')
 ap.add_argument('--png', default=None)
 ap.add_argument('--no-sheet', action='store_true')
+ap.add_argument('--combine', default=None, help='clips, comma separated: put their sheets (out/clips/<clip>-<name>-sheet.png) on one, <out>/clips-<name>-sheet.jpg')
 A = ap.parse_args()
 os.chdir(HERE)
 try:
@@ -29,6 +30,12 @@ try:
     from PIL import Image, ImageDraw, ImageFont, ImageFilter
 except ImportError:                                                            # plain python has no numpy: run again through uv
     sys.exit(subprocess.run(['uv', 'run', '--with', 'numpy', '--with', 'pillow', 'python', os.path.abspath(__file__)] + sys.argv[1:]).returncode)
+
+if A.combine:                                                                  # one sheet for the round
+    ims = [Image.open(f'out/clips/{c}-{A.name}-sheet.png').convert('RGB') for c in A.combine.split(',')]
+    sh = Image.new('RGB', (max(i.width for i in ims), sum(i.height for i in ims)), (24, 24, 24)); y = 0
+    for i in ims: sh.paste(i, (0, y)); y += i.height
+    p = f'{A.out}/clips-{A.name}-sheet.jpg'; sh.save(p, quality=88); print('wrote', p, sh.size); sys.exit(0)
 
 FPS, BEAT = 30, 0.57147
 MIX = 'out/story/one-press-story-fur-r8.wav'                                  # the accepted film's mix, before its AAC
@@ -46,16 +53,32 @@ SRC = {int(k): v for k, v in json.load(open(SRC_JSON)).items()}
 def shot_of(n): return next(k for k, s in SH.items() if s['fa'] <= n <= s['fb'])
 
 # ---- the clips ----
+# Beat k of the film's music is at 0.1333 + k * BEAT s (shots.js), and it runs in four-beat bars from beat 0.
 # one-button: beat 40 (the last beat of handover, a bar line) to beat 70 (the end of list-invoice), then the end card's
-# last 6 beats (98 to 104). The music runs in four-beat bars from beat 0; 70 and 98 sit at the same place in the bar
-# (70 to 100, the seat's cut, would land half a bar off). 36 beats, 617 frames, 20.57 s.
-CLIPS = {'one-button': [(690, 1203), (1684, 1786)]}
+# last 6 beats (98 to 104). 70 and 98 sit at the same place in the bar (70 to 100, the seat's cut, would land half a bar
+# off). 36 beats, 617 frames, 20.57 s.
+# the-late-night (round 2): night-desk, split and all-night (beats 0 to 24), then the end card from beat 96 (a bar line,
+# like 24). From 96 the lockup and "We build the systems." are in, "You make the calls." lands on 97 and the call to action
+# on 99, as in the film, and the card is whole for the last 2.4 s. 32 beats, 553 frames, 18.43 s.
+# the-evening-back (round 2): done, dinner, the photo and the whole end card (beats 77 to 104), the film's own ending, run
+# on as in the film with no join. 27 beats, 463 frames, 15.43 s.
+CLIPS = {'one-button': [(690, 1203), (1684, 1786)],
+         'the-late-night': [(0, 415), (1650, 1786)],
+         'the-evening-back': [(1324, 1786)]}
 PARTS = CLIPS[A.clip]
 FILM = [n for a, b in PARTS for n in range(a, b + 1)]                         # clip frame i shows film frame FILM[i]
+AN_TURN = float(subprocess.run(['node', '-e', "import('./src/night.js').then(m => console.log(m.ALL_NIGHT_TURN))"], capture_output=True, text=True, check=True).stdout)
+def part_of(n):
+    s = shot_of(n)
+    if s == 'split': return 'split, home' if n < SPLIT_AT else 'split, photo'
+    if s == 'photo-end': return 'end card' if is_end(n) else 'photo'
+    return s
+def is_end(n): return shot_of(n) == 'photo-end' and n / FPS - SH['photo-end']['a'] >= SH['photo-end']['mid'] - 1e-6   # the end card, not the photo
 
 # Each shot's window: the left edge x0 of a 1080 px window of the 1920 frame, as [(seconds into the shot, x0)], eased
-# (smoothstep) between points. No zoom: the picture is the film's pixels.
-WINDOWS = {
+# (smoothstep) between points. No zoom: the picture is the film's pixels. The end card's window is END_X in every clip.
+END_X = 420
+WINDOWS_BY = {'one-button': {
     'handover': [(0, 345)],                                                  # pass b (was 140): the owner's head 980 to 1410 whole, the
                                                                              # rep's eye at 435 to 475, the small helpers 800 to 1180
     'press-one': [(0, 380)],                                                 # the card, the button and the paw's pad whole
@@ -66,9 +89,21 @@ WINDOWS = {
     'list-sheet': [(0, 100), (1.0, 100), (2.0, 180)],                        # helper 140 to 620, sheet 600 to 1390: both whole do not fit;
                                                                              # the face stays whole, the Check column is cut at its right
     'list-invoice': [(0, 110)],
-    'photo-end': [(0, 420)],
-}
+}, 'the-late-night': {
+    'night-desk': [(0, 312)],                                                # the phone 294 to 519 and the face (to 1392) at the push's end: 1106 px,
+                                                                             # so the phone's left rim loses about 18 px in the last frames; its words stay in
+    'all-night': [(0, 680)],                                                 # the owner 744 to 1151, the pile and its teal card 1053 to
+                                                                             # 1291, the window (moon, then sun) 1375 to 1755; the phone cut
+}, 'the-evening-back': {
+    'done': [(0, 640), (2.3, 640), (3.75, 190)],                             # at the desk: the "Overnight runs" screen 650 to 970, the helpers
+                                                                             # 970 to 1655, the face and the wave 1000 to 1720; then a slow slide
+                                                                             # left with the owner to the door (face 210 to 790 at 1436)
+    'dinner': [(0, 410)],                                                    # the three faces 420 to 1490, the puppy 1165 to 1265
+    'photo-end': [(0, 0)],                                                   # the photo frame 30 to 750
+}}
+WINDOWS = WINDOWS_BY[A.clip]
 def window(n):
+    if is_end(n): return END_X
     pts = WINDOWS[shot_of(n)]; t = n / FPS - SH[shot_of(n)]['a']
     if t <= pts[0][0]: return pts[0][1]
     for (t0, x0), (t1, x1) in zip(pts, pts[1:]):
@@ -99,26 +134,42 @@ STEP = 0.08
 # film's times; the list line (one line in the film) is set on two lines here.
 def words(text, t0): return [(w, t0 + i * STEP) for i, w in enumerate(text.split(' '))]
 _lw = [(w, SH[n]['a'] - SH[LIST[0]]['a'] + 0.08) for w, n in zip('Proposals. Filing. Reports. Spreadsheets. Invoices.'.split(' '), LIST)]
-CAPS = [
+# Round 2: each clip's captions. pill: on the film's dark pill in the square (the list, and any line on a dark or busy
+# ground); otherwise plain ink on the film's scrim. em: the film's accent line (italic; lime on the pill, wine on paper).
+# view 'photo': only on the photo, before photo-end's inner cut to the end card.
+CAPS = {'one-button': [
     dict(shots=['press-one'], lines=[words('You press one button.', 0.3)]),
     dict(shots=['go'], lines=[words('The cavies do the rest.', 0.2)]),
     dict(shots=LIST, lines=[_lw[:3], _lw[3:]], list=True, top=True),       # top left: at the bottom its two lines met the helpers' chins
-]                                                                              # pass b: in the square, on the film's dark pill (below)
+], 'the-late-night': [                                                         # all-night: the film's panel caption, one chip a line
+    dict(shots=['all-night'], lines=[words('Work piling up?', 0.72), words('Life on hold?', AN_TURN)], em=[False, True], pill=True, top=True),
+], 'the-evening-back': [
+    dict(shots=['done'], lines=[words('No more late nights.', 0.75)]),
+    dict(shots=['dinner'], lines=[words('No more', 0.35), words('skipped dinners.', 0.55)]),
+    dict(shots=['photo-end'], view='photo', lines=[words('No more', 0.7), words('missed moments.', 0.92)], pill=True, top=True, right=True),
+]}[A.clip]
 def cap_at(n):
     s = shot_of(n)
     for c in CAPS:
-        if s in c['shots']: return c, n / FPS - SH[c['shots'][0]]['a']
+        if s in c['shots'] and not (c.get('view') == 'photo' and is_end(n)): return c, n / FPS - SH[c['shots'][0]]['a']
     return None, 0
 
-def draw_lines(img, lines, lt, px, x, y_top, lh=1.04):
-    """The caption's words, each coming in as overlay.js has it: opacity and a lift of 0.35 em, out5 over 0.45 s."""
-    f = font(SERIF, px); d = ImageDraw.Draw(img); sp = f.getlength(' ')
+SERIF_I = 'node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-italic.woff2'
+ACCENT = (0x69, 0x31, 0x3e)
+def draw_lines(img, lines, lt, px, x, y_top, lh=1.04, em=None):
+    """The caption's words, each coming in as overlay.js has it: opacity and a lift of 0.35 em, out5 over 0.45 s.
+    Round 2: drawn as a mask and laid on in ink, so the opacity shows (ImageDraw on the frame replaces pixels, so in
+    round 1 the words popped in and only the lift moved). A whole word is drawn exactly as in round 1."""
+    sp0 = font(SERIF, px).getlength(' ')
     for li, ln in enumerate(lines):
+        it = bool(em and em[li]); f = font(SERIF_I if it else SERIF, px); sp = f.getlength(' ') if it else sp0
+        mask = Image.new('L', img.size, 0); d = ImageDraw.Draw(mask); any_w = False
         cx = x; base = y_top + li * px * lh
         for w, t in ln:
             k = out5(seg(lt, t, t + 0.45))
-            if k > 0: d.text((cx, base + (1 - k) * 0.35 * px), w, font=f, fill=FG + (round(255 * k),), anchor='la')
+            if k > 0: d.text((cx, base + (1 - k) * 0.35 * px), w, font=f, fill=round(255 * k), anchor='la'); any_w = True
             cx += f.getlength(w) + sp
+        if any_w: img.paste(Image.new(img.mode, img.size, (ACCENT if it else FG) + ((255,) if img.mode == 'RGBA' else ())), (0, 0), mask)
 
 # Pass b: the square's list line on the film's dark caption pill (style.css .cap.panel .chip: rgba(29, 23, 32, 0.82),
 # padding 14 40 22, radius 30, shadow 0 10 34 rgba(0, 0, 0, 0.25), at 80 px type; here in proportion to PILL_PX), cream
@@ -126,30 +177,34 @@ def draw_lines(img, lines, lt, px, x, y_top, lh=1.04):
 # a lift of 0.2 em, out5 from 0.06 s before the word to 0.34 s after) and widens with each word as it lands.
 PILL_PX, PILL_X, PILL_Y, PILL_GAP = 56, 36, 28, 12
 PILL_BG = (29, 23, 32)
-def draw_pills(img, lines, lt, px, x, y):
+CAP_PILL_PX = 68                                                               # round 2: a short line on the pill (all-night, the photo)
+def draw_pills(img, lines, lt, px, x, y, em=None, right=False):
+    """right: x is the pills' right edge (each line set to the right, as the film's top right captions are)."""
     k8 = px / 80; pt, pb, padx, rad = 14 * k8, 22 * k8, 40 * k8, round(30 * k8)
-    f = font(SERIF, px); sp = f.getlength(' '); asc = f.getmetrics()[0]; desc = f.getmetrics()[1]
+    f0 = font(SERIF, px); asc = f0.getmetrics()[0]; desc = f0.getmetrics()[1]
     lh = 1.04 * px; ch = pt + lh + pb; base_off = pt + (lh - asc - desc) / 2 + asc
     W, H = img.size; lay = Image.new('RGBA', (W, H), (0, 0, 0, 0)); sh = Image.new('L', (W, H), 0)
     dl, ds = ImageDraw.Draw(lay), ImageDraw.Draw(sh); txt = []
     for li, ln in enumerate(lines):
+        it = bool(em and em[li]); f = font(SERIF_I, px) if it else f0; sp = f.getlength(' ')
         w0 = ln[0][1]; kp = out5(seg(lt, w0 - 0.06, w0 + 0.34))
         if kp <= 0: continue
+        x_l = x - 2 * padx - (sum(f.getlength(w) for w, _ in ln) + sp * (len(ln) - 1)) if right else x
         top = y + li * (ch + PILL_GAP) + (1 - kp) * 0.2 * px
-        tw = 0.0; cx = x + padx
+        tw = 0.0; cx = x_l + padx
         for j, (w, t) in enumerate(ln):
             kw = out5(seg(lt, t, t + 0.45))
             tw += (f.getlength(w) + (sp if j else 0)) * (1 if j == 0 else kw)
-            if kw > 0: txt.append((cx, top + base_off + (1 - kw) * 0.35 * px, w, kw * kp))
+            if kw > 0: txt.append((cx, top + base_off + (1 - kw) * 0.35 * px, w, kw * kp, f, LIME if it else PAPER))
             cx += f.getlength(w) + sp
-        box = (x, round(top), round(x + 2 * padx + tw), round(top + ch))
+        box = (round(x_l), round(top), round(x_l + 2 * padx + tw), round(top + ch))
         dl.rounded_rectangle(box, rad, fill=PILL_BG + (round(255 * 0.82 * kp),))
         ds.rounded_rectangle((box[0], box[1] + round(10 * k8), box[2], box[3] + round(10 * k8)), rad, fill=round(255 * 0.25 * kp))
     if not txt: return
     shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0)); shadow.putalpha(sh.filter(ImageFilter.GaussianBlur(34 * k8 / 2)))
     img.alpha_composite(shadow); img.alpha_composite(lay)
     tl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(tl)       # its own layer: ImageDraw replaces pixels, it does not blend
-    for tx, ty, w, a in txt: d.text((tx, ty), w, font=f, fill=PAPER + (round(255 * a),), anchor='ls')
+    for tx, ty, w, a, f, col in txt: d.text((tx, ty), w, font=f, fill=col + (round(255 * a),), anchor='ls')
     img.alpha_composite(tl)
 
 def text_w(lines, px):f = font(SERIF, px); return max(sum(f.getlength(w) for w, _ in ln) + f.getlength(' ') * (len(ln) - 1) for ln in lines)
@@ -203,11 +258,25 @@ def end_card(sq, n):
     a = np.asarray(sq).astype(np.float32); a = a * (1 - END_GRAD[..., None]) + np.array(PAPER, np.float32) * END_GRAD[..., None]
     img = Image.fromarray(a.round().astype(np.uint8)).convert('RGBA')
     lay = Image.new('RGBA', img.size, (0, 0, 0, 0))
-    lockup(lay, 540, 40, 100, 54)
-    d = ImageDraw.Draw(lay)
-    d.text((540, 160), 'We build the systems.', font=font(SERIF, 86), fill=FG, anchor='ma')
-    d.text((540, 262), 'You make the calls.', font=font(SERIF, 56), fill=GREY, anchor='ma')
-    img.alpha_composite(lay)                                                   # (in the film all three are in by beat 97.8)
+    # round 2: each part lands on its beat of the card as overlay.js has it (word(): opacity and a lift of 0.35 em, out5):
+    # the lockup at at(0) + 0.1, the four words of the pitch from at(1), 0.07 s apart, the second line at at(3). A part
+    # that has landed is drawn exactly as in round 1 (there all three were in: the card started at beat 98).
+    def faded(k, lift, draw):
+        if k >= 1: draw(lay); return
+        if k <= 0: return
+        sub = Image.new('RGBA', img.size, (0, 0, 0, 0)); draw(sub)
+        al = np.asarray(sub).copy(); al[..., 3] = (al[..., 3].astype(np.float32) * k).astype(np.uint8)
+        lay.alpha_composite(Image.fromarray(al), (0, round((1 - k) * lift)))
+    faded(out5(seg(lt, at(0) + 0.1, at(0) + 0.55)), 0.35 * 16, lambda L: lockup(L, 540, 40, 100, 54))   # .brand's em is the page's 16 px
+    PITCH = 'We build the systems.'; fp = font(SERIF, 86); kw = [out5(seg(lt, at(1) + i * 0.07, at(1) + 0.45 + i * 0.07)) for i in range(4)]
+    if min(kw) >= 1: ImageDraw.Draw(lay).text((540, 160), PITCH, font=fp, fill=FG, anchor='ma')
+    else:
+        x = 540 - fp.getlength(PITCH) / 2
+        for w, k in zip(PITCH.split(' '), kw):
+            faded(k, 0.35 * 86, lambda L, x=x, w=w: ImageDraw.Draw(L).text((x, 160), w, font=fp, fill=FG, anchor='la'))
+            x += fp.getlength(w + ' ')
+    faded(out5(seg(lt, at(3), at(3) + 0.45)), 0.35 * 56, lambda L: ImageDraw.Draw(L).text((540, 262), 'You make the calls.', font=font(SERIF, 56), fill=GREY, anchor='ma'))
+    img.alpha_composite(lay)
     kc = seg(lt, at(5), at(5) + 0.5)
     if kc > 0:
         s = 0.86 + 0.14 * back(kc) + 0.035 * bump(lt, at(6), at(6) + 0.5)
@@ -226,22 +295,45 @@ def up_px(lines, want):
     px = want
     while text_w(lines, px) > UP_RIGHT - UP_X: px -= 1
     return px
-UP_PX = min(up_px(c['lines'], 104 if not c.get('list') else 92) for c in CAPS if not c.get('list'))
-UP_LIST_PX = up_px(CAPS[2]['lines'], 92)
+# one-line captions: one size for the clip, the largest that fits, at most 86 (clip 2's); two-line captions: the largest
+# that fits the band's width and height (two lines of 1.04 in its 156 px), at most 92 (clip 2's list: 73)
+UP_PX = min([86] + [up_px(c['lines'], 104) for c in CAPS if len(c['lines']) == 1])
+def up_px_of(c):
+    if len(c['lines']) == 1: return UP_PX
+    return min(up_px(c['lines'], 92), int((UP_CAP_BOTTOM - UP_CAP_TOP) / (1.04 * len(c['lines']))))
 
-END_I = next((i for i, n in enumerate(FILM) if shot_of(n) == 'photo-end'), len(FILM))   # the end card's first clip frame
+END_I = next((i for i, n in enumerate(FILM) if is_end(n)), len(FILM))         # the end card's first clip frame
+
+# the split (round 2): its two halves are each the middle 956 px of their own view (story.js SPLIT: the home at x 0 to 955,
+# a paper gutter, the photo at 964 to 1919 once it has slid in). No full-width frame of either half is kept, so the square
+# shows them one after the other, each half whole across at 1080 / 956 = 113.0 %, cut on beat 11 (film frame 193): the
+# home for 4 beats (the empty chair, the family waiting), the photo for 3 (three faces, no owner).
+SPLIT_AT, SPLIT_W = 193, 956
+SPLIT_HALF = {'home': (0, 70), 'photo': (964, 90)}                             # (x of the half, top of the 956 px crop)
+def split_pic(full, n):
+    hx, hy = SPLIT_HALF['home' if n < SPLIT_AT else 'photo']
+    return full.crop((hx, hy, hx + SPLIT_W, hy + SPLIT_W)).resize((1080, 1080), Image.LANCZOS)
+def split_side_by_side(full, xl=330, xr=150, y=0):
+    """The other way tried (on the sheet only): the two halves side by side as 540 px windows, no zoom."""
+    im = Image.new('RGB', (1080, 1080)); im.paste(full.crop((xl, y, xl + 540, y + 1080)), (0, 0)); im.paste(full.crop((964 + xr, y, 964 + xr + 540, y + 1080)), (540, 0))
+    return im
 
 def frame(i):
     """Clip frame i: (square, upright) as PIL RGB images."""
-    n = FILM[i]; x0 = window(n)
+    n = FILM[i]
     full = Image.open(SRC[n]).convert('RGB')
-    pic = full.crop((x0, 0, x0 + 1080, 1080))
-    if shot_of(n) == 'photo-end': sq = end_card(pic, n); pic_up = sq
+    if shot_of(n) == 'split': pic = split_pic(full, n)
+    else: x0 = window(n); pic = full.crop((x0, 0, x0 + 1080, 1080))
+    if is_end(n): sq = end_card(pic, n); pic_up = sq
     else:
         pic_up = pic
         c, lt = cap_at(n); sq = pic
         if c and c.get('list'):                                               # pass b: the pill, no scrim
             sq = pic.convert('RGBA'); draw_pills(sq, c['lines'], lt, PILL_PX, PILL_X, PILL_Y); sq = sq.convert('RGB')
+        elif c and c.get('pill'):                                             # round 2: a line on a dark or busy ground
+            sq = pic.convert('RGBA')
+            draw_pills(sq, c['lines'], lt, CAP_PILL_PX, 1080 - PILL_X if c.get('right') else PILL_X, PILL_Y, em=c.get('em'), right=c.get('right'))
+            sq = sq.convert('RGB')
         elif c:
             a = np.asarray(pic).astype(np.float32); al = (SCRIM_T if c.get('top') else SCRIM_A)[..., None]
             sq = Image.fromarray((a * (1 - al) + np.array(SCRIM, np.float32) * al).round().astype(np.uint8)).convert('RGBA')
@@ -257,10 +349,10 @@ def frame(i):
         if ka < 1: lay.putalpha(Image.fromarray((np.asarray(lay.getchannel('A')).astype(np.float32) * ka).astype(np.uint8)))
         up.alpha_composite(lay)
     c, lt = cap_at(n)
-    if c and shot_of(n) != 'photo-end':
-        px = UP_LIST_PX if c.get('list') else UP_PX
+    if c and not is_end(n):
+        px = up_px_of(c)
         h = px * 1.04 * len(c['lines'])
-        draw_lines(up, c['lines'], lt, px, UP_X, UP_CAP_TOP + (UP_CAP_BOTTOM - UP_CAP_TOP - h) / 2 - px * 0.08)
+        draw_lines(up, c['lines'], lt, px, UP_X, UP_CAP_TOP + (UP_CAP_BOTTOM - UP_CAP_TOP - h) / 2 - px * 0.08, em=c.get('em'))
     return sq, up.convert('RGB')
 
 if A.frames:
@@ -274,14 +366,16 @@ def read_wav(p):
     with wave.open(p) as w: sr, ch = w.getframerate(), w.getnchannels(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, ch)
     return sr, x.astype(np.float32) / 32768
 sr, mix = read_wav(MIX)
-XF = int(0.010 * sr); FIN = int(0.012 * sr)
+# the start: 12 ms in, no click. the-evening-back starts on beat 77 in a quiet stretch where the last note is dying away
+# (rms 0.034 at the cut, 0.019 by 0.15 s, then the swell into beat 78): 150 ms in, so it starts clean, not on half a note
+XF = int(0.010 * sr); FIN = int({'the-evening-back': 0.150}.get(A.clip, 0.012) * sr)
 pieces = []
 for j, (a, b) in enumerate(PARTS):
     s0, s1 = round(a / FPS * sr), round((b + 1) / FPS * sr)
     p = mix[s0:s1 + (XF if j < len(PARTS) - 1 else 0)].copy()
     pieces.append(p)
 outa = pieces[0]
-outa[:FIN] *= np.sin(np.linspace(0, np.pi / 2, FIN))[:, None] ** 2           # the start: 12 ms in, no click
+outa[:FIN] *= np.sin(np.linspace(0, np.pi / 2, FIN))[:, None] ** 2           # the start (FIN above)
 for p in pieces[1:]:                                                          # each join: 10 ms equal power crossfade, at the cut
     k = np.linspace(0, 1, XF)[:, None]
     tail = outa[-XF:] * np.cos(k * np.pi / 2); p = p.copy(); p[:XF] = p[:XF] * np.sin(k * np.pi / 2) + tail
@@ -310,48 +404,62 @@ def enc(w, h, path):
                              '-c:a', 'aac', '-b:a', '192k', '-t', f'{len(FILM) / FPS:.4f}', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
 SQ_OUT, UP_OUT = f'{A.out}/{A.clip}-square-{A.name}.mp4', f'{A.out}/{A.clip}-upright-{A.name}.mp4'
 t0 = time.time(); e1, e2 = enc(1080, 1080, SQ_OUT), enc(1080, 1920, UP_OUT)
-SHEET_AT = {}                                                                 # for the sheet: one frame a shot, its caption whole
+SHEET_AT = {}                                                                 # for the sheet: one frame a part, its caption whole
 for i in range(len(FILM)):
     sq, up = frame(i); e1.stdin.write(sq.tobytes()); e2.stdin.write(up.tobytes())
-    SHEET_AT[shot_of(FILM[i])] = i                                           # the shot's last frame in the clip
-    if i in SHEET_AT.values(): pass
+    SHEET_AT[part_of(FILM[i])] = i                                           # the part's last frame in the clip
 e1.stdin.close(); e2.stdin.close()
 if e1.wait() or e2.wait(): sys.exit('ffmpeg failed')
 print(f'wrote {SQ_OUT} and {UP_OUT}: {len(FILM)} frames, {len(FILM) / FPS:.2f} s, in {time.time() - t0:.0f} s')
 json.dump(dict(clip=A.clip, parts=PARTS, frames=len(FILM), seconds=round(len(FILM) / FPS, 3), windows=WINDOWS, square_px=[SQ_PX, PILL_PX],
-               upright_px=[UP_PX, UP_LIST_PX], loudness_before=[I0, TP0], gain_db=round(gain, 2), loudness=[I1, TP1]),
+               upright_px=sorted({up_px_of(c) for c in CAPS}), loudness_before=[I0, TP0], gain_db=round(gain, 2), loudness=[I1, TP1]),
           open(f'{WORK}/{A.clip}-{A.name}.json', 'w'), indent=1)
 
 if A.no_sheet: sys.exit(0)
-# ---- the sheet: per shape one frame a shot (its last frame in the clip: the caption whole), one upright with the
-# apps' covered areas, and the same frames at 390 px wide, true size (what a phone shows) ----
-picks = [(s, i) for s, i in SHEET_AT.items()]
-shots = [frame(i) for _, i in picks]
+# ---- the sheet (written to out/clips; `--combine` puts the round's clips on one sheet): per shape one frame a part
+# (its last frame in the clip: the caption whole), one upright with the apps' covered areas, the same frames at 390 px
+# wide (true size, what a phone shows) and the square at full size; then each clip's own rows (round 2: the split's two
+# ways, done's slide, the caption fade) ----
 def label_font(px): return ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf', px)
-CW = 420; LAB = 40; GAP = 16
-cover = shots[3][1].copy().convert('RGBA'); ov = Image.new('RGBA', cover.size, (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
-for box in ((0, 0, 1080, 250), (0, 1520, 1080, 1920), (950, 0, 1080, 1920)): od.rectangle(box, fill=(220, 30, 60, 90), outline=(220, 30, 60, 255), width=4)
-cover.alpha_composite(ov); cover = cover.convert('RGB')
-rows = [('Square 1080x1080, one frame a shot (its last frame in the clip), captions on', [s for s, _ in shots], CW, CW),
-        ('Upright 1080x1920, the same frames; last cell: the apps\' buttons cover the red areas (top 250, bottom 400, right 130)', [u for _, u in shots] + [cover], CW, round(CW * 1920 / 1080)),
-        ('At 390 px wide, true size: what a phone shows (square)', [s for s, _ in shots], 390, 390),
-        ('At 390 px wide, true size: what a phone shows (upright)', [u for _, u in shots], 390, 693)]
-# pass b: the five list frames and the opening frame of the square at full size, so the pill and the faces can be read
-full = [(0, frame(0)[0])] + [(i, sq) for (s, i), (sq, _) in zip(picks, shots) if s in LIST]
-rows.append(('Square at full size, 1080 px: the opening frame and the five list frames (the pill: DM Serif %d px, cream on the film\'s dark pill)' % PILL_PX,
-             [im for _, im in full], 1080, 1080))
-FULL_LAB = [f'{shot_of(FILM[i])}  clip {i}, film {FILM[i]}' for i, _ in full]
+def at_film(n): return FILM.index(n)
+picks = list(SHEET_AT.items())
+rows = []                                                                      # (title, [(label, image)], cell w, cell h)
+if A.clip != 'one-button':                                                     # (clip 2's full sheet is round 1's; its r2 sheet is the fade)
+    shots = [frame(i) for _, i in picks]; lab = [f'{p}  clip {i}, film {FILM[i]}' for p, i in picks]
+    cover = shots[-2][1].copy().convert('RGBA'); ov = Image.new('RGBA', cover.size, (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
+    for box in ((0, 0, 1080, 250), (0, 1520, 1080, 1920), (950, 0, 1080, 1920)): od.rectangle(box, fill=(220, 30, 60, 90), outline=(220, 30, 60, 255), width=4)
+    cover.alpha_composite(ov); cover = cover.convert('RGB')
+    CW = 420
+    rows += [('Square 1080x1080, one frame a part (its last frame in the clip), captions on', list(zip(lab, [s for s, _ in shots])), CW, CW),
+             ('Upright 1080x1920, the same frames; last cell: the apps\' buttons cover the red areas (top 250, bottom 400, right 130)',
+              list(zip(lab, [u for _, u in shots])) + [('covered areas', cover)], CW, round(CW * 1920 / 1080)),
+             ('At 390 px wide, true size: what a phone shows (square)', list(zip(lab, [s for s, _ in shots])), 390, 390),
+             ('At 390 px wide, true size: what a phone shows (upright)', list(zip(lab, [u for _, u in shots])), 390, 693),
+             ('Square at full size, 1080 px', list(zip(lab, [s for s, _ in shots])), 1080, 1080)]
+if A.clip == 'the-late-night':
+    n = 243; full = Image.open(SRC[n]).convert('RGB')
+    rows.append(('split: the two ways tried. Built: one half after the other, each whole across at 113.0 %, cut on beat 11. Not built: side by side as 540 px windows, no zoom (the chair or the family is cut, the photo frame is cut)',
+                 [(f'built: the home, clip {at_film(192)}, film 192', frame(at_film(192))[0]), (f'built: the photo, clip {at_film(243)}, film 243', frame(at_film(243))[0]),
+                  ('not built: side by side, film 243', split_side_by_side(full))], 540, 540))
+if A.clip == 'the-evening-back':
+    rows.append(('done: three frames across the slide (window 640 to 190, 2.3 to 3.75 s into the shot)',
+                 [(f'clip {at_film(n)}, film {n}, window {window(n)}', frame(at_film(n))[0]) for n in (1394, 1416, 1436)], 540, 540))
+if A.clip == 'one-button':
+    fr = [719, 724, 728, 734]
+    rows.append(('The fade, round 2: "You press one button." across its fade in (0.3 to 0.99 s into press-one), the square\'s bottom 360 px at full size',
+                 [(f'clip {at_film(n)}, film {n}, {(n - SH["press-one"]["fa"]) / FPS:.2f} s into the shot', frame(at_film(n))[0].crop((0, 720, 1080, 1080))) for n in fr], 1080, 360))
+LAB, GAP = 40, 16
 W = max(len(r[1]) * (r[2] + GAP) for r in rows) + GAP
-H = 70 + sum(LAB + r[3] + LAB + GAP for r in rows)
+H = 70 + sum(2 * LAB + r[3] + GAP for r in rows)
 sheet = Image.new('RGB', (W, H), (24, 24, 24)); d = ImageDraw.Draw(sheet)
-d.text((GAP, 16), f'{A.clip} {A.name}: film frames {PARTS[0][0]} to {PARTS[0][1]}, then {PARTS[1][0]} to {PARTS[1][1]}; {len(FILM)} frames, {len(FILM) / FPS:.2f} s; sound {I1} LUFS, {TP1} dBTP', fill=(255, 255, 255), font=label_font(30))
+cut = ', then '.join(f'{a} to {b}' for a, b in PARTS)
+d.text((GAP, 16), f'{A.clip} {A.name}: film frames {cut}; {len(FILM)} frames, {len(FILM) / FPS:.2f} s; sound {I1} LUFS, {TP1} dBTP', fill=(255, 255, 255), font=label_font(30))
 y = 70
-for title, ims, w, h in rows:
+for title, cells, w, h in rows:
     d.text((GAP, y + 4), title, fill=(255, 255, 255), font=label_font(24)); y += LAB
-    for k, im in enumerate(ims):
+    for k, (lab_k, im) in enumerate(cells):
         x = GAP + k * (w + GAP)
-        lab = FULL_LAB[k] if w == 1080 else f'{picks[k][0]}  clip {picks[k][1]}, film {FILM[picks[k][1]]}' if k < len(picks) else 'covered areas'
-        d.text((x, y + 4), lab, fill=(220, 220, 220), font=label_font(18))
-        sheet.paste(im.resize((w, h), Image.LANCZOS), (x, y + LAB - 6))
+        d.text((x, y + 4), lab_k, fill=(220, 220, 220), font=label_font(18))
+        sheet.paste(im.resize((w, h), Image.LANCZOS) if im.size != (w, h) else im, (x, y + LAB - 6))
     y += LAB + h + GAP
-sp = f'{A.out}/{A.clip}-{A.name}-sheet.jpg'; sheet.save(sp, quality=90); print('wrote', sp)
+sp = f'{WORK}/{A.clip}-{A.name}-sheet.png'; sheet.save(sp); print('wrote', sp)
