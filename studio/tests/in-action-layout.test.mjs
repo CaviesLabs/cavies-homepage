@@ -169,15 +169,16 @@ function probeScene() {
         const d2 = (w[0] - u.pool.value.x) ** 2 + (w[2] - u.pool.value.z) ** 2;
         light *= 0.06 + 0.95 * Math.exp(-d2 / (u.poolR.value * u.poolR.value));
       }
-      texts.push({ pane: pane.id, s: e.s, box, cbox: e.box, z: (pts[0][2] + pts[2][2]) / 2, light, fontPx: px * scale, color: e.color });
+      const mid = toWorld(m, ...local((l + r) / 2, (tp + b) / 2));
+      texts.push({ pane: pane.id, s: e.s, box, cbox: e.box, z: (pts[0][2] + pts[2][2]) / 2, light, fontPx: px * scale, color: e.color, mid });
     }
     pane.canvas = c;
     pane.tex = t;
   });
   // is world point w hidden behind a pane (a pane crosses the line from the camera to it)?
-  const hidden = (w) => {
+  const hidden = (w, self = -1) => {
     for (const p of panes) {
-      if (p.opacity < 0.5 || !p.flat) continue;
+      if (p.opacity < 0.5 || !p.flat || p.id === self) continue;
       const a = p.toLocal(camPos);
       const b = p.toLocal(w);
       const zc = (p.bb.min.z + p.bb.max.z) / 2;
@@ -249,6 +250,16 @@ function probeScene() {
     return ink[t.pane]?.[k] ?? 0;
   });
   texts.forEach((t, i) => (t.ink = textInk[i]));
+  // a text behind a nearer pane of glass is not seen (the glass hides what is behind it); a text far
+  // off the focus plane is soft on purpose (what is not the subject), so it is not text meant to be read
+  const lens = P.lens ? P.lens() : null;
+  for (const t of texts) {
+    t.hidden = hidden(t.mid, t.pane);
+    const dist = Math.hypot(t.mid[0] - camPos[0], t.mid[1] - camPos[1], t.mid[2] - camPos[2]);
+    t.blurPx = lens ? (Math.abs(dist - lens.focus) / dist) * lens.aperture * H : 0;
+    t.sharp = t.blurPx <= Math.max(1.2, 0.22 * (t.box[3] - t.box[1]));
+    delete t.mid;
+  }
   // each lit pane's height on the screen (the subject's size)
   const lit = panes
     .filter((p) => p.light >= 0.75 && p.opacity > 0.5)
@@ -261,7 +272,7 @@ function probeScene() {
       return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     })
     .filter(Boolean);
-  return { W, H, texts: texts.map(({ cbox, ...t }) => t), lines, lit };
+  return { W, H, texts: texts.filter((t) => !t.hidden).map(({ cbox, ...t }) => t), lines, lit };
 }
 
 // ---------- in the page: the page's own words, presses and buttons ----------
@@ -326,6 +337,8 @@ function probeDom(stageSel) {
     const bg = alphaOf(cs.backgroundColor) > 0.2 || cs.backgroundImage !== "none";
     const border = parseFloat(cs.borderTopWidth) > 0 && alphaOf(cs.borderTopColor) > 0.2 && cs.borderTopStyle !== "none";
     if (!bg && !border) continue;
+    // a backdrop (a dark band or a soft shade behind words) is not a control: it is there to sit under text
+    if (el.getAttribute("aria-hidden") === "true" && cs.pointerEvents === "none" && !el.textContent.trim()) continue;
     if (el.tagName === "IMG" || el.tagName === "svg") continue;
     const l = look(el);
     if (!l || l.k < 0.2) continue;
@@ -408,9 +421,12 @@ const LIN = new Float32Array(256).map((_, i) => {
 /** Contrast of a box: the lightest against the darkest of what is in it, in chunks along a line of
  * text (so a glow at one end does not lend its contrast to the other); the worst chunk. */
 function contrast(img, box, hiP = 0.95, loP = 0.08) {
-  const x0 = Math.max(0, Math.round(box[0]));
+  // a one-letter word ("I", "a") is nearly all ink: give it the width of a square, so its own
+  // background is in the sample
+  const grow = Math.max(0, (box[3] - box[1] - (box[2] - box[0])) / 2);
+  const x0 = Math.max(0, Math.round(box[0] - grow));
   const y0 = Math.max(0, Math.round(box[1]));
-  const x1 = Math.min(img.w, Math.round(box[2]));
+  const x1 = Math.min(img.w, Math.round(box[2] + grow));
   const y1 = Math.min(img.h, Math.round(box[3]));
   const h = y1 - y0;
   if (x1 - x0 < 2 || h < 2) return null;
@@ -465,7 +481,7 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
   for (const t of scene.texts) {
     t.contrast = contrast(pressFrame ? full : calm, t.box) ?? 0;
     t.legible = t.contrast >= LEGIBLE && t.box[3] - t.box[1] >= 4;
-    t.subject = t.light >= SUBJECT;
+    t.subject = t.light >= SUBJECT && t.sharp;
   }
   const seen = scene.texts.filter((t) => t.legible);
   if (!pressFrame) {

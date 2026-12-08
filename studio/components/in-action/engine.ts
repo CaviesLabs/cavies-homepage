@@ -422,6 +422,8 @@ export function createEngine(
   };
 
   // ---------- the frame ----------
+  /** The lens's focus and aperture this frame (the layout check reads them). */
+  const lensNow = { focus: 5, aperture: 0.03 };
   let slowFrames = 0;
   let frames = 0;
   const frame = (dt: number, time: number) => {
@@ -475,6 +477,8 @@ export function createEngine(
     const focus = w?.focus ? w.focus(focusNow) : focusNow;
     // a lens's blur is a share of the frame: it is set for the stage's height
     const ap = apNow * (tall ? 0.8 : 1);
+    lensNow.focus = focus;
+    lensNow.aperture = ap;
     lens.set({ focus, aperture: ap, dim: dimNow, near: camera.near, far: camera.far, time, motion: w?.motion?.() ?? 1 });
     motes.u.time.value = time;
     motes.u.focus.value = focus;
@@ -529,7 +533,7 @@ export function createEngine(
   // The layout check (tests/in-action-layout.test.mjs) sets this flag before the page loads and reads
   // the scene through it: where each text and thread lands on the screen. Nothing else reads it.
   const probe = window as unknown as { __IN_ACTION_PROBE__?: unknown };
-  if (probe.__IN_ACTION_PROBE__ === true) probe.__IN_ACTION_PROBE__ = { scene, camera, size: () => [width, height] };
+  if (probe.__IN_ACTION_PROBE__ === true) probe.__IN_ACTION_PROBE__ = { scene, camera, size: () => [width, height], lens: () => lensNow };
 
   return {
     go: (r) => {
