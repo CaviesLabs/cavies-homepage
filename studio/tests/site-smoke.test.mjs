@@ -579,6 +579,8 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
 // without JavaScript, keyboard focus, what the page fetches). Chrome or Edge, headless (tests/browser.mjs).
 const madeUp = "Sample data: every name, number and drawing here is made up.";
 const inActionStage = 'section[aria-labelledby="in-action-line"]';
+// Every made-up person and business the scenes name in words (lib/in-action/*.ts).
+const madeUpNames = ["Dana Whitlock"];
 // In the page: is `el` shown, whole, and not cut by any box that clips it? "ok" or the reason. (No
 // scrollIntoView here: it scrolls a clipping box itself and so hides the cut.)
 const wholeJs = `(el) => {
@@ -639,6 +641,85 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
       await page.close();
     });
   }
+
+  await t.test("scrolled through the text at 390x844, a made-up name is never in view without the made-up line (r3 B1)", async () => {
+    const page = await browser.newPage({ width: 390, height: 844 });
+    await page.goto(url);
+    await page.waitFor(`!!document.getElementById("in-action-text")`);
+    const problems = await page.evaluate(`(async () => {
+      document.documentElement.style.scrollBehavior = "auto";
+      const names = ${JSON.stringify(madeUpNames)};
+      const section = document.getElementById("in-action-text").closest("section");
+      const top = Math.max(0, section.getBoundingClientRect().top + scrollY - innerHeight);
+      const end = section.getBoundingClientRect().bottom + scrollY;
+      const inView = (r) => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight;
+      const whole = (r) => r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= innerHeight;
+      const problems = [];
+      for (let y = top; y <= end; y += 100) {
+        window.scrollTo(0, y);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const seen = [];
+        const walk = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode())
+          for (const name of names) {
+            const at = n.data.indexOf(name);
+            if (at < 0) continue;
+            const range = document.createRange();
+            range.setStart(n, at);
+            range.setEnd(n, at + name.length);
+            if ([...range.getClientRects()].some(inView)) seen.push(name);
+          }
+        if (!seen.length) continue;
+        const note = [...document.querySelectorAll("main p, main span")].some(
+          (e) => e.textContent.includes(${JSON.stringify(madeUp)}) && whole(e.getBoundingClientRect()),
+        );
+        if (!note) problems.push(Math.round(scrollY) + ": " + [...new Set(seen)].join(", "));
+      }
+      return problems;
+    })()`);
+    assert.deepEqual(problems, [], "scroll positions with a made-up name in view and no made-up line");
+    await page.close();
+    // the fallback: a still shows made-up names and figures, so the made-up line is in view with it
+    for (const javaScript of [true, false]) {
+      const still = await browser.newPage({ width: 390, height: 844, reducedMotion: true, javaScript });
+      await still.goto(url);
+      await still.waitFor(`!!document.querySelector(${JSON.stringify(`${inActionStage} picture img`)})`);
+      // synchronous: with JavaScript off the page runs no timers, and layout is read at once anyway
+      const gaps = await still.evaluate(`(() => {
+        document.documentElement.style.scrollBehavior = "auto";
+        const whole = (r) => r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= innerHeight;
+        const gaps = [];
+        for (let y = 0; y <= document.documentElement.scrollHeight; y += 100) {
+          window.scrollTo(0, y);
+          const shown = [...document.querySelectorAll(${JSON.stringify(`${inActionStage} picture img`)})].some((i) => {
+            const r = i.getBoundingClientRect();
+            return i.getClientRects().length && r.bottom > 0 && r.top < innerHeight;
+          });
+          if (!shown) continue;
+          const note = [...document.querySelectorAll(${JSON.stringify(`${inActionStage} p`)})].some(
+            (e) => e.textContent.includes(${JSON.stringify(madeUp)}) && whole(e.getBoundingClientRect()),
+          );
+          if (!note) gaps.push(Math.round(scrollY));
+        }
+        return gaps;
+      })()`);
+      assert.deepEqual(gaps, [], `${javaScript ? "reduced motion" : "no JavaScript"}: scroll positions with a still in view and no made-up line`);
+      await still.close();
+    }
+  });
+
+  await t.test("the home mark takes a click on the opening card (r3 B2)", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(url);
+    const markJs = `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} a[aria-label="Cavies Studio home"]`)})].find((m) => m.getClientRects().length)`;
+    const box = await page.waitFor(
+      `(() => { const m = ${markJs}; if (!m) return null; const r = m.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+    );
+    await page.click(box.x, box.y);
+    const landed = await page.waitFor(`location.pathname === "/"`, 10000).catch(() => false);
+    assert.ok(landed, `a click on the mark lands on the home page (it is on ${await page.evaluate("location.pathname")})`);
+    await page.close();
+  });
 
   await t.test("by keyboard at 1440x900, focus never drops to the page (B4)", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
@@ -708,6 +789,11 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
       await page.evaluate(`document.activeElement === (${enquiryJs})`),
       true,
       `at the end card, focus is on the enquiry link (it is on ${await page.evaluate(active)})`,
+    );
+    assert.ok(
+      await page.evaluate(`(() => { const m = [...document.querySelectorAll(${JSON.stringify(`${inActionStage} a[aria-label="Cavies Studio home"]`)})].find((e) => e.getClientRects().length);
+        const r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("a") === m; })()`),
+      "at the end card, the home mark is on top and takes a click (r3 B2)",
     );
     await page.press("Tab");
     assert.equal(

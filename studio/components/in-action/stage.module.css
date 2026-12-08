@@ -53,13 +53,15 @@
   display: flex;
   align-items: flex-start;
   gap: 14px;
+  /* above the opening and end cards, so the mark takes a click there too */
+  z-index: 2;
   pointer-events: none;
 }
 .mark {
   display: block;
   flex-shrink: 0;
-  margin: -6px;
-  padding: 6px;
+  margin: -8px;
+  padding: 8px;
   border-radius: 10px;
   pointer-events: auto;
   opacity: 0.92;
@@ -631,6 +633,8 @@
 
 /* reduced motion, no WebGL, no JavaScript */
 .still {
+  /* the made-up line is held at the foot of the screen while a still is in view (sticky needs this) */
+  overflow: visible;
   display: grid;
   place-items: center;
   height: auto;
@@ -678,6 +682,14 @@
 .note {
   font-size: 12px;
   color: var(--stage-muted);
+}
+.stillView .note {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-self: stretch;
+  padding: 10px 0;
+  background: var(--stage-ink);
 }
 
 @media (max-width: 700px) {

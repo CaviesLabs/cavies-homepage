@@ -378,7 +378,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       <div ref={hostRef} className={styles.canvas} />
       <noscript>
         {/* without JavaScript the stage grows with the still, as the fallback does */}
-        <style>{`.${styles.live}{display:none!important}.${styles.stage}{height:auto!important;min-height:0!important;max-height:none!important}.${styles.noscript}{display:grid!important;position:static!important;padding:40px 16px 48px}`}</style>
+        <style>{`.${styles.live}{display:none!important}.${styles.stage}{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}.${styles.noscript}{display:grid!important;position:static!important;padding:40px 16px 48px}`}</style>
       </noscript>
       <div className={styles.noscript}>
         <StillView />

@@ -145,6 +145,13 @@ export async function launchBrowser() {
         await call("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", ...base, text });
         await call("Input.dispatchKeyEvent", { type: "keyUp", ...base });
       },
+      /** A real mouse press and release at (x, y) in the page's CSS pixels. */
+      async click(x, y) {
+        const base = { x, y, button: "left", clickCount: 1 };
+        await call("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+        await call("Input.dispatchMouseEvent", { type: "mousePressed", ...base });
+        await call("Input.dispatchMouseEvent", { type: "mouseReleased", ...base });
+      },
       /** The scripts this tab asked for, with their bodies. */
       async scriptBodies() {
         const bodies = [];

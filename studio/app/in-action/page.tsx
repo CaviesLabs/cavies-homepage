@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { Footer } from "@/components/footer";
 import { InActionStage } from "@/components/in-action/stage";
-import { inActionPath, openingCard, scenes, type Recording, type RecordingStep } from "@/lib/in-action";
+import { inActionPath, madeUpNote, openingCard, scenes, type Recording, type RecordingStep } from "@/lib/in-action";
 import { pageMetadata } from "@/lib/seo";
 import styles from "./page.module.css";
 
@@ -80,6 +80,8 @@ export default function InActionPage() {
               </div>
             );
           })}
+          {/* The made-up line stays in view while any of the text is (every view says it once). */}
+          <p className={styles.note}>{madeUpNote}</p>
         </section>
       </main>
       <Footer />

@@ -192,7 +192,8 @@ function layout(tall: boolean) {
     hang: P(COLUMN.x - 2.2, 4.7, COLUMN.z - 4.5, 0.3, 0.8),
     cover,
     table,
-    tabs: [P(COLUMN.x - 0.72, 4.42, COLUMN.z + 1.7, 0.06, 1.05), P(COLUMN.x - 0.72, 3.88, COLUMN.z + 1.7, 0.06, 1.05)],
+    // side by side above the report, so their four corner buttons and the papers' have room
+    tabs: [P(COLUMN.x - 0.95, 4.78, COLUMN.z + 1.7, 0.06, 1.0), P(COLUMN.x + 0.45, 4.78, COLUMN.z + 1.7, 0.06, 1.0)],
     pane,
     shots: [
       { at: [-0.4, 0, -0.2], yaw: 0.2, pitch: 1.1, fit: [6.5, 11], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
@@ -537,6 +538,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
 
     // the panes
     const kQ = tw(p, 3.05, 3.7);
+    let redrewPane = false;
     const waiting = openings.map((_, i) => i).filter((i) => i !== shownFront && !shownApproved[i]);
     const done = openings.map((_, i) => i).filter((i) => i !== shownFront && shownApproved[i]);
     const kXY = 1 - Math.exp(-dt * 5.5);
@@ -660,7 +662,8 @@ export function createWorld(s: Shared): World<DrawingApi> {
       }
       cardStates[i].approved = approved[i] && p > 3.2;
       const key = `${cardStates[i].checks}${cardStates[i].approved}${cardStates[i].review}`;
-      if (key !== drawnStates[i]) {
+      if (key !== drawnStates[i] && !redrewPane) {
+        redrewPane = true;
         drawnStates[i] = key;
         paneTex[i].redraw(drawPane(i, linesTex.canvas, marksTex.canvas, cardStates[i]));
       }
@@ -749,7 +752,8 @@ export function createWorld(s: Shared): World<DrawingApi> {
     });
     const veilK = Math.max(...closeK);
     veil.visible = veilK > 0.001;
-    (veil.material as THREE.MeshBasicMaterial).opacity = 0.75 * veilK;
+    // on the phone the papers behind sit right under the one brought close: dim them further
+    (veil.material as THREE.MeshBasicMaterial).opacity = (s.view.tall ? 0.94 : 0.75) * veilK;
     const filled = openings.filter((o, i) => o.height !== null && tw(p, 4.0 + i * 0.1, 4.42 + i * 0.1) >= 0.999).length;
     if (filled !== tableRows) {
       tableRows = filled;

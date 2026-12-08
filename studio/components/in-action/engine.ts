@@ -134,6 +134,7 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
     return true;
   };
   let disposed = false;
+  const warm: CanvasTexture[] = [];
   const load = (i: number) => {
     if (i < 0 || i >= plans.length || worlds[i] || loading[i]) return;
     loading[i] = true;
@@ -155,6 +156,9 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
           view,
         };
         worlds[i] = m.createWorld(shared);
+        // its canvases go up to the GPU a few at a time before they are first seen, not all in the
+        // frame where they first show
+        warm.push(...textures[i]);
       })
       .catch(() => onLost());
   };
@@ -281,6 +285,7 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
   const frame = (dt: number, time: number) => {
     view.now = time;
     nearLoad();
+    for (let n = 0; n < 2 && warm.length; n++) renderer.initTexture(warm.shift()!);
     if (p !== goal) {
       if (goal > p) {
         const entering = Math.min(END, Math.floor(p + 1e-6) + 1);
