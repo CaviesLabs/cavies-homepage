@@ -1,54 +1,38 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Maximize2, Minimize2, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 // The upright serif for the stage's lines (the site loads only the italic).
 import "@fontsource/dm-serif-display/latin-400.css";
 import {
-  allApprovedMessage,
-  approveFirstMessage,
-  blockedMessage,
   endCard,
+  endStop,
   madeUpNote,
   openingCard,
-  openings,
-  outPapers,
-  recording as recordingFiles,
-  sceneLine,
-  sceneSteps,
-  sceneTag,
-  still,
-  toolNote,
+  sceneAt,
+  sceneStart,
+  scenes,
   type RecordingStep,
 } from "@/lib/in-action";
-// Types only: a value from ./scene would put three.js in the first scripts, also for the fallback.
-import type { Rect, SceneHandle } from "./scene";
+// Types only: a value from ./engine would put three.js in the first scripts, also for the fallback.
+import type { EngineHandle } from "./engine";
+import { sceneParts } from "./scenes";
 import styles from "./stage.module.css";
 
-const STOPS = sceneSteps.length + 2;
-const APPROVE = 4;
-const OUT = 5;
-const END = STOPS - 1;
-const complete = openings.map((o) => o.height !== null);
-const stoppedIndex = complete.indexOf(false);
+const END = endStop;
+/** Scene i's own step for the page's stop: 0 before it, 1..n its steps, n + 1 after it. */
+const localStep = (i: number, stop: number) =>
+  stop >= END ? scenes[i].steps.length + 1 : Math.max(0, Math.min(scenes[i].steps.length + 1, stop - sceneStart[i] + 1));
+const stageLine = scenes.length === 1 ? scenes[0].line : openingCard.line;
 
-/** The card forward at the visitor's step: the one chosen, else the first complete one not yet
- * approved, else the stopped one, last. */
-function frontOf(approved: boolean[], chosen: number | null) {
-  if (chosen !== null) return chosen;
-  const pending = approved.findIndex((a, i) => complete[i] && !a);
-  return pending >= 0 ? pending : Math.max(0, stoppedIndex);
-}
-
-/** The /in-action stage: the shell, the controls and the visitor's presses over the live scene. */
-export function InActionStage({ recording }: { recording: RecordingStep[] | null }) {
+/** The /in-action stage: the shell and the controls over the live scenes. Each scene's own presses
+ * are its overlay (scenes/<id>/overlay.tsx). */
+export function InActionStage({ recordings }: { recordings: Record<string, RecordingStep[] | null> }) {
   const stageRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const paperRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const sceneRef = useRef<SceneHandle | null>(null);
+  const engineRef = useRef<EngineHandle | null>(null);
   const pausedRef = useRef(false);
   const startRef = useRef<() => void>(() => {});
   const watchRef = useRef<HTMLButtonElement>(null);
@@ -62,55 +46,64 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   // input was a key (a mouse or a touch gets no focus moved for it, so nothing new shows).
   const focusWasInRef = useRef(false);
   const keyboardRef = useRef(true);
-  // A press on the pane asked forward before it has arrived waits, then lands (pressRef is the
-  // latest pressCard, so the held press sees the approvals as they are when it lands).
-  const heldRef = useRef(-1);
-  const heldSinceRef = useRef(0);
-  const pressRef = useRef<(i: number) => void>(() => {});
+  // Each scene's overlay hooks into the frame loop.
+  const hooksRef = useRef(scenes.map(() => new Set<(p: number, now: number) => void>()));
 
   const [mode, setMode] = useState<"live" | "fallback">("live");
   const [ready, setReady] = useState(false);
   const [stop, setStop] = useState(0);
-  const [approved, setApproved] = useState<boolean[]>(() => openings.map(() => false));
   const [message, setMessage] = useState("");
+  const [tone, setTone] = useState<"stopped" | undefined>(undefined);
+  const [holdMessage, setHoldMessage] = useState<string | null>(null);
+  const [close, setClose] = useState(false);
   const [watching, setWatching] = useState(false);
   const [recLabel, setRecLabel] = useState("");
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [close, setClose] = useState(-1);
-  const front = frontOf(approved, chosen);
+  const [wordsSlot, setWordsSlot] = useState<HTMLElement | null>(null);
 
-  const allApproved = approved.every((a, i) => a || !complete[i]);
   const stopRef = useRef(stop);
-  const allRef = useRef(allApproved);
-  const frontRef = useRef(front);
-  const paperCloseRef = useRef(close);
+  const holdRef = useRef(holdMessage);
   useEffect(() => {
     stopRef.current = stop;
-    allRef.current = allApproved;
-    frontRef.current = front;
-    paperCloseRef.current = close;
-  }, [stop, allApproved, front, close]);
+    holdRef.current = holdMessage;
+  }, [stop, holdMessage]);
 
   const goTo = useCallback((next: number) => {
     const target = Math.max(0, Math.min(END, next));
     const active = document.activeElement;
     focusWasInRef.current = !!active && active !== document.body && !!stageRef.current?.contains(active);
-    if (target > APPROVE && stopRef.current <= APPROVE && !allRef.current) {
-      setStop(APPROVE);
-      setMessage(approveFirstMessage);
+    // a scene holds Next while the visitor's step is not done; it says why
+    if (target > stopRef.current && holdRef.current) {
+      setMessage(holdRef.current);
+      setTone(undefined);
       return;
     }
     stopRef.current = target;
     setStop(target);
     setMessage("");
-    setClose(-1);
   }, []);
   const next = useCallback(() => goTo(stopRef.current + 1), [goTo]);
   const back = useCallback(() => goTo(stopRef.current - 1), [goTo]);
 
   useEffect(() => {
-    sceneRef.current?.go(stop);
+    engineRef.current?.go(stop);
   }, [stop]);
+
+  // What the shell lends each scene's overlay (stable, so their effects run once).
+  const [lend] = useState(() =>
+    scenes.map((_, i) => ({
+      world: () => engineRef.current?.api(i) ?? null,
+      onFrame: (fn: (p: number, now: number) => void) => {
+        hooksRef.current[i].add(fn);
+        return () => hooksRef.current[i].delete(fn);
+      },
+    })),
+  );
+  const say = useCallback((m: string, t?: "stopped") => {
+    setMessage(m);
+    setTone(t);
+  }, []);
+  const hold = useCallback((m: string | null) => setHoldMessage(m), []);
+  const keyboard = useCallback(() => keyboardRef.current, []);
 
   // The control pressed can go with its step (Start, Next at the end, Back to the opening, Watch
   // again). Focus then goes to the new step's own control, never to the page body.
@@ -135,17 +128,9 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     });
     return () => cancelAnimationFrame(id);
   }, [stop]);
-  useEffect(() => {
-    sceneRef.current?.setApprovals(approved);
-  }, [approved]);
-  useEffect(() => {
-    sceneRef.current?.setFront(front);
-  }, [front]);
-  useEffect(() => {
-    sceneRef.current?.setClose(close);
-  }, [close]);
 
-  // Load the scene: only with motion allowed and WebGL 2 present, and only on this page.
+  // Load the stage: only with motion allowed and WebGL 2 present, and only on this page. Each
+  // scene's 3D is fetched when the visitor nears it.
   useEffect(() => {
     const host = hostRef.current;
     const stage = stageRef.current;
@@ -162,51 +147,24 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     let frame = 0;
     let visible = true;
     let last = 0;
-    const rect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+    let shown = false;
 
     const loop = (now: number) => {
       frame = 0;
-      const scene = sceneRef.current;
-      if (!scene || disposed || !visible || document.hidden || pausedRef.current) return;
+      const engine = engineRef.current;
+      if (!engine || disposed || !visible || document.hidden || pausedRef.current) return;
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
       last = now;
-      scene.frame(dt, now / 1000);
-      // The card presses ride on the cards.
-      const pos = scene.position();
+      engine.frame(dt, now / 1000);
+      if (!shown && engine.api(0)) {
+        shown = true;
+        setReady(true);
+      }
+      const pos = engine.position();
       // data-settled marks a step that has finished playing (the screenshots wait for it)
       const settled = pos === stopRef.current ? "true" : "false";
       if (stage.dataset.settled !== settled) stage.dataset.settled = settled;
-      const ride = (button: HTMLButtonElement | null, shown: boolean, found: (r: Rect) => boolean) => {
-        if (!button) return;
-        if (shown && found(rect)) {
-          button.style.transform = `translate(${rect.x}px, ${rect.y}px)`;
-          button.style.width = `${rect.w}px`;
-          button.style.height = `${rect.h}px`;
-          // the nearer paper's button lies on top
-          button.style.zIndex = String(Math.round((1 - (rect.z ?? 0)) * 1000));
-          button.hidden = false;
-        } else button.hidden = true;
-      };
-      const live = stopRef.current === APPROVE && pos > 3.55 && pos < 4.05;
-      cardRefs.current.forEach((button, i) => ride(button, live, (r) => scene.cardRect(i, r)));
-      // the pill shows once its pane has come forward
-      const arrived = String(scene.forward());
-      if (stage.dataset.forward !== arrived) stage.dataset.forward = arrived;
-      // a held press lands a moment after its pane has arrived
-      const held = heldRef.current;
-      if (held >= 0) {
-        if (!live) heldRef.current = -1;
-        else if (scene.forward() !== held) heldSinceRef.current = now;
-        else if (now - heldSinceRef.current > 280) {
-          heldRef.current = -1;
-          pressRef.current(held);
-        }
-      }
-      const made = stopRef.current === OUT && pos > 4.95;
-      // while one paper is close, only its button stays
-      paperRefs.current.forEach((button, j) =>
-        ride(button, made && (paperCloseRef.current < 0 || paperCloseRef.current === j), (r) => scene.paperRect(j, r)),
-      );
+      hooksRef.current.forEach((hooks, i) => hooks.forEach((fn) => fn(engine.local(i), now / 1000)));
       frame = requestAnimationFrame(loop);
     };
     const start = () => {
@@ -219,8 +177,8 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     const fail = () => {
       disposed = true;
       cancelAnimationFrame(frame);
-      sceneRef.current?.dispose();
-      sceneRef.current = null;
+      engineRef.current?.dispose();
+      engineRef.current = null;
       setMode("fallback");
     };
 
@@ -234,13 +192,15 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
           ]),
           new Promise((resolve) => setTimeout(resolve, 2500)),
         ]);
-        const { createScene } = await import("./scene");
+        const { createEngine } = await import("./engine");
         if (disposed) return;
-        const scene = createScene(host, fail);
-        sceneRef.current = scene;
-        scene.go(stopRef.current);
-        scene.setFront(frontRef.current);
-        setReady(true);
+        const engine = createEngine(
+          host,
+          scenes.map((s) => ({ steps: s.steps.length, load: sceneParts[s.id].load })),
+          fail,
+        );
+        engineRef.current = engine;
+        engine.go(stopRef.current);
         start();
       } catch {
         fail();
@@ -255,7 +215,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       { threshold: 0.01 },
     );
     io.observe(stage);
-    const ro = new ResizeObserver(() => sceneRef.current?.resize());
+    const ro = new ResizeObserver(() => engineRef.current?.resize());
     ro.observe(host);
     const onVisibility = () => {
       if (!document.hidden) start();
@@ -267,21 +227,17 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       const b = stage.getBoundingClientRect();
-      sceneRef.current?.setPointer(
-        ((e.clientX - b.left) / b.width - 0.5) * 2,
-        ((e.clientY - b.top) / b.height - 0.5) * 2,
-      );
+      engineRef.current?.setPointer(((e.clientX - b.left) / b.width - 0.5) * 2, ((e.clientY - b.top) / b.height - 0.5) * 2);
     };
     let tilt0: number | null = null;
     const onTilt = (e: DeviceOrientationEvent) => {
       if (e.gamma === null || e.beta === null) return;
       if (tilt0 === null) tilt0 = e.beta;
-      sceneRef.current?.setPointer(e.gamma / 25, (e.beta - tilt0) / 25);
+      engineRef.current?.setPointer(e.gamma / 25, (e.beta - tilt0) / 25);
     };
     const needsPermission =
       typeof DeviceOrientationEvent !== "undefined" &&
-      typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission ===
-        "function";
+      typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === "function";
     window.addEventListener("pointermove", onPointer, { passive: true });
     if (!needsPermission) window.addEventListener("deviceorientation", onTilt, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
@@ -296,8 +252,8 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       window.removeEventListener("deviceorientation", onTilt);
       document.removeEventListener("visibilitychange", onVisibility);
       motion.removeEventListener("change", onMotion);
-      sceneRef.current?.dispose();
-      sceneRef.current = null;
+      engineRef.current?.dispose();
+      engineRef.current = null;
     };
   }, []);
 
@@ -321,8 +277,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
         // at the end card the space bar scrolls the page, as anywhere else
         if (stopRef.current === END) return;
         next();
-      }
-      else return;
+      } else return;
       e.preventDefault();
     };
     document.addEventListener("keydown", onKey);
@@ -347,46 +302,12 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     }
   };
 
-  // A card waiting or done comes forward when pressed; the card forward is approved by its press.
-  const pressCard = (i: number) => {
-    // the pane asked forward is still coming: hold the press until it is there
-    if (i === front && sceneRef.current && sceneRef.current.forward() !== i) {
-      heldRef.current = i;
-      heldSinceRef.current = performance.now();
-      return;
-    }
-    if (i !== front) {
-      setChosen(i);
-      setMessage(complete[i] ? "" : blockedMessage);
-      return;
-    }
-    if (!complete[i]) {
-      sceneRef.current?.refuse(i);
-      setMessage(blockedMessage);
-      return;
-    }
-    const nextApproved = approved.map((a, k) => (k === i ? !a : a));
-    setApproved(nextApproved);
-    setChosen(null);
-    // the press follows the next card forward
-    const nextFront = frontOf(nextApproved, null);
-    if (nextFront !== i && document.activeElement === cardRefs.current[i])
-      requestAnimationFrame(() => cardRefs.current[nextFront]?.focus());
-    const all = nextApproved.every((a, k) => a || !complete[k]);
-    setMessage(
-      all
-        ? allApprovedMessage
-        : nextApproved[i]
-          ? `${openings[i].id} approved by Dana Whitlock.`
-          : `${openings[i].id} returned to pending review.`,
-    );
-  };
-
-  useEffect(() => {
-    pressRef.current = pressCard;
-  });
-
   // The recording: loads only when asked, never plays by itself.
+  const at = sceneAt(stop);
+  const scene = at ? scenes[at.scene] : null;
+  const step = at && scene ? scene.steps[at.step - 1] : null;
+  const recording = scene?.recording && recordings[scene.id] ? scene.recording : null;
+  const recSteps = scene ? recordings[scene.id] : null;
   const openRecording = () => {
     pausedRef.current = true;
     setWatching(true);
@@ -399,15 +320,6 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     startRef.current();
     requestAnimationFrame(() => watchRef.current?.focus());
   }, []);
-  // Escape puts a paper back.
-  useEffect(() => {
-    if (close < 0) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !watching) setClose(-1);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [close, watching]);
 
   useEffect(() => {
     if (!watching) return;
@@ -432,18 +344,16 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   const onTime = () => {
     const t = videoRef.current?.currentTime ?? 0;
     let label = "";
-    for (const step of recording ?? []) if (t >= step.time) label = step.label;
+    for (const s of recSteps ?? []) if (t >= s.time) label = s.label;
     setRecLabel(label);
   };
 
-  const inScene = stop > 0 && stop < END;
-  const step = inScene ? sceneSteps[stop - 1] : null;
-  const status = step
-    ? `Step ${stop} of ${sceneSteps.length}. ${step.name}. ${step.say.join("")}`
+  const status = step && scene && at
+    ? `Step ${at.step} of ${scene.steps.length}. ${step.name}. ${step.say.join("")}`
     : stop === 0
       ? openingCard.line
       : endCard.line;
-  const held = stop === APPROVE && !allApproved;
+  const tag = (scene ?? (stop === 0 ? scenes[0] : scenes[scenes.length - 1])).tag;
 
   if (mode === "fallback")
     return (
@@ -460,7 +370,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       data-ready={ready ? "true" : undefined}
       data-stop={stop}
       data-settled="false"
-      data-close={close >= 0 || undefined}
+      data-close={close || undefined}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => (swipe.current = null)}
@@ -476,7 +386,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
 
       <div className={styles.live}>
         <h2 id="in-action-line" className="visually-hidden">
-          {sceneLine}
+          {stageLine}
         </h2>
         <p className="visually-hidden" aria-live="polite">
           {status}
@@ -488,9 +398,9 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
           </Link>
           <p className={styles.tag} aria-hidden="true">
             <span className={styles.tagStep}>
-              {step ? (
+              {step && at ? (
                 <>
-                  <b>{String(stop).padStart(2, "0")}</b> {step.name.split(":")[0]}
+                  <b>{String(at.step).padStart(2, "0")}</b> {step.name.split(":")[0]}
                 </>
               ) : stop === 0 ? (
                 openingCard.eyebrow
@@ -498,7 +408,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
                 "The end"
               )}
             </span>
-            <span>{sceneTag}</span>
+            <span>{tag}</span>
           </p>
         </div>
 
@@ -512,7 +422,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
             </p>
             <span className={styles.rule} aria-hidden="true" />
             <p className={styles.cardHow}>{openingCard.how}</p>
-            <p className={styles.cardTool}>{toolNote}</p>
+            <p className={styles.cardTool}>{scenes[0].tool}</p>
             <p className={styles.cardNote}>{madeUpNote}</p>
             <button ref={startButtonRef} type="button" className={styles.primary} onClick={next}>
               Start <ArrowRight size={18} aria-hidden="true" />
@@ -539,71 +449,31 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
           </div>
         )}
 
-        <div className={styles.presses}>
-          {openings.map((o, i) => {
-            const ok = complete[i];
-            const done = approved[i];
-            const forward = i === front;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                hidden
-                ref={(el) => {
-                  cardRefs.current[i] = el;
-                }}
-                className={styles.press}
-                data-kind={ok ? (done ? "approved" : "approve") : "stopped"}
-                data-front={forward || undefined}
-                data-i={i}
-                aria-pressed={ok && forward ? done : undefined}
-                aria-label={
-                  !forward
-                    ? `${o.id}, ${ok ? (done ? "approved" : "waiting") : "stopped"}. Press to bring it forward.`
-                    : ok
-                      ? done
-                        ? `${o.id} approved. Press to return it to pending review.`
-                        : `Approve ${o.id}: ${o.width} by ${o.height} millimetres.`
-                      : `${o.id} is stopped: its height is missing. It cannot be approved.`
-                }
-                onClick={() => pressCard(i)}
-              >
-                {forward && <span className={styles.pill}>{ok ? (done ? "Approved" : "Approve") : "Stopped"}</span>}
-              </button>
-            );
-          })}
-        </div>
+        {scenes.map((s, i) => {
+          const { Overlay } = sceneParts[s.id];
+          return (
+            <Overlay
+              key={s.id}
+              step={localStep(i, stop)}
+              world={lend[i].world}
+              onFrame={lend[i].onFrame}
+              say={say}
+              hold={hold}
+              setClose={setClose}
+              wordsSlot={wordsSlot}
+              keyboard={keyboard}
+            />
+          );
+        })}
 
-        <div className={styles.presses}>
-          {outPapers.map((_, j) => (
-            <button
-              key={j}
-              type="button"
-              hidden
-              ref={(el) => {
-                paperRefs.current[j] = el;
-              }}
-              className={styles.paper}
-              data-paper={j}
-              data-close={close === j || undefined}
-              aria-pressed={close === j}
-              aria-label={close === j ? `Put ${outPapers[j]} back` : `Bring ${outPapers[j]} close to read`}
-              onClick={() => setClose((c) => (c === j ? -1 : j))}
-            >
-              <span className={styles.chip} aria-hidden="true">
-                {close === j ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {recording && stop === OUT && !watching && (
+        {/* the recording's button; it steps aside while a paper is close */}
+        {recording && at?.step === recording.at && !watching && !close && (
           <button ref={watchRef} type="button" className={styles.watch} onClick={openRecording}>
             <Play size={14} aria-hidden="true" /> Watch the real tool
           </button>
         )}
 
-        <div className={styles.words} data-shown={inScene || undefined}>
+        <div className={styles.words} data-shown={step ? true : undefined}>
           {step && (
             <p key={stop} className={styles.big} aria-hidden="true">
               {step.say[0]}
@@ -616,9 +486,11 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
               {step.detail}
             </p>
           )}
-          <p className={styles.message} role="status" data-tone={message === blockedMessage ? "stopped" : undefined}>
+          <p className={styles.message} role="status" data-tone={tone}>
             {message}
           </p>
+          {/* a step's own presses (a row of choices) go here, before Back and Next */}
+          <div ref={setWordsSlot} />
         </div>
 
         {stop > 0 && (
@@ -627,8 +499,12 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
             <ol className={styles.ticks} aria-hidden="true">
-              {Array.from({ length: STOPS }, (_, k) => (
-                <li key={k} data-state={k === stop ? "now" : k < stop ? "done" : undefined} />
+              {Array.from({ length: END + 1 }, (_, k) => (
+                <Fragment key={k}>
+                  {/* a gap before each scene after the first */}
+                  {sceneStart.includes(k) && sceneStart.indexOf(k) > 0 && <li data-gap />}
+                  <li data-state={k === stop ? "now" : k < stop ? "done" : undefined} />
+                </Fragment>
               ))}
             </ol>
             {stop < END ? (
@@ -638,7 +514,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
                 className={styles.next}
                 onClick={next}
                 aria-label="Next"
-                aria-disabled={held ? "true" : undefined}
+                aria-disabled={holdMessage ? "true" : undefined}
               >
                 <span className={styles.nextLabel} aria-hidden="true">
                   Next
@@ -658,7 +534,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
         <div ref={dialogRef} className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-rec">
           <div className={styles.recPanel}>
             <div className={styles.recHead}>
-              <p id="in-action-rec">{recordingFiles.mark}</p>
+              <p id="in-action-rec">{recording.mark}</p>
               <button ref={closeRef} type="button" className={styles.nav} onClick={closeRecording} aria-label="Close the recording">
                 <X size={20} aria-hidden="true" />
               </button>
@@ -666,8 +542,8 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
             <video
               ref={videoRef}
               className={styles.video}
-              src={recordingFiles.video}
-              poster={recordingFiles.poster}
+              src={recording.video}
+              poster={recording.poster}
               controls
               playsInline
               muted
@@ -677,7 +553,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
               onTimeUpdate={onTime}
             />
             <p className={styles.recLabel} aria-live="polite">
-              {recLabel || "Press play to watch the pilot on its sample project."}
+              {recLabel || "Press play to watch the real tool on its sample project."}
             </p>
           </div>
         </div>
@@ -686,21 +562,34 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   );
 }
 
-/** Reduced motion, no WebGL or no JavaScript: the line, a still and the link. The steps follow as text below. */
+/** Reduced motion, no WebGL or no JavaScript: each scene's line and still, and the link. The steps
+ * follow as text below. */
 function StillView({ id }: { id?: string }) {
   return (
     <div className={styles.stillView}>
       <Link href="/" className={styles.stillMark} aria-label="Cavies Studio home">
         <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" style={{ height: "auto" }} />
       </Link>
-      <h2 id={id} className={styles.stillLine}>
-        {sceneLine}
-      </h2>
-      <picture>
-        <source media="(max-width: 700px)" srcSet={still.tall} width={780} height={940} />
-        <img src={still.wide} alt={still.alt} width={1380} height={550} loading="lazy" decoding="async" />
-      </picture>
-      <p className={styles.stillHint}>The steps of the scene are written out below.</p>
+      {scenes.length > 1 && (
+        <h2 id={id} className={styles.stillLine}>
+          {openingCard.line}
+        </h2>
+      )}
+      {scenes.map((s) => {
+        const Line = scenes.length > 1 ? "h3" : "h2";
+        return (
+          <Fragment key={s.id}>
+            <Line id={scenes.length > 1 ? undefined : id} className={styles.stillLine}>
+              {s.line}
+            </Line>
+            <picture>
+              <source media="(max-width: 700px)" srcSet={s.still.tall} width={780} height={940} />
+              <img src={s.still.wide} alt={s.still.alt} width={1380} height={550} loading="lazy" decoding="async" />
+            </picture>
+          </Fragment>
+        );
+      })}
+      <p className={styles.stillHint}>The steps of each scene are written out below.</p>
       <a href="/contact" className={styles.primary}>
         {endCard.button} <ArrowRight size={18} aria-hidden="true" />
       </a>

@@ -168,7 +168,7 @@ export type Lens = {
   target: THREE.WebGLRenderTarget;
   setSize: (w: number, h: number) => void;
   /** Focus and blur, set each frame. */
-  set: (o: { focus: number; aperture: number; dim: number; near: number; far: number; time: number }) => void;
+  set: (o: { focus: number; aperture: number; dim: number; near: number; far: number; time: number; motion?: number }) => void;
   render: (renderer: THREE.WebGLRenderer, camera: THREE.Camera, dt: number) => void;
   dispose: () => void;
 };
@@ -241,6 +241,7 @@ export function createLens(renderer: THREE.WebGLRenderer, samples: number): Lens
   const viewProj = new THREE.Matrix4();
   const prev = new THREE.Matrix4();
   let first = true;
+  let motion = 1;
 
   return {
     target,
@@ -259,6 +260,7 @@ export function createLens(renderer: THREE.WebGLRenderer, samples: number): Lens
       lens.uniforms.cameraFar.value = o.far;
       finish.uniforms.dim.value = o.dim;
       finish.uniforms.time.value = o.time;
+      motion = o.motion ?? 1;
     },
     render: (renderer, camera, dt) => {
       const autoClear = renderer.autoClear;
@@ -269,7 +271,8 @@ export function createLens(renderer: THREE.WebGLRenderer, samples: number): Lens
       lens.uniforms.invViewProj.value.copy(viewProj).invert();
       lens.uniforms.prevViewProj.value.copy(prev);
       // blur as if the shutter were open for about a 60th of a second, whatever the frame rate
-      lens.uniforms.shutter.value = clampShutter(dt);
+      // (none for what rides on the camera, such as a paper brought close: motion = 0)
+      lens.uniforms.shutter.value = clampShutter(dt) * motion;
       prev.copy(viewProj);
       draw(renderer, lens, lensed);
       // bloom

@@ -381,10 +381,10 @@
     transform 160ms ease;
 }
 /* the pill is visibly not ready until its pane has arrived at the front (a press then waits and lands) */
-.stage:not([data-forward="0"]) .press[data-i="0"] .pill,
-.stage:not([data-forward="1"]) .press[data-i="1"] .pill,
-.stage:not([data-forward="2"]) .press[data-i="2"] .pill,
-.stage:not([data-forward="3"]) .press[data-i="3"] .pill {
+.presses:not([data-forward="0"]) .press[data-i="0"] .pill,
+.presses:not([data-forward="1"]) .press[data-i="1"] .pill,
+.presses:not([data-forward="2"]) .press[data-i="2"] .pill,
+.presses:not([data-forward="3"]) .press[data-i="3"] .pill {
   opacity: 0.35;
   animation: none;
 }
@@ -574,6 +574,11 @@
 }
 .ticks li[data-state="done"] {
   background: rgba(244, 236, 223, 0.7);
+}
+/* a gap between one scene's ticks and the next's */
+.ticks li[data-gap] {
+  width: 6px;
+  background: none;
 }
 .ticks li[data-state="now"] {
   width: 2px;

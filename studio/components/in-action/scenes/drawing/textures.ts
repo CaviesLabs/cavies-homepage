@@ -9,7 +9,7 @@ import {
   sheetName,
   stoppedWords,
   type Opening,
-} from "@/lib/in-action";
+} from "@/lib/in-action/drawing";
 import {
   C,
   bar,
@@ -20,7 +20,7 @@ import {
   tick,
   txt,
   type Ctx,
-} from "./kit";
+} from "../../kit";
 
 // ---------- the drawing sheet ----------
 // A made-up north elevation at 1 px = 7 mm on a 2048 x 1448 sheet (A-series proportion).
