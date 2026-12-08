@@ -149,9 +149,25 @@ function probeScene() {
     const ch = c.height;
     const reveal = u?.reveal ? u.reveal.value : 1;
     const zc = (bb.min.z + bb.max.z) / 2;
-    const local = (x, y) => [bb.min.x + (x / cw) * (bb.max.x - bb.min.x), bb.max.y - (y / ch) * (bb.max.y - bb.min.y), zc];
+    // a mesh may show only part of its canvas (its uvs a sub-rect, as the drawing's markups do): map
+    // canvas px through that part, and skip the text outside it
+    let u0 = 0, u1 = 1, v0 = 0, v1 = 1;
+    const uvA = m.geometry.attributes.uv;
+    if (uvA) {
+      u0 = Infinity; u1 = -Infinity; v0 = Infinity; v1 = -Infinity;
+      for (let i = 0; i < uvA.count; i++) {
+        u0 = Math.min(u0, uvA.getX(i)); u1 = Math.max(u1, uvA.getX(i));
+        v0 = Math.min(v0, uvA.getY(i)); v1 = Math.max(v1, uvA.getY(i));
+      }
+    }
+    const local = (x, y) => [
+      bb.min.x + ((x / cw - u0) / (u1 - u0)) * (bb.max.x - bb.min.x),
+      bb.min.y + ((1 - y / ch - v0) / (v1 - v0)) * (bb.max.y - bb.min.y),
+      zc,
+    ];
     for (const e of list) {
       const [l, tp, r, b] = e.box;
+      if (l / cw < u0 - 1e-3 || r / cw > u1 + 1e-3 || 1 - b / ch < v0 - 1e-3 || 1 - tp / ch > v1 + 1e-3) continue;
       if (1 - b / ch > reveal) continue;
       const pts = [[l, tp], [r, tp], [r, b], [l, b]].map(([x, y]) => screen(toWorld(m, ...local(x, y))));
       if (pts.some((q) => !q)) continue;
@@ -170,7 +186,8 @@ function probeScene() {
         light *= 0.06 + 0.95 * Math.exp(-d2 / (u.poolR.value * u.poolR.value));
       }
       const mid = toWorld(m, ...local((l + r) / 2, (tp + b) / 2));
-      texts.push({ pane: pane.id, s: e.s, box, cbox: e.box, z: (pts[0][2] + pts[2][2]) / 2, light, fontPx: px * scale, color: e.color, mid });
+      const quad = pts.map((q) => [q[0], q[1]]);
+      texts.push({ pane: pane.id, s: e.s, box, quad, cbox: e.box, z: (pts[0][2] + pts[2][2]) / 2, light, fontPx: px * scale, color: e.color, mid });
     }
     pane.canvas = c;
     pane.tex = t;
@@ -420,7 +437,7 @@ const LIN = new Float32Array(256).map((_, i) => {
 });
 /** Contrast of a box: the lightest against the darkest of what is in it, in chunks along a line of
  * text (so a glow at one end does not lend its contrast to the other); the worst chunk. */
-function contrast(img, box, hiP = 0.95, loP = 0.08) {
+function contrast(img, box, hiP = 0.95, loP = 0.08, mask = []) {
   // a one-letter word ("I", "a") is nearly all ink: give it the width of a square, so its own
   // background is in the sample
   const grow = Math.max(0, (box[3] - box[1] - (box[2] - box[0])) / 2);
@@ -433,25 +450,53 @@ function contrast(img, box, hiP = 0.95, loP = 0.08) {
   const chunk = Math.max(8, h * 4);
   const n = Math.max(1, Math.floor((x1 - x0) / chunk));
   let worst = Infinity;
+  // the part of the box outside the mask, if there is enough of it to read
+  const hidden = (x, y) => mask.some((m) => x >= m[0] && x < m[2] && y >= m[1] && y < m[3]);
+  let open = 0;
+  if (mask.length) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!hidden(x, y)) open++;
+  const masked = mask.length > 0 && open < (x1 - x0) * h && open >= 0.3 * (x1 - x0) * h;
   for (let c = 0; c < n; c++) {
     const a = x0 + Math.round(((x1 - x0) * c) / n);
     const b = x0 + Math.round(((x1 - x0) * (c + 1)) / n);
     const L = [];
     for (let y = y0; y < y1; y++)
       for (let x = a; x < b; x++) {
+        if (masked && hidden(x, y)) continue;
         const i = (y * img.w + x) * 3;
         L.push(0.2126 * LIN[img.px[i]] + 0.7152 * LIN[img.px[i + 1]] + 0.0722 * LIN[img.px[i + 2]]);
       }
+    if (L.length < 4) continue;
     L.sort((p, q) => p - q);
-    const hi = L[Math.min(L.length - 1, Math.floor(L.length * hiP))];
-    const lo = L[Math.floor(L.length * loP)];
+    // dark ink on paper: the ink is the few darkest pixels, as light ink on dark glass is the few lightest
+    const paper = L[Math.floor(L.length / 2)] > 0.3;
+    const hi = L[Math.min(L.length - 1, Math.floor(L.length * (paper ? 0.6 : hiP)))];
+    const lo = L[Math.floor(L.length * (paper ? Math.min(loP, 0.03) : loP))];
     worst = Math.min(worst, (hi + 0.05) / (lo + 0.05));
   }
-  return worst;
+  return worst === Infinity ? null : worst;
 }
 
 // ---------- geometry ----------
 const meet = (a, b, pad = OVERLAP) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > pad && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > pad;
+/** Do two things on the screen overlap by more than pad px? A scene text is its four projected
+ * corners (a word on a sheet seen at a slant is a slanted shape, not its bounding box); anything else
+ * is its box. Separating axes: they overlap unless some edge's normal parts them. */
+const corners = (o) => o.quad ?? [[o.box[0], o.box[1]], [o.box[2], o.box[1]], [o.box[2], o.box[3]], [o.box[0], o.box[3]]];
+function shapesMeet(a, b, pad = OVERLAP) {
+  if (!meet(a.box, b.box, pad)) return false;
+  const A = corners(a), B = corners(b);
+  for (const poly of [A, B])
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (len < 1e-6) continue;
+      const nx = -(q[1] - p[1]) / len, ny = (q[0] - p[0]) / len;
+      const span = (P) => P.reduce(([lo, hi], v) => { const d = v[0] * nx + v[1] * ny; return [Math.min(lo, d), Math.max(hi, d)]; }, [Infinity, -Infinity]);
+      const [a0, a1] = span(A), [b0, b1] = span(B);
+      if (Math.min(a1, b1) - Math.max(a0, b0) <= pad) return false;
+    }
+  return true;
+}
 const inside = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
 /** Does the segment p-q pass through the box (grown by g)? */
 function crosses(p, q, box, g = 1) {
@@ -479,8 +524,14 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
   const add = (rule, what, box) => fails.push({ state, rule, what, box: r0(box) });
   // what of the scene's text can be read (in the frame with the page's words made clear)
   for (const t of scene.texts) {
-    t.contrast = contrast(pressFrame ? full : calm, t.box) ?? 0;
-    t.legible = t.contrast >= LEGIBLE && t.box[3] - t.box[1] >= 4;
+    // measured outside the page's controls: a button's fill over a dark word is not the word's
+    // contrast (a word wholly under a control is measured as it shows through it)
+    t.contrast = contrast(pressFrame ? full : calm, t.box, 0.95, 0.08, dom.controls.map((c) => c.box)) ?? 0;
+    // a word blurred by more than half its height is a smudge of light, not a word (its height: the
+    // font's on the screen, as a slanted word's box is taller than its letters); and a word on a face
+    // lit under 5 % is not there at all (what lights its box is something else)
+    const tall = Math.min(t.box[3] - t.box[1], 0.8 * (t.fontPx || Infinity));
+    t.legible = t.contrast >= LEGIBLE && t.box[3] - t.box[1] >= 4 && t.blurPx <= 0.5 * tall && t.light >= 0.05;
     t.subject = t.light >= SUBJECT && t.sharp;
   }
   const seen = scene.texts.filter((t) => t.legible);
@@ -491,7 +542,7 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
       if (a.ink) add("a", `${q(a.s)} sits on a line or a symbol of its own pane (${Math.round(a.ink * 100)} % of its box)`, a.box);
       for (let j = i + 1; j < seen.length; j++) {
         const b = seen[j];
-        if (meet(a.box, b.box)) add("a", `${q(a.s)} and ${q(b.s)} overlap`, [Math.min(a.box[0], b.box[0]), Math.min(a.box[1], b.box[1]), Math.max(a.box[2], b.box[2]), Math.max(a.box[3], b.box[3])]);
+        if (shapesMeet(a, b)) add("a", `${q(a.s)} and ${q(b.s)} overlap`, [Math.min(a.box[0], b.box[0]), Math.min(a.box[1], b.box[1]), Math.max(a.box[2], b.box[2]), Math.max(a.box[3], b.box[3])]);
       }
     }
     // the page's words and presses on each other and on the scene's text
@@ -503,7 +554,7 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
         if (a.para !== b.para && meet(a.box, b.box)) add("a", `${q(a.s)} and ${q(b.s)} overlap`, a.box);
       }
       for (const c of dom.controls) if (!a.owners.includes(c.el) && meet(a.box, c.box)) add("a", `the control ${q(c.s)} covers ${q(a.s)}`, c.box);
-      for (const t of seen) if (meet(a.box, t.box)) add("a", `${q(a.s)} sits on the scene's ${q(t.s)}`, t.box);
+      for (const t of seen) if (shapesMeet(a, t)) add("a", `${q(a.s)} sits on the scene's ${q(t.s)}`, t.box);
     }
     for (let i = 0; i < dom.controls.length; i++) {
       const c = dom.controls[i];
@@ -512,7 +563,7 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
         if (c.owners.includes(d.el) || d.owners.includes(c.el)) continue;
         if (meet(c.box, d.box)) add("a", `the controls ${q(c.s)} and ${q(d.s)} overlap`, c.box);
       }
-      for (const t of seen) if (meet(c.box, t.box)) add("a", `the control ${q(c.s)} covers the scene's ${q(t.s)}`, t.box);
+      for (const t of seen) if (shapesMeet(c, t)) add("a", `the control ${q(c.s)} covers the scene's ${q(t.s)}`, t.box);
     }
     // (b) threads across words: the visible stretches, less a few px at each end
     for (const line of scene.lines) {
@@ -538,7 +589,8 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
   }
   // (c) contrast of what is meant to be read
   for (const t of scene.texts) {
-    if (!t.subject || t.box[3] - t.box[1] < 5) continue;
+    // a lone "-" or "·" is not a word to read
+    if (!t.subject || t.box[3] - t.box[1] < 5 || !/[\p{L}\p{N}]/u.test(t.s)) continue;
     if (t.contrast < READ) add("c", `${q(t.s)} reads at ${t.contrast.toFixed(1)}:1`, t.box);
   }
   for (const t of dom.texts) {
