@@ -654,7 +654,9 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
 
       // the line falls back into the dark: the nearer, the brighter
       let gain = lerp(1, 1 - 0.28 * i, kLift);
-      if (!stopped) gain *= lerp(1, 0.4, kFlag);
+      // flagged, EL-004 is the subject and at full light; the passed ones dim
+      if (stopped) gain = lerp(gain, 1, kFlag);
+      else gain *= lerp(1, 0.4, kFlag);
       gain = lerp(gain, queuedGain[i], kQ);
       let alpha = seg(kLift, 0, 0.35);
       let fly = 0;
