@@ -54,7 +54,12 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const [stop, setStop] = useState(0);
   const [message, setMessage] = useState("");
   const [tone, setTone] = useState<"stopped" | undefined>(undefined);
-  const [holdMessage, setHoldMessage] = useState<string | null>(null);
+  // each scene holds Next on its own step; only the scene in view holds it
+  const [holds, setHolds] = useState<(string | null)[]>(() => scenes.map(() => null));
+  const holdMessage = (() => {
+    const a = sceneAt(stop);
+    return a ? holds[a.scene] : null;
+  })();
   const [close, setClose] = useState(false);
   const [watching, setWatching] = useState(false);
   const [recLabel, setRecLabel] = useState("");
@@ -96,13 +101,13 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         hooksRef.current[i].add(fn);
         return () => hooksRef.current[i].delete(fn);
       },
+      hold: (m: string | null) => setHolds((h) => (h[i] === m ? h : h.map((x, k) => (k === i ? m : x)))),
     })),
   );
   const say = useCallback((m: string, t?: "stopped") => {
     setMessage(m);
     setTone(t);
   }, []);
-  const hold = useCallback((m: string | null) => setHoldMessage(m), []);
   const keyboard = useCallback(() => keyboardRef.current, []);
 
   // The control pressed can go with its step (Start, Next at the end, Back to the opening, Watch
@@ -422,7 +427,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
             </p>
             <span className={styles.rule} aria-hidden="true" />
             <p className={styles.cardHow}>{openingCard.how}</p>
-            <p className={styles.cardTool}>{scenes[0].tool}</p>
+            <p className={styles.cardTool}>{scenes.length > 1 ? openingCard.scenes : scenes[0].tool}</p>
             <p className={styles.cardNote}>{madeUpNote}</p>
             <button ref={startButtonRef} type="button" className={styles.primary} onClick={next}>
               Start <ArrowRight size={18} aria-hidden="true" />
@@ -458,7 +463,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
               world={lend[i].world}
               onFrame={lend[i].onFrame}
               say={say}
-              hold={hold}
+              hold={lend[i].hold}
               setClose={setClose}
               wordsSlot={wordsSlot}
               keyboard={keyboard}

@@ -4,6 +4,7 @@
 // The shell (the counter top left, the ticks, Next and Back, the fallback and the text version)
 // reads everything from `scenes`. See docs/in-action.md, "Adding a scene".
 import { drawingScene } from "./drawing";
+import { emailScene } from "./email";
 
 export const inActionPath = "/in-action";
 
@@ -52,7 +53,7 @@ export type SceneInfo = {
 };
 
 /** The scenes in the order the visitor meets them. */
-export const scenes: SceneInfo[] = [drawingScene];
+export const scenes: SceneInfo[] = [emailScene, drawingScene];
 
 /** Where each scene starts among the stops: stop 0 is the opening card, then every scene's steps, then
  * the end card. sceneStart[i] is the stop of scene i's first step. */
@@ -75,6 +76,8 @@ export const openingCard = {
   line: "Our tools at work, one step at a time.",
   say: ["Our tools at ", "work", ", one step at a time."] as [string, string, string],
   how: "Press Next, use the arrow keys or swipe. When it is your turn, you press.",
+  /** With more than one scene, what the scenes are (with one, that scene's own tool sentence shows). */
+  scenes: "Office work, start to finish: an email becomes a job, an invoice goes out, a drawing becomes a report, and customers get an answer.",
 };
 
 export const endCard = {
@@ -83,4 +86,4 @@ export const endCard = {
   button: "Tell us about your work",
 };
 
-export const madeUpNote = "Sample data: every name, number and drawing here is made up.";
+export const madeUpNote = "Sample data: every name, business, address, number, message and drawing here is made up.";

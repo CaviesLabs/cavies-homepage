@@ -4,6 +4,7 @@
 import type { ComponentType } from "react";
 import type { OverlayProps, WorldModule } from "../types";
 import { DrawingOverlay } from "./drawing/overlay";
+import { EmailOverlay } from "./email/overlay";
 
 export type SceneParts = {
   load: () => Promise<WorldModule>;
@@ -13,5 +14,6 @@ export type SceneParts = {
 };
 
 export const sceneParts: Record<string, SceneParts> = {
+  email: { load: () => import("./email/world") as Promise<WorldModule>, Overlay: EmailOverlay },
   drawing: { load: () => import("./drawing/world") as Promise<WorldModule>, Overlay: DrawingOverlay },
 };
