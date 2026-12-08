@@ -95,19 +95,21 @@ export type Pane = ReturnType<typeof glassPane>;
 /** Sets a pane's light for this frame: how bright its face is, how much shows, its rim. A face with
  * words on it stays under the lens's bloom (1.0), so its words never wash out in their own glow: the rim
  * carries the light. */
-export function lightPane(p: Pane, o: { gain: number; opacity: number; rim?: THREE.Color; rimK?: number; now: number; seed?: number }) {
+export function lightPane(p: Pane, o: { gain: number; opacity: number; rim?: THREE.Color; rimK?: number; now: number; seed?: number; fade?: number }) {
   const u = p.mat.uniforms;
-  u.gain.value = Math.min(o.gain, 1.0);
+  // fade: the end of the example (see ending): the face goes dark and the rim goes down to a trace
+  const f = o.fade ?? 1;
+  u.gain.value = Math.min(o.gain, 1.0) * f;
   u.opacity.value = o.opacity;
   (u.rim.value as THREE.Color).copy(o.rim ?? AMBER);
-  u.rimK.value = o.rimK ?? 0.6;
+  u.rimK.value = (o.rimK ?? 0.6) * (0.1 + 0.9 * f);
   u.glint.value = 0.5 + 0.45 * Math.sin(o.now * 0.3 + (o.seed ?? 0) * 1.9);
   p.g.visible = o.opacity > 0.002;
 }
 
 /** The end of an example: the scene's faces go dark under the end's words (their rims stay), so none of
- * its words can be read behind the page's. A factor for a pane's gain, 1 until the scene's last step is
- * left. */
+ * its words can be read behind the page's. Passed to lightPane as fade, it also takes the rims down.
+ * 1 until the scene's last step is left. */
 export const ending = (p: number, steps: number) => lerp(1, 0, seg(p, steps + 0.1, steps + 0.55));
 
 /** A point on a pane, from its canvas pixels (px of a cw x ch canvas), in the root's coordinates. */
@@ -150,7 +152,8 @@ export function thread(s: Shared) {
 export function seal(parent: THREE.Object3D, color: THREE.ColorRepresentation = LIME) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial(color, 0.5));
   m.position.z = -0.04;
-  m.renderOrder = 7;
+  // drawn before the glass (4.5), so the glass covers it: its light shows round the edge only
+  m.renderOrder = 4;
   m.visible = false;
   parent.add(m);
   return (since: number, size: number) => {

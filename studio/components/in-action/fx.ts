@@ -88,13 +88,15 @@ export function glowPaperMaterial(map: THREE.Texture, w: number, h: number) {
       varying float vDist;
       void main() {
         if (vUv.y > reveal) discard;
-        vec3 c = texture2D(map, vUv).rgb * gain * tint;
+        // a paper is read at a slant and small: a sharper mip keeps its ink dark
+        vec3 c = texture2D(map, vUv, -1.0).rgb * gain * tint;
         vec2 e = min(vUv, 1.0 - vUv) * size;
         float ed = min(e.x, e.y);
         c += rim * rimK * (exp(-ed / 0.014) + 0.18 * exp(-ed / 0.1));
         // the forming edge
         if (reveal < 0.999) c += vec3(1.6, 1.25, 0.85) * exp(-abs(vUv.y - reveal) * size.y / 0.035) * 3.0;
-        c = mix(c, fogColor * opacity, fogF(vDist));
+        // a paper is there to be read: the haze takes a third of it, not all, so its ink stays dark
+        c = mix(c, fogColor * opacity, fogF(vDist) * 0.35);
         gl_FragColor = vec4(c, opacity);
       }`,
     uniforms: {
@@ -131,7 +133,8 @@ export function glassMaterial(map: THREE.Texture, w: number, h: number) {
       varying vec2 vUv;
       varying float vDist;
       void main() {
-        vec3 e = texture2D(map, vUv).rgb * gain;
+        // a little sharper than the mip chain alone, so small words keep their contrast
+        vec3 e = texture2D(map, vUv, -0.4).rgb * gain;
         float lum = max(e.r, max(e.g, e.b));
         vec2 e2 = min(vUv, 1.0 - vUv) * size;
         float ed = min(e2.x, e2.y);
