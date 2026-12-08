@@ -541,6 +541,35 @@ await test("the demo files are served and may be framed by our own page only", a
   await page.arrayBuffer();
 });
 
+await test("the in-action page is noindex, unlinked, and has its presses", async () => {
+  const response = await request("/in-action");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<meta name="robots" content="noindex/, "noindex until it is accepted");
+  assert.match(html, /<button[^>]*>Start/, "Start is a button");
+  const presses = html.match(/<button[^>]*data-kind="(approve|stopped)"/g) ?? [];
+  assert.equal(presses.length, 4, "a press for each of the four openings");
+  assert.match(html, /href="\/contact"[^>]*>Tell us about your work/, "the link to the enquiry form, also without JavaScript");
+  assert.match(html, /Sample data: every name, number and drawing here is made up\./);
+  assert.ok(!/autoplay/i.test(html), "no autoplay");
+  for (const [path, page] of htmlByPath) {
+    assert.ok(!page.includes('href="/in-action'), `${path} does not link it`);
+  }
+  assert.ok(!htmlByPath.has("/in-action"), "not in the sitemap");
+  const piece = await request("/in-action/pilot-how-it-works.mp4", {
+    headers: { range: "bytes=0-1" },
+  });
+  assert.equal(piece.status, 206, "the recording answers byte ranges");
+  assert.match(piece.headers.get("cache-control") ?? "", /max-age=86400/, "the recording is cached for a day");
+  await piece.arrayBuffer();
+  for (const file of ["pilot-how-it-works-poster.webp", "still-wide.webp", "still-tall.webp"]) {
+    const still = await request(`/in-action/${file}`);
+    assert.equal(still.status, 200, file);
+    assert.match(still.headers.get("cache-control") ?? "", /max-age=86400/, `${file} is cached for a day`);
+    await still.arrayBuffer();
+  }
+});
+
 await test("missing routes are real noindex 404s", async () => {
   const response = await request("/this-page-does-not-exist");
   assert.equal(response.status, 404);
