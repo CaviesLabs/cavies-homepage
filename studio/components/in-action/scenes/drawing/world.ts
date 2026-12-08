@@ -1,17 +1,17 @@
 // Scene "A marked-up drawing becomes a report": its 3D, as one camera flight. A scene module: the
 // stage (../../engine.ts) lends it the camera, the lens and a group to build in, and calls place(p).
-// Its own p runs from 0 (the opening card) to 7 (the end card); steps 1 to 6. The visitor's approvals,
-// the pane forward, the paper brought close and the field picked are the only other state.
+// Its own p runs from 0 (the menu, Fire picked) to 6 (the end of the example); steps 1 to 5. The
+// visitor's approvals, the pane forward and the paper brought close are the only other state.
 //
 // The world: a large drawing lies in the dark on the ground. In, the camera skims low over it to one
 // markup. Read, it rises as each opening lifts off the sheet as a pane of light, tied to its place by
 // a thread. Check, a sheet of light runs through the panes and lights their lamps; the fourth fails
 // and sinks back. Your step, the camera closes on one pane at a time. Out, the approved panes fly down
 // their threads into a column of light where the report forms; the register and the record are two
-// small tabs of glass beside it. Other fields, the camera flies on over the report and down to a plan
-// of the same building, where each field's markups light and one pane shows three things read off them.
+// small tabs of glass beside it. The plan of the same building, with the other fields' markups, is the
+// menu's (../menu/world.ts).
 import * as THREE from "three";
-import { firstField, openings, outPapers } from "@/lib/in-action/drawing";
+import { openings, outPapers } from "@/lib/in-action/drawing";
 import { E, clamp, lerp, rrPlane, seg, tw, type CanvasTexture } from "../../kit";
 import { columnMaterial, glassMaterial, glowMaterial, glowPaperMaterial, sheetMaterial, sweepMaterial, threadMesh } from "../../fx";
 import type { Rect, Shared, Shot, World } from "../../types";
@@ -37,13 +37,14 @@ import {
   markupRects,
   openingRects,
   recordLines,
+  TAB_PX,
+  drawTab,
   type CardState,
 } from "./textures";
-import { FIELD_PX, MARKS_SCALE, PLAN_PX, TAB_PX, drawFieldMarks, drawFieldPane, drawPlanLight, drawTab, fieldAnchor } from "./plan";
 
-const STEPS = 6; // in, read, check, your step, out, other fields
-/** Seconds to play each step forward (index = the step entered; 7 is the end card). */
-const DURATION = [0, 2.5, 2.8, 2.8, 1.8, 3.6, 3.2, 2.2];
+const STEPS = 5; // in, read, check, your step, out
+/** Seconds to play each step forward (index = the step entered; 6 is the end of the example). */
+const DURATION = [0, 2.5, 2.8, 2.8, 1.8, 3.6, 2.2];
 /** The camera's flight inside each step, as a share of the step: it travels, then the step plays out. */
 const FLIGHT: [number, number][] = [
   [0, 1],
@@ -52,13 +53,11 @@ const FLIGHT: [number, number][] = [
   [0.5, 0.92],
   [0, 0.82],
   [0.12, 0.62],
-  [0, 0.7],
   [0, 0.92],
 ];
 /** The step where the visitor approves, and the step where the papers are made. */
 export const APPROVE = 4;
 export const OUT = 5;
-export const FIELDS = 6;
 
 /** What the scene's presses (overlay.tsx) call. */
 export type DrawingApi = {
@@ -71,8 +70,6 @@ export type DrawingApi = {
   setClose: (j: number) => void;
   /** The stopped pane was pressed: it shudders. */
   refuse: (i: number) => void;
-  /** The field lit on the plan. */
-  setField: (i: number) => void;
   cardRect: (i: number, out: Rect) => boolean;
   paperRect: (j: number, out: Rect) => boolean;
 };
@@ -111,22 +108,12 @@ const XW = 4.4;
 const XH = XW * (EXPORT_PX.h / EXPORT_PX.w);
 const TW = 1.15; // a tab at Out
 const TH = TW * (TAB_PX.h / TAB_PX.w);
-const FW = 2.1; // the field's pane
-const FH = FW * (FIELD_PX.h / FIELD_PX.w);
-/** The plan lies on the ground beyond the report, past the column. */
-const PZ = -21;
-const PLW = SW;
-const PLH = PLW * (PLAN_PX.h / PLAN_PX.w);
 /** A point of the drawing, from sheet pixels to the ground. */
 const onSheet = (px: number, py: number) =>
   new THREE.Vector3((px / SHEET_PX.w - 0.5) * SW + SX, 0, (py / SHEET_PX.h - 0.5) * SH);
-const onPlan = (px: number, py: number) =>
-  new THREE.Vector3((px / PLAN_PX.w - 0.5) * PLW + SX, 0, (py / PLAN_PX.h - 0.5) * PLH + PZ);
 const openingAt = openingRects.map((r) => onSheet(r.x + r.w / 2, r.y + r.h / 2));
 const markAt = markupRects.map((r) => onSheet(r.x + r.w / 2, r.y + r.h / 2));
-const fieldSpot = fieldAnchor.map((a) => onPlan(a.x, a.y));
 const COLUMN = new THREE.Vector3(0.9, 0, -2.9);
-const PLAN_C = new THREE.Vector3(SX, 0, PZ);
 
 /** The panes hang in a line going away from the camera: line(0) is the nearest. At Read EL-001 is
  * nearest; at Check EL-004 comes out of the line to the front (flag) and the others fall back; at the
@@ -143,7 +130,6 @@ function layout(tall: boolean) {
     const front = P(N.x, N.y, N.z + 0.3, 0.12);
     const cover = P(COLUMN.x + 0.15, 2.95, COLUMN.z + 1.3, 0.03, 1.0);
     const table = P(COLUMN.x + 2.25, 2.95, COLUMN.z + 1.15, -0.1, 1.0);
-    const pane = P(PLAN_C.x + 2.4, 1.3, PLAN_C.z + 6.0, 0.1, 1, -0.6);
     return {
       N,
       D,
@@ -159,7 +145,6 @@ function layout(tall: boolean) {
       table,
       // the register and the record: two small tabs of glass beside the report
       tabs: [P(COLUMN.x - 1.75, 3.62, COLUMN.z + 1.45, 0.14, 1), P(COLUMN.x - 1.75, 3.02, COLUMN.z + 1.45, 0.14, 1)],
-      pane,
       shots: [
         { at: [0.2, 0, 0.2], yaw: 0.25, pitch: 1.05, fit: [13, 7.5], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
         { at: [o1.x + 0.1, 0, o1.z - 0.05], yaw: 0.42, pitch: 0.46, fit: [3.4, 1.6], rect: [0.36, 0.08, 0.96, 0.62], ap: 0.075, dim: 1, via: [4.5, 0.75, 2.2] },
@@ -167,7 +152,6 @@ function layout(tall: boolean) {
         { at: [flag.x, flag.y, flag.z], yaw: 0.12, pitch: 0.06, fit: [PW, PH], rect: [0.6, 0.07, 0.9, 0.79], ap: 0.065, dim: 1 },
         { at: [front.x, front.y, front.z], yaw: 0.12, pitch: 0.05, fit: [PW, PH], rect: [0.58, 0.05, 0.92, 0.83], ap: 0.065, dim: 1 },
         { at: [(cover.x + table.x) / 2, 2.95, (cover.z + table.z) / 2], yaw: -0.04, pitch: 0.06, fit: [4.15, 2.7], rect: [0.42, 0.06, 0.96, 0.7], ap: 0.04, dim: 1, arc: 0.8 },
-        { at: [pane.x, pane.y, pane.z], yaw: 0.1, pitch: 0.72, fit: [FW, FH], rect: [0.66, 0.3, 0.94, 0.76], ap: 0.022, dim: 1, via: [1.6, 8.5, -4.5] },
         { at: [COLUMN.x, 2.2, COLUMN.z + 0.5], yaw: -0.35, pitch: 0.42, fit: [15, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
       ] as Shot[],
     };
@@ -179,7 +163,6 @@ function layout(tall: boolean) {
   const front = P(N.x, N.y, N.z + 0.3, 0.04);
   const cover = P(COLUMN.x - 0.4, 2.2, COLUMN.z + 1.25, 0.08, 1.0);
   const table = P(COLUMN.x + 0.8, 3.1, COLUMN.z + 0.85, -0.12, 1.0);
-  const pane = P(PLAN_C.x + 0.2, 1.2, PLAN_C.z + 6.0, 0.04, 1, -0.65);
   return {
     N,
     D,
@@ -194,7 +177,6 @@ function layout(tall: boolean) {
     table,
     // side by side above the report, so their four corner buttons and the papers' have room
     tabs: [P(COLUMN.x - 0.95, 4.78, COLUMN.z + 1.7, 0.06, 1.0), P(COLUMN.x + 0.45, 4.78, COLUMN.z + 1.7, 0.06, 1.0)],
-    pane,
     shots: [
       { at: [-0.4, 0, -0.2], yaw: 0.2, pitch: 1.1, fit: [6.5, 11], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
       { at: [o1.x + 0.02, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [1.95, 1.0], rect: [0.03, 0.1, 0.97, 0.58], ap: 0.06, dim: 1, via: [3.2, 0.8, 2.6] },
@@ -202,7 +184,6 @@ function layout(tall: boolean) {
       { at: [flag.x, flag.y, flag.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.065, dim: 1 },
       { at: [front.x, front.y, front.z], yaw: 0.06, pitch: 0.05, fit: [PW, PH], rect: [0.1, 0.08, 0.9, 0.59], ap: 0.065, dim: 1 },
       { at: [(cover.x + table.x) / 2, (cover.y + table.y) / 2, (cover.z + table.z) / 2], yaw: -0.05, pitch: 0.06, fit: [3.05, 3.4], rect: [0.03, 0.27, 0.97, 0.72], ap: 0.035, dim: 1, arc: 0.8 },
-      { at: [pane.x, pane.y, pane.z], yaw: 0.04, pitch: 0.8, fit: [FW, FH], rect: [0.16, 0.3, 0.84, 0.55], ap: 0.022, dim: 1, via: [1.0, 9.5, -4.5] },
       { at: [COLUMN.x, 2.6, COLUMN.z + 0.4], yaw: -0.3, pitch: 0.4, fit: [8, 12], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
     ] as Shot[],
   };
@@ -400,48 +381,6 @@ export function createWorld(s: Shared): World<DrawingApi> {
   veil.visible = false;
   camera.add(veil);
 
-  // ---------- other fields: a plan of the same building ----------
-  const planTex = tex(PLAN_PX.w, PLAN_PX.h, drawPlanLight);
-  const planMat = sheetMaterial(planTex);
-  const plan = new THREE.Mesh(new THREE.PlaneGeometry(PLW, PLH), planMat);
-  plan.rotation.x = -Math.PI / 2;
-  plan.position.set(PLAN_C.x, 0, PLAN_C.z);
-  root.add(plan);
-  // two layers of markups, so one field's fade out while the next one's light
-  const MW = Math.round(PLAN_PX.w * MARKS_SCALE);
-  const MH = Math.round(PLAN_PX.h * MARKS_SCALE);
-  const fieldLayers = [0, 1].map(() => {
-    const t = tex(MW, MH, drawFieldMarks(firstField));
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(PLW, PLH),
-      new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new THREE.Color(0, 0, 0) }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(PLAN_C.x, 0.005, PLAN_C.z);
-    m.renderOrder = 2;
-    root.add(m);
-    return { m, t, field: firstField, k: 0 };
-  });
-  let layerOn = 0;
-  let fieldWant = firstField;
-  let fieldShown = firstField;
-  let fieldAt = -10;
-  const fieldPool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#ffb978"));
-  fieldPool.rotation.x = -Math.PI / 2;
-  fieldPool.position.y = 0.007;
-  fieldPool.renderOrder = 3;
-  root.add(fieldPool);
-  const fieldTex = tex(FIELD_PX.w, FIELD_PX.h, drawFieldPane(firstField));
-  const fieldMat = glassMaterial(fieldTex, FW, FH);
-  const fieldPane = new THREE.Group();
-  const fieldFace = new THREE.Mesh(rrPlane(FW, FH, 0.07), fieldMat);
-  fieldFace.renderOrder = 4.5;
-  fieldPane.add(fieldFace);
-  root.add(fieldPane);
-  const fieldThread = threadMesh();
-  root.add(fieldThread.mesh);
-  const fieldFrom = new THREE.Vector3();
-
   // ---------- size ----------
   let L: Layout = layout(s.view.tall);
   const resize = () => {
@@ -500,7 +439,6 @@ export function createWorld(s: Shared): World<DrawingApi> {
     // the drawing: a pool of light where the camera looks; the markups light as their step comes
     const kIn = tw(p, 0.3, 0.8);
     const kRead = (i: number) => tw(p, 1.05 + i * 0.13, 1.22 + i * 0.13);
-    const kFields = tw(p, 5.0, 5.6);
     sheetMat.uniforms.time.value = now;
     // the pool is in world coordinates: the scene's group sits at its own place in the world
     sheetMat.uniforms.pool.value.set(look.x, 0, look.z - (p < 1.5 ? 0 : 1.2)).add(root.position);
@@ -614,8 +552,6 @@ export function createWorld(s: Shared): World<DrawingApi> {
         const kH = tw(p, 4.0, 4.6);
         pose = mix(pose, L.hang, kH);
         gain *= lerp(1, 0.5, kH);
-        // at the last step the camera goes on past it: it fades, and is back for the end card
-        alpha *= 1 - kFields * (1 - tw(p, 6.2, 6.8));
       } else {
         fly = tw(p, 4.0 + i * 0.1, 4.42 + i * 0.1, E.io);
         if (fly <= 0 || !flyFrom[i].pose) flyFrom[i].pose = { ...pose };
@@ -770,69 +706,6 @@ export function createWorld(s: Shared): World<DrawingApi> {
       recordN = lines;
       recordTex.redraw(drawRecord(lines));
     }
-
-    // ---------- other fields ----------
-    plan.visible = kFields > 0.001;
-    planMat.uniforms.time.value = now;
-    planMat.uniforms.pool.value.set(look.x, 0, look.z).add(root.position);
-    planMat.uniforms.poolR.value = 5.5;
-    planMat.uniforms.gain.value = 1.05 * kFields;
-    // a new field: the next layer takes it and lights; the other fades
-    if (fieldWant !== fieldShown) {
-      fieldShown = fieldWant;
-      fieldAt = now;
-      layerOn = 1 - layerOn;
-      const on = fieldLayers[layerOn];
-      if (on.field !== fieldShown) {
-        on.field = fieldShown;
-        on.t.redraw(drawFieldMarks(fieldShown));
-      }
-      fieldTex.redraw(drawFieldPane(fieldShown));
-    }
-    const kMark = tw(p, 5.45, 5.85);
-    const kL = 1 - Math.exp(-dt * 7);
-    fieldLayers.forEach((layer, n) => {
-      layer.k = lerp(layer.k, n === layerOn ? 1 : 0, kL);
-      const g = 1.8 * layer.k * kMark;
-      (layer.m.material as THREE.MeshBasicMaterial).color.setRGB(g, g * 0.92, g * 0.82);
-      layer.m.visible = g > 0.01 && plan.visible;
-    });
-    const anchor = fieldSpot[fieldShown];
-    fieldPool.position.set(anchor.x, 0.007, anchor.z);
-    fieldPool.scale.setScalar(4.5);
-    (fieldPool.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.22 * kMark;
-    // the pane lifts off the plan where the first field's markups are, as the panes did at Read; a
-    // new field sends it back a little and brings it forward again with the new three things
-    const kPane = tw(p, 5.5, 6.0);
-    const since = now - fieldAt;
-    const kNew = fieldAt < 0 ? 1 : clamp(since / 0.55);
-    const born = P(anchor.x, 0.03, anchor.z, 0, 0.3, -Math.PI / 2);
-    const pose = mix(born, L.pane, kPane);
-    pose.y += Math.sin(kPane * Math.PI) * 0.6;
-    pose.rx = lerp(-Math.PI / 2, L.pane.rx, E.out(seg(kPane, 0.05, 0.85)));
-    pose.z -= (1 - E.out(kNew)) * 0.8;
-    pose.y -= (1 - E.out(kNew)) * 0.25;
-    // leaving for the end card it goes back down into the dark
-    const kLeave = tw(p, 6.05, 6.5);
-    apply(fieldPane, pose);
-    fieldPane.visible = kPane > 0.001 && kLeave < 0.999;
-    const fu = fieldMat.uniforms;
-    fu.opacity.value = seg(kPane, 0, 0.3) * (1 - kLeave);
-    fu.gain.value = fieldAt < 0 ? 1.25 : 1.25 * E.io(seg(since, 0.12, 0.5));
-    fu.rimK.value = 0.6 + (1 - kNew) * 0.8;
-    (fu.rim.value as THREE.Color).copy(AMBER);
-    fu.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + 0.7);
-    // its thread, from the field's markups to the foot of the pane
-    fieldFrom.copy(anchor);
-    paneFoot.set(0, -FH / 2, 0).applyQuaternion(qFlat.setFromEuler(fieldPane.rotation)).multiplyScalar(pose.s).add(fieldPane.position);
-    const tu = fieldThread.u;
-    (tu.p0.value as THREE.Vector3).copy(fieldFrom).setY(0.02);
-    (tu.p1.value as THREE.Vector3).copy(fieldFrom).setY(1.0);
-    (tu.p2.value as THREE.Vector3).copy(paneFoot).setY(paneFoot.y - 1.2);
-    (tu.p3.value as THREE.Vector3).copy(paneFoot);
-    tu.to.value = kPane * E.out(kNew);
-    tu.intensity.value = kPane * (1 - kLeave);
-    fieldThread.mesh.visible = tu.intensity.value > 0.002;
   };
 
   const cardRect = (i: number, out: Rect) =>
@@ -877,9 +750,6 @@ export function createWorld(s: Shared): World<DrawingApi> {
       },
       refuse: (i) => {
         refusedAt[i] = s.view.now;
-      },
-      setField: (i) => {
-        fieldWant = clamp(i, 0, fieldAnchor.length - 1);
       },
       cardRect,
       paperRect,

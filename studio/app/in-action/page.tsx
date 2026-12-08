@@ -3,13 +3,13 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { Footer } from "@/components/footer";
 import { InActionStage } from "@/components/in-action/stage";
-import { inActionPath, madeUpNote, openingCard, scenes, type Recording, type RecordingStep } from "@/lib/in-action";
+import { drawingDetail, examplesOf, inActionPath, madeUpNote, menu, navFields, scenes, type Recording, type RecordingStep } from "@/lib/in-action";
 import { pageMetadata } from "@/lib/seo";
 import styles from "./page.module.css";
 
 const title = "In action";
 const description =
-  "The studio's tools at work, drawn live on made-up data: an email becomes a job, an invoice goes out, a drawing becomes a report, and customers get an answer. A person keeps the step that matters.";
+  "The studio's tools at work, drawn live on made-up data. Pick a field and open its examples: a drawing becomes a report, an email becomes a job, an invoice goes out, and customers get an answer. A person keeps the step that matters.";
 
 // Not public yet: noindex, not in the sitemap, linked from no other page (Meow's call once it is accepted).
 export const metadata: Metadata = {
@@ -43,43 +43,51 @@ export default function InActionPage() {
       <main id="main" className={styles.main}>
         <h1 className="visually-hidden">Cavies Studio in action</h1>
         <InActionStage recordings={recordings} />
-        {/* Each scene as text: for screen readers, and for anyone without the 3D. */}
+        {/* Each field and its examples as text, in the navbar's order: for screen readers, and for
+            anyone without the 3D. */}
         <section className={`${styles.text} section-shell`} aria-labelledby="in-action-text">
-          <span className="eyebrow">{scenes.length > 1 ? "THE SCENES AS TEXT" : "THE SCENE AS TEXT"}</span>
-          {scenes.length > 1 && (
-            <h2 id="in-action-text">
-              <em>{openingCard.line}</em>
-            </h2>
-          )}
-          {scenes.map((scene, n) => {
-            const Line = scenes.length > 1 ? "h3" : "h2";
-            return (
-              <div key={scene.id} className={styles.scene}>
-                <Line id={scenes.length > 1 ? undefined : "in-action-text"}>
-                  <em>{scene.line}</em>
-                </Line>
-                <ol className={styles.steps} data-scene={n}>
-                  {scene.steps.map((step) => (
-                    <li key={step.id}>
-                      <strong>{step.name}</strong>
-                      <span>{step.text}</span>
-                      {step.list && (
-                        <dl className={styles.list}>
-                          {step.list.map((item) => (
-                            <div key={item.name}>
-                              <dt>{item.name}</dt>
-                              <dd>{item.items.join(". ")}.</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-                <p className={styles.tool}>{scene.tool}</p>
-              </div>
-            );
-          })}
+          <span className="eyebrow">THE FIELDS AS TEXT</span>
+          <h2 id="in-action-text">
+            <em>{menu.line}</em>
+          </h2>
+          {navFields.map((field, k) => (
+            <div key={field.id} className={styles.field}>
+              <h3>{field.name}</h3>
+              {field.things && (
+                <>
+                  <p className={styles.tool}>Read off a made-up level 1 plan:</p>
+                  <dl className={styles.list}>
+                    {field.things.map((t) => (
+                      <div key={t.label}>
+                        <dt>{t.label}</dt>
+                        <dd>{t.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className={styles.tool}>{drawingDetail}</p>
+                </>
+              )}
+              {examplesOf(k).map((n) => {
+                const scene = scenes[n];
+                return (
+                  <div key={scene.id} className={styles.scene}>
+                    <h4>
+                      <em>{scene.line}</em>
+                    </h4>
+                    <ol className={styles.steps} data-scene={n}>
+                      {scene.steps.map((step) => (
+                        <li key={step.id}>
+                          <strong>{step.name}</strong>
+                          <span>{step.text}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className={styles.tool}>{scene.tool}</p>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
           {/* The made-up line stays in view while any of the text is (every view says it once). */}
           <p className={styles.note}>{madeUpNote}</p>
         </section>

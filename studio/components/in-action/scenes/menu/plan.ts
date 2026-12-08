@@ -1,8 +1,9 @@
-// The last step's drawing: a made-up level 1 plan of the same building, in the same lines of light as
-// the elevation, with each field's markups on it, the pane that shows three things read off them, and
-// the two small tabs of glass that stand for the register and the record at Out.
+// The menu's drawing: a made-up level 1 plan of the building in the drawing scene, in the same lines of
+// light as its elevation, with each drawing field's markups on it and the pane that shows three things
+// read off them. Also the panes of the menu's other frames (a kind of work's examples).
 // Every room, size and mark here is made up. 1 px = 10 mm on a 2048 x 1448 sheet.
-import { fields, openings } from "@/lib/in-action/drawing";
+import { openings } from "@/lib/in-action/drawing";
+import { drawingFields as fields } from "@/lib/in-action/fields";
 import { font, rr, serif, txt, type Ctx } from "../../kit";
 
 export const PLAN_PX = { w: 2048, h: 1448 };
@@ -492,7 +493,7 @@ export function drawFieldPane(i: number) {
     ctx.fillStyle = L.faint;
     ctx.fillRect(44, 132, w - 88, 2);
     let y = 196;
-    f.things.forEach((t) => {
+    (f.things ?? []).forEach((t) => {
       txt(ctx, t.label, 44, y, font(700, 40), L.muted);
       txt(ctx, t.value, 44, y + 92, font(800, 84), L.amber);
       y += 172;
@@ -503,14 +504,33 @@ export function drawFieldPane(i: number) {
   };
 }
 
-// ---------- the tabs at Out ----------
-export const TAB_PX = { w: 640, h: 240 };
-/** A small tab of dark glass: a paper's name in light, and its file (large: it is small on a phone). */
-export function drawTab(title: string, file: string) {
+// ---------- a kind of work's frame ----------
+export const EXAMPLE_PX = { w: 900, h: 560 };
+/** A pane of glass for one example of a kind of work: the field's name, the example's line in the
+ * serif, and its tag. Light on dark, as every pane before paper. */
+export function drawExamplePane(field: string, line: string, tag: string) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, title, 40, 104, font(800, 72), L.text);
-    txt(ctx, file, 40, 190, font(700, 52), L.muted);
+    txt(ctx, field.toUpperCase(), 48, 82, font(800, 30), L.muted);
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(48, 112, w - 96, 2);
+    // the line, wrapped to the pane
+    ctx.font = serif(76);
+    const words = line.split(" ");
+    const lines: string[] = [];
+    let cur = "";
+    for (const word of words) {
+      const next = cur ? `${cur} ${word}` : word;
+      if (cur && ctx.measureText(next).width > w - 96) {
+        lines.push(cur);
+        cur = word;
+      } else cur = next;
+    }
+    if (cur) lines.push(cur);
+    lines.slice(0, 3).forEach((l, k) => txt(ctx, l, 48, 210 + k * 86, serif(76), L.text));
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(48, h - 92, w - 96, 2);
+    txt(ctx, tag, 48, h - 40, font(700, 32), L.amber);
   };
 }

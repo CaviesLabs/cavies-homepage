@@ -1,17 +1,14 @@
 "use client";
 
-// Scene "A marked-up drawing becomes a report": the visitor's presses. The pane presses at Your step,
-// the papers' buttons at Out and the fields' row at the last step. Real buttons that ride on the 3D
+// Scene "A marked-up drawing becomes a report": the visitor's presses. The pane presses at Your step
+// and the papers' buttons at Out. Real buttons that ride on the 3D
 // (their places come from world.ts each frame); the shell (../../stage.tsx) does the rest.
 import { Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   allApprovedMessage,
   approveFirstMessage,
   blockedMessage,
-  fields,
-  firstField,
   openings,
   outPapers,
   sceneSteps,
@@ -21,12 +18,10 @@ import styles from "../../stage.module.css";
 import type { OverlayProps, Rect } from "../../types";
 // Types only: the 3D (and three.js) loads apart from this file.
 import type { DrawingApi } from "./world";
-import own from "./overlay.module.css";
 
 const stepOf = (id: string) => sceneSteps.findIndex((s) => s.id === id) + 1;
 const APPROVE = stepOf("approve");
 const OUT = stepOf("out");
-const FIELDS = stepOf("fields");
 const complete = openings.map((o) => o.height !== null);
 const stoppedIndex = complete.indexOf(false);
 
@@ -38,7 +33,7 @@ function frontOf(approved: boolean[], chosen: number | null) {
   return pending >= 0 ? pending : Math.max(0, stoppedIndex);
 }
 
-export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shellClose, wordsSlot }: OverlayProps<DrawingApi>) {
+export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shellClose }: OverlayProps<DrawingApi>) {
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const paperRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pressesRef = useRef<HTMLDivElement>(null);
@@ -47,14 +42,13 @@ export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shel
   // the paper brought close, and the step it was brought close at: changing step puts it back
   const [closeAt, setCloseAt] = useState({ j: -1, step: 0 });
   const close = closeAt.step === step ? closeAt.j : -1;
-  const [field, setField] = useState(firstField);
   const front = frontOf(approved, chosen);
   const allApproved = approved.every((a, i) => a || !complete[i]);
 
   // the latest of everything, for the frame hook and the held press
-  const live = useRef({ step, front, approved, close, field });
+  const live = useRef({ step, front, approved, close });
   useEffect(() => {
-    live.current = { step, front, approved, close, field };
+    live.current = { step, front, approved, close };
   });
   // A press on the pane asked forward before it has arrived waits, then lands.
   const heldRef = useRef(-1);
@@ -69,9 +63,8 @@ export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shel
     api.setApprovals(s.approved);
     api.setFront(s.front);
     api.setClose(s.close);
-    api.setField(s.field);
   };
-  useEffect(() => push(world()), [approved, front, close, field]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => push(world()), [approved, front, close]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Next waits at Your step until the complete openings are approved.
   useEffect(() => {
@@ -164,8 +157,6 @@ export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shel
     pressRef.current = pressCard;
   });
 
-  const f = fields[field];
-
   return (
     <>
       <div ref={pressesRef} className={styles.presses}>
@@ -226,30 +217,6 @@ export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shel
           </button>
         ))}
       </div>
-
-      {step === FIELDS &&
-        wordsSlot &&
-        createPortal(
-          <div className={own.fields}>
-            <div className={own.row} role="group" aria-label="Fields">
-              {fields.map((x, i) => (
-                <button
-                  key={x.name}
-                  type="button"
-                  className={own.field}
-                  aria-pressed={i === field}
-                  onClick={() => setField(i)}
-                >
-                  {x.name}
-                </button>
-              ))}
-            </div>
-            <p className="visually-hidden" aria-live="polite">
-              {`${f.name}, read off the plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.`}
-            </p>
-          </div>,
-          wordsSlot,
-        )}
     </>
   );
 }

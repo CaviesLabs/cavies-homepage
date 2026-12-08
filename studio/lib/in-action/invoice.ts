@@ -94,6 +94,7 @@ export const press = {
 
 export const invoiceScene: SceneInfo = {
   id: "invoice",
+  field: "office",
   line: sceneLine,
   tag: "Invoicing, sample data",
   tool: "Shown: a workflow that drafts each invoice from a sheet of clients, on made-up data.",

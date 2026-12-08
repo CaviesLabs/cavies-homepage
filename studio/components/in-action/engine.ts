@@ -1,37 +1,53 @@
 // The shared stage of the /in-action page: one renderer, one camera, the lens, the haze and the dust,
-// and the scenes' 3D, each loaded only when the visitor nears it. See docs/in-action.md.
+// the menu's 3D (the plan and each kind of work's frame), and the scenes' 3D, each loaded only when the
+// visitor opens its field. See docs/in-action.md.
 //
-// One number drives the page: p, from 0 (the opening card) to the end card. Stop k is p = k. Every
-// scene owns a run of stops (lib/in-action, sceneStart) and gets its own p (0 before its first step,
-// steps + 1 after its last). Moving from k - 1 to k plays stop k over its scene's duration; Back plays
-// it in reverse at three times the speed. The camera flies from one stop's shot to the next.
+// The camera runs on a track: stop 0 is the menu (the field picked), then the open example's steps
+// 1..n, then n + 1, the end of the example. The track's number p drives the scene: moving from k - 1 to
+// k plays stop k over the scene's duration; Back plays it in reverse at three times the speed. The camera
+// flies from one stop's shot to the next. A jump that is not a step (another field picked, from the
+// menu or from inside an example, or "More examples") is one flight from wherever the camera is to the
+// new field's shot.
 import * as THREE from "three";
 import { FOG, dust, glowMaterial } from "./fx";
 import { E, canvasTex, clamp, lerp, seg, type CanvasTexture } from "./kit";
 import { createLens } from "./post";
+import type { MenuApi, MenuModule, MenuWorld } from "./scenes/menu/world";
 import type { Rect, Shared, Shot, World, WorldModule } from "./types";
 
-/** A scene as the stage knows it: how many steps, and how to fetch its 3D. */
-export type ScenePlan = { steps: number; load: () => Promise<WorldModule> };
+/** A scene as the stage knows it: how many steps, how to fetch its 3D, and where it sits. */
+export type ScenePlan = { steps: number; load: () => Promise<WorldModule>; at: [number, number, number] };
+
+/** Where the visitor is: the field picked (null before a pick), the example open (null at the menu)
+ * and the example's stop (0 is the field, 1..n its steps, n + 1 its end). */
+export type Route = { field: number | null; scene: number | null; stop: number };
 
 export type EngineHandle = {
-  go: (target: number) => void;
-  /** The page's p. */
+  go: (route: Route) => void;
+  /** The scenes to fetch and keep (the field's examples); the others are freed. */
+  want: (scenes: number[]) => void;
+  /** The open example's p. */
   position: () => number;
-  /** Scene i's own p, from the page's. */
+  /** The camera has landed: no step plays and no jump flies. */
+  settled: () => boolean;
+  /** Scene i's own p. */
   local: (i: number) => number;
   /** Scene i's 3D handle once it has loaded, else null. */
   api: (i: number) => unknown;
+  /** The menu's handle once it has loaded, else null. */
+  menu: () => MenuApi | null;
   setPointer: (x: number, y: number) => void;
   frame: (dt: number, time: number) => void;
   resize: () => void;
   dispose: () => void;
 };
 
-/** How far apart the scenes sit in the world, so one is never seen inside another. */
-const SPACING = 90;
-
-export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () => void): EngineHandle {
+export function createEngine(
+  host: HTMLElement,
+  loadMenu: () => Promise<MenuModule>,
+  plans: ScenePlan[],
+  onLost: () => void,
+): EngineHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -56,20 +72,6 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
   scene.add(camera);
   const lens = createLens(renderer, maxDpr >= 2 ? 2 : 4);
 
-  // The stops: 0 the opening card, each scene's steps, the end card.
-  const start: number[] = [];
-  plans.forEach((s, i) => start.push(i === 0 ? 1 : start[i - 1] + plans[i - 1].steps));
-  const END = 1 + plans.reduce((n, s) => n + s.steps, 0);
-  const ownerOf = (stop: number) => {
-    if (stop <= 0) return 0;
-    for (let i = plans.length - 1; i >= 0; i--) if (stop >= start[i]) return i;
-    return 0;
-  };
-  /** Scene i's own p for the page's q. */
-  const localOf = (i: number, q: number) => clamp(q - start[i] + 1, 0, plans[i].steps + 1);
-  /** Scene i's own stop for the page's stop k (0 before, steps + 1 after). */
-  const stopIn = (i: number, k: number) => (k >= END ? plans[i].steps + 1 : clamp(k - start[i] + 1, 0, plans[i].steps + 1));
-
   // A warm haze behind whatever the camera looks at, and dust in the air round the scene in view.
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#b8764a"));
   haze.renderOrder = 1;
@@ -81,24 +83,19 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
   let width = 1;
   let height = 1;
   let tall = false;
-  let p = 0;
-  let goal = 0;
   const pointer = new THREE.Vector2();
   const pointerSmooth = new THREE.Vector2();
   const look = new THREE.Vector3();
   const view = { width, height, tall, look, now: 0 };
 
-  // ---------- the scenes' 3D, loaded when the visitor nears them ----------
-  const worlds: (World | null)[] = plans.map(() => null);
-  const loading: boolean[] = plans.map(() => false);
-  const roots: THREE.Group[] = plans.map((_, i) => {
-    const g = new THREE.Group();
-    g.position.x = i * SPACING;
-    g.visible = false;
-    scene.add(g);
-    return g;
-  });
-  const textures: CanvasTexture[][] = plans.map(() => []);
+  // ---------- where the visitor is ----------
+  let field: number | null = null;
+  /** The open example (its track), or null at the menu. */
+  let track: number | null = null;
+  let p = 0;
+  let goal = 0;
+
+  // ---------- the menu and the scenes' 3D ----------
   const corner = new THREE.Vector3();
   const rectOf = (g: THREE.Object3D, w: number, h: number, out: Rect) => {
     if (!g.visible) return false;
@@ -134,9 +131,77 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
     return true;
   };
   let disposed = false;
+  // canvases go up to the GPU a few at a time before they are first seen, not all in one frame
   const warm: CanvasTexture[] = [];
+  const shared = (root: THREE.Group, own: CanvasTexture[]): Shared => ({
+    scene,
+    camera,
+    root,
+    tex: (w, h, d) => {
+      const t = canvasTex(w, h, d, aniso);
+      own.push(t);
+      warm.push(t);
+      return t;
+    },
+    rectOf,
+    coarse,
+    view,
+  });
+  /** Compiles what a group draws before it is first shown (the shaders build off the main thread where
+   * the browser can), so opening a field or an example does not stall a frame. */
+  const prepare = (root: THREE.Group, done: () => void) => {
+    const hidden: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    let promise: Promise<unknown>;
+    try {
+      promise = renderer.compileAsync(root, camera, scene);
+    } catch {
+      promise = Promise.resolve();
+    }
+    hidden.forEach((o) => (o.visible = false));
+    promise.then(() => !disposed && done(), () => !disposed && done());
+  };
+
+  const menuRoot = new THREE.Group();
+  menuRoot.visible = false;
+  scene.add(menuRoot);
+  const menuTextures: CanvasTexture[] = [];
+  let menuWorld: MenuWorld | null = null;
+  let menuReady = false;
+  loadMenu()
+    .then((m) => {
+      if (disposed) return;
+      // a frame apart from the fonts' and the engine's arrival
+      requestAnimationFrame(() => {
+        if (disposed) return;
+        menuWorld = m.createMenu(shared(menuRoot, menuTextures));
+        menuWorld.api.setField(field);
+        prepare(menuRoot, () => (menuReady = true));
+      });
+    })
+    .catch(() => onLost());
+
+  const worlds: (World | null)[] = plans.map(() => null);
+  const prepared: boolean[] = plans.map(() => false);
+  const loading: boolean[] = plans.map(() => false);
+  const roots: THREE.Group[] = plans.map((pl) => {
+    const g = new THREE.Group();
+    g.position.set(...pl.at);
+    g.visible = false;
+    scene.add(g);
+    return g;
+  });
+  const textures: CanvasTexture[][] = plans.map(() => []);
   // a load that comes back after its scene was freed again is dropped
   const gen: number[] = plans.map(() => 0);
+  let wanted = new Set<number>();
+  /** Scene i can be flown into: built, compiled and its canvases on the GPU. */
+  const ready = (i: number) => !!worlds[i] && prepared[i] && !textures[i].some((t) => warm.includes(t));
   const load = (i: number) => {
     if (i < 0 || i >= plans.length || worlds[i] || loading[i]) return;
     loading[i] = true;
@@ -145,32 +210,22 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
       .load()
       .then((m) => {
         if (disposed || gen[i] !== g) return;
-        loading[i] = false;
-        const shared: Shared = {
-          scene,
-          camera,
-          root: roots[i],
-          tex: (w, h, d) => {
-            const t = canvasTex(w, h, d, aniso);
-            textures[i].push(t);
-            return t;
-          },
-          rectOf,
-          coarse,
-          view,
-        };
-        worlds[i] = m.createWorld(shared);
-        // its canvases go up to the GPU a few at a time before they are first seen, not all in the
-        // frame where they first show
-        warm.push(...textures[i]);
+        // built in a frame of its own, not in the one that fetched it
+        requestAnimationFrame(() => {
+          if (disposed || gen[i] !== g) return;
+          loading[i] = false;
+          worlds[i] = m.createWorld(shared(roots[i], textures[i]));
+          prepare(roots[i], () => {
+            if (gen[i] === g) prepared[i] = true;
+          });
+        });
       })
       .catch(() => onLost());
   };
-  // Freed: a scene two or more scenes from both the one in view and the goal gives back its 3D (its
-  // meshes, materials and canvases). It loads again if the visitor comes back.
   const free = (i: number) => {
     gen[i]++;
     loading[i] = false;
+    prepared[i] = false;
     const w = worlds[i];
     if (!w) return;
     worlds[i] = null;
@@ -191,13 +246,6 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
     }
     textures[i] = [];
   };
-  // Near: the scene in view and the ones a step either side of the goal.
-  const nearLoad = () => {
-    for (const k of [goal - 1, goal, goal + 1, Math.ceil(p)]) load(ownerOf(clamp(k, 0, END)));
-    const here = ownerOf(clamp(Math.round(p), 0, END));
-    const there = ownerOf(goal);
-    for (let i = 0; i < plans.length; i++) if ((worlds[i] || loading[i]) && Math.abs(i - here) >= 2 && Math.abs(i - there) >= 2) free(i);
-  };
 
   const resize = () => {
     width = Math.max(1, host.clientWidth);
@@ -213,6 +261,7 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
     view.width = width;
     view.height = height;
     view.tall = tall;
+    menuWorld?.resize();
     worlds.forEach((w) => w?.resize?.());
   };
   resize();
@@ -239,54 +288,94 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
     out.pos.copy(out.look).addScaledVector(dir, d);
     out.focus = d;
   };
-  /** The shot for the page's stop k, and the scene it belongs to. */
-  const shotAt = (k: number): { shot: Shot; i: number } | null => {
-    const i = k >= END ? plans.length - 1 : ownerOf(k);
-    const w = worlds[i];
-    if (!w) return null;
-    return { shot: w.shots(tall)[stopIn(i, k)], i };
+  /** The shot for the track's stop k: 0 is the menu's, for the field picked. */
+  const shotAt = (k: number): { shot: Shot; origin: THREE.Vector3 } | null => {
+    if (k <= 0 || track === null) return menuWorld ? { shot: menuWorld.shot(field, tall), origin: menuRoot.position } : null;
+    const w = worlds[track];
+    return w ? { shot: w.shots(tall)[clamp(k, 0, w.steps + 1)], origin: roots[track].position } : null;
   };
-  /** The seconds and the flight share for entering the page's stop k. */
+  /** The seconds and the flight share for entering the track's stop k. */
   const stepOf = (k: number) => {
-    const i = k >= END ? plans.length - 1 : ownerOf(k);
-    const w = worlds[i];
-    const s = stopIn(i, k);
-    return { duration: w?.duration[s] ?? 2.5, flight: w?.flight[s] ?? ([0, 1] as [number, number]) };
+    const w = track === null ? null : worlds[track];
+    return { duration: w?.duration[k] ?? 2.5, flight: w?.flight[k] ?? ([0, 1] as [number, number]) };
   };
+  const lastStop = () => (track === null ? 0 : plans[track].steps + 1);
+
+  // Where the camera is, before it breathes: a jump flies from here.
+  const cur = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 5, ap: 0.03, dim: 1 };
+  let placed = false;
+  const from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 5, ap: 0.03, dim: 1 };
+  /** A jump: how far it has flown (1 is landed) and over how many seconds. */
+  let jumpK = 1;
+  let jumpS = 1;
+  /** A scene the camera is leaving by a jump: posed where it was until the camera is away. */
+  let ghost: { i: number; p: number } | null = null;
+  const jump = (seconds: number) => {
+    if (!placed) return;
+    from.pos.copy(cur.pos);
+    from.look.copy(cur.look);
+    from.focus = cur.focus;
+    from.ap = cur.ap;
+    from.dim = cur.dim;
+    jumpK = 0;
+    jumpS = seconds;
+  };
+
   const via = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
   let focusNow = 5;
   let apNow = 0.03;
   let dimNow = 1;
-  let viewing = 0;
+  /** The scene the camera looks at, or -1 for the menu. */
+  let viewing = -1;
 
   const placeCamera = (time: number) => {
-    const b = clamp(Math.ceil(p - 1e-6), 0, END);
+    const b = clamp(Math.ceil(p - 1e-6), 0, lastStop());
     const a = Math.max(0, b - 1);
     const A = shotAt(a);
     const B = shotAt(b) ?? A;
     if (!A || !B) return false;
     const [f0, f1] = stepOf(b).flight;
     const k = b === 0 ? 1 : E.io(seg(p - a, f0, f1));
-    camFor(A.shot, roots[A.i].position, camA);
-    camFor(B.shot, roots[B.i].position, camB);
-    viewing = k < 0.5 ? A.i : B.i;
-    look.lerpVectors(camA.look, camB.look, k);
-    if (B.shot.via) {
+    camFor(A.shot, A.origin, camA);
+    camFor(B.shot, B.origin, camB);
+    viewing = (k < 0.5 ? a : b) === 0 || track === null ? -1 : track;
+    cur.look.lerpVectors(camA.look, camB.look, k);
+    if (B.shot.via && b > 0) {
       // a swoop: a quadratic path through a point near the given one
-      via.set(B.shot.via[0], B.shot.via[1], B.shot.via[2]).add(roots[B.i].position);
+      via.set(B.shot.via[0], B.shot.via[1], B.shot.via[2]).add(B.origin);
       const u = 1 - k;
-      camera.position
+      cur.pos
         .copy(camA.pos)
         .multiplyScalar(u * u)
         .addScaledVector(via, 2 * u * k)
         .addScaledVector(camB.pos, k * k);
     } else {
-      camera.position.lerpVectors(camA.pos, camB.pos, k);
-      camera.position.y += Math.sin(k * Math.PI) * (B.shot.arc ?? 0);
+      cur.pos.lerpVectors(camA.pos, camB.pos, k);
+      cur.pos.y += Math.sin(k * Math.PI) * (B.shot.arc ?? 0);
     }
-    focusNow = lerp(camA.focus, camB.focus, k);
-    apNow = lerp(A.shot.ap, B.shot.ap, k);
-    dimNow = lerp(A.shot.dim, B.shot.dim, k);
+    cur.focus = lerp(camA.focus, camB.focus, k);
+    cur.ap = lerp(A.shot.ap, B.shot.ap, k);
+    cur.dim = lerp(A.shot.dim, B.shot.dim, k);
+    // a jump: from where the camera was to here, rising over the way
+    if (jumpK < 1) {
+      const j = E.io(jumpK);
+      const far = from.pos.distanceTo(cur.pos);
+      cur.pos.lerpVectors(from.pos, cur.pos, j);
+      cur.pos.y += Math.sin(j * Math.PI) * Math.min(6, far * 0.12);
+      tmp.copy(cur.look);
+      cur.look.lerpVectors(from.look, tmp, j);
+      cur.focus = lerp(from.focus, cur.focus, j);
+      cur.ap = lerp(from.ap, cur.ap, j);
+      cur.dim = lerp(from.dim, cur.dim, j);
+      if (j < 0.5 && ghost) viewing = ghost.i;
+    }
+    placed = true;
+    look.copy(cur.look);
+    camera.position.copy(cur.pos);
+    focusNow = cur.focus;
+    apNow = cur.ap;
+    dimNow = cur.dim;
     // At rest it breathes and leans with the pointer.
     pointerSmooth.lerp(pointer, 0.05);
     const yaw = Math.sin(time * 0.13) * 0.022 + pointerSmooth.x * 0.05;
@@ -316,13 +405,13 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
   let frames = 0;
   const frame = (dt: number, time: number) => {
     view.now = time;
-    nearLoad();
     for (let n = 0; n < 2 && warm.length; n++) renderer.initTexture(warm.shift()!);
-    if (p !== goal) {
+    if (!menuReady) return;
+    if (p !== goal && track !== null) {
       if (goal > p) {
-        const entering = Math.min(END, Math.floor(p + 1e-6) + 1);
-        // never fly into a scene whose 3D has not arrived yet: wait at the stop before it
-        if (worlds[entering >= END ? plans.length - 1 : ownerOf(entering)]) {
+        const entering = Math.min(lastStop(), Math.floor(p + 1e-6) + 1);
+        // never fly into a scene whose 3D has not arrived yet: wait at the field
+        if (ready(track)) {
           const rush = goal - p > 1.001 ? 3 : 1;
           p = Math.min(goal, p + (dt / stepOf(entering).duration) * rush);
         }
@@ -331,15 +420,25 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
         p = Math.max(goal, p - (dt / stepOf(leaving).duration) * 3);
       }
     }
+    if (jumpK < 1) jumpK = Math.min(1, jumpK + dt / jumpS);
+    if (ghost && jumpK >= 1) {
+      ghost = null;
+      keep();
+    }
     if (!placeCamera(time)) return;
-    // Each scene near the camera is posed for its own p; the others are hidden and cost nothing.
+    // The menu shows while the camera is at a field or flying from it; an example's scene shows from
+    // the moment the camera leaves for it. The rest are hidden and cost nothing.
+    menuRoot.visible = p < 1 - 1e-6;
+    if (menuRoot.visible) menuWorld!.place(dt);
     worlds.forEach((w, i) => {
-      const near = w && p >= start[i] - 1 - 1e-6 && p <= start[i] + plans[i].steps + 1e-6;
-      roots[i].visible = !!near;
-      if (w && near) w.place(localOf(i, p), dt);
+      const own = i === track && (p > 1e-6 || goal > 0);
+      const left = ghost?.i === i && i !== track;
+      roots[i].visible = !!w && (own || left);
+      if (w && roots[i].visible) w.place(own ? p : ghost!.p, dt);
     });
-    motes.points.position.copy(roots[viewing].position);
-    const w = worlds[viewing];
+    if (viewing >= 0) motes.points.position.copy(roots[viewing].position);
+    else if (menuWorld) motes.points.position.set(...menuWorld.origin(field));
+    const w = viewing >= 0 ? worlds[viewing] : null;
     const focus = w?.focus ? w.focus(focusNow) : focusNow;
     // a lens's blur is a share of the frame: it is set for the stage's height
     const ap = apNow * (tall ? 0.8 : 1);
@@ -369,6 +468,7 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
     disposed = true;
     canvas.removeEventListener("webglcontextlost", lost);
     worlds.forEach((w) => w?.dispose());
+    menuWorld?.dispose();
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh || (o as THREE.Points).isPoints) {
@@ -377,6 +477,7 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
       }
     });
     textures.flat().forEach((t) => t.dispose());
+    menuTextures.forEach((t) => t.dispose());
     lens.dispose();
     // the context goes now, not when the garbage collector finds it (the lost listener is gone above)
     renderer.forceContextLoss();
@@ -384,14 +485,51 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
     canvas.remove();
   };
 
+  /** Fetch what is wanted and the open example; free the rest (not the scene being left). */
+  const keep = () => {
+    for (let i = 0; i < plans.length; i++) {
+      if (wanted.has(i) || i === track) load(i);
+      else if ((worlds[i] || loading[i]) && ghost?.i !== i) free(i);
+    }
+  };
+
   return {
-    go: (t) => {
-      goal = clamp(Math.round(t), 0, END);
-      nearLoad();
+    go: (r) => {
+      const fieldChanged = r.field !== field;
+      field = r.field;
+      menuWorld?.api.setField(field);
+      const scene = r.scene === null || r.scene < 0 || r.scene >= plans.length ? null : r.scene;
+      const away = track !== null && p > 1e-3;
+      if (scene === null && track !== null && !fieldChanged && p <= 1.001) {
+        // Back from an example's first step: the flight plays back to the field
+        goal = 0;
+      } else if (scene !== track || (scene !== null && r.stop === 0 && p > 1.001)) {
+        // another example, the menu, or back to the field from deep inside: one flight from here
+        if (away) {
+          jump(2.2);
+          ghost = { i: track!, p };
+          p = 0;
+          goal = 0;
+        } else if (fieldChanged) jump(1.6);
+        if (ghost && ghost.i === scene) ghost = null;
+        track = scene;
+        if (away || track === null) p = 0;
+        goal = track === null ? 0 : clamp(Math.round(r.stop), 0, lastStop());
+      } else {
+        if (fieldChanged && !away) jump(1.6);
+        goal = track === null ? 0 : clamp(Math.round(r.stop), 0, lastStop());
+      }
+      keep();
+    },
+    want: (list) => {
+      wanted = new Set(list);
+      keep();
     },
     position: () => p,
-    local: (i) => localOf(i, p),
+    settled: () => p === goal && jumpK >= 1 && menuReady && (track === null || goal === 0 || ready(track)),
+    local: (i) => (i === track ? p : ghost?.i === i ? ghost.p : 0),
     api: (i) => worlds[i]?.api ?? null,
+    menu: () => (menuReady && menuWorld ? menuWorld.api : null),
     setPointer: (x, y) => pointer.set(clamp(x, -1, 1), clamp(y, -1, 1)),
     frame,
     resize,

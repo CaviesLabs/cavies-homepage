@@ -94,6 +94,7 @@ export const press = {
 
 export const emailScene: SceneInfo = {
   id: "email",
+  field: "office",
   line: sceneLine,
   tag: "Job set-up, sample data",
   tool: "Shown: a workflow that turns an email into a job, on made-up data.",

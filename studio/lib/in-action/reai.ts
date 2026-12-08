@@ -100,6 +100,7 @@ export const press = {
 
 export const reaiScene: SceneInfo = {
   id: "reai",
+  field: "assistants",
   line: sceneLine,
   tag: "Reai, in a trial, sample conversation",
   tool: "Shown: Reai, the studio's own assistant for property agents, in a trial.",

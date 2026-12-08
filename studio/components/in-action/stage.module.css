@@ -93,6 +93,62 @@
   margin-right: 0.4em;
 }
 
+/* the navbar: one quiet row at the top of the stage, in the small mono type, the current field in lime.
+   It scrolls sideways when it does not fit (on a phone), with the current field kept in view. */
+.fieldNav {
+  position: absolute;
+  z-index: 3;
+  top: calc(clamp(16px, 3.4vh, 32px) - 13px);
+  right: calc(var(--side) - 10px);
+  max-width: calc(100% - 2 * var(--side) - 290px);
+}
+.fieldRow {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.fieldRow::-webkit-scrollbar {
+  display: none;
+}
+.fieldItem {
+  position: relative;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--stage-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+  transition: color 200ms ease;
+}
+.fieldItem:hover {
+  color: var(--stage-text);
+}
+.fieldItem[aria-current] {
+  color: var(--lime);
+}
+.fieldItem[aria-current]::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  height: 1px;
+  background: var(--lime);
+}
+.fieldItem:focus-visible {
+  outline-offset: -3px;
+}
+
 /* the words: one big serif line bottom left, one small line under it */
 .words {
   position: absolute;
@@ -156,6 +212,61 @@
 }
 .stage[data-settled="true"] .small {
   opacity: 1;
+}
+/* the made-up line, at the menu before a field is picked */
+.menuNote {
+  margin-top: 10px;
+  max-width: 560px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--stage-muted);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transition: opacity 700ms ease 400ms;
+}
+.stage[data-settled="true"] .menuNote {
+  opacity: 1;
+}
+/* a field's examples: a press for each, with its line */
+.examples {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 18px;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 600ms ease 300ms;
+}
+.stage[data-settled="true"] .examples {
+  opacity: 1;
+}
+.example {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 18px 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 245, 155, 0.55);
+  background: rgba(6, 5, 7, 0.6);
+  color: var(--stage-text);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: left;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+.example svg {
+  flex-shrink: 0;
+  color: var(--lime);
+}
+.example:hover {
+  background: var(--lime);
+  color: var(--ink);
+}
+.example:hover svg {
+  color: var(--ink);
 }
 .message {
   max-width: 560px;
@@ -433,10 +544,10 @@
   }
 }
 
-/* the recording's button, top right at Out */
+/* the recording's button, top right at Out, under the navbar */
 .watch {
   position: absolute;
-  top: clamp(14px, 3.2vh, 30px);
+  top: calc(clamp(14px, 3.2vh, 30px) + 52px);
   right: var(--side);
   display: inline-flex;
   align-items: center;
@@ -679,6 +790,36 @@
 .stillHint {
   color: var(--stage-muted);
 }
+.stillField {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid rgba(244, 236, 223, 0.16);
+}
+.stillName {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.stillField .stillHint {
+  max-width: 640px;
+}
+.stillSteps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 1.4em;
+  max-width: 640px;
+  justify-self: center;
+  text-align: left;
+  color: var(--stage-muted);
+  font-size: 14px;
+}
 .note {
   font-size: 12px;
   color: var(--stage-muted);
@@ -731,8 +872,30 @@
     min-width: 112px;
     font-size: 15px;
   }
+  /* on a phone the navbar takes the top row beside the mark, and the step and tag sit under them */
+  .chrome {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .fieldNav {
+    top: calc(clamp(16px, 3.4vh, 32px) - 10px);
+    left: calc(var(--side) + 40px);
+    right: 0;
+    max-width: none;
+  }
+  .fieldRow {
+    padding-right: 16px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 28px), transparent);
+  }
+  .examples {
+    margin-top: 12px;
+  }
+  .example {
+    font-size: 14px;
+  }
   .watch {
-    top: 76px;
+    top: 64px;
     padding: 0 12px;
     font-size: 10px;
   }

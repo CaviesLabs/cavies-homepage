@@ -1,12 +1,16 @@
-// The /in-action page: live 3D scenes of the studio's real work, one after another.
-// This file holds the page's own words and the list of scenes. Each scene's words and made-up data
-// are in their own file beside this one (drawing.ts for "A marked-up drawing becomes a report").
-// The shell (the counter top left, the ticks, Next and Back, the fallback and the text version)
-// reads everything from `scenes`. See docs/in-action.md, "Adding a scene".
+// The /in-action page: live 3D scenes of the studio's real work. The page opens on a menu: the visitor
+// picks a field in the navbar, sees that field's examples, and opens one. This file holds the page's
+// own words, the list of scenes and the navbar's fields. Each scene's words and made-up data are in
+// their own file beside this one (drawing.ts for "A marked-up drawing becomes a report"); the fields
+// are in fields.ts. The shell (the navbar, the counter top left, the ticks, Next and Back, the fallback
+// and the text version) reads everything from here. See docs/in-action.md, "Adding a scene".
 import { drawingScene } from "./drawing";
 import { emailScene } from "./email";
+import { fields, type Field } from "./fields";
 import { invoiceScene } from "./invoice";
 import { reaiScene } from "./reai";
+
+export { drawingDetail, drawingFields, fields, type Field, type Thing } from "./fields";
 
 export const inActionPath = "/in-action";
 
@@ -42,7 +46,9 @@ export type Recording = {
 export type SceneInfo = {
   /** The folder of its 3D and its presses: components/in-action/scenes/<id>/. */
   id: string;
-  /** The scene's one line (the text version's heading, the fallback's line). */
+  /** The field it belongs to (an id in fields.ts): it shows as a press in that field. */
+  field: string;
+  /** The scene's one line (its press in the field, the text version's heading, the fallback's line). */
   line: string;
   /** Under the studio's mark, in small type, at every step of the scene. */
   tag: string;
@@ -54,38 +60,33 @@ export type SceneInfo = {
   recording?: Recording;
 };
 
-/** The scenes in the order the visitor meets them. */
+/** Every scene. Their order inside a field is their order here. */
 export const scenes: SceneInfo[] = [emailScene, invoiceScene, drawingScene, reaiScene];
 
-/** Where each scene starts among the stops: stop 0 is the opening card, then every scene's steps, then
- * the end card. sceneStart[i] is the stop of scene i's first step. */
-export const sceneStart: number[] = scenes.reduce<number[]>(
-  (acc, s, i) => (acc.push(i === 0 ? 1 : acc[i - 1] + scenes[i - 1].steps.length), acc),
-  [],
-);
-/** The last stop: the end card. */
-export const endStop = 1 + scenes.reduce((n, s) => n + s.steps.length, 0);
-/** The scene a stop belongs to and the step within it (1 is its first), or null for the cards. */
-export function sceneAt(stop: number): { scene: number; step: number } | null {
-  if (stop <= 0 || stop >= endStop) return null;
-  for (let i = scenes.length - 1; i >= 0; i--)
-    if (stop >= sceneStart[i]) return { scene: i, step: stop - sceneStart[i] + 1 };
-  return null;
-}
+/** The navbar: the fields with something to show, in the order of fields.ts. */
+export const navFields: Field[] = fields.filter((f) => f.things?.length || scenes.some((s) => s.field === f.id));
+/** The scenes of navbar field f, by their index in `scenes`. */
+export const examplesOf = (f: number): number[] =>
+  scenes.flatMap((s, i) => (s.field === navFields[f]?.id ? [i] : []));
+/** The navbar field a scene belongs to. */
+export const fieldOf = (i: number): number => navFields.findIndex((f) => f.id === scenes[i].field);
 
-export const openingCard = {
+/** The menu before a field is picked. */
+export const menu = {
   eyebrow: "In action",
   line: "Our tools at work, one step at a time.",
   say: ["Our tools at ", "work", ", one step at a time."] as [string, string, string],
-  how: "Press Next, use the arrow keys or swipe. When it is your turn, you press.",
-  /** With more than one scene, what the scenes are (with one, that scene's own tool sentence shows). */
-  scenes: "Office work, start to finish: an email becomes a job, an invoice goes out, a drawing becomes a report, and customers get an answer.",
+  detail: "Pick a field above to see its examples.",
+  tag: "Sample data",
+  /** Over the presses of a field's scenes. */
+  examples: "Examples",
 };
 
 export const endCard = {
   line: "We build the systems. You make the calls.",
   say: ["We build the systems. You make the ", "calls", "."] as [string, string, string],
   button: "Tell us about your work",
+  more: "More examples",
 };
 
 export const madeUpNote = "Sample data: every name, business, address, number, message and drawing here is made up.";

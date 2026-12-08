@@ -1,87 +1,10 @@
 // Scene "A marked-up drawing becomes a report": its words and its made-up data.
 // Every name, number and drawing here is made up. Steps 1 to 5 follow the real steps of Emberline's
-// opening review pilot (its README, "First workflow"), on made-up data. Step 6 shows the same steps on
-// other fields' drawings: examples on sample data, not tools the studio has built.
+// opening review pilot (its README, "First workflow"), on made-up data. The other drawing fields'
+// readings are in fields.ts: examples on sample data, not tools the studio has built.
 import type { SceneInfo, Stop } from "./index";
 
 export const sceneLine = "A marked-up drawing becomes a report.";
-
-export type Field = {
-  name: string;
-  /** Three plain things a person measures or counts on the drawing: no judgement of compliance. */
-  things: { label: string; value: string }[];
-};
-
-/** The other drawings' fields, in Meow's order, each with three things read off a made-up level 1 plan
- * of the same building (components/in-action/scenes/drawing/plan.ts draws them). */
-export const fields: Field[] = [
-  {
-    name: "Architectural",
-    things: [
-      { label: "Room name", value: "Open office" },
-      { label: "Area", value: "30.2 m²" },
-      { label: "Ceiling height", value: "2700 mm" },
-    ],
-  },
-  {
-    name: "Access",
-    things: [
-      { label: "Door D04, clear opening width", value: "850 mm" },
-      { label: "Door D04, latch-side clearance", value: "530 mm" },
-      { label: "Corridor, clear width", value: "1200 mm" },
-    ],
-  },
-  {
-    name: "Fire",
-    things: [
-      { label: "Opening EL-001, width", value: "1800 mm" },
-      { label: "Opening EL-001, height", value: "1200 mm" },
-      { label: "EL-001, distance to boundary", value: "3600 mm" },
-    ],
-  },
-  {
-    name: "Acoustic",
-    things: [
-      { label: "Meeting room wall, type", value: "W2" },
-      { label: "Wall length", value: "3380 mm" },
-      { label: "Rating on the drawing", value: "Rw 45" },
-    ],
-  },
-  {
-    name: "Electrical",
-    things: [
-      { label: "Luminaires type L1, open office", value: "6" },
-      { label: "Circuit", value: "DB1-L3" },
-      { label: "Switch mounting height", value: "1100 mm" },
-    ],
-  },
-  {
-    name: "Plumbing",
-    things: [
-      { label: "Fixtures, kitchen and WC", value: "3" },
-      { label: "Cold water pipe", value: "DN20" },
-      { label: "Run from the riser", value: "6.4 m" },
-    ],
-  },
-  {
-    name: "Mechanical",
-    things: [
-      { label: "Supply duct", value: "300 x 200" },
-      { label: "Duct run, open office", value: "7.2 m" },
-      { label: "Supply diffusers", value: "4" },
-    ],
-  },
-  {
-    name: "Structural",
-    things: [
-      { label: "Beam mark", value: "B2" },
-      { label: "Section", value: "310UB40.4" },
-      { label: "Span", value: "5400 mm" },
-    ],
-  },
-];
-/** The field lit when the step comes to rest, so the frame is never empty. */
-export const firstField = 0;
 
 export const sceneSteps: Stop[] = [
   {
@@ -118,14 +41,6 @@ export const sceneSteps: Stop[] = [
     text: "The approved openings become a draft package: a report with their crops, a register of the measurements and a record of what was done. It is marked as a draft that requires engineering verification, and it has no calculated results.",
     say: ["Only what you approved goes in the ", "draft", "."],
     detail: "A report, a register and a record of what was done. A draft that requires engineering verification.",
-  },
-  {
-    id: "fields",
-    name: "Other fields: the same steps, other drawings",
-    text: "A made-up floor plan of the same building. Pick a field and its markups light on the plan, with three things that would be read off them. These are examples on sample data of what the same steps can read; the tool recorded here is the fire openings one.",
-    say: ["The same steps, other ", "drawings", "."],
-    detail: "Examples on sample data of what the same steps can read. The tool recorded here is the fire openings one.",
-    list: fields.map((f) => ({ name: f.name, items: f.things.map((t) => `${t.label}: ${t.value}`) })),
   },
 ];
 
@@ -172,6 +87,7 @@ export const outPapers = [
 
 export const drawingScene: SceneInfo = {
   id: "drawing",
+  field: "fire",
   line: sceneLine,
   tag: "Emberline pilot, sample data",
   tool: "Shown: Emberline, the studio's own tool for moving measurements off marked-up drawings.",

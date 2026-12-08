@@ -702,3 +702,15 @@ export function drawRecord(lines: number) {
     txt(ctx, draftWords, 50, h - 30, font(700, 24), C.muted);
   };
 }
+
+// ---------- the tabs at Out ----------
+export const TAB_PX = { w: 640, h: 240 };
+/** A small tab of dark glass: a paper's name in light, and its file (large: it is small on a phone). */
+export function drawTab(title: string, file: string) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    txt(ctx, title, 40, 104, font(800, 72), "#f3e6d2");
+    txt(ctx, file, 40, 190, font(700, 52), "rgba(243,230,210,0.62)");
+  };
+}

@@ -1,0 +1,298 @@
+// The menu's 3D: what the page opens on, and where a field's examples show. The stage
+// (../../engine.ts) lends it the camera and a group at the world's origin, as it does a scene.
+//
+// The world: a made-up level 1 plan of the building in the drawing scene lies in the dark, in lines of
+// light. Picking a drawing field lights that field's markups on it, and a pane of glass lifts off them
+// with three things read off them, tied to them by a thread. Each kind of work that is not drawings
+// (office work, assistants) has a frame of its own further along: a pane of glass for each of its
+// examples, standing up off the floor when the field is picked. Nothing here moves on its own clock
+// but the field changes, which ease in over a moment.
+import * as THREE from "three";
+import { drawingFields, navFields, scenes } from "@/lib/in-action";
+import { glassMaterial, glowMaterial, sheetMaterial, threadMesh } from "../../fx";
+import { E, clamp, lerp, rrPlane, seg, type CanvasTexture } from "../../kit";
+import type { Shared, Shot } from "../../types";
+import { AMBER, P, apply, mix, type Pose } from "../common";
+import { fieldOrigin } from "./places";
+import {
+  EXAMPLE_PX,
+  FIELD_PX,
+  MARKS_SCALE,
+  PLAN_PX,
+  drawExamplePane,
+  drawFieldMarks,
+  drawFieldPane,
+  drawPlanLight,
+  fieldAnchor,
+} from "./plan";
+
+export type MenuApi = {
+  /** The navbar's field (an index in navFields), or null before one is picked. */
+  setField: (f: number | null) => void;
+};
+
+export type MenuWorld = {
+  /** The camera's shot for a field (null: the whole plan, before a pick), in the menu's coordinates. */
+  shot: (field: number | null, tall: boolean) => Shot;
+  /** The centre of a field's frame (the plan's for a drawing field), in the menu's coordinates. */
+  origin: (field: number | null) => [number, number, number];
+  place: (dt: number) => void;
+  resize: () => void;
+  dispose: () => void;
+  api: MenuApi;
+};
+
+export type MenuModule = { createMenu: (s: Shared) => MenuWorld };
+
+// ---------- sizes, in metres of the world ----------
+const PLW = 12;
+const PLH = PLW * (PLAN_PX.h / PLAN_PX.w);
+const FW = 2.1; // a drawing field's pane
+const FH = FW * (FIELD_PX.h / FIELD_PX.w);
+const EW = 2.4; // an example's pane in a kind of work's frame
+const EH = EW * (EXAMPLE_PX.h / EXAMPLE_PX.w);
+const ROW_GAP = 0.5;
+const COL_GAP = 0.32;
+const onPlan = (px: number, py: number) => new THREE.Vector3((px / PLAN_PX.w - 0.5) * PLW, 0, (py / PLAN_PX.h - 0.5) * PLH);
+const fieldSpot = fieldAnchor.map((a) => onPlan(a.x, a.y));
+/** The kinds of work with a frame: their navbar index and their scenes. */
+const frames = navFields.flatMap((f, n) => (f.things ? [] : [{ n, field: f, examples: scenes.filter((s) => s.field === f.id) }]));
+/** A navbar index's drawing field (its index in drawingFields), or -1. */
+const drawingOf = (f: number | null) => (f === null ? -1 : drawingFields.indexOf(navFields[f]));
+
+function layout(tall: boolean) {
+  // where each example's pane rests in its frame, in the frame's coordinates: a row on the laptop, a
+  // column on the phone (a row of two is too small to read there)
+  const rest = (k: number, n: number): Pose =>
+    tall
+      ? P(0, 1.3 + ((n - 1) / 2 - k) * (EH + COL_GAP), 0, 0, 1)
+      : P((k - (n - 1) / 2) * (EW + ROW_GAP), 1.3, 0.25 * Math.abs(k - (n - 1) / 2), -0.12 * (k - (n - 1) / 2), 1);
+  // one pane alone is not shown larger than two side by side would be
+  const span = (n: number): [number, number] =>
+    tall ? [EW * 1.15, Math.max(2, n) * EH + (Math.max(2, n) - 1) * COL_GAP] : [Math.max(2, n) * EW + (Math.max(2, n) - 1) * ROW_GAP, EH];
+  if (!tall) {
+    const pane = P(2.4, 1.3, 6.0, 0.1, 1, -0.6);
+    return {
+      pane,
+      rest,
+      plan: { at: [0.4, 0, 0.2], yaw: 0.16, pitch: 0.95, fit: [12.4, 7.0], rect: [0.4, 0.13, 0.97, 0.9], ap: 0.016, dim: 1 } as Shot,
+      field: { at: [pane.x, pane.y, pane.z], yaw: 0.1, pitch: 0.72, fit: [FW, FH], rect: [0.66, 0.3, 0.94, 0.76], ap: 0.022, dim: 1 } as Shot,
+      work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.12, pitch: 0.1, fit: span(n), rect: [0.48, 0.18, 0.9, 0.66], ap: 0.03, dim: 1 }),
+    };
+  }
+  const pane = P(0.2, 1.2, 6.0, 0.04, 1, -0.65);
+  return {
+    pane,
+    rest,
+    plan: { at: [0, 0, 0.3], yaw: 0.05, pitch: 1.05, fit: [11.6, 7.6], rect: [0.03, 0.15, 0.97, 0.55], ap: 0.016, dim: 1 } as Shot,
+    field: { at: [pane.x, pane.y, pane.z], yaw: 0.04, pitch: 0.8, fit: [FW, FH], rect: [0.16, 0.3, 0.84, 0.55], ap: 0.022, dim: 1 } as Shot,
+    work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.06, pitch: 0.1, fit: span(n), rect: [0.08, 0.16, 0.92, 0.56], ap: 0.03, dim: 1 }),
+  };
+}
+type Layout = ReturnType<typeof layout>;
+
+export function createMenu(s: Shared): MenuWorld {
+  const { root } = s;
+  const textures: CanvasTexture[] = [];
+  const tex = (w: number, h: number, d: Parameters<Shared["tex"]>[2]) => {
+    const t = s.tex(w, h, d);
+    textures.push(t);
+    return t;
+  };
+
+  // The ground, under the plan and every frame.
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(420, 160),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.006, 0.005, 0.006) }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(150, -0.01, 0);
+  root.add(ground);
+
+  // ---------- the plan and the drawing fields ----------
+  const planTex = tex(PLAN_PX.w, PLAN_PX.h, drawPlanLight);
+  const planMat = sheetMaterial(planTex);
+  const plan = new THREE.Mesh(new THREE.PlaneGeometry(PLW, PLH), planMat);
+  plan.rotation.x = -Math.PI / 2;
+  root.add(plan);
+  // two layers of markups, so one field's fade out while the next one's light
+  const MW = Math.round(PLAN_PX.w * MARKS_SCALE);
+  const MH = Math.round(PLAN_PX.h * MARKS_SCALE);
+  const fieldLayers = [0, 1].map(() => {
+    const t = tex(MW, MH, drawFieldMarks(0));
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(PLW, PLH),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new THREE.Color(0, 0, 0) }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.005;
+    m.renderOrder = 2;
+    root.add(m);
+    return { m, t, field: 0, k: 0 };
+  });
+  let layerOn = 0;
+  const fieldPool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#ffb978"));
+  fieldPool.rotation.x = -Math.PI / 2;
+  fieldPool.position.y = 0.007;
+  fieldPool.renderOrder = 3;
+  root.add(fieldPool);
+  const fieldTex = tex(FIELD_PX.w, FIELD_PX.h, drawFieldPane(0));
+  const fieldMat = glassMaterial(fieldTex, FW, FH);
+  const fieldPane = new THREE.Group();
+  const fieldFace = new THREE.Mesh(rrPlane(FW, FH, 0.07), fieldMat);
+  fieldFace.renderOrder = 4.5;
+  fieldPane.add(fieldFace);
+  root.add(fieldPane);
+  const fieldThread = threadMesh();
+  root.add(fieldThread.mesh);
+
+  // ---------- each kind of work's frame ----------
+  const workFrames = frames.map(({ n, field, examples }) => {
+    const [x] = fieldOrigin(n);
+    const g = new THREE.Group();
+    g.position.set(x, 0, 0);
+    root.add(g);
+    const panes = examples.map((sc) => {
+      const t = tex(EXAMPLE_PX.w, EXAMPLE_PX.h, drawExamplePane(field.name, sc.line, sc.tag));
+      const mat = glassMaterial(t, EW, EH);
+      const face = new THREE.Mesh(rrPlane(EW, EH, 0.06), mat);
+      face.renderOrder = 4.5;
+      const pg = new THREE.Group();
+      pg.add(face);
+      g.add(pg);
+      return { g: pg, mat };
+    });
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#ffb978"));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = 0.007;
+    pool.renderOrder = 3;
+    g.add(pool);
+    return { n, g, panes, pool, k: 0 };
+  });
+
+  // ---------- state ----------
+  let field: number | null = null;
+  let drawn = -1; // the drawing field on the pane
+  let paneK = 0; // the pane lifted, 0 to 1
+  let swapAt = -10;
+  let L: Layout = layout(s.view.tall);
+  const look = new THREE.Vector3();
+  const paneFoot = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+
+  const place = (dt: number) => {
+    const now = s.view.now;
+    look.copy(s.view.look);
+    root.worldToLocal(look);
+    planMat.uniforms.time.value = now;
+    // in world coordinates, as the shader reads it
+    planMat.uniforms.pool.value.set(look.x, 0, look.z).add(root.position);
+    planMat.uniforms.poolR.value = 5.5;
+    planMat.uniforms.gain.value = 1.05;
+
+    const d = drawingOf(field);
+    // a new drawing field: the next layer takes it and lights; the other fades
+    if (d >= 0 && d !== drawn) {
+      const first = drawn < 0;
+      drawn = d;
+      swapAt = first ? -10 : now;
+      layerOn = 1 - layerOn;
+      const on = fieldLayers[layerOn];
+      if (on.field !== d) {
+        on.field = d;
+        on.t.redraw(drawFieldMarks(d));
+      }
+      fieldTex.redraw(drawFieldPane(d));
+    }
+    const kL = 1 - Math.exp(-dt * 7);
+    fieldLayers.forEach((layer, n) => {
+      layer.k = lerp(layer.k, d >= 0 && n === layerOn ? 1 : 0, kL);
+      const g = 1.8 * layer.k;
+      (layer.m.material as THREE.MeshBasicMaterial).color.setRGB(g, g * 0.92, g * 0.82);
+      layer.m.visible = g > 0.01;
+    });
+    // the pane lifts off the plan where the field's markups are, as the panes did at Read; a new field
+    // sends it back a little and brings it forward again with the new three things
+    paneK = clamp(paneK + (d >= 0 ? dt / 1.1 : -dt / 0.6));
+    const kPane = E.io(paneK);
+    const anchor = fieldSpot[Math.max(0, drawn)];
+    fieldPool.position.set(anchor.x, 0.007, anchor.z);
+    fieldPool.scale.setScalar(4.5);
+    (fieldPool.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.22 * kPane;
+    const since = now - swapAt;
+    const kNew = clamp(since / 0.55);
+    const born = P(anchor.x, 0.03, anchor.z, 0, 0.3, -Math.PI / 2);
+    const pose = mix(born, L.pane, kPane);
+    pose.y += Math.sin(kPane * Math.PI) * 0.6;
+    pose.rx = lerp(-Math.PI / 2, L.pane.rx, E.out(seg(kPane, 0.05, 0.85)));
+    pose.z -= (1 - E.out(kNew)) * 0.8;
+    pose.y -= (1 - E.out(kNew)) * 0.25;
+    apply(fieldPane, pose);
+    fieldPane.visible = kPane > 0.001;
+    const fu = fieldMat.uniforms;
+    fu.opacity.value = seg(kPane, 0, 0.3);
+    fu.gain.value = 1.25 * E.io(seg(since, 0.12, 0.5));
+    fu.rimK.value = 0.6 + (1 - kNew) * 0.8;
+    (fu.rim.value as THREE.Color).copy(AMBER);
+    fu.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + 0.7);
+    // its thread, from the field's markups to the foot of the pane
+    paneFoot.set(0, -FH / 2, 0).applyQuaternion(q.setFromEuler(fieldPane.rotation)).multiplyScalar(pose.s).add(fieldPane.position);
+    const tu = fieldThread.u;
+    (tu.p0.value as THREE.Vector3).copy(anchor).setY(0.02);
+    (tu.p1.value as THREE.Vector3).copy(anchor).setY(1.0);
+    (tu.p2.value as THREE.Vector3).copy(paneFoot).setY(paneFoot.y - 1.2);
+    (tu.p3.value as THREE.Vector3).copy(paneFoot);
+    tu.to.value = kPane * E.out(kNew);
+    tu.intensity.value = kPane;
+    fieldThread.mesh.visible = tu.intensity.value > 0.002;
+
+    // the frames: a field's panes stand up off the floor, one after another, when it is picked
+    for (const fr of workFrames) {
+      fr.k = clamp(fr.k + (field === fr.n ? dt / 1.3 : -dt / 0.7));
+      const n = fr.panes.length;
+      fr.g.visible = fr.k > 0.001;
+      fr.panes.forEach((pn, k) => {
+        const kk = E.io(seg(fr.k, k * 0.12, 0.7 + k * 0.12));
+        const rest = L.rest(k, n);
+        const from = P(rest.x, 0.03, rest.z + 0.6, rest.ry, 0.5, -Math.PI / 2);
+        const pose = mix(from, rest, kk);
+        pose.y += Math.sin(kk * Math.PI) * 0.4;
+        pose.rx = lerp(-Math.PI / 2, 0, E.out(seg(kk, 0.05, 0.85)));
+        apply(pn.g, pose);
+        pn.g.visible = kk > 0.001;
+        const u = pn.mat.uniforms;
+        u.opacity.value = seg(kk, 0, 0.3);
+        u.gain.value = 1.2 * E.io(seg(kk, 0.5, 1));
+        u.rimK.value = 0.6 + (1 - kk) * 0.8;
+        (u.rim.value as THREE.Color).copy(AMBER);
+        u.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + k * 1.9);
+      });
+      fr.pool.position.set(0, 0.007, 0.6);
+      fr.pool.scale.setScalar(s.view.tall ? 7 : 4 + n * 2.5);
+      (fr.pool.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.12 * E.io(fr.k);
+    }
+  };
+
+  const shot = (f: number | null, tall: boolean): Shot => {
+    const l = tall === s.view.tall ? L : layout(tall);
+    if (f === null) return l.plan;
+    if (drawingOf(f) >= 0) return l.field;
+    const fr = frames.find((x) => x.n === f);
+    return fr ? l.work(fieldOrigin(f)[0], fr.examples.length) : l.plan;
+  };
+
+  return {
+    shot,
+    origin: (f) => (f === null ? [0, 0, 0] : fieldOrigin(f)),
+    place,
+    resize: () => {
+      L = layout(s.view.tall);
+    },
+    dispose: () => textures.forEach((t) => t.dispose()),
+    api: {
+      setField: (f) => {
+        field = f;
+      },
+    },
+  };
+}

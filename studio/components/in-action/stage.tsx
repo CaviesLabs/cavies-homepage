@@ -7,28 +7,25 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 // The upright serif for the stage's lines (the site loads only the italic).
 import "@fontsource/dm-serif-display/latin-400.css";
 import {
+  drawingDetail,
   endCard,
-  endStop,
+  examplesOf,
   madeUpNote,
-  openingCard,
-  sceneAt,
-  sceneStart,
+  menu,
+  navFields,
   scenes,
   type RecordingStep,
 } from "@/lib/in-action";
 // Types only: a value from ./engine would put three.js in the first scripts, also for the fallback.
-import type { EngineHandle } from "./engine";
+import type { EngineHandle, Route } from "./engine";
 import { sceneParts } from "./scenes";
+import { sceneOrigin } from "./scenes/menu/places";
 import styles from "./stage.module.css";
 
-const END = endStop;
-/** Scene i's own step for the page's stop: 0 before it, 1..n its steps, n + 1 after it. */
-const localStep = (i: number, stop: number) =>
-  stop >= END ? scenes[i].steps.length + 1 : Math.max(0, Math.min(scenes[i].steps.length + 1, stop - sceneStart[i] + 1));
-const stageLine = scenes.length === 1 ? scenes[0].line : openingCard.line;
+const START: Route = { field: null, scene: null, stop: 0 };
 
-/** The /in-action stage: the shell and the controls over the live scenes. Each scene's own presses
- * are its overlay (scenes/<id>/overlay.tsx). */
+/** The /in-action stage: the navbar, the menu and the controls over the live scenes. Each scene's own
+ * presses are its overlay (scenes/<id>/overlay.tsx). */
 export function InActionStage({ recordings }: { recordings: Record<string, RecordingStep[] | null> }) {
   const stageRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -39,62 +36,80 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const closeRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const startButtonRef = useRef<HTMLButtonElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const endLinkRef = useRef<HTMLAnchorElement>(null);
+  const navRowRef = useRef<HTMLUListElement>(null);
+  const exampleRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // Whether focus was on one of the stage's controls when the step changed, and whether the last
   // input was a key (a mouse or a touch gets no focus moved for it, so nothing new shows).
   const focusWasInRef = useRef(false);
   const keyboardRef = useRef(true);
+  // the example the visitor last left, so focus can go back to its press
+  const leftRef = useRef<number | null>(null);
   // Each scene's overlay hooks into the frame loop.
   const hooksRef = useRef(scenes.map(() => new Set<(p: number, now: number) => void>()));
 
   const [mode, setMode] = useState<"live" | "fallback">("live");
   const [ready, setReady] = useState(false);
-  const [stop, setStop] = useState(0);
+  const [route, setRoute] = useState<Route>(START);
+  const { field, scene: example, stop } = route;
   const [message, setMessage] = useState("");
   const [tone, setTone] = useState<"stopped" | undefined>(undefined);
-  // each scene holds Next on its own step; only the scene in view holds it
+  // each scene holds Next on its own step; only the open example holds it
   const [holds, setHolds] = useState<(string | null)[]>(() => scenes.map(() => null));
-  const holdMessage = (() => {
-    const a = sceneAt(stop);
-    return a ? holds[a.scene] : null;
-  })();
+  const holdMessage = example !== null ? holds[example] : null;
   const [close, setClose] = useState(false);
   const [watching, setWatching] = useState(false);
   const [recLabel, setRecLabel] = useState("");
   const [wordsSlot, setWordsSlot] = useState<HTMLElement | null>(null);
 
-  const stopRef = useRef(stop);
+  const routeRef = useRef(route);
   // what each scene holds, as it says it: Next reads this, not the last render, so a press followed at
   // once by Next is not held by a hold already lifted
   const holdsRef = useRef<(string | null)[]>(scenes.map(() => null));
-  useEffect(() => {
-    stopRef.current = stop;
-  }, [stop]);
 
-  const goTo = useCallback((next: number) => {
-    const target = Math.max(0, Math.min(END, next));
+  const goTo = useCallback((next: Route) => {
     const active = document.activeElement;
     focusWasInRef.current = !!active && active !== document.body && !!stageRef.current?.contains(active);
-    // a scene holds Next while the visitor's step is not done; it says why
-    const at = sceneAt(stopRef.current);
-    const held = at ? holdsRef.current[at.scene] : null;
-    if (target > stopRef.current && held) {
-      setMessage(held);
-      setTone(undefined);
-      return;
-    }
-    stopRef.current = target;
-    setStop(target);
+    const now = routeRef.current;
+    if (now.scene !== null && next.scene === null) leftRef.current = now.scene;
+    routeRef.current = next;
+    setRoute(next);
     setMessage("");
   }, []);
-  const next = useCallback(() => goTo(stopRef.current + 1), [goTo]);
-  const back = useCallback(() => goTo(stopRef.current - 1), [goTo]);
+  /** A field from the navbar: its plan or its frame, and its examples. From inside an example too. */
+  const pickField = useCallback((f: number) => goTo({ field: f, scene: null, stop: 0 }), [goTo]);
+  const openExample = useCallback((i: number) => goTo({ field: routeRef.current.field, scene: i, stop: 1 }), [goTo]);
+  const step = useCallback(
+    (d: number) => {
+      const r = routeRef.current;
+      if (r.scene === null) return;
+      const n = scenes[r.scene].steps.length;
+      const target = Math.max(0, Math.min(n + 1, r.stop + d));
+      if (target === r.stop) return;
+      // a scene holds Next while the visitor's step is not done; it says why
+      const held = holdsRef.current[r.scene];
+      if (d > 0 && held) {
+        setMessage(held);
+        setTone(undefined);
+        return;
+      }
+      // Back at an example's first step returns to its field
+      goTo(target === 0 ? { field: r.field, scene: null, stop: 0 } : { ...r, stop: target });
+    },
+    [goTo],
+  );
+  const next = useCallback(() => step(1), [step]);
+  const back = useCallback(() => step(-1), [step]);
+  const more = useCallback(() => goTo({ field: routeRef.current.field, scene: null, stop: 0 }), [goTo]);
 
+  // The engine follows the route; it fetches the field's examples and the open one.
   useEffect(() => {
-    engineRef.current?.go(stop);
-  }, [stop]);
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.go(route);
+    engine.want([...(route.field === null ? [] : examplesOf(route.field)), ...(route.scene === null ? [] : [route.scene])]);
+  }, [route]);
 
   // What the shell lends each scene's overlay (stable, so their effects run once).
   const [lend] = useState(() =>
@@ -116,8 +131,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   }, []);
   const keyboard = useCallback(() => keyboardRef.current, []);
 
-  // The control pressed can go with its step (Start, Next at the end, Back to the opening, Watch
-  // again). Focus then goes to the new step's own control, never to the page body.
+  // The control pressed can go with its step (an example's press, Next at the end, Back to the field,
+  // More examples). Focus then goes to the new step's own control, never to the page body.
   useEffect(() => {
     const onKey = () => (keyboardRef.current = true);
     const onPointer = () => (keyboardRef.current = false);
@@ -134,14 +149,30 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     const id = requestAnimationFrame(() => {
       const active = document.activeElement;
       if (active && active !== document.body) return;
-      const target = stop === 0 ? startButtonRef.current : stop === END ? endLinkRef.current : nextButtonRef.current;
+      const r = routeRef.current;
+      let target: HTMLElement | null | undefined;
+      if (r.scene !== null) target = r.stop > scenes[r.scene].steps.length ? endLinkRef.current : nextButtonRef.current;
+      else if (r.field !== null) {
+        const list = examplesOf(r.field);
+        const k = leftRef.current === null ? -1 : list.indexOf(leftRef.current);
+        target = exampleRefs.current[Math.max(0, k)] ?? navRowRef.current?.querySelector<HTMLElement>("[aria-current]");
+      }
       target?.focus();
     });
     return () => cancelAnimationFrame(id);
-  }, [stop]);
+  }, [route]);
 
-  // Load the stage: only with motion allowed and WebGL 2 present, and only on this page. Each
-  // scene's 3D is fetched when the visitor nears it.
+  // The current field stays in view in the navbar (it scrolls sideways on a phone).
+  useEffect(() => {
+    const row = navRowRef.current;
+    const button = row?.querySelector<HTMLElement>("[aria-current]");
+    if (!row || !button || row.scrollWidth <= row.clientWidth) return;
+    const left = button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2;
+    row.scrollTo({ left: Math.max(0, left), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [field]);
+
+  // Load the stage: only with motion allowed and WebGL 2 present, and only on this page. The menu's
+  // 3D comes first; a scene's 3D is fetched when the visitor opens its field.
   useEffect(() => {
     const host = hostRef.current;
     const stage = stageRef.current;
@@ -167,13 +198,12 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
       last = now;
       engine.frame(dt, now / 1000);
-      if (!shown && engine.api(0)) {
+      if (!shown && engine.menu()) {
         shown = true;
         setReady(true);
       }
-      const pos = engine.position();
-      // data-settled marks a step that has finished playing (the screenshots wait for it)
-      const settled = pos === stopRef.current ? "true" : "false";
+      // data-settled marks a step or a flight that has finished (the screenshots wait for it)
+      const settled = engine.settled() ? "true" : "false";
       if (stage.dataset.settled !== settled) stage.dataset.settled = settled;
       // data-loaded names the scenes whose 3D is in memory (the smoke test reads it)
       let loaded = "";
@@ -211,11 +241,14 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         if (disposed) return;
         const engine = createEngine(
           host,
-          scenes.map((s) => ({ steps: s.steps.length, load: sceneParts[s.id].load })),
+          () => import("./scenes/menu/world"),
+          scenes.map((s, i) => ({ steps: s.steps.length, load: sceneParts[s.id].load, at: sceneOrigin(i) })),
           fail,
         );
         engineRef.current = engine;
-        engine.go(stopRef.current);
+        const r = routeRef.current;
+        engine.go(r);
+        engine.want([...(r.field === null ? [] : examplesOf(r.field)), ...(r.scene === null ? [] : [r.scene])]);
         start();
       } catch {
         fail();
@@ -272,12 +305,14 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     };
   }, []);
 
-  // Arrow keys and the space bar, while the stage fills most of the screen. Space on a
-  // button presses that button, as it always does.
+  // Arrow keys and the space bar step inside an example, while the stage fills most of the screen.
+  // Space on a button presses that button, as it always does.
   useEffect(() => {
     if (mode !== "live") return;
     const onKey = (e: KeyboardEvent) => {
       if (watching || e.altKey || e.ctrlKey || e.metaKey) return;
+      const r = routeRef.current;
+      if (r.scene === null) return;
       const stage = stageRef.current;
       if (!stage) return;
       const b = stage.getBoundingClientRect();
@@ -289,8 +324,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") back();
       else if (e.key === " " && !el.closest("button, a, video, summary")) {
-        // at the end card the space bar scrolls the page, as anywhere else
-        if (stopRef.current === END) return;
+        // at an example's end the space bar scrolls the page, as anywhere else
+        if (r.stop > scenes[r.scene].steps.length) return;
         next();
       } else return;
       e.preventDefault();
@@ -299,16 +334,16 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     return () => document.removeEventListener("keydown", onKey);
   }, [mode, watching, next, back]);
 
-  // A swipe across the stage steps; an up or down swipe still scrolls the page.
+  // A swipe across the stage steps inside an example; an up or down swipe still scrolls the page.
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button, a, video")) return;
+    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button, a, video, nav")) return;
     swipe.current = { x: e.clientX, y: e.clientY };
   };
   const onPointerUp = (e: React.PointerEvent) => {
     const s = swipe.current;
     swipe.current = null;
-    if (!s || watching) return;
+    if (!s || watching || routeRef.current.scene === null) return;
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
@@ -318,9 +353,10 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   };
 
   // The recording: loads only when asked, never plays by itself.
-  const at = sceneAt(stop);
-  const scene = at ? scenes[at.scene] : null;
-  const step = at && scene ? scene.steps[at.step - 1] : null;
+  const scene = example !== null ? scenes[example] : null;
+  const n = scene ? scene.steps.length : 0;
+  const atEnd = !!scene && stop > n;
+  const stepInfo = scene && stop >= 1 && stop <= n ? scene.steps[stop - 1] : null;
   const recording = scene?.recording && recordings[scene.id] ? scene.recording : null;
   const recSteps = scene ? recordings[scene.id] : null;
   const openRecording = () => {
@@ -363,12 +399,28 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     setRecLabel(label);
   };
 
-  const status = step && scene && at
-    ? `Step ${at.step} of ${scene.steps.length}. ${step.name}. ${step.say.join("")}`
-    : stop === 0
-      ? openingCard.line
-      : endCard.line;
-  const tag = (scene ?? (stop === 0 ? scenes[0] : scenes[scenes.length - 1])).tag;
+  // The words at the menu: before a pick, or the field picked.
+  const f = field !== null ? navFields[field] : null;
+  const examples = field !== null ? examplesOf(field) : [];
+  const words = stepInfo ? stepInfo : example === null ? (f ?? menu) : null;
+  const reading = f?.things ? `${f.name}, read off the plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.` : "";
+  const status = stepInfo
+    ? `Step ${stop} of ${n}. ${stepInfo.name}. ${stepInfo.say.join("")}`
+    : atEnd
+      ? endCard.line
+      : f
+        ? `${f.say.join("")} ${f.detail} ${reading}`
+        : `${menu.line} ${menu.detail}`;
+  const tagStep = stepInfo ? (
+    <>
+      <b>{String(stop).padStart(2, "0")}</b> {stepInfo.name.split(":")[0]}
+    </>
+  ) : atEnd ? (
+    "The end"
+  ) : (
+    menu.eyebrow
+  );
+  const tag = scene ? scene.tag : f ? f.tag : menu.tag;
 
   if (mode === "fallback")
     return (
@@ -383,6 +435,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       className={styles.stage}
       aria-labelledby="in-action-line"
       data-ready={ready ? "true" : undefined}
+      data-field={field ?? ""}
+      data-example={example ?? ""}
       data-stop={stop}
       data-settled="false"
       data-close={close || undefined}
@@ -392,7 +446,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     >
       <div ref={hostRef} className={styles.canvas} />
       <noscript>
-        {/* without JavaScript the stage grows with the still, as the fallback does */}
+        {/* without JavaScript the stage grows with the fields and their stills, as the fallback does */}
         <style>{`.${styles.live}{display:none!important}.${styles.stage}{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}.${styles.noscript}{display:grid!important;position:static!important;padding:40px 16px 48px}`}</style>
       </noscript>
       <div className={styles.noscript}>
@@ -401,7 +455,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
 
       <div className={styles.live}>
         <h2 id="in-action-line" className="visually-hidden">
-          {stageLine}
+          {menu.line}
         </h2>
         <p className="visually-hidden" aria-live="polite">
           {status}
@@ -412,40 +466,30 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
             <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" priority style={{ height: "auto" }} />
           </Link>
           <p className={styles.tag} aria-hidden="true">
-            <span className={styles.tagStep}>
-              {step && at ? (
-                <>
-                  <b>{String(at.step).padStart(2, "0")}</b> {step.name.split(":")[0]}
-                </>
-              ) : stop === 0 ? (
-                openingCard.eyebrow
-              ) : (
-                "The end"
-              )}
-            </span>
+            <span className={styles.tagStep}>{tagStep}</span>
             <span>{tag}</span>
           </p>
         </div>
 
-        {stop === 0 && (
-          <div className={styles.card} data-kind="open">
-            <p className={styles.eyebrow}>{openingCard.eyebrow}</p>
-            <p className={styles.cardLine}>
-              {openingCard.say[0]}
-              <em>{openingCard.say[1]}</em>
-              {openingCard.say[2]}
-            </p>
-            <span className={styles.rule} aria-hidden="true" />
-            <p className={styles.cardHow}>{openingCard.how}</p>
-            <p className={styles.cardTool}>{scenes.length > 1 ? openingCard.scenes : scenes[0].tool}</p>
-            <p className={styles.cardNote}>{madeUpNote}</p>
-            <button ref={startButtonRef} type="button" className={styles.primary} onClick={next}>
-              Start <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-        )}
+        {/* the navbar: every field with something to show, first in keyboard order after the mark */}
+        <nav className={styles.fieldNav} aria-label="Fields">
+          <ul ref={navRowRef} className={styles.fieldRow}>
+            {navFields.map((x, k) => (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  className={styles.fieldItem}
+                  aria-current={k === field ? "true" : undefined}
+                  onClick={() => pickField(k)}
+                >
+                  {x.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-        {stop === END && (
+        {atEnd && (
           <div className={styles.card} data-kind="end">
             <p className={styles.cardLine}>
               {endCard.say[0]}
@@ -456,8 +500,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
               <a ref={endLinkRef} href="/contact" className={styles.primary}>
                 {endCard.button} <ArrowRight size={18} aria-hidden="true" />
               </a>
-              <button type="button" className={styles.ghost} onClick={() => goTo(0)}>
-                <RotateCcw size={16} aria-hidden="true" /> Watch again
+              <button type="button" className={styles.ghost} onClick={more}>
+                <RotateCcw size={16} aria-hidden="true" /> {endCard.more}
               </button>
             </div>
             <p className={styles.cardNote}>{madeUpNote}</p>
@@ -469,7 +513,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
           return (
             <Overlay
               key={s.id}
-              step={localStep(i, stop)}
+              step={i === example ? stop : 0}
               world={lend[i].world}
               onFrame={lend[i].onFrame}
               say={say}
@@ -482,47 +526,62 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         })}
 
         {/* the recording's button; it steps aside while a paper is close */}
-        {recording && at?.step === recording.at && !watching && !close && (
+        {recording && stop === recording.at && !watching && !close && (
           <button ref={watchRef} type="button" className={styles.watch} onClick={openRecording}>
             <Play size={14} aria-hidden="true" /> Watch the real tool
           </button>
         )}
 
-        <div className={styles.words} data-shown={step ? true : undefined}>
-          {step && (
-            <p key={stop} className={styles.big} aria-hidden="true">
-              {step.say[0]}
-              <em>{step.say[1]}</em>
-              {step.say[2]}
+        <div className={styles.words} data-shown={words ? true : undefined}>
+          {words && (
+            <p key={`b${field}.${example}.${stop}`} className={styles.big} aria-hidden="true">
+              {words.say[0]}
+              <em>{words.say[1]}</em>
+              {words.say[2]}
             </p>
           )}
-          {step && (
-            <p key={`d${stop}`} className={styles.small} aria-hidden="true" data-quiet={message ? true : undefined}>
-              {step.detail}
+          {words && (
+            <p key={`d${field}.${example}.${stop}`} className={styles.small} aria-hidden="true" data-quiet={message ? true : undefined}>
+              {words.detail}
             </p>
           )}
+          {example === null && field === null && <p className={styles.menuNote}>{madeUpNote}</p>}
           <p className={styles.message} role="status" data-tone={tone}>
             {message}
           </p>
+          {/* the field's examples: a press for each, before Back and Next */}
+          {example === null && examples.length > 0 && (
+            <div key={`e${field}`} className={styles.examples} role="group" aria-label={`${f!.name}: ${menu.examples}`}>
+              {examples.map((i, k) => (
+                <button
+                  key={scenes[i].id}
+                  ref={(el) => {
+                    exampleRefs.current[k] = el;
+                  }}
+                  type="button"
+                  className={styles.example}
+                  onClick={() => openExample(i)}
+                >
+                  {scenes[i].line} <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
           {/* a step's own presses (a row of choices) go here, before Back and Next */}
           <div ref={setWordsSlot} />
         </div>
 
-        {stop > 0 && (
-          <nav className={styles.controls} aria-label="Scene steps">
+        {scene && (
+          <nav className={styles.controls} aria-label="Example steps">
             <button type="button" className={styles.back} onClick={back} aria-label="Back">
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
             <ol className={styles.ticks} aria-hidden="true">
-              {Array.from({ length: END + 1 }, (_, k) => (
-                <Fragment key={k}>
-                  {/* a gap before each scene after the first */}
-                  {sceneStart.includes(k) && sceneStart.indexOf(k) > 0 && <li data-gap />}
-                  <li data-state={k === stop ? "now" : k < stop ? "done" : undefined} />
-                </Fragment>
+              {scene.steps.map((x, k) => (
+                <li key={x.id} data-state={k + 1 === stop ? "now" : k + 1 < stop ? "done" : undefined} />
               ))}
             </ol>
-            {stop < END ? (
+            {!atEnd ? (
               <button
                 ref={nextButtonRef}
                 type="button"
@@ -577,34 +636,47 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   );
 }
 
-/** Reduced motion, no WebGL or no JavaScript: each scene's line and still, and the link. The steps
- * follow as text below. */
+/** Reduced motion, no WebGL or no JavaScript: the fields as text, in the navbar's order; in each, a
+ * drawing field's reading and the field's examples, each with its line, its still and its steps. The
+ * full steps follow as text below the stage. */
 function StillView({ id }: { id?: string }) {
   return (
     <div className={styles.stillView}>
       <Link href="/" className={styles.stillMark} aria-label="Cavies Studio home">
         <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" style={{ height: "auto" }} />
       </Link>
-      {scenes.length > 1 && (
-        <h2 id={id} className={styles.stillLine}>
-          {openingCard.line}
-        </h2>
-      )}
-      {scenes.map((s) => {
-        const Line = scenes.length > 1 ? "h3" : "h2";
-        return (
-          <Fragment key={s.id}>
-            <Line id={scenes.length > 1 ? undefined : id} className={styles.stillLine}>
-              {s.line}
-            </Line>
-            <picture>
-              <source media="(max-width: 700px)" srcSet={s.still.tall} width={780} height={940} />
-              <img src={s.still.wide} alt={s.still.alt} width={1380} height={550} loading="lazy" decoding="async" />
-            </picture>
-          </Fragment>
-        );
-      })}
-      <p className={styles.stillHint}>The steps of each scene are written out below.</p>
+      <h2 id={id} className={styles.stillLine}>
+        {menu.line}
+      </h2>
+      {navFields.map((f, k) => (
+        <section key={f.id} className={styles.stillField} aria-label={f.name}>
+          <h3 className={styles.stillName}>{f.name}</h3>
+          {f.things && (
+            <>
+              <p className={styles.stillHint}>{`Read off the made-up plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.`}</p>
+              <p className={styles.stillHint}>{drawingDetail}</p>
+            </>
+          )}
+          {examplesOf(k).map((i) => {
+            const s = scenes[i];
+            return (
+              <Fragment key={s.id}>
+                <h4 className={styles.stillLine}>{s.line}</h4>
+                <picture>
+                  <source media="(max-width: 700px)" srcSet={s.still.tall} width={780} height={940} />
+                  <img src={s.still.wide} alt={s.still.alt} width={1380} height={550} loading="lazy" decoding="async" />
+                </picture>
+                <ol className={styles.stillSteps}>
+                  {s.steps.map((x) => (
+                    <li key={x.id}>{x.name}</li>
+                  ))}
+                </ol>
+              </Fragment>
+            );
+          })}
+        </section>
+      ))}
+      <p className={styles.stillHint}>The steps of each example are written out below.</p>
       <a href="/contact" className={styles.primary}>
         {endCard.button} <ArrowRight size={18} aria-hidden="true" />
       </a>

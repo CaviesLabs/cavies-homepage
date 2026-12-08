@@ -50,23 +50,35 @@
     grid-template-columns: 36px 1fr;
   }
 }
-.scene + .scene {
+.field {
   margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
-.text h3 {
-  margin-top: 16px;
-  font-size: clamp(28px, 3.2vw, 42px);
+.field h3 {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--wine);
 }
-/* a step's choices and what each shows (the last step's fields) */
+.scene {
+  margin-top: 28px;
+}
+.text h4 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(26px, 3vw, 38px);
+}
+/* a drawing field's three things */
 .list {
-  grid-column: 2;
   display: grid;
   gap: 10px;
   margin: 14px 0 0;
 }
 .list div {
   display: grid;
-  grid-template-columns: 140px 1fr;
+  grid-template-columns: minmax(0, 300px) 1fr;
   gap: 12px;
 }
 .list dt {
