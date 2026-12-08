@@ -33,10 +33,10 @@ type Rect = { x: number; y: number; w: number; h: number };
 export const openingRects: Rect[] = (() => {
   const place: Record<string, [number, number, number]> = {
     // x, y of the top, drawn height (mm) when the export has none
-    "EL-001": [290, 520, 0],
-    "EL-002": [770, 470, 0],
+    "EL-001": [290, 420, 0],
+    "EL-002": [800, 400, 0],
     "EL-003": [300, 1180 - 2400 * MM, 0],
-    "EL-004": [1000, 900, 1200],
+    "EL-004": [1010, 930, 1200],
   };
   return openings.map((o) => {
     const [x, y, drawn] = place[o.id];
@@ -46,12 +46,11 @@ export const openingRects: Rect[] = (() => {
 export const isDoor = (i: number) => openings[i].id === "EL-003";
 
 /** The area of each opening's markups (the opening, its dimensions and its tag). */
-export const markupRects: Rect[] = openingRects.map((r) => ({
-  x: r.x - 70,
-  y: r.y - 150,
-  w: r.w + 250,
-  h: r.h + 260,
-}));
+export const markupRects: Rect[] = openingRects.map((r) => {
+  const x0 = Math.min(r.x - 70, r.x + r.w / 2 + 60 - 270);
+  const x1 = Math.max(r.x + r.w + 180, r.x + r.w / 2 + 60 + 270);
+  return { x: x0, y: r.y - 150, w: x1 - x0, h: r.h + 250 };
+});
 
 /** The crop that goes on each card: the opening with a margin, in the card's proportion. */
 export const cropRects: Rect[] = openingRects.map((r) => {
@@ -176,8 +175,8 @@ export function drawSheet(ctx: Ctx, w: number, h: number) {
     else drawWindow(ctx, openingRects[i]);
   });
   // label
-  txt(ctx, "NORTH ELEVATION", fx, ground + 90, font(800, 40), C.ink);
-  txt(ctx, "1:100", fx + 380, ground + 90, font(600, 32), C.muted);
+  txt(ctx, "NORTH ELEVATION", fx, ground + 150, font(800, 40), C.ink);
+  txt(ctx, "1:100", fx + 380, ground + 150, font(600, 32), C.muted);
   // title block
   const tx = w - 470;
   const ty = h - 290;
@@ -209,15 +208,16 @@ function arrowHead(ctx: Ctx, x: number, y: number, ang: number, s: number) {
 }
 
 function dimLabel(ctx: Ctx, s: string, x: number, y: number) {
-  ctx.font = font(800, 34);
+  // large enough to read on a phone when the camera rests on the sheet
+  ctx.font = font(800, 42);
   const tw = ctx.measureText(s).width + 26;
   ctx.fillStyle = C.white;
-  rr(ctx, x - tw / 2, y - 26, tw, 52, 8);
+  rr(ctx, x - tw / 2, y - 31, tw, 62, 9);
   ctx.fill();
   ctx.strokeStyle = C.markup;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.5;
   ctx.stroke();
-  txt(ctx, s, x, y + 12, font(800, 34), C.markup, "center");
+  txt(ctx, s, x, y + 15, font(800, 42), C.markup, "center");
 }
 
 /** The markups, as a PDF markup tool leaves them: dimension lines, values and an issue tag. */
@@ -263,17 +263,17 @@ export function drawMarkups(ctx: Ctx, w: number, h: number) {
     ctx.setLineDash([10, 8]);
     ctx.beginPath();
     ctx.moveTo(r.x + r.w * 0.5, r.y + r.h + 14);
-    ctx.lineTo(r.x + r.w * 0.5 + 40, r.y + r.h + 62);
+    ctx.lineTo(r.x + r.w * 0.5 + 24, r.y + r.h + 36);
     ctx.stroke();
     ctx.setLineDash([]);
-    dimLabel(ctx, `to boundary ${o.boundary} mm`, r.x + r.w * 0.5 + 40 + 150, r.y + r.h + 70);
+    dimLabel(ctx, `to boundary ${o.boundary} mm`, r.x + r.w * 0.5 + 60, r.y + r.h + 64);
     // issue tag
     const tx = r.x - 10;
-    const ty = r.y - 112;
+    const ty = r.y - 138;
     ctx.fillStyle = C.markup;
-    rr(ctx, tx, ty, 150, 46, 23);
+    rr(ctx, tx, ty, 184, 56, 28);
     ctx.fill();
-    txt(ctx, o.id, tx + 75, ty + 33, font(800, 30), "#ffffff", "center");
+    txt(ctx, o.id, tx + 92, ty + 41, font(800, 38), "#ffffff", "center");
   });
 }
 
@@ -333,6 +333,22 @@ export const CARD_PX = { w: 640, h: 960 };
 export const checkNames = ["Role", "Units", "Duplicates", "Values"];
 /** checks: how many of the four have run; review: the visitor's step has begun. */
 export type CardState = { checks: number; approved: boolean; review: boolean };
+
+/** Splits a line into lines no wider than max at the given font. */
+function wrap(ctx: Ctx, s: string, f: string, max: number) {
+  ctx.font = f;
+  const lines: string[] = [];
+  let line = "";
+  for (const word of s.split(" ")) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > max) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
 
 function box(ctx: Ctx, x: number, y: number, on: boolean) {
   ctx.fillStyle = on ? C.lime : C.white;
@@ -394,22 +410,25 @@ export function drawCard(
     rr(ctx, cx, cy, cw, ch, 14);
     ctx.stroke();
     txt(ctx, "Matched from PDF annotation", cx, cy + ch + 38, font(600, 26), C.muted);
-    // values
-    let y = cy + ch + 102;
+    // values: large, so the numbers read on a phone
+    let y = cy + ch + 104;
     const row = (k: string, v: string, bad = false) => {
-      txt(ctx, k, 40, y, font(700, 34), C.muted);
-      txt(ctx, v, w - 40, y, font(800, 46), bad ? C.wine : C.ink, "right");
-      y += 60;
+      txt(ctx, k, 40, y, font(700, 38), C.muted);
+      txt(ctx, v, w - 40, y, font(800, 58), bad ? C.wine : C.ink, "right");
+      y += 66;
     };
     row("Width", `${o.width} mm`);
     row("Height", o.height === null ? "missing" : `${o.height} mm`, o.height === null);
     row("Boundary", `${o.boundary} mm`);
-    y -= 10;
+    y -= 16;
     if (s.review && !stopped) {
-      // what one press stands for
-      confirmations.forEach((line, k) => {
-        box(ctx, 40, y + k * 56, s.approved);
-        txt(ctx, line, 96, y + k * 56 + 30, font(700, 27), C.ink);
+      // what one press stands for, each on up to two lines
+      let cyk = y;
+      confirmations.forEach((line) => {
+        box(ctx, 40, cyk, s.approved);
+        const lines = wrap(ctx, line, font(700, 34), w - 136);
+        lines.forEach((l, n) => txt(ctx, l, 96, cyk + 31 + n * 40, font(700, 34), C.ink));
+        cyk += lines.length * 40 + 24;
       });
     } else {
       // the four checks, two by two
@@ -433,11 +452,11 @@ export function drawCard(
     if (s.approved) {
       ctx.fillStyle = C.lime;
       ctx.fillRect(0, h - 66, w, 66);
-      txt(ctx, `Approved by ${reviewer}`, 40, h - 22, font(800, 30), C.ink);
+      txt(ctx, `Approved by ${reviewer}`, 40, h - 21, font(800, 32), C.ink);
     } else if (stopped && done) {
       ctx.fillStyle = C.wine;
       ctx.fillRect(0, h - 66, w, 66);
-      txt(ctx, stoppedWords, 40, h - 22, font(800, 30), "#ffffff");
+      txt(ctx, stoppedWords, 40, h - 21, font(800, 32), "#ffffff");
     }
   };
 }

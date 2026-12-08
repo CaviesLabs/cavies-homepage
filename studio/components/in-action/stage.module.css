@@ -198,11 +198,62 @@
   outline: 3px solid var(--lime);
   outline-offset: 4px;
 }
+.press:not([data-front]):hover {
+  outline: 2px solid rgba(247, 247, 242, 0.45);
+  outline-offset: 2px;
+}
+
+/* the papers made at Out: a press brings one close, a second press or Escape puts it back */
+.paper {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  pointer-events: auto;
+  will-change: transform;
+  cursor: zoom-in;
+}
+.paper[hidden] {
+  display: none;
+}
+.paper[data-close] {
+  cursor: zoom-out;
+}
+.paper:hover {
+  outline: 2px solid rgba(247, 247, 242, 0.45);
+  outline-offset: 3px;
+}
+.paper:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 4px;
+}
+.chip {
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(26, 18, 20, 0.85);
+  color: var(--paper);
+  border: 1px solid rgba(247, 247, 242, 0.4);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.paper[data-close] .chip {
+  background: var(--lime);
+  color: var(--ink);
+  border-color: transparent;
+}
 .pill {
   position: absolute;
   left: 50%;
   bottom: 0;
-  transform: translate(-50%, 55%);
+  transform: translate(-50%, 80%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -242,7 +293,7 @@
   border: 2px solid #9c4a5c;
 }
 .press:active .pill {
-  transform: translate(-50%, 55%) scale(0.96);
+  transform: translate(-50%, 80%) scale(0.96);
 }
 @keyframes nudge {
   0%,

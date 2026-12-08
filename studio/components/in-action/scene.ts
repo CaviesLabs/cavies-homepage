@@ -33,14 +33,22 @@ export const STOPS = 7; // opening, in, read, check, approve, out, end
 /** Seconds to play each step forward (index = the step entered). */
 const DURATION = [0, 3.2, 2.6, 3.4, 1.6, 4.2, 1.4];
 
-export type Rect = { x: number; y: number; w: number; h: number };
+/** A rectangle on the screen in CSS pixels, and its depth (smaller is nearer). */
+export type Rect = { x: number; y: number; w: number; h: number; z?: number };
+/** The papers made at Out, in the order their buttons take. */
+export const PAPERS = 4;
 export type SceneHandle = {
   go: (target: number) => void;
   position: () => number;
   setApprovals: (a: boolean[]) => void;
+  /** The card that is forward at the visitor's step. */
+  setFront: (i: number) => void;
+  /** The paper brought close at Out, or -1. */
+  setClose: (j: number) => void;
   setPointer: (x: number, y: number) => void;
   frame: (dt: number, time: number) => void;
   cardRect: (i: number, out: Rect) => boolean;
+  paperRect: (j: number, out: Rect) => boolean;
   resize: () => void;
   dispose: () => void;
 };
@@ -84,46 +92,57 @@ const LH = LW / (PLATE_PX.w / PLATE_PX.h);
 
 type Shot = { cx: number; cy: number; w: number; h: number; fz: number; ap: number; dim: number };
 
-/** Where everything sits, for a wide stage and for a tall one. */
+/**
+ * Where everything sits, for a wide stage and for a tall one. A shot is the rectangle (on the desk)
+ * the camera fits inside the free part of the stage; papers raised off the desk look a little larger.
+ * The visitor's step puts one card forward (`front`), the others waiting (`wait`) or done (`done`).
+ */
 function layout(tall: boolean) {
   if (!tall)
     return {
-      sheet: [P(-0.9, 0.4, 0, 0.1), P(-1.35, 0.05, 0, 0.02), P(-0.25, 0.9, -0.3, 0.015), P(-6.5, 2.6, -0.3, 0.12)],
-      exp: [P(6.8, -0.3, 0, -0.1), P(2.5, -0.1, 0.02, -0.03), P(4.3, 1.3, 0.02, -0.08), P(6.5, 2.2, 0, -0.1)],
-      row: (i: number) => P(-2.55 + i * 1.7, -0.5, 1.0),
-      plate: P(0, 1.3, 0.8, -0.01),
-      cover: P(-3.15, 0.3, 0.25, 0.06),
-      table: P(-2.05, -0.12, 0.32, -0.025),
-      register: P(0.45, 0.2, 0.28, 0.02, 1),
-      record: P(2.65, -0.05, 0.3, -0.03),
-      aside: P(4.15, -0.75, 0.3, 0.08, 0.62),
+      sheet: [P(-0.9, 0.4, 0, 0.1), P(-1.25, 0, 0, 0.015), P(-0.25, 1.4, -0.3, 0.015), P(-6.5, 2.6, -0.3, 0.12)],
+      exp: [P(6.8, -0.3, 0, -0.1), P(2.3, -0.08, 0.02, -0.025), P(4.6, 1.6, 0.02, -0.08), P(6.5, 2.2, 0, -0.1)],
+      row: (i: number) => P(-2.34 + i * 1.56, -0.45, 1.0),
+      front: P(0, -0.1, 1.25, 0, 1.5),
+      // the next in line (k = 0) sits nearest the front card and on top
+      wait: (k: number) => P(-2.1 - k * 0.72, -0.5 - k * 0.06, 0.9 - k * 0.04, 0.03, 0.9),
+      done: (k: number) => P(2.1 + k * 0.72, -0.5 - k * 0.06, 0.9 - k * 0.04, -0.03, 0.9),
+      plate: P(-2.85, 1.05, 0.8, -0.01, 1.0),
+      cover: P(-2.05, 0, 0.25, 0.02, 1.12),
+      table: P(-0.1, 0, 0.3, -0.012, 1.12),
+      register: P(1.88, 0.72, 0.28, 0.012, 0.8),
+      record: P(1.88, -0.66, 0.3, -0.015, 0.7),
+      aside: P(-3.55, -0.62, 0.3, 0.06, 0.52),
       shots: [
         { cx: -1.0, cy: 0.3, w: 9.5, h: 5.2, fz: 2.4, ap: 0.05, dim: 0.5 },
-        { cx: 0.55, cy: -0.05, w: 8.3, h: 3.3, fz: 0.02, ap: 0.024, dim: 1 },
-        { cx: 0, cy: -0.4, w: 7.1, h: 2.6, fz: 1.0, ap: 0.06, dim: 1 },
-        { cx: 0, cy: -0.45, w: 6.95, h: 2.6, fz: 1.0, ap: 0.06, dim: 1 },
-        { cx: 0, cy: -0.12, w: 6.95, h: 3.45, fz: 1.0, ap: 0.06, dim: 1 },
-        { cx: 0.4, cy: -0.05, w: 9.1, h: 2.9, fz: 0.3, ap: 0.04, dim: 1 },
-        { cx: 0.55, cy: -0.1, w: 11, h: 6, fz: 2.6, ap: 0.05, dim: 0.42 },
+        { cx: 0.1, cy: -0.02, w: 7.0, h: 2.95, fz: 0.02, ap: 0.018, dim: 1 },
+        { cx: 0, cy: -0.45, w: 6.9, h: 2.6, fz: 1.0, ap: 0.035, dim: 1 },
+        { cx: 0, cy: -0.45, w: 6.9, h: 2.6, fz: 1.0, ap: 0.035, dim: 1 },
+        { cx: 0, cy: -0.3, w: 8.2, h: 3.55, fz: 1.25, ap: 0.035, dim: 1 },
+        { cx: -0.6, cy: 0.02, w: 6.3, h: 2.8, fz: 0.3, ap: 0.025, dim: 1 },
+        { cx: -0.4, cy: -0.1, w: 11, h: 6, fz: 2.6, ap: 0.05, dim: 0.42 },
       ] as Shot[],
     };
   return {
-    sheet: [P(0.2, 1.4, 0, 0.12), P(0, 1.3, 0, 0.01), P(0, 2.5, -0.3, 0.012), P(0.4, 6.5, -0.3, 0.1)],
-    exp: [P(0, -5.5, 0, -0.08), P(0, -1.55, 0.02, -0.015), P(2.7, 3.6, 0.02, -0.1), P(3.6, 5.2, 0, -0.1)],
-    row: (i: number) => P(i % 2 ? 0.84 : -0.84, i < 2 ? 1.22 : -1.42, 1.0, 0, 0.95),
-    plate: P(0, 2.85, 0.8, -0.01, 0.95),
-    cover: P(-0.35, 1.45, 0.25, 0.04, 0.95),
-    table: P(0.32, 1.25, 0.32, -0.025, 0.95),
-    register: P(-0.5, -1.1, 0.28, 0.02, 0.86),
-    record: P(0.95, -1.4, 0.32, -0.03, 0.78),
-    aside: P(-1.05, -2.75, 0.3, 0.08, 0.5),
+    sheet: [P(0.2, 1.4, 0, 0.12), P(0.32, 0.95, 0, 0.0), P(0, 3.3, -0.3, 0.012), P(0.4, 6.5, -0.3, 0.1)],
+    exp: [P(0, -5.5, 0, -0.08), P(0, -1.4, 0.02, -0.01), P(2.7, 4.2, 0.02, -0.1), P(3.6, 5.2, 0, -0.1)],
+    row: (i: number) => P(i % 2 ? 0.82 : -0.82, i < 2 ? 1.22 : -1.2, 1.0, 0, 1.0),
+    front: P(0, -0.42, 1.25, 0, 1.28),
+    wait: (k: number) => P(-1.32 - k * 0.1, -0.25 - k * 0.2, 0.9 - k * 0.04, 0.05 + k * 0.03, 0.9),
+    done: (k: number) => P(1.32 + k * 0.1, -0.25 - k * 0.2, 0.9 - k * 0.04, -0.05 - k * 0.03, 0.9),
+    plate: P(0, 1.18, 0.8, -0.01, 0.66),
+    cover: P(-0.88, 0.78, 0.25, 0.012, 1.04),
+    table: P(0.88, 0.78, 0.3, -0.012, 1.04),
+    register: P(-0.88, -1.12, 0.28, 0.012, 0.78),
+    record: P(0.55, -1.12, 0.3, -0.015, 0.62),
+    aside: P(1.42, -1.2, 0.3, 0.06, 0.4),
     shots: [
       { cx: 0.1, cy: 1.0, w: 5.8, h: 8.5, fz: 2.4, ap: 0.05, dim: 0.5 },
-      { cx: 0, cy: -0.1, w: 4.35, h: 6.2, fz: 0.02, ap: 0.024, dim: 1 },
-      { cx: 0, cy: -0.1, w: 3.75, h: 5.0, fz: 1.0, ap: 0.06, dim: 1 },
-      { cx: 0, cy: -0.1, w: 3.72, h: 5.0, fz: 1.0, ap: 0.06, dim: 1 },
-      { cx: 0, cy: 0.25, w: 3.72, h: 5.9, fz: 1.0, ap: 0.06, dim: 1 },
-      { cx: 0.05, cy: -0.4, w: 4.2, h: 6.0, fz: 0.3, ap: 0.04, dim: 1 },
+      { cx: 0, cy: -0.1, w: 2.5, h: 2.5, fz: 0.02, ap: 0.012, dim: 1 },
+      { cx: 0, cy: 0.0, w: 3.6, h: 5.3, fz: 1.0, ap: 0.025, dim: 1 },
+      { cx: 0, cy: 0.0, w: 3.6, h: 5.3, fz: 1.0, ap: 0.025, dim: 1 },
+      { cx: 0, cy: -0.52, w: 2.8, h: 3.5, fz: 1.25, ap: 0.025, dim: 1 },
+      { cx: 0, cy: -0.1, w: 3.7, h: 3.8, fz: 0.3, ap: 0.025, dim: 1 },
       { cx: 0.05, cy: -0.4, w: 6.2, h: 10, fz: 2.6, ap: 0.05, dim: 0.42 },
     ] as Shot[],
   };
@@ -281,7 +300,9 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     return c;
   });
   const approved = openings.map(() => false);
-  const pop = openings.map(() => 0);
+  let front = 0;
+  // Each card's place in the visitor's step, eased toward where its role puts it.
+  const queued: (Pose | null)[] = openings.map(() => null);
 
   // The reviewer's plate.
   const plate = paper(LW, LH, tex(PLATE_PX.w, PLATE_PX.h, drawPlate), { d: 0.04, r: 0.05, color: C.ink });
@@ -299,6 +320,24 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   const recordTex = tex(RECORD_PX.w, RECORD_PX.h, drawRecord(0));
   const record = paper(DW, DH, recordTex);
   desk.add(cover.group, table.group, register.group, record.group);
+  const papers = [
+    { g: cover.group, w: PW, h: PH },
+    { g: table.group, w: PW, h: PH },
+    { g: register.group, w: RW, h: RH },
+    { g: record.group, w: DW, h: DH },
+  ];
+  // A paper brought close: it rises to the middle of the free stage over a dark veil.
+  let closeWant = -1;
+  const closeK = papers.map(() => 0);
+  const CLOSE_Z = 1.1;
+  const closeAt = { x: 0, y: 0, m: 1, availW: 1, availH: 1 };
+  const veil = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshBasicMaterial({ color: "#100b0c", transparent: true, opacity: 0, depthWrite: false }),
+  );
+  veil.position.z = CLOSE_Z - 0.2;
+  veil.visible = false;
+  desk.add(veil);
 
   const textures: CanvasTexture[] = [sheetTex, marksTex, expTex, ...cardTex, tableTex, registerTex, recordTex];
 
@@ -361,6 +400,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     camera.updateProjectionMatrix();
     tall = width / height < 0.9;
     L = layout(tall);
+    queued.fill(null);
     shadowDirty = true;
   };
   resize();
@@ -411,10 +451,12 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     const s = shotAt(p);
     // Fit the shot's rectangle inside the stage, leaving room for the line and the controls.
     const fov = THREE.MathUtils.degToRad(camera.fov);
-    // room for the line above and the controls (and a message) below, in pixels
-    const busy = p > 3.4 && p < 5.6 ? 60 : 0;
-    const padTop = tall ? 130 : 150;
-    const padBottom = (tall ? 140 : 130) + busy;
+    // room for the line above and the controls below, in pixels; the visitor's step also keeps
+    // room for a press and a message, and Out for the recording's button
+    const busyA = tw(p, 3.3, 3.8) * (1 - tw(p, 4.2, 4.7));
+    const busyO = tw(p, 4.2, 4.7) * (1 - tw(p, 5.3, 5.7));
+    const padTop = tall ? 104 : 112;
+    const padBottom = (tall ? 98 : 100) + busyA * (tall ? 112 : 88) + busyO * (tall ? 62 : 66);
     const usable = clamp((height - padTop - padBottom) / height, 0.4, 0.9);
     const visH = Math.max(s.h / usable, s.w / camera.aspect / 0.94);
     const rise = ((padBottom - padTop) / 2 / height) * visH;
@@ -437,7 +479,17 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     const fog = scene.fog as THREE.Fog;
     fog.near = dist * 1.05;
     fog.far = dist * 2.6;
-    focusPoint.set(s.cx, s.cy, s.fz);
+    // Where a paper brought close sits: on the line from the camera to the shot's centre, CLOSE_Z
+    // above the desk, sized to the free part of the stage.
+    const cam = desk.worldToLocal(v.copy(camera.position));
+    const t = CLOSE_Z / Math.max(cam.z, CLOSE_Z + 0.5);
+    closeAt.x = lerp(s.cx, cam.x, t);
+    closeAt.y = lerp(s.cy, cam.y, t);
+    closeAt.m = 1 / (1 - t);
+    closeAt.availH = visH * usable * 1.06;
+    closeAt.availW = visH * camera.aspect * (tall ? 0.94 : 0.8);
+    const closeNow = Math.max(...closeK);
+    focusPoint.set(s.cx, s.cy, lerp(s.fz, CLOSE_Z, closeNow));
     desk.localToWorld(focusPoint);
     const toFocus = focusPoint.sub(camera.position);
     camera.getWorldDirection(v);
@@ -471,9 +523,30 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       expTex.redraw(drawExport(rows));
     }
 
-    // cards
+    // cards: at the visitor's step one comes forward, the others wait on the left or, approved, on the right
     const tablePose = L.table;
     let tableFilled = 0;
+    const kQ = tw(p, 3.15, 3.75);
+    const waiting = openings.map((_, i) => i).filter((i) => i !== front && !approved[i]);
+    const done = openings.map((_, i) => i).filter((i) => i !== front && approved[i]);
+    const kXY = 1 - Math.exp(-dt * 6);
+    // height moves faster than place, so the card coming forward is already above the one leaving
+    const kZ = 1 - Math.exp(-dt * 16);
+    openings.forEach((_, i) => {
+      const want =
+        i === front ? L.front : approved[i] ? L.done(done.indexOf(i)) : L.wait(waiting.indexOf(i));
+      const q = queued[i];
+      if (!q || kQ <= 0) queued[i] = { ...want };
+      else {
+        const moving = Math.abs(q.x - want.x) + Math.abs(q.y - want.y) + Math.abs(q.z - want.z) > 0.002;
+        if (moving) shadowDirty = true;
+        q.x = lerp(q.x, want.x, kXY);
+        q.y = lerp(q.y, want.y, kXY);
+        q.rz = lerp(q.rz, want.rz, kXY);
+        q.s = lerp(q.s, want.s, kXY);
+        q.z = lerp(q.z, want.z, kZ);
+      }
+    });
     openings.forEach((o, i) => {
       const card = cards[i].group;
       const r = openingRects[i];
@@ -493,14 +566,12 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       if (stopped) {
         const k = tw(p, 2.85, 3.0);
         pose = { ...pose, z: pose.z - 0.32 * k, y: pose.y - 0.1 * k, rz: pose.rz - 0.035 * k };
+      }
+      if (kQ > 0) pose = mix(pose, queued[i]!, kQ);
+      if (stopped) {
         const kA = tw(p, 4.05, 4.5);
         pose = mix(pose, L.aside, kA);
       } else {
-        // the visitor's approval: the card steps forward
-        const want = approved[i] && p > 3.2 ? 1 : 0;
-        pop[i] += (want - pop[i]) * Math.min(1, dt * 9);
-        if (Math.abs(want - pop[i]) > 0.002) shadowDirty = true;
-        pose = { ...pose, z: pose.z + 0.16 * pop[i], s: pose.s * (1 + 0.03 * pop[i]) };
         // out: each approved card flies into its row of the report
         const kOut = tw(p, 4.05 + i * 0.13, 4.45 + i * 0.13);
         if (kOut > 0) {
@@ -536,6 +607,24 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     show(table.group, tw(p, 4.08, 4.42), lift(L.table, 3.2, 1.3, -0.2), L.table);
     show(register.group, tw(p, 4.3, 4.65), lift(L.register, -3.2, 1.2, -0.15), L.register);
     show(record.group, tw(p, 4.42, 4.78), lift(L.record, 3.2, 1.2), L.record);
+    // a paper brought close (only once Out has come to rest)
+    const rest = [L.cover, L.table, L.register, L.record];
+    papers.forEach((paperObj, j) => {
+      const want = j === closeWant && p > 4.95 ? 1 : 0;
+      closeK[j] += (want - closeK[j]) * Math.min(1, dt * 7);
+      if (Math.abs(want - closeK[j]) < 0.001) closeK[j] = want;
+      else shadowDirty = true;
+      const k = closeK[j];
+      if (k <= 0) return;
+      const s = Math.min(closeAt.availW / paperObj.w, closeAt.availH / paperObj.h) / closeAt.m;
+      const near = P(closeAt.x, closeAt.y, CLOSE_Z, 0, s);
+      const pose = mix(rest[j], near, E.io(k));
+      pose.z += Math.sin(k * Math.PI) * 0.25;
+      apply(paperObj.g, pose);
+    });
+    const veilK = Math.max(...closeK);
+    veil.visible = veilK > 0.001;
+    (veil.material as THREE.MeshBasicMaterial).opacity = 0.62 * veilK;
     if (tableFilled !== tableRows) {
       tableRows = tableFilled;
       tableTex.redraw(drawTablePage(tableFilled, sheetTex.canvas, marksTex.canvas));
@@ -593,20 +682,20 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   };
 
   const corner = new THREE.Vector3();
-  const cardRect = (i: number, out: Rect) => {
-    const g = cards[i].group;
+  const rectOf = (g: THREE.Object3D, w: number, h: number, out: Rect) => {
     if (!g.visible) return false;
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
+    let z = 0;
     for (const [sx, sy] of [
       [-1, -1],
       [1, -1],
       [1, 1],
       [-1, 1],
     ]) {
-      corner.set((sx * CW) / 2, (sy * CH) / 2, 0.03);
+      corner.set((sx * w) / 2, (sy * h) / 2, 0.03);
       g.localToWorld(corner);
       corner.project(camera);
       const x = (corner.x * 0.5 + 0.5) * width;
@@ -615,13 +704,17 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       x1 = Math.max(x1, x);
       y0 = Math.min(y0, y);
       y1 = Math.max(y1, y);
+      z += corner.z / 4;
     }
     out.x = x0;
     out.y = y0;
     out.w = x1 - x0;
     out.h = y1 - y0;
+    out.z = z;
     return true;
   };
+  const cardRect = (i: number, out: Rect) => rectOf(cards[i].group, CW, CH, out);
+  const paperRect = (j: number, out: Rect) => rectOf(papers[j].g, papers[j].w, papers[j].h, out);
 
   const dispose = () => {
     canvas.removeEventListener("webglcontextlost", lost);
@@ -650,9 +743,17 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       a.forEach((x, i) => (approved[i] = x));
       shadowDirty = true;
     },
+    setFront: (i) => {
+      front = clamp(i, 0, openings.length - 1);
+      shadowDirty = true;
+    },
+    setClose: (j) => {
+      closeWant = j >= 0 && j < PAPERS ? j : -1;
+    },
     setPointer: (x, y) => pointer.set(clamp(x, -1, 1), clamp(y, -1, 1)),
     frame,
     cardRect,
+    paperRect,
     resize,
     dispose,
   };

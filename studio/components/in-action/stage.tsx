@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Maximize2, Minimize2, Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   allApprovedMessage,
@@ -10,6 +10,7 @@ import {
   madeUpNote,
   openingCard,
   openings,
+  outPapers,
   recording as recordingFiles,
   sceneLine,
   sceneSteps,
@@ -17,7 +18,7 @@ import {
   toolNote,
   type RecordingStep,
 } from "@/lib/in-action";
-import type { Rect, SceneHandle } from "./scene";
+import { PAPERS, type Rect, type SceneHandle } from "./scene";
 import styles from "./stage.module.css";
 
 const STOPS = sceneSteps.length + 2;
@@ -25,12 +26,22 @@ const APPROVE = 4;
 const OUT = 5;
 const END = STOPS - 1;
 const complete = openings.map((o) => o.height !== null);
+const stoppedIndex = complete.indexOf(false);
+
+/** The card forward at the visitor's step: the one chosen, else the first complete one not yet
+ * approved, else the stopped one, last. */
+function frontOf(approved: boolean[], chosen: number | null) {
+  if (chosen !== null) return chosen;
+  const pending = approved.findIndex((a, i) => complete[i] && !a);
+  return pending >= 0 ? pending : Math.max(0, stoppedIndex);
+}
 
 /** The /in-action stage: the shell, the controls and the visitor's presses over the live scene. */
 export function InActionStage({ recording }: { recording: RecordingStep[] | null }) {
   const stageRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const paperRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const sceneRef = useRef<SceneHandle | null>(null);
   const pausedRef = useRef(false);
   const startRef = useRef<() => void>(() => {});
@@ -45,14 +56,21 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   const [message, setMessage] = useState("");
   const [watching, setWatching] = useState(false);
   const [recLabel, setRecLabel] = useState("");
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [close, setClose] = useState(-1);
+  const front = frontOf(approved, chosen);
 
   const allApproved = approved.every((a, i) => a || !complete[i]);
   const stopRef = useRef(stop);
   const allRef = useRef(allApproved);
+  const frontRef = useRef(front);
+  const paperCloseRef = useRef(close);
   useEffect(() => {
     stopRef.current = stop;
     allRef.current = allApproved;
-  }, [stop, allApproved]);
+    frontRef.current = front;
+    paperCloseRef.current = close;
+  }, [stop, allApproved, front, close]);
 
   const goTo = useCallback((next: number) => {
     const target = Math.max(0, Math.min(END, next));
@@ -64,6 +82,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     stopRef.current = target;
     setStop(target);
     setMessage("");
+    setClose(-1);
   }, []);
   const next = useCallback(() => goTo(stopRef.current + 1), [goTo]);
   const back = useCallback(() => goTo(stopRef.current - 1), [goTo]);
@@ -74,6 +93,12 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   useEffect(() => {
     sceneRef.current?.setApprovals(approved);
   }, [approved]);
+  useEffect(() => {
+    sceneRef.current?.setFront(front);
+  }, [front]);
+  useEffect(() => {
+    sceneRef.current?.setClose(close);
+  }, [close]);
 
   // Load the scene: only with motion allowed and WebGL 2 present, and only on this page.
   useEffect(() => {
@@ -103,16 +128,24 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       // data-settled marks a step that has finished playing (the screenshots wait for it)
       const settled = pos === stopRef.current ? "true" : "false";
       if (stage.dataset.settled !== settled) stage.dataset.settled = settled;
-      const live = stopRef.current === APPROVE && pos > 3.55 && pos < 4.05;
-      cardRefs.current.forEach((button, i) => {
+      const ride = (button: HTMLButtonElement | null, shown: boolean, found: (r: Rect) => boolean) => {
         if (!button) return;
-        if (live && scene.cardRect(i, rect)) {
+        if (shown && found(rect)) {
           button.style.transform = `translate(${rect.x}px, ${rect.y}px)`;
           button.style.width = `${rect.w}px`;
           button.style.height = `${rect.h}px`;
+          // the nearer paper's button lies on top
+          button.style.zIndex = String(Math.round((1 - (rect.z ?? 0)) * 1000));
           button.hidden = false;
         } else button.hidden = true;
-      });
+      };
+      const live = stopRef.current === APPROVE && pos > 3.55 && pos < 4.05;
+      cardRefs.current.forEach((button, i) => ride(button, live, (r) => scene.cardRect(i, r)));
+      const made = stopRef.current === OUT && pos > 4.95;
+      // while one paper is close, only its button stays
+      paperRefs.current.forEach((button, j) =>
+        ride(button, made && (paperCloseRef.current < 0 || paperCloseRef.current === j), (r) => scene.paperRect(j, r)),
+      );
       frame = requestAnimationFrame(loop);
     };
     const start = () => {
@@ -145,6 +178,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
         const scene = createScene(host, fail);
         sceneRef.current = scene;
         scene.go(stopRef.current);
+        scene.setFront(frontRef.current);
         setReady(true);
         start();
       } catch {
@@ -248,13 +282,24 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     }
   };
 
+  // A card waiting or done comes forward when pressed; the card forward is approved by its press.
   const pressCard = (i: number) => {
+    if (i !== front) {
+      setChosen(i);
+      setMessage(complete[i] ? "" : blockedMessage);
+      return;
+    }
     if (!complete[i]) {
       setMessage(blockedMessage);
       return;
     }
     const nextApproved = approved.map((a, k) => (k === i ? !a : a));
     setApproved(nextApproved);
+    setChosen(null);
+    // the press follows the next card forward
+    const nextFront = frontOf(nextApproved, null);
+    if (nextFront !== i && document.activeElement === cardRefs.current[i])
+      requestAnimationFrame(() => cardRefs.current[nextFront]?.focus());
     const all = nextApproved.every((a, k) => a || !complete[k]);
     setMessage(
       all
@@ -278,6 +323,16 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     startRef.current();
     requestAnimationFrame(() => watchRef.current?.focus());
   }, []);
+  // Escape puts a paper back.
+  useEffect(() => {
+    if (close < 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !watching) setClose(-1);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [close, watching]);
+
   useEffect(() => {
     if (!watching) return;
     closeRef.current?.focus();
@@ -377,6 +432,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
           {openings.map((o, i) => {
             const ok = complete[i];
             const done = approved[i];
+            const forward = i === front;
             return (
               <button
                 key={o.id}
@@ -387,20 +443,46 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
                 }}
                 className={styles.press}
                 data-kind={ok ? (done ? "approved" : "approve") : "stopped"}
-                aria-pressed={ok ? done : undefined}
+                data-front={forward || undefined}
+                aria-pressed={ok && forward ? done : undefined}
                 aria-label={
-                  ok
-                    ? done
-                      ? `${o.id} approved. Press to return it to pending review.`
-                      : `Approve ${o.id}: ${o.width} by ${o.height} millimetres.`
-                    : `${o.id} is stopped: its height is missing. It cannot be approved.`
+                  !forward
+                    ? `${o.id}, ${ok ? (done ? "approved" : "waiting") : "stopped"}. Press to bring it forward.`
+                    : ok
+                      ? done
+                        ? `${o.id} approved. Press to return it to pending review.`
+                        : `Approve ${o.id}: ${o.width} by ${o.height} millimetres.`
+                      : `${o.id} is stopped: its height is missing. It cannot be approved.`
                 }
                 onClick={() => pressCard(i)}
               >
-                <span className={styles.pill}>{ok ? (done ? "Approved" : "Approve") : "Stopped"}</span>
+                {forward && <span className={styles.pill}>{ok ? (done ? "Approved" : "Approve") : "Stopped"}</span>}
               </button>
             );
           })}
+        </div>
+
+        <div className={styles.presses}>
+          {Array.from({ length: PAPERS }, (_, j) => (
+            <button
+              key={j}
+              type="button"
+              hidden
+              ref={(el) => {
+                paperRefs.current[j] = el;
+              }}
+              className={styles.paper}
+              data-paper={j}
+              data-close={close === j || undefined}
+              aria-pressed={close === j}
+              aria-label={close === j ? `Put ${outPapers[j]} back` : `Bring ${outPapers[j]} close to read`}
+              onClick={() => setClose((c) => (c === j ? -1 : j))}
+            >
+              <span className={styles.chip} aria-hidden="true">
+                {close === j ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </span>
+            </button>
+          ))}
         </div>
 
         {recording && stop === OUT && !watching && (

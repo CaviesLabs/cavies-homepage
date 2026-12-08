@@ -13,15 +13,21 @@ The page shows the studio's real work as live 3D, one scene at a time. Round 2 h
 
 ## One number drives a scene
 
-The scene is a function of one number, `p`, from 0 (the opening card) to 6 (the end card). Stop `k` is `p = k`. Moving from `k - 1` to `k` plays step `k` over `DURATION[k]` seconds; Back plays it in reverse at three times the speed. Each object's pose is a chain of mixes between key poses, each mix eased over its own window of `p` (`tw(p, a, b)`). Nothing keeps its own clock, so Back, a quick double press and a resize all land in the right place. The visitor's approvals are the only other state.
+The scene is a function of one number, `p`, from 0 (the opening card) to 6 (the end card). Stop `k` is `p = k`. Moving from `k - 1` to `k` plays step `k` over `DURATION[k]` seconds; Back plays it in reverse at three times the speed. Each object's pose is a chain of mixes between key poses, each mix eased over its own window of `p` (`tw(p, a, b)`). Nothing keeps its own clock, so Back, a quick double press and a resize all land in the right place. The other state is what the visitor did: the approvals, the card forward (`setFront`) and the paper brought close (`setClose`). Those ease toward where they point, frame by frame.
 
-Each object has two layouts, wide and tall (`layout(tall)`), switched when the stage is narrower than 0.9 of its height. The camera fits a rectangle per stop (`shots`) inside the stage, leaving room for the line above and the controls below, and blends between stops. Each shot also sets the focus depth, the blur and the dim.
+Each object has two layouts, wide and tall (`layout(tall)`), switched when the stage is narrower than 0.9 of its height. The camera fits a rectangle per stop (`shots`) inside the stage, leaving room for the line above and the controls below (and, at the visitor's step and Out, for a press, a message and the recording's button), and blends between stops. Each shot also sets the focus depth, the blur and the dim. A paper raised off the desk looks a little larger than its shot says, so check the framing with a picture.
+
+Details must read at their real size: about 12 px or more on the screen at 390 x 844, and the thing that matters at about 60 percent of the stage's height or more at 1440 x 900. On the phone the In step rests close on the openings (the sheet's edges leave the screen), and the card faces draw their numbers large. When a step holds more than fits, show one thing large and the rest waiting in view, or let the visitor bring each one close.
 
 Paper text changes (rows that fill, checks that tick) redraw a canvas only when the count changes, never every frame. The shadow map updates only while something moves.
 
 ## The visitor's press
 
-A press is a real `button` over the card, at least 44 px, placed each frame from the card's corners on screen (`cardRect`). Presses show only when the step has arrived. Next is held at the visitor's step until the three complete openings are approved; pressing it says why. The stopped opening's press says why it cannot be approved.
+A press is a real `button` over the card, at least 44 px, placed each frame from the card's corners on screen (`cardRect`); the nearer card's button lies on top. Presses show only when the step has arrived. One card is forward at a time, large, with its pill: the first complete card not yet approved, then the stopped one last. The others wait on the left, the approved ones on the right; pressing one brings it forward. Approving the card forward brings the next one forward, and keyboard focus follows it. Next is held at the visitor's step until the three complete openings are approved; pressing it says why. The stopped opening's press says why it cannot be approved.
+
+## Papers to read
+
+At Out each of the four papers (cover, table, register, record) has a `button` over it (`paperRect`), in that order for the keyboard, with a small corner mark. A press brings that paper close and sharp over a dark veil; a second press or Escape puts it back. Changing step puts it back too. While one is close, the other papers' buttons hide.
 
 ## Adding a scene
 

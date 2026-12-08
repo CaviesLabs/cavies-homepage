@@ -87,6 +87,14 @@ export const confirmations = [
 export const stoppedWords = "Missing valid height measurement";
 export const draftWords = "Draft output requires engineering verification";
 
+/** The four papers made at Out, in the order their buttons take (for screen readers). */
+export const outPapers = [
+  "the report's cover",
+  "the report's table of openings",
+  "the input register",
+  "the record of what was done",
+];
+
 export const blockedMessage =
   "EL-004 cannot be approved: missing valid height measurement. Fix the source file and import it again.";
 export const approveFirstMessage =
