@@ -269,7 +269,7 @@ export function OnePressFilm() {
           : phase === "end"
             ? "Press the lime button."
             : "";
-  const lead = failed ? "This part did not play. " : phase === "idle" || !hint ? "" : "Your turn. ";
+  const lead = failed ? "Video failed. " : phase === "idle" || !hint ? "" : "Your turn. ";
 
   return (
     <div
