@@ -135,13 +135,17 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
   };
   let disposed = false;
   const warm: CanvasTexture[] = [];
+  // a load that comes back after its scene was freed again is dropped
+  const gen: number[] = plans.map(() => 0);
   const load = (i: number) => {
     if (i < 0 || i >= plans.length || worlds[i] || loading[i]) return;
     loading[i] = true;
+    const g = ++gen[i];
     plans[i]
       .load()
       .then((m) => {
-        if (disposed) return;
+        if (disposed || gen[i] !== g) return;
+        loading[i] = false;
         const shared: Shared = {
           scene,
           camera,
@@ -162,9 +166,37 @@ export function createEngine(host: HTMLElement, plans: ScenePlan[], onLost: () =
       })
       .catch(() => onLost());
   };
+  // Freed: a scene two or more scenes from both the one in view and the goal gives back its 3D (its
+  // meshes, materials and canvases). It loads again if the visitor comes back.
+  const free = (i: number) => {
+    gen[i]++;
+    loading[i] = false;
+    const w = worlds[i];
+    if (!w) return;
+    worlds[i] = null;
+    w.dispose();
+    roots[i].traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh || (o as THREE.Points).isPoints) {
+        m.geometry.dispose();
+        (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
+      }
+    });
+    roots[i].clear();
+    roots[i].visible = false;
+    for (const t of textures[i]) {
+      const k = warm.indexOf(t);
+      if (k >= 0) warm.splice(k, 1);
+      t.dispose();
+    }
+    textures[i] = [];
+  };
   // Near: the scene in view and the ones a step either side of the goal.
   const nearLoad = () => {
     for (const k of [goal - 1, goal, goal + 1, Math.ceil(p)]) load(ownerOf(clamp(k, 0, END)));
+    const here = ownerOf(clamp(Math.round(p), 0, END));
+    const there = ownerOf(goal);
+    for (let i = 0; i < plans.length; i++) if ((worlds[i] || loading[i]) && Math.abs(i - here) >= 2 && Math.abs(i - there) >= 2) free(i);
   };
 
   const resize = () => {

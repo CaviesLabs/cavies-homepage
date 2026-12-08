@@ -548,10 +548,12 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
   const html = await response.text();
   assert.match(html, /<meta name="robots" content="noindex/, "noindex until it is accepted");
   assert.match(html, /<button[^>]*>Start/, "Start is a button");
-  const presses = html.match(/<button[^>]*data-kind="(approve|stopped)"/g) ?? [];
-  assert.equal(presses.length, 4, "a press for each of the four openings");
+  const presses = html.match(/<button[^>]*data-i="\d"/g) ?? [];
+  assert.equal(presses.length, 4, "a press for each of the drawing's four openings");
+  // the other scenes' one press each, real buttons in the HTML
+  for (const label of ["Confirm", "Send", "Take the handover"]) assert.match(html, new RegExp(`<button[^>]*data-front[^>]*><span[^>]*>${label}</span>`), `the ${label} press`);
   assert.match(html, /href="\/contact"[^>]*>Tell us about your work/, "the link to the enquiry form, also without JavaScript");
-  assert.match(html, /Sample data: every name, number and drawing here is made up\./);
+  assert.match(html, /Sample data: every name, business, address, number, message and drawing here is made up\./);
   // the last step's fields and their three things, in the text version for anyone without the 3D
   for (const field of ["Architectural", "Access", "Fire", "Acoustic", "Electrical", "Plumbing", "Mechanical", "Structural"])
     assert.match(html, new RegExp(`<dt>${field}</dt>`), `the text version lists ${field}`);
@@ -567,7 +569,8 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
   assert.equal(piece.status, 206, "the recording answers byte ranges");
   assert.match(piece.headers.get("cache-control") ?? "", /max-age=86400/, "the recording is cached for a day");
   await piece.arrayBuffer();
-  for (const file of ["pilot-how-it-works-poster.webp", "still-wide.webp", "still-tall.webp"]) {
+  const stills = ["email", "invoice", "reai"].flatMap((id) => [`${id}-still-wide.webp`, `${id}-still-tall.webp`]);
+  for (const file of ["pilot-how-it-works-poster.webp", "still-wide.webp", "still-tall.webp", ...stills]) {
     const still = await request(`/in-action/${file}`);
     assert.equal(still.status, 200, file);
     assert.match(still.headers.get("cache-control") ?? "", /max-age=86400/, `${file} is cached for a day`);
@@ -577,10 +580,10 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
 
 // The in-action page in a real browser: what the HTML alone cannot show (the fallback's layout, the page
 // without JavaScript, keyboard focus, what the page fetches). Chrome or Edge, headless (tests/browser.mjs).
-const madeUp = "Sample data: every name, number and drawing here is made up.";
+const madeUp = "Sample data: every name, business, address, number, message and drawing here is made up.";
 const inActionStage = 'section[aria-labelledby="in-action-line"]';
 // Every made-up person and business the scenes name in words (lib/in-action/*.ts).
-const madeUpNames = ["Dana Whitlock"];
+const madeUpNames = ["Nina Castell", "Corvell Builders", "Fernhill & Co", "Lantern Row", "Marlowby Bakery", "Dana Whitlock", "Ines Varga", "Daniel", "Kelvin Rise"];
 // In the page: is `el` shown, whole, and not cut by any box that clips it? "ok" or the reason. (No
 // scrollIntoView here: it scrolls a clipping box itself and so hides the cut.)
 const wholeJs = `(el) => {
@@ -748,23 +751,47 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.press("Enter");
     await stopIs(1);
     await settle();
-    for (const k of [2, 3, 4]) {
+    // The stops: email 1 to 5 (Confirm at 3), invoice 6 to 10 (Send at 9), the drawing 11 to 16
+    // (approve at 14, the fields at 16), reai 17 to 21 (Take the handover at 20), the end card 22.
+    const loaded = () => page.evaluate(`(${q("")}.dataset.loaded || "").split(",")`);
+    const next = async (k) => {
       await focusOn(nextJs);
       await page.press("Enter");
-      await stopIs(k);
-    }
-    await page.waitFor(`${count("button[data-kind]:not([hidden])")} === 4`, 60000);
-    for (let done = 1; done <= 3; done++) {
-      await focusOn(q(" button[data-front]"));
+      await stopIs(k).catch(async (e) => {
+        const why = await page.evaluate(`[document.querySelector(${JSON.stringify(inActionStage)}).dataset.stop, document.querySelector('[aria-live]')?.textContent, ${active}].join(" | ")`);
+        throw new Error(`${e.message} (at: ${why})`);
+      });
+    };
+    // a one-press step: after a keyboard Next, focus is on the press; Enter presses it; Next goes on
+    const onePressJs = `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} button[data-front]:not([data-i])`)})].find((b) => !b.hidden)`;
+    const onePress = async (at, label) => {
+      await next(at);
+      await page.waitFor(`!!(${onePressJs})`, 60000);
+      await page.waitFor(`document.activeElement === (${onePressJs})`, 10000).catch(() => {});
+      assert.equal(await page.evaluate(`document.activeElement === (${onePressJs})`), true, `after a keyboard Next into ${label}, focus is on the press (it is on ${await page.evaluate(active)})`);
       await page.press("Enter");
-      await page.waitFor(`${count('button[data-kind="approved"]')} === ${done}`);
-      await page.waitFor(`!!${q(" button[data-front]:not([hidden])")}`);
+      await page.waitFor(`(${onePressJs})?.dataset.kind === "approved"`);
+    };
+    await next(2);
+    await onePress(3, "Confirm");
+    for (const k of [4, 5, 6, 7, 8]) await next(k);
+    await onePress(9, "Send");
+    for (const k of [10, 11, 12, 13]) await next(k);
+    const freedJs = `!(${q("")}.dataset.loaded || "").split(",").includes("0")`;
+    await page.waitFor(freedJs, 20000).catch(() => {});
+    assert.ok(await page.evaluate(freedJs), `two scenes on, the first scene's 3D is freed (loaded: ${await loaded()})`);
+    await next(14);
+    await page.waitFor(`${count("button[data-i]:not([hidden])")} === 4`, 60000);
+    for (let done = 1; done <= 3; done++) {
+      await focusOn(q(" button[data-i][data-front]"));
+      await page.press("Enter");
+      await page.waitFor(`${count('button[data-i][data-kind="approved"]')} === ${done}`);
+      await page.waitFor(`!!${q(" button[data-i][data-front]:not([hidden])")}`);
     }
+    await next(15);
     await focusOn(nextJs);
     await page.press("Enter");
-    await stopIs(5);
-    await page.press("Enter");
-    await stopIs(6);
+    await stopIs(16);
     // the last step: a row of fields, real buttons before Back and Next, one lit
     const fieldsJs = `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"][aria-label="Fields"] button`)})]`;
     await page.waitFor(`${fieldsJs}.length === 8`);
@@ -781,10 +808,13 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.press("Enter");
     await page.waitFor(`${fieldsJs}[2].getAttribute("aria-pressed") === "true"`);
     assert.equal(await page.evaluate(`${fieldsJs}.filter((b) => b.getAttribute("aria-pressed") === "true").length`), 1, "pressing a field lights it alone");
-    await focusOn(nextJs);
-    await page.press("Enter");
-    await stopIs(7);
+    for (const k of [17, 18, 19]) await next(k);
+    await onePress(20, "Take the handover");
+    await next(21);
+    await next(22);
     await settle();
+    await page.waitFor(`${q("")}.dataset.loaded === "2,3"`, 20000).catch(() => {});
+    assert.deepEqual(await loaded(), ["2", "3"], "at the end card, only the last two scenes' 3D is in memory");
     assert.equal(
       await page.evaluate(`document.activeElement === (${enquiryJs})`),
       true,

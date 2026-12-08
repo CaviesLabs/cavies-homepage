@@ -66,19 +66,22 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const [wordsSlot, setWordsSlot] = useState<HTMLElement | null>(null);
 
   const stopRef = useRef(stop);
-  const holdRef = useRef(holdMessage);
+  // what each scene holds, as it says it: Next reads this, not the last render, so a press followed at
+  // once by Next is not held by a hold already lifted
+  const holdsRef = useRef<(string | null)[]>(scenes.map(() => null));
   useEffect(() => {
     stopRef.current = stop;
-    holdRef.current = holdMessage;
-  }, [stop, holdMessage]);
+  }, [stop]);
 
   const goTo = useCallback((next: number) => {
     const target = Math.max(0, Math.min(END, next));
     const active = document.activeElement;
     focusWasInRef.current = !!active && active !== document.body && !!stageRef.current?.contains(active);
     // a scene holds Next while the visitor's step is not done; it says why
-    if (target > stopRef.current && holdRef.current) {
-      setMessage(holdRef.current);
+    const at = sceneAt(stopRef.current);
+    const held = at ? holdsRef.current[at.scene] : null;
+    if (target > stopRef.current && held) {
+      setMessage(held);
       setTone(undefined);
       return;
     }
@@ -101,7 +104,10 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         hooksRef.current[i].add(fn);
         return () => hooksRef.current[i].delete(fn);
       },
-      hold: (m: string | null) => setHolds((h) => (h[i] === m ? h : h.map((x, k) => (k === i ? m : x)))),
+      hold: (m: string | null) => {
+        holdsRef.current[i] = m;
+        setHolds((h) => (h[i] === m ? h : h.map((x, k) => (k === i ? m : x))));
+      },
     })),
   );
   const say = useCallback((m: string, t?: "stopped") => {
@@ -169,6 +175,10 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       // data-settled marks a step that has finished playing (the screenshots wait for it)
       const settled = pos === stopRef.current ? "true" : "false";
       if (stage.dataset.settled !== settled) stage.dataset.settled = settled;
+      // data-loaded names the scenes whose 3D is in memory (the smoke test reads it)
+      let loaded = "";
+      for (let i = 0; i < scenes.length; i++) if (engine.api(i)) loaded += loaded ? `,${i}` : `${i}`;
+      if (stage.dataset.loaded !== loaded) stage.dataset.loaded = loaded;
       hooksRef.current.forEach((hooks, i) => hooks.forEach((fn) => fn(engine.local(i), now / 1000)));
       frame = requestAnimationFrame(loop);
     };
