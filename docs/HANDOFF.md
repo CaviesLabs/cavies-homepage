@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Repository clean-up, row 39: the retired Vercel config removed: 8 December 2026
+
+- **What shipped:** `studio/vercel.json` and `studio/.vercelignore` are removed (rule 2: they only served the retired Vercel project; every header and redirect in `vercel.json` is already in `public/_headers` and `public/_redirects`). The root `README.md` now names the Cloudflare Worker, not the Vercel project. The redirect Worker had nothing left (row 14 removed it on 7 December), and the branch `claude/cavies-xyz-redirect-back` is already in main, so it uses none of this. Tag `pre-cleanup-2026-12` (8f4ebdf) keeps both files. List, reference search and the three counts (356 to 354 files, 43,999,029 to 43,998,224 tracked bytes): `docs/cleanup-2026-12.md`. Nothing deployed: no removed file was served.
+- **How to verify:** `git show pre-cleanup-2026-12:studio/vercel.json`; `python ~/.cavies/gate.py run` green on the branch; the counting command is in `docs/cleanup-2026-12.md`.
+- **Not verified:** that the Vercel project is gone today (taken from the 15 November record, not asked of Vercel).
+- **Open:** stale prose left on purpose: `studio/docs/cloudflare-workers.md` lines 55 and 93 (Vercel as a live fallback build) and `studio/docs/enquiry-delivery.md` (Vercel-era set-up). The comment in `studio/public/_headers` names the removed file; a served file, so not edited.
+- **On disk:** the worktree `cavies-homepage-wt-cleanup` is removed after the landing.
+- **Models:** Sonnet 5.5 (this thread) did the list, reference search and removal itself, no sub-agents: the list was two files.
+
 ## "One press" clips, round 1: clip 2, "One button", in square and upright, put to Meow: 8 December 2026
 
 - **What shipped:** `showcase/film/clips.py` cuts a clip from the accepted film's finished frames without captions and lays the captions on again at phone size (commits 5b5e4b2 to 5bf07be). Round 1 is clip 2, "One button": film frames 690 to 1203, then 1684 to 1786; 617 frames, 20.57 s; square 1080x1080 and upright 1080x1920 (the square picture with the caption in a band above it); -16.1 LUFS, true peak -3.4 dBTP. `assemble.py` has one new option, `--sources`, off by default. The files are in `output/showcase-2026-12/clips/` beside the workspace: `one-button-square-r1.mp4`, `one-button-upright-r1.mp4`, `one-button-r1-sheet.jpg`. The target and the round log are in studio-os, `growth/showcase/clips/`.
