@@ -541,6 +541,32 @@ await test("the demo files are served and may be framed by our own page only", a
   await page.arrayBuffer();
 });
 
+await test("the one-press page is noindex, unlinked, and has its three presses", async () => {
+  const response = await request("/one-press");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(
+    html,
+    /<meta name="robots" content="noindex/,
+    "noindex until it is accepted",
+  );
+  for (const press of [/>Start<\/button>/, />Press the button<\/span><\/button>/, />Send<\/span><\/button>/]) {
+    assert.match(html, press, `${press} is a button`);
+  }
+  assert.match(html, /href="\/contact"[^>]*><span class="visually-hidden">Get your time back now</);
+  assert.ok(!/autoplay/i.test(html), "no autoplay");
+  assert.ok(html.includes("JMHBM"), "the music's credit");
+  for (const [path, page] of htmlByPath) {
+    assert.ok(!page.includes('href="/one-press'), `${path} does not link it`);
+  }
+  assert.ok(!htmlByPath.has("/one-press"), "not in the sitemap");
+  const piece = await request("/one-press/square-1.mp4", {
+    headers: { range: "bytes=0-1" },
+  });
+  assert.equal(piece.status, 206, "a piece answers byte ranges");
+  await piece.arrayBuffer();
+});
+
 await test("missing routes are real noindex 404s", async () => {
   const response = await request("/this-page-does-not-exist");
   assert.equal(response.status, 404);

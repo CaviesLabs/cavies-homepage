@@ -1,0 +1,333 @@
+/* The /one-press stage. The wide shape is the film as it is (16:9); at 760 px and under, the square picture
+   with the captions as text below it (the same query as squareQuery in one-press-film.tsx). */
+
+.stage {
+  --frame-width: min(100%, 1180px, calc((100svh - 330px) * 16 / 9));
+  width: var(--frame-width);
+  margin-inline: auto;
+}
+
+.stage:focus {
+  outline: none;
+}
+
+.stage [hidden] {
+  display: none !important;
+}
+
+.bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.hint {
+  min-height: 1.4em;
+  font-family: var(--serif);
+  font-size: clamp(21px, 2.2vw, 28px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.counter {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px 14px 9px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.counter dl {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+}
+
+.counter dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.counter dt {
+  color: var(--muted);
+}
+
+.counter dd {
+  margin: 0;
+  min-width: 1ch;
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ticks {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticks li {
+  width: 22px;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--line);
+  transition: background 0.3s;
+}
+
+.ticks li[data-on] {
+  background: var(--wine);
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #eeeee7;
+  box-shadow: 0 18px 50px rgb(57 41 45 / 0.12);
+}
+
+.poster,
+.poster img,
+.video,
+.still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video {
+  visibility: hidden;
+}
+
+.video[data-on] {
+  visibility: visible;
+}
+
+.start {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 14px 30px 14px 24px;
+  border: 2px solid var(--ink);
+  border-radius: 100px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 750;
+  box-shadow: 0 10px 0 -2px #a9d63f, 0 18px 40px rgb(57 41 45 / 0.25);
+  transition: transform 0.2s;
+}
+
+.start:hover {
+  transform: translate(-50%, calc(-50% - 2px));
+}
+
+/* The thing to press, where it sits in the picture: a quiet lime ring that breathes. */
+.target {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.target::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 4px solid var(--lime);
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px rgb(57 41 45 / 0.55),
+    inset 0 0 0 2px rgb(57 41 45 / 0.35);
+  animation: ring 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.target:focus-visible {
+  outline: 4px solid var(--wine);
+  outline-offset: 20px;
+  box-shadow: 0 0 0 16px rgb(247 247 242 / 0.7);
+}
+
+.round {
+  border-radius: 50%;
+}
+
+.pill {
+  border-radius: 100px;
+}
+
+@keyframes ring {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+/* The captions as text: only for the square picture, which has none in it. For the wide film they stay
+   for screen readers, since the film's own are in the picture. */
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.word {
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.word[data-on] {
+  opacity: 1;
+}
+
+.em {
+  color: var(--wine);
+  font-style: italic;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  margin-top: 22px;
+}
+
+.plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.plain[aria-checked="true"] {
+  color: var(--wine);
+}
+
+.stage[data-shape="square"] .frame {
+  aspect-ratio: 1;
+}
+
+.stage[data-shape="wide"] .frame {
+  aspect-ratio: 16 / 9;
+}
+
+.stage[data-shape="square"] {
+  --frame-width: min(100%, 560px);
+}
+
+.stage[data-shape="square"] .caption {
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: calc(2 * 1.1em + 14px);
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  margin-top: 14px;
+  font-family: var(--serif);
+  font-size: 27px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.stage[data-shape="square"] .caption > span {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  .stage {
+    --frame-width: 100%;
+  }
+
+  /* before Start the shape follows the screen: the caption's place is kept, so nothing moves on Start */
+  .stage:not([data-shape]) .frame {
+    aspect-ratio: 1;
+  }
+
+  .stage:not([data-shape]) .caption {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: calc(2 * 1.1em + 14px);
+    clip-path: none;
+    margin-top: 14px;
+    font-size: 27px;
+    line-height: 1.1;
+  }
+
+  .bar {
+    align-items: flex-start;
+  }
+
+  .counter {
+    padding: 7px 10px 8px;
+  }
+
+  .counter dl {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  .counter dd {
+    font-size: 17px;
+  }
+
+  .hint {
+    min-height: 2.3em;
+    padding-top: 6px;
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .target::after {
+    animation: none;
+    opacity: 1;
+  }
+
+  .word,
+  .ticks li,
+  .start {
+    transition: none;
+  }
+}
