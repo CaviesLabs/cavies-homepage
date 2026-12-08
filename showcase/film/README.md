@@ -31,6 +31,55 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## Two shots for more clients (9 Dec 2026)
+
+Brief: `growth/showcase/briefs/film-r9-animatic-brief.md` in the studio repo. Two shots go between `send-one` and
+`done`. They are an animatic: the browser's own look, no fur. The other 17 shots are r8's fur frames, unchanged.
+
+- `yes`, 5 beats, frames 1324 to 1409. Send-one's set from a little right and lower, in afternoon light. Under the
+  Sent card a reply slides in: "Dana Whitlock", "Accepted.", "When can you start?". Teal and ginger, the two helpers of
+  send-one, cheer in the same order. Caption "Reply the same day." (whole for 2.1 s). The page draws it as the view
+  `reply`, because the old 90 s cut already has a view called `yes`.
+- `next`, 7 beats, frames 1410 to 1529. All-night's camera, held still, in afternoon light, with a clear desk. The teal
+  "New enquiry" envelope drops where the pile was, 0.7 s in, as in all-night. The owner looks up glad, rises and
+  presses the button with the right paw: the pad rests on the cap's top and the cap goes down under it. The three
+  helpers run and hop to the envelope. Caption "Room for more clients." (whole for 2.6 s). The seventh beat gives the
+  run and hop room, and it keeps the music's bars whole (12 beats added, three bars).
+
+The cut: 19 shots, 116 beats, 1,993 frames, 66.43 s (r8: 17 shots, 1,787 frames). Every cut is on a beat. No other shot
+changed its length, camera or caption. The music plays beats 65 to 77 again from beat 77, joined by one 10 ms crossfade,
+so every later beat, and the end card, falls 12 beats later as the picture does. Loudness: -16.0 LUFS, true peak
+-2.6 dBTP, loudest second -13.5 LUFS.
+
+The switch is `--r9` (node and python) and `?r9=1` (the page). Without it the story cut is r8: `assemble.py --cut story
+--check` reads 17 shots, 1,787 frames, faults 0, and 16 stills drawn at a159f2c and now differ by render noise only.
+Out: `Cavies Studio/output/showcase-2026-12/one-press-story-r9-animatic.mp4` and `one-press-story-r9-animatic-sheet.jpg`.
+
+As run, from this folder (each through `python ~/.cavies/job_slots.py --who "one-press film" --units 4 -- ...`):
+
+```
+node passes.mjs --cut story --r9 --shot yes --dir out/r9-anim/yes --only clean
+node passes.mjs --cut story --r9 --shot next --dir out/r9-anim/next --only clean
+python assemble.py --cut story --r9 --check
+python assemble.py --cut story --r9 --keep-overlay --out out/story/one-press-story-r9-animatic-silent.mp4
+node sound.mjs --cut story --r9 --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-r9-animatic-silent.mp4 --out out/story/one-press-story-r9-animatic.mp4
+python loudness.py out/story/one-press-story-r9-animatic.mp4
+python sheet_r9.py --out <folder>
+node check-pierce.mjs --cut story --r9          # visible pairs left: 0 (next's desk x owner reviewed, as all-night)
+node check-screen.mjs --cut story --r9 --grow 14
+node check-screen.mjs --cut story --r9 --title
+node check-reach.mjs --cut story --r9
+```
+
+What the fur pass needs, if Meow accepts the look:
+- `yes`, 86 frames: teal and ginger move (cheer and hop). The Sent card, the reply card and the set are rigid.
+- `next`, 120 frames: the owner moves (looks up, rises, leans, the right arm reaches and presses) and all three helpers
+  run and hop. The envelope, the button's cap, its glow and ring, and the window light are rigid or light only.
+- The light is new: an afternoon sky and sun (`LIGHT.afternoon` in `src/day.js`), between send-one's day and done's
+  late warm light. The Blender scenes need it matched.
+- A guess of card time, at r8's rate of about 20 s a frame: 30 minutes for yes, 40 for next, plus the joins and passes:
+  1.5 to 2 hours.
+
 ## Clips, round 2 (8 Dec 2026)
 
 Meow accepted clip 2, "One button", as the pattern on 8 Dec. Round 2 cut the other two clips on it and made every
