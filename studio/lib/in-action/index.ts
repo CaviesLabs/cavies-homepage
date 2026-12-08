@@ -6,6 +6,7 @@
 import { drawingScene } from "./drawing";
 import { emailScene } from "./email";
 import { invoiceScene } from "./invoice";
+import { reaiScene } from "./reai";
 
 export const inActionPath = "/in-action";
 
@@ -54,7 +55,7 @@ export type SceneInfo = {
 };
 
 /** The scenes in the order the visitor meets them. */
-export const scenes: SceneInfo[] = [emailScene, invoiceScene, drawingScene];
+export const scenes: SceneInfo[] = [emailScene, invoiceScene, drawingScene, reaiScene];
 
 /** Where each scene starts among the stops: stop 0 is the opening card, then every scene's steps, then
  * the end card. sceneStart[i] is the stop of scene i's first step. */
