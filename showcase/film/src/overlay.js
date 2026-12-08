@@ -56,7 +56,7 @@ const STORY_CAPS = STORY ? [
   { shot: LIST, list: true, lines: [{ text: ['Proposals.', 'Filing.', 'Reports.', 'Spreadsheets.', 'Invoices.'].join(' '), words: LIST.map((n) => S[n].a - S[LIST[0]].a + 0.08), join: true }] },
   { shot: 'send-one', lines: [{ text: 'Everything is one click.', t: 0.3 }] },
   // r9 (TREATMENT-4.md, the seat's picks; Meow may change the words): next's on all-night's dark panel, in its place, the mirror
-  ...(R9 ? [{ shot: 'yes', lines: [{ text: 'Reply the same day.', t: 0.3 }] },
+  ...(R9 ? [{ shot: 'yes', lines: [{ text: 'Reply the same day.', t: 0.05 }] },   // on the cut: whole from 0.74 s, 2.1 s to the cut
     { shot: 'next', panel: true, tl: true, lines: [{ text: 'Room for more clients.', t: 0.75 }] }] : []),
   { shot: 'done', lines: [{ text: 'No more late nights.', t: 0.75 }] },
   { shot: 'dinner', lines: [{ text: 'No more', t: 0.35 }, { text: 'skipped dinners.', t: 0.55 }] },   // two lines: on one the full stop met the puppy
