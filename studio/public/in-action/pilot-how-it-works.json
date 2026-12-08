@@ -1,0 +1,8 @@
+[
+  {"t": 0.0, "label": "Sample project opens with its drawing and measurements"},
+  {"t": 10.2, "label": "Opening EL-004 is blocked: missing height"},
+  {"t": 14.5, "label": "Drawing crop matched from the PDF markup"},
+  {"t": 19.3, "label": "Reviewer name entered, complete openings approved"},
+  {"t": 36.3, "label": "Approved openings chosen for the package"},
+  {"t": 38.8, "label": "Draft package 1 created, ready to download"}
+]
