@@ -84,7 +84,8 @@ export function OnePressFilm() {
     let frame = 0;
     const tick = () => {
       const video = videos.current[piece];
-      if (video) {
+      // A piece that failed or ended has set the hold's time; a last tick must not wind it back.
+      if (video && run.current.piece === piece) {
         const now = pieceStarts[piece] / fps + video.currentTime;
         setTime(Math.round(now * 20) / 20);
       }
