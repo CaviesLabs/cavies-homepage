@@ -664,7 +664,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       if (stopped) {
         const kH = tw(p, 4.0, 4.6);
         pose = mix(pose, L.hang, kH);
-        gain *= lerp(1, 0.75, kH);
+        gain *= lerp(1, 0.5, kH);
       } else {
         fly = tw(p, 4.0 + i * 0.1, 4.42 + i * 0.1, E.io);
         if (fly <= 0 || !flyFrom[i].pose) flyFrom[i].pose = { ...pose };
