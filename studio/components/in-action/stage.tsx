@@ -18,7 +18,8 @@ import {
   toolNote,
   type RecordingStep,
 } from "@/lib/in-action";
-import { PAPERS, type Rect, type SceneHandle } from "./scene";
+// Types only: a value from ./scene would put three.js in the first scripts, also for the fallback.
+import type { Rect, SceneHandle } from "./scene";
 import styles from "./stage.module.css";
 
 const STOPS = sceneSteps.length + 2;
@@ -48,6 +49,14 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   const watchRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
+  const nextButtonRef = useRef<HTMLButtonElement>(null);
+  const endLinkRef = useRef<HTMLAnchorElement>(null);
+  // Whether focus was on one of the stage's controls when the step changed, and whether the last
+  // input was a key (a mouse or a touch gets no focus moved for it, so nothing new shows).
+  const focusWasInRef = useRef(false);
+  const keyboardRef = useRef(true);
 
   const [mode, setMode] = useState<"live" | "fallback">("live");
   const [ready, setReady] = useState(false);
@@ -74,6 +83,8 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
 
   const goTo = useCallback((next: number) => {
     const target = Math.max(0, Math.min(END, next));
+    const active = document.activeElement;
+    focusWasInRef.current = !!active && active !== document.body && !!stageRef.current?.contains(active);
     if (target > APPROVE && stopRef.current <= APPROVE && !allRef.current) {
       setStop(APPROVE);
       setMessage(approveFirstMessage);
@@ -89,6 +100,30 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
 
   useEffect(() => {
     sceneRef.current?.go(stop);
+  }, [stop]);
+
+  // The control pressed can go with its step (Start, Next at the end, Back to the opening, Watch
+  // again). Focus then goes to the new step's own control, never to the page body.
+  useEffect(() => {
+    const onKey = () => (keyboardRef.current = true);
+    const onPointer = () => (keyboardRef.current = false);
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onPointer, true);
+    };
+  }, []);
+  useEffect(() => {
+    if (!focusWasInRef.current || !keyboardRef.current) return;
+    focusWasInRef.current = false;
+    const id = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const target = stop === 0 ? startButtonRef.current : stop === END ? endLinkRef.current : nextButtonRef.current;
+      target?.focus();
+    });
+    return () => cancelAnimationFrame(id);
   }, [stop]);
   useEffect(() => {
     sceneRef.current?.setApprovals(approved);
@@ -106,7 +141,10 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     const stage = stageRef.current;
     if (!host || !stage) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (motion.matches || !document.createElement("canvas").getContext("webgl2")) {
+    const probe = motion.matches ? null : document.createElement("canvas").getContext("webgl2");
+    // the probe's context is let go at once, not left for the garbage collector
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    if (motion.matches || !probe) {
       void Promise.resolve().then(() => setMode("fallback"));
       return;
     }
@@ -256,7 +294,11 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       if (typing) return;
       if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") back();
-      else if (e.key === " " && !el.closest("button, a, video, summary")) next();
+      else if (e.key === " " && !el.closest("button, a, video, summary")) {
+        // at the end card the space bar scrolls the page, as anywhere else
+        if (stopRef.current === END) return;
+        next();
+      }
       else return;
       e.preventDefault();
     };
@@ -336,11 +378,22 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   useEffect(() => {
     if (!watching) return;
     closeRef.current?.focus();
+    // Modal: everything but the recording is inert while it is open, so focus stays inside it.
+    const made: Element[] = [];
+    for (let el: Element | null = dialogRef.current; el && el !== document.body; el = el.parentElement)
+      for (const other of Array.from(el.parentElement?.children ?? []))
+        if (other !== el && !other.hasAttribute("inert")) {
+          other.setAttribute("inert", "");
+          made.push(other);
+        }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeRecording();
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      made.forEach((el) => el.removeAttribute("inert"));
+    };
   }, [watching, closeRecording]);
   const onTime = () => {
     const t = videoRef.current?.currentTime ?? 0;
@@ -361,7 +414,6 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     return (
       <section className={`${styles.stage} ${styles.still}`} aria-labelledby="in-action-line">
         <StillView id="in-action-line" />
-        <p className={styles.note}>{madeUpNote}</p>
       </section>
     );
 
@@ -378,7 +430,8 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
     >
       <div ref={hostRef} className={styles.canvas} />
       <noscript>
-        <style>{`.${styles.live}{display:none!important}.${styles.noscript}{display:grid!important}`}</style>
+        {/* without JavaScript the stage grows with the still, as the fallback does */}
+        <style>{`.${styles.live}{display:none!important}.${styles.stage}{height:auto!important;min-height:0!important;max-height:none!important}.${styles.noscript}{display:grid!important;position:static!important;padding:40px 16px 48px}`}</style>
       </noscript>
       <div className={styles.noscript}>
         <StillView />
@@ -408,7 +461,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
             <p className={styles.cardLine}>{openingCard.line}</p>
             <p className={styles.cardHow}>{openingCard.how}</p>
             <p className={styles.cardTool}>{toolNote}</p>
-            <button type="button" className={styles.primary} onClick={next}>
+            <button ref={startButtonRef} type="button" className={styles.primary} onClick={next}>
               Start <ArrowRight size={18} aria-hidden="true" />
             </button>
           </div>
@@ -418,7 +471,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
           <div className={styles.card}>
             <p className={styles.cardLine}>{endCard.line}</p>
             <div className={styles.cardActions}>
-              <a href="/contact" className={styles.primary}>
+              <a ref={endLinkRef} href="/contact" className={styles.primary}>
                 {endCard.button} <ArrowRight size={18} aria-hidden="true" />
               </a>
               <button type="button" className={styles.ghost} onClick={() => goTo(0)}>
@@ -463,7 +516,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
         </div>
 
         <div className={styles.presses}>
-          {Array.from({ length: PAPERS }, (_, j) => (
+          {outPapers.map((_, j) => (
             <button
               key={j}
               type="button"
@@ -507,6 +560,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
             </ol>
             {stop < END ? (
               <button
+                ref={nextButtonRef}
                 type="button"
                 className={styles.nav}
                 onClick={next}
@@ -524,7 +578,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       </div>
 
       {watching && recording && (
-        <div className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-rec">
+        <div ref={dialogRef} className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-rec">
           <div className={styles.recPanel}>
             <div className={styles.recHead}>
               <p id="in-action-rec">{recordingFiles.mark}</p>
@@ -563,13 +617,14 @@ function StillView({ id }: { id?: string }) {
         {sceneLine}
       </h2>
       <picture>
-        <source media="(max-width: 700px)" srcSet={still.tall} />
+        <source media="(max-width: 700px)" srcSet={still.tall} width={780} height={940} />
         <img src={still.wide} alt={still.alt} width={1380} height={550} loading="lazy" decoding="async" />
       </picture>
       <p className={styles.stillHint}>The steps of the scene are written out below.</p>
       <a href="/contact" className={styles.primary}>
         {endCard.button} <ArrowRight size={18} aria-hidden="true" />
       </a>
+      <p className={styles.note}>{madeUpNote}</p>
     </div>
   );
 }

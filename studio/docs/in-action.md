@@ -6,7 +6,7 @@ The page shows the studio's real work as live 3D, one scene at a time. Round 2 h
 
 - `app/in-action/page.tsx`: the route. It reads the recording's step labels at build time; with no recording files there is no "Watch the real tool" button. Below the stage, the scene's steps as text (for screen readers, and for anyone without the 3D).
 - `lib/in-action.ts`: every word on the stage and the made-up data (the openings, the reviewer, the messages). Change words here, not in the components.
-- `components/in-action/stage.tsx`: the shell. The line, the step's name, the ticks, Back and Next (buttons, arrow keys, space bar, a swipe), the presses that ride on the cards, the messages, the recording panel and the fallback. It loads `scene.ts` with a dynamic `import()` only when motion is allowed and WebGL 2 is there, so three.js loads on this page alone.
+- `components/in-action/stage.tsx`: the shell. The line, the step's name, the ticks, Back and Next (buttons, arrow keys, space bar, a swipe), the presses that ride on the cards, the messages, the recording panel and the fallback. It loads `scene.ts` with a dynamic `import()` only when motion is allowed and WebGL 2 is there, so three.js loads on this page alone, and not for the fallback. It takes only types from `scene.ts`: one value imported from there would put three.js in the page's first scripts.
 - `components/in-action/scene.ts`: the three.js scene, its camera, light and post pass (shallow focus, vignette, grain).
 - `components/in-action/textures.ts`: every paper in the scene, drawn on a canvas.
 - `components/in-action/kit.ts`: helpers copied from the showcase film's `showcase/film/src/kit.js` (easing, canvas textures, rounded slabs).
@@ -38,7 +38,11 @@ At Out each of the four papers (cover, table, register, record) has a `button` o
 
 ## Where it cannot run
 
-Reduced motion, no WebGL 2 or a lost context: the line, a still (`public/in-action/still-wide.webp` and `still-tall.webp`, taken from the running scene's last step) and the link to `/contact`. Without JavaScript the same block shows through a `noscript` style. The steps as text are always below the stage.
+Reduced motion, no WebGL 2 or a lost context: the line, a still (`public/in-action/still-wide.webp` and `still-tall.webp`, taken from the running scene's last step) and the link to `/contact`. Without JavaScript the same block shows through a `noscript` style, and the stage grows to hold it. The still carries the made-up line, so every view says it once. The steps as text are always below the stage.
+
+## Keyboard
+
+When the control pressed goes with its step (Start, Next at the end, Back to the opening card, Watch again), focus goes to the new step's own control: Next, the end card's link, or Start. Only after a key, so a mouse or a touch shows nothing new. While the recording is open, everything else on the page is `inert`. `tests/site-smoke.test.mjs` checks the fallback, the page without JavaScript and the keyboard walk in a headless Chrome or Edge (`tests/browser.mjs`).
 
 ## The recording
 

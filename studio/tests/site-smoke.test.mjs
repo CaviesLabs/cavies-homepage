@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { launchBrowser } from "./browser.mjs";
 
 const base = process.env.SITE_TEST_URL || "http://127.0.0.1:3100";
 const canonicalOrigin = "https://cavies.studio";
@@ -568,6 +569,136 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
     assert.match(still.headers.get("cache-control") ?? "", /max-age=86400/, `${file} is cached for a day`);
     await still.arrayBuffer();
   }
+});
+
+// The in-action page in a real browser: what the HTML alone cannot show (the fallback's layout, the page
+// without JavaScript, keyboard focus, what the page fetches). Chrome or Edge, headless (tests/browser.mjs).
+const madeUp = "Sample data: every name, number and drawing here is made up.";
+const inActionStage = 'section[aria-labelledby="in-action-line"]';
+// In the page: is `el` shown, whole, and not cut by any box that clips it? "ok" or the reason. (No
+// scrollIntoView here: it scrolls a clipping box itself and so hides the cut.)
+const wholeJs = `(el) => {
+  if (!el) return "missing";
+  const r = el.getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return "not shown";
+  const own = getComputedStyle(el);
+  if (own.visibility === "hidden" || own.opacity === "0") return "hidden";
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    const s = getComputedStyle(a);
+    if (s.display === "none" || s.opacity === "0") return "hidden by " + a.tagName;
+    if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+    const b = a.getBoundingClientRect();
+    if (r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5 || r.left < b.left - 0.5 || r.right > b.right + 0.5)
+      return "cut by " + a.tagName + "." + a.className + " (" + Math.round(r.top) + " to " + Math.round(r.bottom) +
+        " in " + Math.round(b.top) + " to " + Math.round(b.bottom) + ")";
+  }
+  return "ok";
+}`;
+const shown = (selector, text) =>
+  `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getClientRects().length && e.textContent.includes(${JSON.stringify(text)}))`;
+const noteJs = shown(`${inActionStage} p`, madeUp);
+const enquiryJs = shown(`${inActionStage} a[href="/contact"]`, "Tell us about your work");
+
+await test("the in-action page in a browser: the fallback, no JavaScript and the keyboard", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const url = new URL("/in-action", base).href;
+
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ]) {
+    await t.test(`reduced motion at ${width}x${height}: the link and the made-up line are whole; the still keeps its shape; no three.js`, async () => {
+      const page = await browser.newPage({ width, height, reducedMotion: true });
+      await page.goto(url);
+      await page.waitFor(`!!(${enquiryJs})`);
+      assert.equal(await page.evaluate(`(${wholeJs})(${enquiryJs})`), "ok", "the enquiry link (B1)");
+      assert.equal(await page.evaluate(`(${wholeJs})(${noteJs})`), "ok", "the made-up line (B1)");
+      const img = await page.waitFor(
+        `(() => { const i = document.querySelector(${JSON.stringify(`${inActionStage} img`)}); if (i) window.scrollTo(0, i.getBoundingClientRect().top + scrollY - 100);
+          return i && i.complete && i.naturalWidth ? { w: i.clientWidth, h: i.clientHeight, nw: i.naturalWidth, nh: i.naturalHeight } : null; })()`,
+      );
+      assert.ok(
+        Math.abs(img.h / img.w - img.nh / img.nw) < 0.01,
+        `the still keeps its proportions (B3): shown ${img.w}x${img.h}, drawn ${img.nw}x${img.nh}`,
+      );
+      const three = (await page.scriptBodies()).filter((s) => s.body.includes("THREE.WebGLRenderer"));
+      assert.deepEqual(three.map((s) => s.url), [], "three.js is not fetched for the fallback (N1)");
+      await page.close();
+    });
+
+    await t.test(`no JavaScript at ${width}x${height}: the made-up line and the link are shown whole`, async () => {
+      const page = await browser.newPage({ width, height, javaScript: false });
+      await page.goto(url);
+      assert.equal(await page.evaluate(`(${wholeJs})(${noteJs})`), "ok", "the made-up line (B2)");
+      assert.equal(await page.evaluate(`(${wholeJs})(${enquiryJs})`), "ok", "the enquiry link");
+      await page.close();
+    });
+  }
+
+  await t.test("by keyboard at 1440x900, focus never drops to the page (B4)", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(url);
+    const q = (selector) => `document.querySelector(${JSON.stringify(`${inActionStage}${selector}`)})`;
+    const count = (selector) => `document.querySelectorAll(${JSON.stringify(`${inActionStage} ${selector}`)}).length`;
+    await page.waitFor(`!!${q("[data-ready]")} || !!(${enquiryJs})`, 60000);
+    assert.ok(await page.evaluate(`!!${q("[data-ready]")}`), "the scene runs in this browser (WebGL 2)");
+    const active = `(() => { const a = document.activeElement; return a === document.body ? "BODY" : (a.getAttribute("aria-label") || a.textContent.trim()); })()`;
+    const focusOn = (js) => page.evaluate(`(${js}).focus()`);
+    const startJs = `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} button`)})].find((b) => b.textContent.trim() === "Start")`;
+    const nextJs = q(' button[aria-label="Next"]');
+    const stopIs = (k) => page.waitFor(`${q("")}.dataset.stop === "${k}"`);
+    const settle = () => page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+
+    await focusOn(startJs);
+    await page.press("Enter");
+    await stopIs(1);
+    await settle();
+    assert.equal(await page.evaluate(active), "Next", "after Start, focus is on Next");
+    await focusOn(q(' button[aria-label="Back"]'));
+    await page.press("Enter");
+    await stopIs(0);
+    await settle();
+    assert.equal(await page.evaluate(active), "Start", "back at the opening card, focus is on Start");
+    await page.press("Enter");
+    await stopIs(1);
+    await settle();
+    for (const k of [2, 3, 4]) {
+      await focusOn(nextJs);
+      await page.press("Enter");
+      await stopIs(k);
+    }
+    await page.waitFor(`${count("button[data-kind]:not([hidden])")} === 4`, 60000);
+    for (let done = 1; done <= 3; done++) {
+      await focusOn(q(" button[data-front]"));
+      await page.press("Enter");
+      await page.waitFor(`${count('button[data-kind="approved"]')} === ${done}`);
+      await page.waitFor(`!!${q(" button[data-front]:not([hidden])")}`);
+    }
+    await focusOn(nextJs);
+    await page.press("Enter");
+    await stopIs(5);
+    await page.press("Enter");
+    await stopIs(6);
+    await settle();
+    assert.equal(
+      await page.evaluate(`document.activeElement === (${enquiryJs})`),
+      true,
+      `at the end card, focus is on the enquiry link (it is on ${await page.evaluate(active)})`,
+    );
+    await page.press("Tab");
+    assert.equal(
+      await page.evaluate(`!!document.activeElement.closest("main")`),
+      true,
+      `Tab from the link stays on the page's own controls (it is on ${await page.evaluate(active)})`,
+    );
+    // N5: at the end card the space bar scrolls the page, as it does anywhere else.
+    await page.evaluate("document.activeElement.blur(); window.scrollTo(0, 0)");
+    await page.press(" ");
+    await page.waitFor("window.scrollY > 0", 5000).catch(() => {});
+    assert.ok((await page.evaluate("window.scrollY")) > 0, "the space bar is not swallowed at the end card");
+    await page.close();
+  });
 });
 
 await test("missing routes are real noindex 404s", async () => {

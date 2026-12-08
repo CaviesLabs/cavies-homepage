@@ -730,6 +730,9 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     target.depthTexture?.dispose();
     post.dispose();
     quad.geometry.dispose();
+    key.shadow.dispose();
+    // the context goes now, not when the garbage collector finds it (the lost listener is gone above)
+    renderer.forceContextLoss();
     renderer.dispose();
     canvas.remove();
   };
