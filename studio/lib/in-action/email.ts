@@ -30,9 +30,9 @@ export const proposed = {
 };
 /** The jobs already in the list, and the row the new job will take. */
 export const listRows = [
-  { number: "FP-2026-038", address: "3 Mill Court, Ashby Vale", client: "R. Patel", stage: "Proposal" },
-  { number: "FP-2026-039", address: "22 Orchard Way, Ashby Vale", client: "J. Moreau", stage: "Design" },
-  { number: "FP-2026-040", address: "5 Kestrel Road, Ashby Vale", client: "S. Lindqvist", stage: "Proposal" },
+  { number: "FP-2026-038", address: "8 Weir Close, Ashby Vale", client: "R. Patel", stage: "Proposal" },
+  { number: "FP-2026-039", address: "22 Orchard Way, Ashby Vale", client: "T. Okafor", stage: "Design" },
+  { number: "FP-2026-040", address: "5 Kestrel Road, Ashby Vale", client: "E. Thornquist", stage: "Proposal" },
 ];
 export const newRow = { number: proposed.number, address: "14 Lantern Row, Ashby Vale", client: proposed.client, stage: "Proposal" };
 
