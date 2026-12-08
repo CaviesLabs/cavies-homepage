@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## "One press" clips, round 2: "The late night" and "The evening back", put to Meow: 8 December 2026
+
+- **What shipped:** Meow accepted clip 2, "One button", as the pattern on 8 Dec ("accepted, pls og as per your recommendations."). `showcase/film/clips.py` now cuts all three clips, and every caption fades in over 0.45 s as the film's do (commits 3bbcec6, 636539d). Clip 1, "The late night": film frames 0 to 415, then 1650 to 1786; 553 frames, 18.43 s; -16.0 LUFS. Clip 3, "The evening back": film frames 1324 to 1786, the film's own ending; 463 frames, 15.43 s; -16.0 LUFS. Clip 2 built again with the fade only: on the 501 frames where no caption is fading, the largest pixel difference from round 1 is 0. Each clip is square 1080x1080 and upright 1080x1920. The files are in `output/showcase-2026-12/clips/` beside the workspace, named `-r2`, with `clips-r2-sheet.jpg`.
+- **How to verify:** in `showcase/film`, the README's clips section has the commands as run; `python assemble.py --cut story --check` still reads 0 faults. Both need the renders in `out/`, which are git-ignored and only in the checkout `cavies-homepage-wt-film`.
+- **Not verified:** no agent has watched a clip at speed or heard it. Nothing was played on a phone or in a feed app.
+- **Open:** Meow's verdict on round 2. Told to him: in clip 1 the film's split frame is shown as the home, then the photo, each enlarged by 13% to fill the square (the seat's call; a square cannot hold both halves whole); at the end of clip 3's leaving shot the owner's back is cut by the left edge; clip 2 is 0.57 s over the target's 20 seconds; three things in the uprights sit under the feed apps' right-hand buttons. The page at `/one-press` is the next piece of work, on its own branch.
+- **On disk:** nothing new is kept in `showcase/film/out/` but the workers' reports (`clips-r1-report.md`, `clips-r2-report.md`).
+- **Models:** Opus 5.5 (one worker on meowttt7@, no sub-agents) built it. Fable 5.2 (the seat) briefed, read the sheet and 18 frames, and wrote this entry.
+
 ## Repository clean-up, row 39: the retired Vercel config removed: 8 December 2026
 
 - **What shipped:** `studio/vercel.json` and `studio/.vercelignore` are removed (rule 2: they only served the retired Vercel project; every header and redirect in `vercel.json` is already in `public/_headers` and `public/_redirects`). The root `README.md` now names the Cloudflare Worker, not the Vercel project. The redirect Worker had nothing left (row 14 removed it on 7 December), and the branch `claude/cavies-xyz-redirect-back` is already in main, so it uses none of this. Tag `pre-cleanup-2026-12` (8f4ebdf) keeps both files. List, reference search and the three counts (356 to 354 files, 43,999,029 to 43,998,224 tracked bytes): `docs/cleanup-2026-12.md`. Nothing deployed: no removed file was served.
@@ -960,29 +969,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 **Disk**
 - Nothing new kept. The worktree `cavies-homepage-wt-cf` keeps its `studio/node_modules` and `studio/out` from earlier threads.
-
-## Gate setup step: 25 November 2026
-
-**What shipped** (branch `chore/gate-setup`; tooling only; no page change, nothing deployed)
-- `gate.toml`: `[gate] setup = "cd studio && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; }"`. The gate runs it once before the first check of a push, so a fresh worktree needs no hand-made install and a stale `node_modules` cannot decide a check. `npm ci` rewrites `node_modules/.package-lock.json`, so a second run finds it newer and does nothing.
-  - Fresh checkout: `npm ci`, 35 to 49 s (two runs). Nothing changed: 0.03 s.
-- `lint` is marked `beside = true`: eslint ignores everything the build writes (`.next`, `out`, `public/_img`, `next-env.d.ts`) and writes no file.
-- `types` stays in the ordered lane: `tsconfig.json` includes `.next/types`, which the build writes, and `tsc` writes `tsconfig.tsbuildinfo`.
-- `CLAUDE.md`: the verify line says to check with `python ~/.cavies/gate.py run`, never the npm scripts by hand.
-- The weekly review's `python ~/.cavies/gate.py audit` no longer skips this repo.
-
-**Decisions**
-- Meow, 25 Nov 2026: add `setup` to this repo's `gate.toml` (asked in the studio-os gate review).
-- Mine: only `lint` runs beside. `types`, `build` and the workerd test share `.next` or `out`, or start servers; the enquiry and scope tests are quick and I left them in the ordered lane.
-
-**Open items**
-- None.
-
-**How to verify**
-- `python ~/.cavies/gate.py audit --ref HEAD` from this repo. On 25 Nov 2026 it exited 0 for commit `7b6bc06` (all five checks fresh, 26 min, most of it waiting in the job slots), and `gate.py run` then read `same` for all five.
-
-**Disk**
-- The worktree `cavies-homepage-wt-gate` and its `studio/node_modules` (682 MB) are removed after the merge. The audit's own checkout was removed by the gate.
-
----
 
