@@ -6,7 +6,7 @@
 // by Meow in November 2026). Nothing here is recorded from, or belongs to, a client.
 import { spawnSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
-import { SHOTS as S, DURATION, STORY } from './src/shots.js';
+import { SHOTS as S, DURATION, STORY, R9, BEAT0, BEAT } from './src/shots.js';
 import { AN_INV, ALL_NIGHT_TURN } from './src/night.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
@@ -146,6 +146,19 @@ cue(A('photo-end', CARD), 'light', -12);
 each(3, (i) => cue(A('photo-end', CARD + 0.3 + i * 0.15), 'wheek', -12 - i));
 cue(A('photo-end', CARD + BT), 'light', -14); cue(A('photo-end', CARD + 3 * BT), 'light', -15);
 cue(A('photo-end', CARD + 5 * BT), 'pop', -5); cue(A('photo-end', CARD + 5 * BT + 0.04), 'sparkle', -8); cue(A('photo-end', CARD + 5 * BT + 0.25), 'wheek', -12);
+// r9 (TREATMENT-4.md, the animatic; rough, as the brief allows): set after every r8 cue, so each r8 cue keeps its take
+if (R9) {
+  // yes: the reply slides up (0.45 s) and lands (0.85 s); the pair's two hops each (1.05 and 1.62 s)
+  cue(A('yes', 0.45), 'slide', -10); cue(A('yes', 0.85), 'confirm', -8); cue(A('yes', 0.9), 'sparkle', -13);
+  cue(A('yes', 1.1), 'wheek', -11); cue(A('yes', 1.7), 'wheek', -13);
+  // next: typing; the ping (0.2 s) and the envelope lands (0.7 s), as all-night; the press at 1.45 s, as press-one; a hop
+  // each, the run (taps, as go) and the cheer
+  each(2, (i) => cue(A('next', 0.1 + i * 0.3), 'tap', -19));
+  cue(A('next', 0.2), 'confirm', -6); cue(A('next', 0.25), 'light', -11); cue(A('next', 0.7), 'soft', -12);
+  cue(A('next', 1.41), 'soft', -8); cue(A('next', 1.45), 'tap', -3); cue(A('next', 1.53), 'confirm', -6);
+  cue(A('next', 1.6), 'wheek', -11); cue(A('next', 1.62), 'swish', -12); each(6, (i) => cue(A('next', 1.7 + i * 0.22), 'tap', -21));
+  cue(A('next', 3.15), 'wheek', -12); cue(A('next', 3.25), 'sparkle', -12);
+}
 }
 
 const missing = [...new Set(cues.map((c) => c.file))].filter((f) => !existsSync(f));
@@ -166,7 +179,9 @@ const DUCK = STORY ? S['all-night'] : S.night;   // the bed is quieter under the
 const RIDE_DB = -1.9;
 // The track's loudest bars start at beat 96 (55.0 s), as the end card comes in: the bed eases 1.5 dB down into them over
 // 2 s and stays there to the fade (it jumped 4.6 LU from 55 s to 56 s in r2).
-const END_RIDE = [[DUCK.a + 1.5 > 53.5 ? 0 : 53.5, 0], [55.5, -1.5]];
+// r9: the music is cut 12 beats longer at beat 77 (R9_IN, below), so the track's own times after it come 12 beats later
+const R9_IN = 12 * BEAT, R9_AT = BEAT0 + 77 * BEAT, late = (x) => (R9 && x > R9_AT ? x + R9_IN : x);
+const END_RIDE = [[DUCK.a + 1.5 > 53.5 ? 0 : late(53.5), 0], [late(55.5), -1.5]];
 // From 20.5 s to 28.5 s (the handover and the press) the track is at its loudest of the first half: the bed comes back
 // only to -0.8 dB there and eases to 0 by 31 s (r3's first mix read -13.0 LUFS momentary at 26 s, at the limit).
 // Fur r4 (104 beats): the night's points follow the cut (DUCK.a, all-night now starts at 8.13 s, was 8.73 s). The other
@@ -183,7 +198,14 @@ const nightDuck = STORY ? `volume='${rideExpr(RIDE)}':eval=frame` : `volume='if(
 // the track's loud four-bar stretch (beats 96 to 111) drops back at beat 112, so the fade runs through its third bar
 // (r2 ended at beat 115, three beats after that drop)
 const FADE = STORY ? 4 * 0.57147 : 1.6;
-const lines = [`[0:a]atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? `highpass=f=70,${notch.map((f) => `equalizer=f=${f}:t=q:w=5:g=-9`).join(',')}${notch.length ? ',' : ''}equalizer=f=220:t=q:w=0.9:g=-4,highshelf=f=6000:g=-2,volume=-10dB` : launch ? 'highpass=f=35,volume=-6dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - FADE).toFixed(2)}:d=${FADE}[bed]`];
+// r9 (TREATMENT-4.md: "the music is cut longer by whole beats so that the end card lands on it as now"): the 12 beats
+// before beat 77 (65 to 77) play again from beat 77, where yes starts, then the track runs on from its beat 77. The bars
+// are four beats from beat 0 and 65 is a bar's first beat like 77, so the bars run on unbroken; the one jump (77 back to
+// 65) is a 10 ms crossfade that keeps every later sample where it falls; the second join is the track's own next sample.
+const T = (k) => (BEAT0 + k * BEAT).toFixed(4), XF = 0.005;
+const bedIn = R9 ? `[0:a]asplit=3[m0][m1][m2];[m0]atrim=0:${(+T(77) + XF).toFixed(4)},asetpts=PTS-STARTPTS[p0];[m1]atrim=${(+T(65) - XF).toFixed(4)}:${T(77)},asetpts=PTS-STARTPTS[p1];`
+  + `[m2]atrim=start=${T(77)},asetpts=PTS-STARTPTS[p2];[p0][p1]acrossfade=d=${2 * XF}:c1=qsin:c2=qsin[p01];[p01][p2]concat=n=2:v=0:a=1[bedr];[bedr]` : '[0:a]';
+const lines = [`${bedIn}atrim=0:${DURATION},aformat=sample_rates=48000:channel_layouts=stereo,${cosy ? `highpass=f=70,${notch.map((f) => `equalizer=f=${f}:t=q:w=5:g=-9`).join(',')}${notch.length ? ',' : ''}equalizer=f=220:t=q:w=0.9:g=-4,highshelf=f=6000:g=-2,volume=-10dB` : launch ? 'highpass=f=35,volume=-6dB' : 'volume=-9dB'},${nightDuck},afade=t=in:st=0:d=0.6,afade=t=out:st=${(DURATION - FADE).toFixed(2)}:d=${FADE}[bed]`];
 if (stem !== 'bed') cues.forEach((c, i) => lines.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${c.db}dB,adelay=${Math.round(c.t * 1000)}:all=1[c${i}]`));
 if (stem === 'bed') lines.push('[bed]aresample=48000,apad[mix]');
 else if (stem === 'cues') { lines[0] = lines[0].replace(/\[bed\]$/, '[bedx]') + ';[bedx]anullsink'; lines.push(`${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length}:normalize=0:duration=longest,apad[mix]`); }

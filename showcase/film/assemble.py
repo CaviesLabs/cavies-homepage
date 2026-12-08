@@ -30,12 +30,14 @@ ap.add_argument('--frames', default=None, help='story: only these frames (with -
 ap.add_argument('--png', default=None, help='story: write the overlaid frames as PNGs into this folder, no film')
 ap.add_argument('--src', default=None, help='story: read the finished frames from this flat folder of NNNN.png')
 ap.add_argument('--keep-overlay', action='store_true', help='story: keep out/story-overlay/ after')
+ap.add_argument('--r9', action='store_true', help='story: the r9 animatic (TREATMENT-4.md): r8 with yes and next from out/r9-anim/')
 ap.add_argument('--sources', default=None, help='write {frame: finished frame path} as JSON to this file and stop (clips.py)')
 A = ap.parse_args()
 os.chdir(HERE)
 STORY = A.cut == 'story'
 FINAL = 'out/final-story' if STORY else 'out/final'
-OUT = A.out or ('out/story/one-press-story-fur-silent.mp4' if STORY else 'out/one-press-fur-silent.mp4')
+OUT = A.out or ('out/story/one-press-story-r9-animatic-silent.mp4' if A.r9 else 'out/story/one-press-story-fur-silent.mp4' if STORY else 'out/one-press-fur-silent.mp4')
+if A.r9 and not STORY: sys.exit('--r9 is for --cut story')
 
 def png_ok(path):
     """A whole PNG of the film's size: the signature, the IHDR size and the IEND chunk at the end."""
@@ -109,7 +111,27 @@ def src_of(n):
     if owner[n] in R8: return f'{R8_ROOT}/{owner[n]}/{n:04d}.png'
     if owner[n] in R7 or n in R7_FRAMES: return f'{R7_ROOT}/{owner[n]}/{n:04d}.png'
     return f'{R6_ROOT if owner[n] in R6 or n in R6_FRAMES else R5_ROOT if owner[n] in R5 or n in R5_FRAMES else R4_ROOT if owner[n] in R4 else FINAL}/{owner[n]}/{n - shift.get(n, 0):04d}.png'
-src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else src_of
+# r9 (TREATMENT-4.md, 9 Dec 2026): the animatic of two new shots, yes and next, between send-one and done. Every other shot
+# is r8's finished frame, read through r8's own sources above (src_of) at its r8 number: frame n of a shot in the r9 cut is
+# its r8 frame a8 + (n - a9). The new shots are the browser's own frames without captions (passes.mjs --only clean, into
+# out/r9-anim/<shot>/clean/). A shot one frame longer on the r9 grid than on r8's holds its last r8 frame (counted below).
+# Without --r9 nothing here runs and the story cut is assembled exactly as r8.
+R9_NEW, R9_ANIM, held = ('yes', 'next'), 'out/r9-anim', 0
+names = owner
+if A.r9:
+    cut9 = json.loads(subprocess.run(['node', '-e', js, '--', '--cut', 'story', '--r9'], capture_output=True, text=True, check=True).stdout)
+    at8 = {c[0]: (c[1], c[2]) for c in cut}
+    at9 = {}
+    for name, a, b, *_ in cut9:
+        for n in range(a, b + 1): at9[n] = (name, a)
+    names = {n: v[0] for n, v in at9.items()}
+    def src_r9(n):
+        name, a = at9[n]
+        if name in R9_NEW: return f'{R9_ANIM}/{name}/clean/{n:04d}.png'
+        a8, b8 = at8[name]; return src_of(min(max(a8 + n - a, a8), b8))
+    held = sum(1 for n, (name, a) in at9.items() if name not in R9_NEW and at8[name][0] + n - a > at8[name][1])
+    last, cut = cut9[-1][2], cut9
+src = (lambda n: f'{A.src}/{n:04d}.png') if A.src else src_r9 if A.r9 else src_of
 if A.sources:                                                                  # the clips (clips.py): where each frame is read from, no check
     with open(A.sources, 'w') as f: json.dump({n: src(n) for n in range(0, last + 1)}, f)
     sys.exit(0)
@@ -120,8 +142,9 @@ if A.frames:                                                                   #
     print(f'{len(frames)} frames asked for; faults: {len(faults)}')
 elif STORY:                                                                    # each frame from its own source; other files in a folder
     frames = list(range(0, last + 1))                                          # (an earlier round's frames, kept layers) are left alone
-    faults = [f'frame {n} ({owner[n]}): not a whole 1920x1080 PNG at {src(n)}' for n in frames if not png_ok(src(n))]
-    print(f'{len(cut)} shots, frames 0 to {last} ({last + 1}), {sum(1 for v in shift.values() if v)} of them read from other numbers; faults: {len(faults)}')
+    faults = [f'frame {n} ({names[n]}): not a whole 1920x1080 PNG at {src(n)}' for n in frames if not png_ok(src(n))]
+    if A.r9: print(f'r9: {len(cut)} shots, frames 0 to {last} ({last + 1}); yes and next from {R9_ANIM}, the rest from the r8 frames ({held} held); faults: {len(faults)}')
+    else: print(f'{len(cut)} shots, frames 0 to {last} ({last + 1}), {sum(1 for v in shift.values() if v)} of them read from other numbers; faults: {len(faults)}')
 else:
     frames = list(range(0, last + 1))
     faults, seen = [], {}
@@ -160,11 +183,11 @@ try:
 except ImportError:                                                            # plain python has no numpy: run again through uv
     sys.exit(subprocess.run(['uv', 'run', '--with', 'numpy', '--with', 'pillow', 'python', os.path.abspath(__file__)] + sys.argv[1:]).returncode)
 import time
-OV = os.path.abspath('out/story-overlay'); t0 = time.time()
+OV = os.path.abspath('out/r9-overlay' if A.r9 else 'out/story-overlay'); t0 = time.time()
 need = [n for n in frames if not os.path.exists(f'{OV}/overlay/{n:04d}.png')]
 if need:
     subprocess.run(['python', os.path.expanduser('~/.cavies/job_slots.py'), '--who', 'cavies-film render', '--units', '4', '--',
-                    'node', 'passes.mjs', '--cut', 'story', '--shot', cut[0][0], '--dir', OV, '--only', 'overlay', '--frames', ','.join(map(str, need))], check=True)
+                    'node', 'passes.mjs', '--cut', 'story', *(['--r9'] if A.r9 else []), '--shot', cut[0][0], '--dir', OV, '--only', 'overlay', '--frames', ','.join(map(str, need))], check=True)
 t1 = time.time(); print(f'overlay drawn for {len(need)} frames in {t1 - t0:.1f}s')
 
 def overlaid(n):
