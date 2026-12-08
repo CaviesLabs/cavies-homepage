@@ -502,7 +502,8 @@ export function createWorld(s: Shared): World<DrawingApi> {
     const kRead = (i: number) => tw(p, 1.05 + i * 0.13, 1.22 + i * 0.13);
     const kFields = tw(p, 5.0, 5.6);
     sheetMat.uniforms.time.value = now;
-    sheetMat.uniforms.pool.value.set(look.x, 0, look.z - (p < 1.5 ? 0 : 1.2));
+    // the pool is in world coordinates: the scene's group sits at its own place in the world
+    sheetMat.uniforms.pool.value.set(look.x, 0, look.z - (p < 1.5 ? 0 : 1.2)).add(root.position);
     sheetMat.uniforms.poolR.value = lerp(2.2, 4.5, tw(p, 1, 1.6));
     // below the panes the drawing goes dim: the panes are the light now
     sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.3, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6));
@@ -644,7 +645,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
       u.rimK.value = (0.55 + 0.35 * failed + (isApproved ? 0.25 : 0)) * Math.min(1, gain + 0.2) + sealK * 1.4;
       (u.glass.value as THREE.Color).copy(GLASS).lerp(WINE_GLASS, failed);
       // light catches the edge as the camera moves past
-      u.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + i * 1.9) + (pn.g.position.x - camera.position.x) * 0.05;
+      u.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + i * 1.9) + (pn.g.position.x + root.position.x - camera.position.x) * 0.05;
       // the lamps
       pn.lamps.forEach((lamp, k) => {
         const on = k < cardStates[i].checks && (!cardStates[i].review || stopped);
@@ -773,7 +774,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
     // ---------- other fields ----------
     plan.visible = kFields > 0.001;
     planMat.uniforms.time.value = now;
-    planMat.uniforms.pool.value.set(look.x, 0, look.z);
+    planMat.uniforms.pool.value.set(look.x, 0, look.z).add(root.position);
     planMat.uniforms.poolR.value = 5.5;
     planMat.uniforms.gain.value = 1.05 * kFields;
     // a new field: the next layer takes it and lights; the other fades

@@ -183,14 +183,12 @@ export function floor(s: Shared, size = 40) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   m.rotation.x = -Math.PI / 2;
   s.root.add(m);
-  const look = new THREE.Vector3();
   return {
     mat,
     place: (gain: number) => {
-      look.copy(s.view.look);
-      s.root.worldToLocal(look);
       mat.uniforms.time.value = s.view.now;
-      mat.uniforms.pool.value.set(look.x, 0, look.z);
+      // in world coordinates, as the shader reads it
+      mat.uniforms.pool.value.set(s.view.look.x, 0, s.view.look.z);
       mat.uniforms.poolR.value = 4;
       mat.uniforms.gain.value = gain;
     },

@@ -27,7 +27,8 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`;
 
-/** The drawing lying in the dark: its lines in light, brighter in a pool round what the camera looks at. */
+/** The drawing lying in the dark: its lines in light, brighter in a pool round what the camera looks at.
+ * pool is in world coordinates. */
 export function sheetMaterial(lines: THREE.Texture) {
   return new THREE.ShaderMaterial({
     vertexShader: VS_UV,
@@ -203,9 +204,11 @@ export function threadMesh(segments = 64) {
       }
       void main() {
         float t = mix(from, to, aT);
-        vec4 a = viewMatrix * vec4(bez(t), 1.0);
-        vec4 b = viewMatrix * vec4(bez(min(1.0, t + 0.01)), 1.0);
-        vec4 c = viewMatrix * vec4(bez(max(0.0, t - 0.01)), 1.0);
+        // the points are in the coordinates of the scene's own group (each scene sits at its own place)
+        mat4 mv = viewMatrix * modelMatrix;
+        vec4 a = mv * vec4(bez(t), 1.0);
+        vec4 b = mv * vec4(bez(min(1.0, t + 0.01)), 1.0);
+        vec4 c = mv * vec4(bez(max(0.0, t - 0.01)), 1.0);
         vec2 dir = normalize(b.xy - c.xy + 1e-5);
         vec2 n = vec2(-dir.y, dir.x);
         // at least about a pixel and a half wide however far it is
