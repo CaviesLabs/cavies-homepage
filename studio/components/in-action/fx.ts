@@ -110,6 +110,58 @@ export function glowPaperMaterial(map: THREE.Texture, w: number, h: number) {
   });
 }
 
+/** A pane of dark glass: faintly see-through, what is drawn on it (black canvas, light lines) glows,
+ * a thin bright rim and a second line inside it for the glass's thickness, and a glint of light that
+ * runs along the edge as the camera moves. */
+export function glassMaterial(map: THREE.Texture, w: number, h: number) {
+  return new THREE.ShaderMaterial({
+    vertexShader: VS_UV,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      ${FOG_GLSL}
+      uniform sampler2D map;
+      uniform float gain;
+      uniform vec3 glass;
+      uniform vec3 rim;
+      uniform float rimK;
+      uniform float glint;
+      uniform float opacity;
+      uniform vec2 size;
+      varying vec2 vUv;
+      varying float vDist;
+      void main() {
+        vec3 e = texture2D(map, vUv).rgb * gain;
+        float lum = max(e.r, max(e.g, e.b));
+        vec2 e2 = min(vUv, 1.0 - vUv) * size;
+        float ed = min(e2.x, e2.y);
+        // the slab: dark, a little lighter toward the top where the light falls
+        vec3 c = glass * (0.55 + 0.9 * vUv.y) + e;
+        // where the glint is along the diagonal, top left to bottom right
+        float s = (vUv.x * size.x + (1.0 - vUv.y) * size.y) / (size.x + size.y);
+        float g = exp(-pow((s - glint) * 7.0, 2.0));
+        float edge = exp(-ed / 0.006) + 0.22 * exp(-ed / 0.05) + 0.3 * exp(-abs(ed - 0.028) / 0.0035);
+        c += rim * rimK * edge * (0.75 + 3.0 * g);
+        // a faint sheen across the face with the glint
+        c += rim * 0.018 * exp(-pow((s - glint) * 2.5, 2.0));
+        float a = clamp(0.93 + lum * 1.2 + edge * rimK, 0.0, 1.0) * opacity;
+        c = mix(c, fogColor, fogF(vDist));
+        gl_FragColor = vec4(c, a);
+      }`,
+    uniforms: {
+      map: { value: map },
+      gain: { value: 1.0 },
+      glass: { value: new THREE.Color(0.011, 0.009, 0.012) },
+      rim: { value: new THREE.Color(1.0, 0.75, 0.45) },
+      rimK: { value: 0.6 },
+      glint: { value: 0.5 },
+      opacity: { value: 1 },
+      size: { value: new THREE.Vector2(w, h) },
+      ...fogU(),
+    },
+    transparent: true,
+  });
+}
+
 /** A thread of light along a cubic curve, drawn as a ribbon that faces the camera. */
 export function threadMesh(segments = 64) {
   const n = segments + 1;

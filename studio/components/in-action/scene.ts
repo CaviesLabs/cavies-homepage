@@ -35,7 +35,7 @@ import {
   recordLines,
   type CardState,
 } from "./textures";
-import { FOG, columnMaterial, dust, glowMaterial, glowPaperMaterial, sheetMaterial, sweepMaterial, threadMesh } from "./fx";
+import { FOG, columnMaterial, dust, glassMaterial, glowMaterial, glowPaperMaterial, sheetMaterial, sweepMaterial, threadMesh } from "./fx";
 import { createLens } from "./post";
 
 export const STOPS = 7; // opening, in, read, check, approve, out, end
@@ -46,7 +46,7 @@ const FLIGHT: [number, number][] = [
   [0, 1],
   [0, 0.8],
   [0, 0.55],
-  [0, 0.45],
+  [0.5, 0.92],
   [0, 0.82],
   [0.12, 0.62],
   [0, 0.92],
@@ -130,50 +130,75 @@ type Shot = {
   arc?: number;
 };
 
+/** The panes hang in a line going away from the camera: line(0) is the nearest. At Read EL-001 is
+ * nearest; at Check EL-004 comes out of the line to the front (flag) and the others fall back; at the
+ * visitor's step the pane forward is in front and the line moves up one place at each approval.
+ * On the laptop each rest puts its subject up and to the right, clear of the words bottom left; on
+ * the phone, above the words. */
 function layout(tall: boolean) {
   const o1 = markAt[0];
-  if (!tall)
+  if (!tall) {
+    const N = new THREE.Vector3(0.7, 2.35, 1.4);
+    const D = new THREE.Vector3(-1.75, 0.4, -2.1);
+    const line = (k: number) => P(N.x + D.x * k, N.y + D.y * k, N.z + D.z * k, 0.16 + 0.05 * k);
+    const flag = P(N.x + 0.35, N.y + 0.04, N.z + 1.35, 0.12);
+    const front = P(N.x, N.y, N.z + 0.3, 0.12);
+    const cover = P(COLUMN.x + 0.15, 2.95, COLUMN.z + 1.3, 0.03, 1.0);
+    const table = P(COLUMN.x + 2.25, 2.95, COLUMN.z + 1.15, -0.1, 1.0);
     return {
-      row: (i: number) => P(-2.7 + i * 1.8, 2.55, -1.0),
-      sunk: P(2.75, 2.2, -2.0, -0.12, 0.95),
-      front: P(0.15, 2.6, 1.6),
-      wait: (k: number) => P(-1.85 - k * 0.55, 2.5, 0.75 - k * 0.5, 0.62, 0.95),
-      done: (k: number) => P(2.25 + k * 0.5, 2.5, 0.75 - k * 0.5, -0.62, 0.95),
-      hang: P(COLUMN.x - 4.6, 3.5, COLUMN.z - 2.2, 0.45, 0.85),
-      cover: P(COLUMN.x + 0.4, 2.75, COLUMN.z + 1.0, -0.05, 1.0),
-      table: P(COLUMN.x + 2.5, 2.75, COLUMN.z + 0.5, -0.24, 0.92),
-      register: P(COLUMN.x - 2.45, 3.6, COLUMN.z + 0.1, 0.24, 0.8),
-      record: P(COLUMN.x - 1.2, 3.15, COLUMN.z - 0.45, 0.14, 0.78),
-      sweep: { from: -4.4, to: 4.4, horizontal: false },
+      N,
+      D,
+      line,
+      flag,
+      /** where the passed panes fall back to while EL-004 is flagged */
+      back: new THREE.Vector3(-1.0, 0.15, -0.7),
+      front,
+      wait: (k: number) => line(k + 1),
+      done: (k: number) => P(N.x + 2.4 + 0.6 * k, N.y + 0.1, N.z - 1.1 - 0.9 * k, -0.8, 0.95),
+      hang: P(COLUMN.x - 4.4, 3.5, COLUMN.z - 4.2, 0.45, 0.85),
+      cover,
+      table,
+      register: P(COLUMN.x - 2.7, 3.85, COLUMN.z - 1.9, 0.32, 0.85),
+      record: P(COLUMN.x - 1.2, 3.7, COLUMN.z - 3.4, 0.16, 0.8),
       shots: [
         { at: [0.2, 0, 0.2], yaw: 0.25, pitch: 1.05, fit: [13, 7.5], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
-        { at: [o1.x + 0.1, 0, o1.z - 0.05], yaw: 0.42, pitch: 0.46, fit: [3.4, 1.6], rect: [0.36, 0.1, 0.96, 0.7], ap: 0.075, dim: 1, via: [4.5, 0.75, 2.2] },
-        { at: [0, 2.45, -1.0], yaw: -0.06, pitch: 0.12, fit: [7.0, 2.5], rect: [0.03, 0.09, 0.97, 0.7], ap: 0.04, dim: 1, arc: 0.6 },
-        { at: [0.05, 2.45, -1.0], yaw: 0.1, pitch: 0.06, fit: [7.0, 2.5], rect: [0.03, 0.09, 0.97, 0.7], ap: 0.04, dim: 1 },
-        { at: [0.15, 2.6, 1.6], yaw: 0.0, pitch: 0.03, fit: [1.6, 2.4], rect: [0.46, 0.06, 0.94, 0.88], ap: 0.055, dim: 1 },
-        { at: [COLUMN.x + 0.3, 2.95, COLUMN.z + 0.8], yaw: -0.08, pitch: 0.08, fit: [6.4, 2.7], rect: [0.03, 0.06, 0.98, 0.68], ap: 0.035, dim: 1, arc: 0.8 },
+        { at: [o1.x + 0.1, 0, o1.z - 0.05], yaw: 0.42, pitch: 0.46, fit: [3.4, 1.6], rect: [0.36, 0.08, 0.96, 0.62], ap: 0.075, dim: 1, via: [4.5, 0.75, 2.2] },
+        { at: [N.x, N.y, N.z], yaw: 0.12, pitch: 0.06, fit: [PW, PH], rect: [0.6, 0.07, 0.9, 0.79], ap: 0.06, dim: 1, arc: 0.6 },
+        { at: [flag.x, flag.y, flag.z], yaw: 0.12, pitch: 0.06, fit: [PW, PH], rect: [0.6, 0.07, 0.9, 0.79], ap: 0.065, dim: 1 },
+        { at: [front.x, front.y, front.z], yaw: 0.12, pitch: 0.05, fit: [PW, PH], rect: [0.58, 0.05, 0.92, 0.83], ap: 0.065, dim: 1 },
+        { at: [(cover.x + table.x) / 2, 2.95, (cover.z + table.z) / 2], yaw: -0.04, pitch: 0.06, fit: [4.15, 2.7], rect: [0.42, 0.06, 0.96, 0.7], ap: 0.04, dim: 1, arc: 0.8 },
         { at: [COLUMN.x, 2.2, COLUMN.z + 0.5], yaw: -0.35, pitch: 0.42, fit: [15, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
       ] as Shot[],
     };
+  }
+  const N = new THREE.Vector3(0, 2.4, 1.4);
+  const D = new THREE.Vector3(-1.85, 0.6, -2.0);
+  const line = (k: number) => P(N.x + D.x * k, N.y + D.y * k, N.z + D.z * k, 0.1 + 0.04 * k);
+  const flag = P(N.x + 0.1, N.y, N.z + 1.3, 0.05);
+  const front = P(N.x, N.y, N.z + 0.3, 0.04);
+  const cover = P(COLUMN.x - 0.4, 2.35, COLUMN.z + 1.25, 0.08, 1.0);
+  const table = P(COLUMN.x + 0.8, 3.3, COLUMN.z + 0.85, -0.12, 1.0);
   return {
-    row: (i: number) => P(i % 2 ? 0.86 : -0.86, i < 2 ? 3.85 : 1.25, -1.0),
-    sunk: P(0.95, 1.05, -2.0, -0.1, 0.92),
-    front: P(0, 2.6, 1.6),
-    wait: (k: number) => P(-1.3 - k * 0.15, 2.5, 0.85 - k * 0.45, 0.62, 0.95),
-    done: (k: number) => P(1.3 + k * 0.15, 2.5, 0.85 - k * 0.45, -0.62, 0.95),
-    hang: P(COLUMN.x - 1.5, 1.0, COLUMN.z - 1.8, 0.3, 0.8),
-    cover: P(COLUMN.x, 2.75, COLUMN.z + 1.0, 0, 1.0),
-    table: P(COLUMN.x + 1.0, 1.45, COLUMN.z + 0.2, -0.25, 0.68),
-    register: P(COLUMN.x - 0.95, 4.4, COLUMN.z + 0.1, 0.2, 0.6),
-    record: P(COLUMN.x + 0.95, 4.45, COLUMN.z + 0.1, -0.2, 0.6),
-    sweep: { from: 5.3, to: -0.2, horizontal: true },
+    N,
+    D,
+    line,
+    flag,
+    back: new THREE.Vector3(-1.6, 0.3, -0.8),
+    front,
+    wait: (k: number) => line(k + 1),
+    done: (k: number) => P(N.x + 1.7 + 0.3 * k, N.y + 0.2, N.z - 1.2 - 0.9 * k, -0.8, 0.95),
+    hang: P(COLUMN.x - 2.2, 4.7, COLUMN.z - 4.5, 0.3, 0.8),
+    cover,
+    table,
+    register: P(COLUMN.x - 1.6, 4.9, COLUMN.z - 1.9, 0.25, 0.75),
+    record: P(COLUMN.x - 0.2, 5.0, COLUMN.z - 3.6, 0.1, 0.7),
     shots: [
       { at: [-0.4, 0, -0.2], yaw: 0.2, pitch: 1.1, fit: [6.5, 11], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
-      { at: [o1.x + 0.02, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [1.95, 1.0], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.06, dim: 1, via: [3.2, 0.8, 2.6] },
-      { at: [0, 2.55, -1.0], yaw: -0.05, pitch: 0.12, fit: [3.42, 5.05], rect: [0.03, 0.08, 0.97, 0.66], ap: 0.03, dim: 1, arc: 0.6 },
-      { at: [0, 2.55, -1.0], yaw: 0.07, pitch: 0.08, fit: [3.42, 5.05], rect: [0.03, 0.08, 0.97, 0.66], ap: 0.03, dim: 1 },
-      { at: [0, 2.6, 1.6], yaw: 0, pitch: 0.03, fit: [1.6, 2.4], rect: [0.09, 0.09, 0.91, 0.64], ap: 0.04, dim: 1 },
-      { at: [COLUMN.x, 2.95, COLUMN.z + 1.0], yaw: -0.05, pitch: 0.08, fit: [2.2, 3.7], rect: [0.04, 0.08, 0.96, 0.66], ap: 0.03, dim: 1, arc: 0.8 },
+      { at: [o1.x + 0.02, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [1.95, 1.0], rect: [0.03, 0.1, 0.97, 0.58], ap: 0.06, dim: 1, via: [3.2, 0.8, 2.6] },
+      { at: [N.x, N.y, N.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.06, dim: 1, arc: 0.6 },
+      { at: [flag.x, flag.y, flag.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.065, dim: 1 },
+      { at: [front.x, front.y, front.z], yaw: 0.06, pitch: 0.05, fit: [PW, PH], rect: [0.1, 0.08, 0.9, 0.59], ap: 0.065, dim: 1 },
+      { at: [(cover.x + table.x) / 2, (cover.y + table.y) / 2, (cover.z + table.z) / 2], yaw: -0.05, pitch: 0.06, fit: [3.05, 3.6], rect: [0.03, 0.17, 0.97, 0.71], ap: 0.035, dim: 1, arc: 0.8 },
       { at: [COLUMN.x, 2.6, COLUMN.z + 0.4], yaw: -0.3, pitch: 0.4, fit: [8, 12], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
     ] as Shot[],
   };
@@ -253,6 +278,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     scene.add(m);
     return m;
   });
+  const markGlow = markupRects.map(() => 0);
   // a pool of light under the markup the camera looks at
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#ffb978"));
   pool.rotation.x = -Math.PI / 2;
@@ -260,12 +286,12 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   pool.renderOrder = 3;
   scene.add(pool);
 
-  // The export, lying off to the side in the dark: far, dim and soft.
+  // The export, lying off to the side in the dark, in light on glass: far, dim and soft.
   let expRows = -1;
   const expTex = keep(tex(EXPORT_PX.w, EXPORT_PX.h, drawExport(0)));
-  const expMat = glowPaperMaterial(expTex, XW, XH);
-  expMat.uniforms.gain.value = 0.32;
-  expMat.uniforms.rimK.value = 0.2;
+  const expMat = glassMaterial(expTex, XW, XH);
+  expMat.uniforms.gain.value = 0.5;
+  expMat.uniforms.rimK.value = 0.25;
   const exp = new THREE.Mesh(rrPlane(XW, XH, 0.05), expMat);
   exp.rotation.set(-Math.PI / 2, 0, -0.08);
   exp.position.set(SX + SW / 2 + 2.9, 0.01, 0.4);
@@ -274,16 +300,26 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   // ---------- the panes ----------
   const cardStates: CardState[] = openings.map(() => ({ checks: 0, approved: false, review: false }));
   const drawnStates = openings.map(() => "");
+  // the panes' crops are the drawing in the same light as the sheet in the scene
   const paneTex = openings.map((_, i) =>
-    keep(tex(PANE_PX.w, PANE_PX.h, drawPane(i, paperSheet, paperMarks, cardStates[i]))),
+    keep(tex(PANE_PX.w, PANE_PX.h, drawPane(i, linesTex.canvas, marksTex.canvas, cardStates[i]))),
   );
   const LIME = new THREE.Color(0.75, 1.0, 0.32);
   const WINE = new THREE.Color(1.0, 0.25, 0.38);
   const AMBER = new THREE.Color(1.0, 0.7, 0.42);
+  const GLASS = new THREE.Color(0.016, 0.013, 0.016);
+  const WINE_GLASS = new THREE.Color(0.05, 0.008, 0.016);
+  const WINE_THREAD = new THREE.Color(1.0, 0.22, 0.34);
+  const lineDir = new THREE.Vector3();
+  // where the pane forward will be: its press waits there while the pane is still coming
+  const slot = new THREE.Object3D();
+  scene.add(slot);
   const panes = openings.map((_, i) => {
     const g = new THREE.Group();
-    const mat = glowPaperMaterial(paneTex[i], PW, PH);
+    const mat = glassMaterial(paneTex[i], PW, PH);
     const face = new THREE.Mesh(rrPlane(PW, PH, 0.07), mat);
+    // after the drawing, the haze and the column, so the glass shows them faintly through it
+    face.renderOrder = 4.5;
     g.add(face);
     // the four lamps glow on their own, over the ones drawn on the face
     const lamps = [0, 1, 2, 3].map((k) => {
@@ -319,6 +355,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   const sealAt = openings.map(() => -10);
   const refusedAt = openings.map(() => -10);
   const queued: (Pose | null)[] = openings.map(() => null);
+  const queuedGain = openings.map(() => 1);
   let now = 0;
 
   // The sheet of light that runs the checks.
@@ -531,11 +568,17 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     const kRead = (i: number) => tw(p, 1.05 + i * 0.13, 1.22 + i * 0.13);
     sheetMat.uniforms.pool.value.set(look.x, 0, look.z - (p < 1.5 ? 0 : 1.2));
     sheetMat.uniforms.poolR.value = lerp(2.2, 4.5, tw(p, 1, 1.6));
-    sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.5, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6));
+    // below the panes the drawing goes dim: the panes are the light now
+    sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.3, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6));
+    // Only the markup that matters is bright: EL-001's at In, each as it lifts at Read. The others
+    // stay faint until their turn, and all go faint once the panes hold the light.
+    const kM = 1 - Math.exp(-dt * 8);
     markups.forEach((m, i) => {
-      const lit = i === 0 ? kIn : kIn * 0.22;
-      const read = kRead(i) * (1 - 0.8 * tw(p, 1.35 + i * 0.13, 1.8 + i * 0.13));
-      const k = Math.max(lit * (i === 0 ? 1 - 0.8 * tw(p, 1.35, 1.8) : 1 - 0.5 * tw(p, 1, 1.5)), read, 0.05 * tw(p, 0, 0.5));
+      const lit = i === 0 ? kIn * (1 - 0.93 * tw(p, 1.35, 1.8)) : kIn * 0.07 * (1 - tw(p, 1, 1.4));
+      const read = kRead(i) * (1 - 0.93 * tw(p, 1.35 + i * 0.13, 1.8 + i * 0.13));
+      const want = Math.max(lit, read, 0.03 * tw(p, 0, 0.5));
+      markGlow[i] = p < 1.9 ? want : lerp(markGlow[i], want, kM);
+      const k = markGlow[i];
       const c = (m.material as THREE.MeshBasicMaterial).color;
       const g = 1.6 * k * lerp(1, 0.5, tw(p, 4, 4.6));
       c.setRGB(g, g * 0.92, g * 0.82);
@@ -564,9 +607,13 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     const kXY = 1 - Math.exp(-dt * 5.5);
     openings.forEach((_, i) => {
       const want = i === shownFront ? L.front : shownApproved[i] ? L.done(done.indexOf(i)) : L.wait(waiting.indexOf(i));
+      // at the visitor's step one subject: the pane forward is bright, the others wait dim
+      const wantGain = i === shownFront ? 1 : shownApproved[i] ? 0.55 : 0.5;
       const q = queued[i];
-      if (!q || kQ <= 0) queued[i] = { ...want };
-      else {
+      if (!q || kQ <= 0) {
+        queued[i] = { ...want };
+        queuedGain[i] = wantGain;
+      } else {
         q.x = lerp(q.x, want.x, kXY);
         q.y = lerp(q.y, want.y, kXY);
         q.z = lerp(q.z, want.z, i === shownFront ? 1 - Math.exp(-dt * 9) : kXY);
@@ -574,11 +621,16 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
         q.ry = lerp(q.ry, want.ry, kXY);
         q.rz = lerp(q.rz, want.rz, kXY);
         q.s = lerp(q.s, want.s, kXY);
+        queuedGain[i] = lerp(queuedGain[i], wantGain, kXY);
       }
     });
-    const sw = L.sweep;
-    const sweepK = seg(p, 2.08, 2.85);
-    const sweepAt = lerp(sw.from, sw.to, sweepK);
+    apply(slot, L.front);
+    // The checks: a sheet of light runs along the line, nearest first, and lights each pane's lamps
+    // as it passes. sweepS is where it is along the line, in panes.
+    const sweepS = (p - 2.1) / 0.11;
+    // EL-004 fails, comes out of the line to the front in wine; the passed ones fall back, dim
+    const kFlag = tw(p, 2.5, 2.88);
+    const kFail = tw(p, 2.44, 2.56);
     openings.forEach((o, i) => {
       const pn = panes[i];
       const stopped = o.height === null;
@@ -586,34 +638,31 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       // born flat on the drawing, the size of its markups; it stands up and rises to its place
       const start = P(markAt[i].x, 0.03, markAt[i].z, 0, ((mr.w / SHEET_PX.w) * SW) / PW, -Math.PI / 2);
       const kLift = tw(p, 1.12 + i * 0.13, 1.66 + i * 0.13);
-      const row = L.row(i);
+      const row = L.line(i);
       let pose = mix(start, row, kLift);
       pose.y += Math.sin(kLift * Math.PI) * 0.5;
       pose.rx = lerp(-Math.PI / 2, 0, E.out(seg(kLift, 0.05, 0.85)));
-      // the checks: the sheet of light lights each lamp as it passes
-      const along = sw.horizontal ? row.y : row.x;
-      const passed = sw.horizontal ? (along + PH / 2 - sweepAt) / PH : (sweepAt - (along - PW / 2)) / PW;
-      const checks = p >= 2.85 ? 4 : Math.floor(clamp(passed * 1.25, 0, 1) * 4 + 1e-4);
+      const checks = p >= 2.7 ? 4 : Math.floor(clamp(sweepS - i + 0.5, 0, 1) * 4 + 1e-4);
       cardStates[i].checks = p < 2.02 ? 0 : checks;
       cardStates[i].review = p >= 3.1;
-      let sink = 0;
-      if (stopped) {
-        sink = tw(p, 2.82, 3.0);
-        pose = mix(pose, L.sunk, sink);
-      }
+      if (stopped) pose = mix(pose, L.flag, kFlag);
+      else pose = mix(pose, { ...row, x: row.x + L.back.x, y: row.y + L.back.y, z: row.z + L.back.z }, kFlag);
       if (kQ > 0) pose = mix(pose, queued[i]!, kQ);
       // a press refused: it shudders
       const r = now - refusedAt[i];
       if (r < 0.7) pose.rz += Math.sin(r * 46) * 0.045 * (1 - r / 0.7);
 
-      let gain = lerp(0.0, 1.0, seg(kLift, 0, 0.5));
-      let alpha = 1;
+      // the line falls back into the dark: the nearer, the brighter
+      let gain = lerp(1, 1 - 0.28 * i, kLift);
+      if (!stopped) gain *= lerp(1, 0.4, kFlag);
+      gain = lerp(gain, queuedGain[i], kQ);
+      let alpha = seg(kLift, 0, 0.35);
       let fly = 0;
       // Out: the approved panes fly down their threads into the column; the stopped one hangs back
       if (stopped) {
         const kH = tw(p, 4.0, 4.6);
         pose = mix(pose, L.hang, kH);
-        gain *= lerp(lerp(1, 0.55, sink), 0.4, kH);
+        gain *= lerp(1, 0.75, kH);
       } else {
         fly = tw(p, 4.0 + i * 0.1, 4.42 + i * 0.1, E.io);
         if (fly <= 0 || !flyFrom[i].pose) flyFrom[i].pose = { ...pose };
@@ -625,30 +674,32 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
           const c2 = base.clone().add(new THREE.Vector3(0, 1.4, 0.6));
           const at = curve(fly, from, c1, c2, base, new THREE.Vector3());
           pose = { ...f, x: at.x, y: at.y + (PH / 2) * f.s * (1 - fly), z: at.z, s: f.s * lerp(1, 0.12, fly) };
-          gain *= 1 + fly * 2.5;
-          alpha = 1 - seg(fly, 0.85, 1);
+          gain = lerp(gain, 2.5, fly);
+          alpha *= 1 - seg(fly, 0.85, 1);
         }
       }
       apply(pn.g, pose);
       pn.g.visible = kLift > 0.001 && alpha > 0.001;
       const u = pn.mat.uniforms;
-      u.gain.value = gain;
+      u.gain.value = 1.25 * gain;
       u.opacity.value = alpha;
-      pn.mat.transparent = alpha < 1;
       // the rim says the state: warm while read, lime once approved, wine when stopped
       const seal = now - sealAt[i];
       const sealK = seal < 1.2 ? Math.exp(-seal * 2.2) : 0;
       const isApproved = approved[i] && p > 3.2;
-      (u.rim.value as THREE.Color).copy(stopped && cardStates[i].checks >= 4 ? WINE : isApproved ? LIME : AMBER);
-      u.rimK.value = (stopped ? 0.3 + 0.5 * sink : isApproved ? 0.7 : 0.35) + sealK * 1.4;
-      (u.tint.value as THREE.Color).setRGB(1, stopped ? lerp(1, 0.86, sink) : 1, stopped ? lerp(1, 0.88, sink) : 1);
+      const failed = stopped ? kFail : 0;
+      (u.rim.value as THREE.Color).copy(isApproved ? LIME : AMBER).lerp(WINE, failed);
+      u.rimK.value = (0.55 + 0.35 * failed + (isApproved ? 0.25 : 0)) * Math.min(1, gain + 0.2) + sealK * 1.4;
+      (u.glass.value as THREE.Color).copy(GLASS).lerp(WINE_GLASS, failed);
+      // light catches the edge as the camera moves past
+      u.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + i * 1.9) + (pn.g.position.x - camera.position.x) * 0.05;
       // the lamps
       pn.lamps.forEach((lamp, k) => {
         const on = k < cardStates[i].checks && (!cardStates[i].review || stopped);
         lamp.visible = on && pn.g.visible;
         const lu = (lamp.material as THREE.ShaderMaterial).uniforms;
         (lu.color.value as THREE.Color).copy(stopped && k === 3 ? WINE : LIME);
-        lu.intensity.value = 1.1;
+        lu.intensity.value = 0.9 * Math.min(1, gain + 0.2);
       });
       // the seal's ripple
       pn.ripple.visible = seal < 1.0 && pn.g.visible;
@@ -661,7 +712,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       const key = `${cardStates[i].checks}${cardStates[i].approved}${cardStates[i].review}`;
       if (key !== drawnStates[i]) {
         drawnStates[i] = key;
-        paneTex[i].redraw(drawPane(i, paperSheet, paperMarks, cardStates[i]));
+        paneTex[i].redraw(drawPane(i, linesTex.canvas, marksTex.canvas, cardStates[i]));
       }
 
       // the thread: from the opening on the drawing to the foot of the pane
@@ -674,44 +725,40 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       (tu.p3.value as THREE.Vector3).copy(paneFoot);
       tu.to.value = kLift;
       const tc = tu.color.value as THREE.Color;
-      if (stopped && cardStates[i].checks >= 4) tc.setRGB(1.0, 0.22, 0.34);
-      else tc.setRGB(1.0, 0.72, 0.4);
-      tu.intensity.value = kLift * (stopped ? lerp(1, 0.55, sink) : 1) * (1 - fly) * lerp(1, 0.7, kQ);
-      tu.pulse.value = stopped && sink > 0.5 ? 0 : 1;
+      tc.setRGB(1.0, 0.72, 0.4).lerp(WINE_THREAD, failed);
+      tu.intensity.value = kLift * (1 - fly) * Math.min(1, gain + 0.15) * lerp(1, 0.7, kQ);
+      tu.pulse.value = failed > 0.5 ? 0 : 1;
       th.mesh.visible = tu.intensity.value > 0.002;
     });
 
-    // the sheet of light
-    const sweepOn = seg(p, 2.04, 2.14) * (1 - seg(p, 2.8, 2.9));
+    // the sheet of light, running along the line
+    const sweepOn = seg(p, 2.02, 2.1) * (1 - seg(p, 2.52, 2.6));
     sweep.visible = sweepOn > 0.001;
     if (sweep.visible) {
       const su = sweep.material.uniforms;
       su.intensity.value = sweepOn;
-      const rowZ = L.row(0).z;
-      if (sw.horizontal) {
-        sweep.position.set(0, sweepAt + 0.84, rowZ + 0.05);
-        sweep.rotation.set(0, 0, -Math.PI / 2);
-        sweep.scale.set(1.2 * 2, 4.4, 1);
-      } else {
-        sweep.position.set(sweepAt - 0.84, 2.55, rowZ + 0.05);
-        sweep.rotation.set(0, 0, 0);
-        sweep.scale.set(1.2 * 2, 3.6, 1);
-      }
+      const s = clamp(sweepS, -0.6, 3.8);
+      lineDir.set(L.D.x, 0, L.D.z).normalize();
+      sweep.position.copy(L.N).addScaledVector(L.D, s).addScaledVector(lineDir, -0.84);
+      sweep.rotation.set(0, Math.atan2(-lineDir.z, lineDir.x), 0);
+      sweep.scale.set(2.4, 3.4, 1);
     }
 
-    // the column of light, and the pages that form in it
-    const kCol = tw(p, 3.95, 4.5);
+    // the column of light, and the pages that form in it: the light becomes paper, and once the
+    // pages have formed the column goes down, so nothing washes their print
+    const kCol = tw(p, 3.95, 4.5) * (1 - 0.93 * tw(p, 4.7, 5.0));
     column.visible = columnCore.visible = columnFoot.visible = kCol > 0.001;
     columnU.intensity.value = 0.55 * kCol;
-    columnU.rise.value = lerp(0, 1.15, kCol);
+    columnU.rise.value = lerp(0, 1.15, tw(p, 3.95, 4.5));
     coreU.intensity.value = 1.1 * kCol;
-    coreU.rise.value = lerp(0, 1.15, kCol);
+    coreU.rise.value = columnU.rise.value;
     (columnFoot.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.4 * kCol;
     const rest = [L.cover, L.table, L.register, L.record];
     papers.forEach((pp, j) => {
-      const kForm = tw(p, 4.42 + j * 0.1, 4.82 + j * 0.1, E.out);
+      const kForm = tw(p, 4.42 + j * 0.1, 4.86 + j * 0.1, E.out);
       pp.g.visible = kForm > 0.001;
-      const born = { ...rest[j], y: rest[j].y - 0.7, z: rest[j].z - 0.3 };
+      // each page forms in the column and comes out to its place
+      const born = P(COLUMN.x, rest[j].y - 0.4, COLUMN.z, 0, rest[j].s * 0.7);
       let pose = mix(born, rest[j], kForm);
       // a paper brought close (only once Out has come to rest)
       const want = j === closeWant && p > 4.95 ? 1 : 0;
@@ -723,8 +770,9 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       apply(pp.g, pose);
       const u = pp.mat.uniforms;
       u.reveal.value = kForm;
-      u.gain.value = j === 0 ? 1.0 : lerp(0.88, 0.97, closeK[j]);
-      u.rimK.value = 0.3 + (1 - kForm) * 1.5;
+      // the report is the subject; the register and the record sit back, softer
+      u.gain.value = j < 2 ? 1.0 : lerp(0.82, 0.98, closeK[j]);
+      u.rimK.value = 0.18 + (1 - kForm) * 1.5;
       pp.g.renderOrder = closeK[j] > 0 ? 10 : 0;
       (pp.g.children[0] as THREE.Mesh).renderOrder = closeK[j] > 0 ? 10 : 0;
     });
@@ -827,7 +875,9 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     out.z = z;
     return true;
   };
-  const cardRect = (i: number, out: Rect) => rectOf(panes[i].g, PW, PH, out);
+  // The pane asked forward that has not arrived yet: its press is where it will land.
+  const cardRect = (i: number, out: Rect) =>
+    i === front && i !== shownFront && p > 3.5 ? rectOf(slot, PW, PH, out) : rectOf(panes[i].g, PW, PH, out);
   const paperRect = (j: number, out: Rect) => rectOf(papers[j].g, papers[j].w, papers[j].h, out);
 
   const dispose = () => {

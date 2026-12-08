@@ -247,22 +247,30 @@ function arrowHead(ctx: Ctx, x: number, y: number, ang: number, s: number) {
   ctx.fill();
 }
 
-type MarkPal = { line: string; label: string; tag: string; tagText: string };
-const MARK_PAPER: MarkPal = { line: C.markup, label: C.white, tag: C.markup, tagText: "#ffffff" };
-/** The markups in light, for the drawing in the scene. */
-const MARK_LIGHT: MarkPal = { line: "#ffe3bd", label: "rgba(18,12,11,0.92)", tag: "#ffe3bd", tagText: "#1a1110" };
+/** light: the label is light on a gap in the lines (no box), and the tag is an outline. */
+type MarkPal = { line: string; label: string; tag: string; tagText: string; light: boolean };
+const MARK_PAPER: MarkPal = { line: C.markup, label: C.white, tag: C.markup, tagText: "#ffffff", light: false };
+/** The markups in light, for the drawing in the scene and the crops on the panes. */
+const MARK_LIGHT: MarkPal = { line: "#ffe3bd", label: "#000000", tag: "#ffe3bd", tagText: "#ffe3bd", light: true };
 let mp = MARK_PAPER;
 
 function dimLabel(ctx: Ctx, s: string, x: number, y: number) {
   // large enough to read on a phone when the camera rests on the sheet
   ctx.font = font(800, 42);
   const tw = ctx.measureText(s).width + 26;
-  ctx.fillStyle = mp.label;
-  rr(ctx, x - tw / 2, y - 31, tw, 62, 9);
-  ctx.fill();
-  ctx.strokeStyle = mp.line;
-  ctx.lineWidth = 3.5;
-  ctx.stroke();
+  if (mp.light) {
+    // a gap in the lines (dark on the dark sheet), so the value reads as light and not as a box
+    ctx.fillStyle = "rgba(0,0,0,0.88)";
+    rr(ctx, x - tw / 2, y - 31, tw, 62, 9);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = mp.label;
+    rr(ctx, x - tw / 2, y - 31, tw, 62, 9);
+    ctx.fill();
+    ctx.strokeStyle = mp.line;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+  }
   txt(ctx, s, x, y + 15, font(800, 42), mp.line, "center");
 }
 
@@ -326,9 +334,15 @@ function marksWith(ctx: Ctx, w: number, h: number) {
     // issue tag
     const tx = r.x - 10;
     const ty = r.y - 138;
-    ctx.fillStyle = mp.tag;
     rr(ctx, tx, ty, 184, 56, 28);
-    ctx.fill();
+    if (mp.light) {
+      ctx.strokeStyle = mp.tag;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = mp.tag;
+      ctx.fill();
+    }
     txt(ctx, o.id, tx + 92, ty + 41, font(800, 38), mp.tagText, "center");
   });
 }
@@ -346,28 +360,33 @@ const exportRows = openings.flatMap((o) => {
 const ROW = 72;
 export const exportRowCount = exportRows.length;
 
+// Light on dark: what glows on a pane of glass. The canvas is black; the shader takes it as light.
+const L = {
+  text: "#f3e6d2",
+  muted: "rgba(243,230,210,0.52)",
+  faint: "rgba(243,230,210,0.22)",
+  amber: "#ffc57e",
+  lime: "#dcf59b",
+  wine: "#ff5f7e",
+};
+
+/** The export, in light: it lies far off in the dark at In. */
 export function drawExport(rowsShown: number) {
   return (ctx: Ctx, w: number, h: number) => {
-    ctx.fillStyle = C.white;
+    ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = C.ink;
-    ctx.fillRect(0, 0, w, 96);
-    txt(ctx, "markups.csv", 40, 64, font(800, 40), C.paper);
-    txt(ctx, "Exported from the PDF", w - 40, 62, font(600, 28), "#cdbfc2", "right");
+    txt(ctx, "markups.csv", 40, 72, font(800, 44), L.text);
+    txt(ctx, "Exported from the PDF", w - 40, 70, font(600, 28), L.muted, "right");
     const cols = [40, 200, 520, 660, 770];
     const head = ["Issue ID", "Role", "Value", "Unit", "Markup ID"];
-    head.forEach((s, i) => txt(ctx, s, cols[i], 160, font(800, 28), C.muted));
-    ctx.fillStyle = C.line;
-    ctx.fillRect(30, 180, w - 60, 3);
+    head.forEach((s, i) => txt(ctx, s, cols[i], 160, font(800, 28), L.muted));
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(30, 180, w - 60, 2);
     exportRows.forEach((row, r) => {
       const y = 236 + r * ROW;
       ctx.globalAlpha = r < rowsShown ? 1 : 0.0;
-      if (r % 2 === 0) {
-        ctx.fillStyle = "#f2f0e8";
-        ctx.fillRect(30, y - 46, w - 60, ROW);
-      }
       row.forEach((s, i) =>
-        txt(ctx, s, cols[i], y, font(i === 0 ? 800 : 600, 30), i === 0 ? C.markup : C.ink),
+        txt(ctx, s, cols[i], y, font(i === 0 ? 800 : 600, 30), i === 0 ? L.amber : L.text),
       );
       ctx.globalAlpha = 1;
     });
@@ -375,11 +394,11 @@ export function drawExport(rowsShown: number) {
     if (rowsShown >= exportRows.length) {
       const y = 236 + exportRows.length * ROW + 10;
       ctx.setLineDash([12, 10]);
-      ctx.strokeStyle = C.muted;
+      ctx.strokeStyle = L.wine;
       ctx.lineWidth = 2;
       ctx.strokeRect(34, y - 44, w - 68, 66);
       ctx.setLineDash([]);
-      txt(ctx, "No valid height for EL-004", 52, y, font(700, 28), C.muted);
+      txt(ctx, "No valid height for EL-004", 52, y, font(700, 28), L.wine);
     }
   };
 }
@@ -412,15 +431,21 @@ function wrap(ctx: Ctx, s: string, f: string, max: number) {
 }
 
 function box(ctx: Ctx, x: number, y: number, on: boolean) {
-  ctx.fillStyle = on ? C.lime : C.white;
   rr(ctx, x, y, 44, 44, 9);
-  ctx.fill();
-  ctx.strokeStyle = on ? C.limeDeep : "#a7a19c";
-  ctx.lineWidth = 3.5;
-  ctx.stroke();
-  if (on) tick(ctx, x + 22, y + 22, 28, C.ink, 5.5);
+  if (on) {
+    ctx.fillStyle = L.lime;
+    ctx.fill();
+    tick(ctx, x + 22, y + 22, 28, "#000", 5.5);
+  } else {
+    ctx.strokeStyle = L.muted;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
 }
 
+/** A pane of glass: the crop drawn in the same light as the drawing, the numbers as glowing figures
+ * (amber; lime once approved; wine where stopped), the checks as lamps. The canvas is black: the
+ * glass shader takes what is drawn here as light. sheet and marks are the drawing in light. */
 export function drawPane(
   i: number,
   sheet: HTMLCanvasElement,
@@ -430,11 +455,13 @@ export function drawPane(
   const o = openings[i];
   const stopped = o.height === null;
   return (ctx: Ctx, w: number, h: number) => {
-    ctx.fillStyle = "#fbf6ea";
+    ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, o.id, 40, 94, font(800, 74), C.ink);
-    // status pill
     const done = s.checks >= 4;
+    const failed = stopped && done;
+    const figure = s.approved ? L.lime : L.amber;
+    txt(ctx, o.id, 40, 94, font(800, 74), L.text);
+    // the state, as a line of light in an outline
     const label = s.approved
       ? "Approved"
       : done
@@ -444,15 +471,15 @@ export function drawPane(
         : s.checks > 0
           ? "Checking"
           : "Read";
-    const bg = s.approved ? C.lime : done && stopped ? C.wine : "#ece7da";
-    const fg = done && stopped && !s.approved ? "#ffffff" : C.ink;
+    const tone = s.approved ? L.lime : failed ? L.wine : done ? L.amber : L.muted;
     ctx.font = font(800, 30);
     const pw = ctx.measureText(label).width + 40;
-    ctx.fillStyle = bg;
     rr(ctx, w - 40 - pw, 44, pw, 56, 28);
-    ctx.fill();
-    txt(ctx, label, w - 40 - pw / 2, 82, font(800, 30), fg, "center");
-    // the crop the tool matched from the PDF markup
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    txt(ctx, label, w - 40 - pw / 2, 82, font(800, 30), tone, "center");
+    // the crop the tool matched from the PDF markup, in the drawing's own light
     const c = cropRects[i];
     const cx = 40;
     const cy = 124;
@@ -461,35 +488,33 @@ export function drawPane(
     ctx.save();
     rr(ctx, cx, cy, cw, ch, 16);
     ctx.clip();
-    ctx.fillStyle = C.white;
-    ctx.fillRect(cx, cy, cw, ch);
     ctx.drawImage(sheet, c.x, c.y, c.w, c.h, cx, cy, cw, ch);
     ctx.drawImage(marks, c.x, c.y, c.w, c.h, cx, cy, cw, ch);
     ctx.restore();
-    ctx.strokeStyle = "#ddd6c6";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = L.faint;
+    ctx.lineWidth = 2.5;
     rr(ctx, cx, cy, cw, ch, 16);
     ctx.stroke();
-    txt(ctx, "Matched from PDF annotation", cx, cy + ch + 44, font(600, 30), C.muted);
-    // the three numbers
-    let y = cy + ch + 150;
+    txt(ctx, "Matched from PDF annotation", cx, cy + ch + 44, font(600, 30), L.muted);
+    // the three numbers, as figures of light
+    let y = cy + ch + 152;
     const row = (k: string, v: string, bad = false) => {
-      txt(ctx, k, 40, y - 6, font(700, 36), C.muted);
-      txt(ctx, v, w - 40, y, font(800, 92), bad ? C.wine : C.ink, "right");
+      txt(ctx, k, 40, y - 8, font(700, 36), L.muted);
+      txt(ctx, v, w - 40, y, font(800, 100), bad ? L.wine : figure, "right");
       y += 112;
     };
     row("Width", `${o.width} mm`);
     row("Height", o.height === null ? "missing" : `${o.height} mm`, o.height === null);
     row("Boundary", `${o.boundary} mm`);
-    ctx.fillStyle = "#e6dfcf";
-    ctx.fillRect(40, 868, w - 80, 3);
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(40, 868, w - 80, 2);
     if (s.review && !stopped) {
       // what one press stands for
       let cyk = 896;
       confirmations.forEach((line) => {
         box(ctx, 40, cyk, s.approved);
         const lines = wrap(ctx, line, font(700, 36), w - 150);
-        lines.forEach((l, n) => txt(ctx, l, 104, cyk + 34 + n * 42, font(700, 36), C.ink));
+        lines.forEach((l, n) => txt(ctx, l, 104, cyk + 34 + n * 42, font(700, 36), L.text));
         cyk += lines.length * 42 + 22;
       });
     } else {
@@ -500,22 +525,25 @@ export function drawPane(
         const fail = stopped && k === 3 && shown;
         ctx.beginPath();
         ctx.arc(x, ly, 17, 0, 7);
-        ctx.fillStyle = !shown ? "#ddd6c6" : fail ? C.wine : "#a9cc48";
-        ctx.fill();
-        if (shown && !fail) tick(ctx, x, ly, 20, C.ink, 4.5);
-        if (fail) cross(ctx, x, ly, 14, "#ffffff", 4.5);
-        txt(ctx, name, x + 34, ly + 16, font(700, 46), shown ? (fail ? C.wine : C.ink) : "#a39b92");
+        if (shown) {
+          ctx.fillStyle = fail ? L.wine : L.lime;
+          ctx.fill();
+          if (fail) cross(ctx, x, ly, 14, "#000", 4.5);
+          else tick(ctx, x, ly, 20, "#000", 4.5);
+        } else {
+          ctx.strokeStyle = L.faint;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        txt(ctx, name, x + 34, ly + 16, font(700, 46), shown ? (fail ? L.wine : L.text) : L.faint);
       });
     }
-    // the band at the foot
-    if (s.approved) {
-      ctx.fillStyle = C.lime;
-      ctx.fillRect(0, h - 84, w, 84);
-      txt(ctx, `Approved by ${reviewer}`, 40, h - 30, font(800, 38), C.ink);
-    } else if (stopped && done) {
-      ctx.fillStyle = C.wine;
-      ctx.fillRect(0, h - 84, w, 84);
-      txt(ctx, stoppedWords, 40, h - 30, font(800, 36), "#ffffff");
+    // a line of light at the foot says approved or stopped
+    if (s.approved || failed) {
+      const tone2 = s.approved ? L.lime : L.wine;
+      ctx.fillStyle = tone2;
+      ctx.fillRect(40, h - 96, w - 80, 3);
+      txt(ctx, s.approved ? `Approved by ${reviewer}` : stoppedWords, 40, h - 40, font(800, s.approved ? 38 : 35), tone2);
     }
   };
 }
@@ -529,11 +557,11 @@ function draftStamp(ctx: Ctx, x: number, y: number) {
   ctx.rotate(-0.05);
   ctx.strokeStyle = C.ink;
   ctx.lineWidth = 6;
-  rr(ctx, -10, -70, 600, 132, 14);
+  rr(ctx, -10, -70, 632, 132, 14);
   ctx.stroke();
-  txt(ctx, "DRAFT", 14, 0, font(800, 64), C.ink);
-  txt(ctx, "requires engineering", 250, -12, font(700, 28), C.ink);
-  txt(ctx, "verification", 250, 24, font(700, 28), C.ink);
+  txt(ctx, "DRAFT", 14, 22, font(800, 72), C.ink);
+  txt(ctx, "requires engineering", 254, -10, font(800, 31), C.ink);
+  txt(ctx, "verification", 254, 30, font(800, 31), C.ink);
   ctx.restore();
 }
 
@@ -542,13 +570,14 @@ export function drawCover(ctx: Ctx, w: number, h: number) {
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = C.ink;
   ctx.fillRect(60, 60, 60, 60);
-  txt(ctx, "SAMPLE PROJECT", 140, 102, font(800, 30), C.ink);
-  txt(ctx, "Boundary openings", 60, 320, serif(78), C.ink);
-  txt(ctx, "Evidence package", 60, 390, font(700, 38), C.muted);
-  txt(ctx, "draft-report.docx", 60, 450, font(600, 30), C.muted);
-  txt(ctx, `Reviewer: ${reviewer}`, 60, 500, font(600, 30), C.muted);
-  txt(ctx, "No calculations", 60, 550, font(600, 30), C.muted);
-  for (let i = 0; i < 5; i++) bar(ctx, 60, 640 + i * 40, 600 - ((i * 71) % 220), 16, C.bars);
+  // ink on paper, large enough to read on a phone at rest
+  txt(ctx, "SAMPLE PROJECT", 140, 104, font(800, 36), C.ink);
+  txt(ctx, "Boundary openings", 56, 300, serif(84), C.ink);
+  txt(ctx, "Evidence package", 60, 380, font(800, 46), C.ink);
+  txt(ctx, "draft-report.docx", 60, 474, font(700, 42), C.ink);
+  txt(ctx, `Reviewer: ${reviewer}`, 60, 536, font(700, 42), C.ink);
+  txt(ctx, "No calculations", 60, 598, font(700, 42), C.ink);
+  for (let i = 0; i < 4; i++) bar(ctx, 60, 660 + i * 40, 600 - ((i * 71) % 220), 16, C.bars);
   draftStamp(ctx, 76, 950);
 }
 
@@ -560,11 +589,11 @@ export function drawTablePage(
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = C.white;
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, "Openings", 60, 130, serif(70), C.ink);
-    txt(ctx, "DRAFT", w - 60, 120, font(800, 34), C.ink, "right");
-    const cols = [360, 360];
-    txt(ctx, "Crop", 60, 210, font(800, 28), C.muted);
-    txt(ctx, "Measurements", cols[0], 210, font(800, 28), C.muted);
+    txt(ctx, "Openings", 60, 130, serif(76), C.ink);
+    txt(ctx, "DRAFT", w - 60, 120, font(800, 38), C.ink, "right");
+    const cols = [350, 350];
+    txt(ctx, "Crop", 60, 210, font(800, 32), C.ink);
+    txt(ctx, "Measurements", cols[0], 210, font(800, 32), C.ink);
     ctx.fillStyle = C.line;
     ctx.fillRect(50, 228, w - 100, 3);
     for (let r = 0; r < 3; r++) {
@@ -584,12 +613,12 @@ export function drawTablePage(
       ctx.strokeStyle = C.line;
       ctx.lineWidth = 2;
       ctx.strokeRect(60, y + 20, 270, 130);
-      txt(ctx, o.id, 60, y + 184, font(800, 28), C.ink);
-      txt(ctx, `W ${o.width} mm`, cols[1], y + 56, font(800, 32), C.ink);
-      txt(ctx, `H ${o.height} mm`, cols[1], y + 102, font(800, 32), C.ink);
-      txt(ctx, `B ${o.boundary} mm`, cols[1], y + 148, font(800, 32), C.ink);
+      txt(ctx, o.id, 60, y + 188, font(800, 34), C.ink);
+      txt(ctx, `W ${o.width} mm`, cols[1], y + 60, font(800, 46), C.ink);
+      txt(ctx, `H ${o.height} mm`, cols[1], y + 112, font(800, 46), C.ink);
+      txt(ctx, `B ${o.boundary} mm`, cols[1], y + 164, font(800, 46), C.ink);
     }
-    txt(ctx, "Excluded: EL-004, needs attention", 60, h - 80, font(700, 28), C.wine);
+    txt(ctx, "Excluded: EL-004, needs attention", 60, h - 70, font(800, 34), C.wine);
   };
 }
 

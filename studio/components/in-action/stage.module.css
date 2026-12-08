@@ -98,6 +98,20 @@
   bottom: 104px;
   width: min(760px, 54vw);
   pointer-events: none;
+  transition: opacity 400ms ease;
+}
+/* darkness behind the words, so they never sit on light */
+.words[data-shown]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -90px -140px -110px calc(-1 * var(--side) - 40px);
+  background: radial-gradient(closest-side at 42% 58%, rgba(6, 5, 7, 0.72), rgba(6, 5, 7, 0.4) 60%, rgba(6, 5, 7, 0));
+  pointer-events: none;
+}
+/* a paper brought close: the words step aside */
+.stage[data-close] .words {
+  opacity: 0;
 }
 .big {
   font-family: var(--serif);
@@ -288,6 +302,10 @@
 .press[hidden] {
   display: none;
 }
+.press[data-front] {
+  /* the pane forward's press lies over any pane swinging away past it */
+  z-index: 5000 !important;
+}
 .press:focus-visible {
   outline: 3px solid var(--lime);
   outline-offset: 4px;
@@ -359,14 +377,16 @@
   white-space: nowrap;
   transition:
     background 160ms ease,
+    opacity 200ms ease,
     transform 160ms ease;
 }
-/* the pill waits until its pane has arrived at the front */
+/* the pill is visibly not ready until its pane has arrived at the front (a press then waits and lands) */
 .stage:not([data-forward="0"]) .press[data-i="0"] .pill,
 .stage:not([data-forward="1"]) .press[data-i="1"] .pill,
 .stage:not([data-forward="2"]) .press[data-i="2"] .pill,
 .stage:not([data-forward="3"]) .press[data-i="3"] .pill {
-  opacity: 0;
+  opacity: 0.35;
+  animation: none;
 }
 .press[data-kind="approve"] .pill {
   background: var(--lime);
@@ -707,14 +727,7 @@
   .recording {
     animation: none;
   }
-  /* the pill waits until its pane has arrived at the front */
-.stage:not([data-forward="0"]) .press[data-i="0"] .pill,
-.stage:not([data-forward="1"]) .press[data-i="1"] .pill,
-.stage:not([data-forward="2"]) .press[data-i="2"] .pill,
-.stage:not([data-forward="3"]) .press[data-i="3"] .pill {
-  opacity: 0;
-}
-.press[data-kind="approve"] .pill {
+  .press[data-kind="approve"] .pill {
     animation: none;
   }
 }

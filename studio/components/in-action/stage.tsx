@@ -62,6 +62,11 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   // input was a key (a mouse or a touch gets no focus moved for it, so nothing new shows).
   const focusWasInRef = useRef(false);
   const keyboardRef = useRef(true);
+  // A press on the pane asked forward before it has arrived waits, then lands (pressRef is the
+  // latest pressCard, so the held press sees the approvals as they are when it lands).
+  const heldRef = useRef(-1);
+  const heldSinceRef = useRef(0);
+  const pressRef = useRef<(i: number) => void>(() => {});
 
   const [mode, setMode] = useState<"live" | "fallback">("live");
   const [ready, setReady] = useState(false);
@@ -187,6 +192,16 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       // the pill shows once its pane has come forward
       const arrived = String(scene.forward());
       if (stage.dataset.forward !== arrived) stage.dataset.forward = arrived;
+      // a held press lands a moment after its pane has arrived
+      const held = heldRef.current;
+      if (held >= 0) {
+        if (!live) heldRef.current = -1;
+        else if (scene.forward() !== held) heldSinceRef.current = now;
+        else if (now - heldSinceRef.current > 280) {
+          heldRef.current = -1;
+          pressRef.current(held);
+        }
+      }
       const made = stopRef.current === OUT && pos > 4.95;
       // while one paper is close, only its button stays
       paperRefs.current.forEach((button, j) =>
@@ -334,6 +349,12 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
 
   // A card waiting or done comes forward when pressed; the card forward is approved by its press.
   const pressCard = (i: number) => {
+    // the pane asked forward is still coming: hold the press until it is there
+    if (i === front && sceneRef.current && sceneRef.current.forward() !== i) {
+      heldRef.current = i;
+      heldSinceRef.current = performance.now();
+      return;
+    }
     if (i !== front) {
       setChosen(i);
       setMessage(complete[i] ? "" : blockedMessage);
@@ -360,6 +381,10 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
           : `${openings[i].id} returned to pending review.`,
     );
   };
+
+  useEffect(() => {
+    pressRef.current = pressCard;
+  });
 
   // The recording: loads only when asked, never plays by itself.
   const openRecording = () => {
@@ -435,6 +460,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       data-ready={ready ? "true" : undefined}
       data-stop={stop}
       data-settled="false"
+      data-close={close >= 0 || undefined}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => (swipe.current = null)}
