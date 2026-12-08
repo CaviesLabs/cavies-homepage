@@ -57,6 +57,8 @@ export type CanvasTexture = THREE.CanvasTexture & {
   canvas: HTMLCanvasElement;
   /** Drawn at least once (a texture made with `later` is not, until its first redraw). */
   drawn: boolean;
+  /** The last drawing, so the layout check (tests/in-action-layout.test.mjs) can draw it again. */
+  last: Draw;
 };
 
 /** A canvas texture. With `later`, its drawing waits for the first redraw (the stage spreads first
@@ -72,9 +74,11 @@ export function canvasTex(w: number, h: number, draw: Draw, maxAniso = 8, later 
   tex.anisotropy = maxAniso;
   tex.canvas = c;
   tex.drawn = !later;
+  tex.last = draw;
   tex.redraw = (fn) => {
     ctx.clearRect(0, 0, w, h);
-    (fn || draw)(ctx, w, h);
+    tex.last = fn || draw;
+    tex.last(ctx, w, h);
     tex.drawn = true;
     tex.needsUpdate = true;
   };

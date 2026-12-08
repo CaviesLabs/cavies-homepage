@@ -1,0 +1,657 @@
+// The /in-action page's layout check: at every step of every example and at the menu, at rest, at
+// 1440 x 900 and 390 x 844, nothing sits on text, no thread of light crosses words, and text reads.
+//   (a) the boxes of every text, pill and button on screen: two must not intersect. The scenes draw
+//       their text into canvases: each canvas records where its text went (fillText is watched from the
+//       first script), and each box is carried to the screen through its pane. A text box must also be
+//       clear of the canvas's own lines and symbols (the canvas is drawn again without its text and the
+//       box must come out empty).
+//   (b) every thread's path, sampled on the screen and hidden where a pane is in front of it, must not
+//       cross a text box.
+//   (c) from the screenshot: each text that is meant to be read has a contrast of 4.5 to 1 or more
+//       against what is right behind it, at rest and just as a press lands; the words, the navbar and
+//       the tags sit on calm dark (what the scene shows behind them holds no lines or text).
+// Run it beside the smoke test, against a running build:
+//   SITE_TEST_URL=http://127.0.0.1:3217 node --test tests/in-action-layout.test.mjs
+//   LAYOUT_OUT=<folder>   also write each state's screenshot and the list of failures (JSON) there
+//   LAYOUT_ONLY=<regex>   only the states whose name matches (the walk still goes through the rest)
+//   LAYOUT_SIZES=laptop|phone
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { inflateSync } from "node:zlib";
+import { launchBrowser } from "./browser.mjs";
+
+const base = process.env.SITE_TEST_URL || "http://127.0.0.1:3100";
+const out = process.env.LAYOUT_OUT || "";
+const only = process.env.LAYOUT_ONLY ? new RegExp(process.env.LAYOUT_ONLY) : null;
+const SIZES = [
+  { name: "laptop", width: 1440, height: 900 },
+  { name: "phone", width: 390, height: 844 },
+].filter((s) => !process.env.LAYOUT_SIZES || process.env.LAYOUT_SIZES.split(",").includes(s.name));
+const stageSel = 'section[aria-labelledby="in-action-line"]';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- limits ----------
+const READ = 4.5; // contrast for text meant to be read
+const LEGIBLE = 2.0; // a scene text at or over this contrast can be read, so nothing may sit on it
+const CALM = 2.2; // what the scene shows behind the page's words stays under this
+const SUBJECT = 0.75; // a pane's light (gain x opacity) at or over this: its text is meant to be read
+const OVERLAP = 2; // px both ways before two boxes count as touching
+
+// ---------- in the page, before anything loads: watch the canvases' text ----------
+const WATCH = `(() => {
+  window.__IN_ACTION_PROBE__ = true;
+  const P = CanvasRenderingContext2D.prototype;
+  const fill = P.fillText;
+  const opaque = (s) => typeof s === "string" && (/^#[0-9a-f]{6}$/i.test(s) || /^#[0-9a-f]{3}$/i.test(s) || /^rgb\\(/.test(s));
+  const corners = (ctx, l, t, r, b) => {
+    const m = ctx.getTransform();
+    const xs = [], ys = [];
+    for (const [x, y] of [[l, t], [r, t], [r, b], [l, b]]) {
+      xs.push(m.a * x + m.c * y + m.e);
+      ys.push(m.b * x + m.d * y + m.f);
+    }
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  P.fillText = function (s, x, y, mw) {
+    if (window.__noText) return;
+    try {
+      if (String(s).trim()) {
+        const m = this.measureText(s);
+        const box = corners(this, x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent, x + m.actualBoundingBoxRight, y + m.actualBoundingBoxDescent);
+        (this.canvas.__t || (this.canvas.__t = [])).push({ s: String(s), box, font: this.font, color: String(this.fillStyle) });
+      }
+    } catch {}
+    return fill.call(this, s, x, y, mw);
+  };
+  const clear = P.clearRect;
+  P.clearRect = function (x, y, w, h) {
+    if (x <= 0 && y <= 0 && x + w >= this.canvas.width && y + h >= this.canvas.height) this.canvas.__t = [];
+    return clear.call(this, x, y, w, h);
+  };
+  const rect = P.fillRect;
+  P.fillRect = function (x, y, w, h) {
+    // an opaque fill over text hides it (the phone's header over its scrolled messages)
+    const list = this.canvas.__t;
+    if (list && list.length && opaque(this.fillStyle) && this.globalAlpha >= 0.99) {
+      const [l, t, r, b] = corners(this, x, y, x + w, y + h);
+      this.canvas.__t = list.filter((e) => !(e.box[0] >= l - 1 && e.box[1] >= t - 1 && e.box[2] <= r + 1 && e.box[3] <= b + 1));
+    }
+    return rect.call(this, x, y, w, h);
+  };
+})();`;
+
+// ---------- in the page: where each text and thread lands on the screen ----------
+function probeScene() {
+  const P = window.__IN_ACTION_PROBE__;
+  if (!P || P === true) return null;
+  const { scene, camera } = P;
+  const [W, H] = P.size();
+  camera.updateMatrixWorld();
+  const V = camera.matrixWorldInverse.elements;
+  const Pm = camera.projectionMatrix.elements;
+  const mul = (m, x, y, z, w = 1) => [
+    m[0] * x + m[4] * y + m[8] * z + m[12] * w,
+    m[1] * x + m[5] * y + m[9] * z + m[13] * w,
+    m[2] * x + m[6] * y + m[10] * z + m[14] * w,
+    m[3] * x + m[7] * y + m[11] * z + m[15] * w,
+  ];
+  const screen = (w) => {
+    const v = mul(V, w[0], w[1], w[2]);
+    const c = mul(Pm, v[0], v[1], v[2], v[3]);
+    if (c[3] <= 1e-6) return null;
+    return [(c[0] / c[3] * 0.5 + 0.5) * W, (-c[1] / c[3] * 0.5 + 0.5) * H, -v[2]];
+  };
+  const toWorld = (o, x, y, z) => mul(o.matrixWorld.elements, x, y, z).slice(0, 3);
+  const inv = (o) => {
+    const e = o.matrixWorld.clone().invert().elements;
+    return (w) => mul(e, w[0], w[1], w[2]).slice(0, 3);
+  };
+  const camPos = camera.matrixWorld.elements.slice(12, 15);
+  const texOf = (mt) => mt && (mt.map || mt.uniforms?.map?.value || mt.uniforms?.lines?.value || null);
+  const lightOf = (m) => {
+    const mt = m.material;
+    const u = mt.uniforms;
+    let k = 1;
+    if (u?.gain) k *= u.gain.value;
+    if (u?.opacity) k *= u.opacity.value;
+    if (mt.isMeshBasicMaterial) k *= Math.max(mt.color.r, mt.color.g, mt.color.b) * (mt.transparent ? mt.opacity : 1);
+    return k;
+  };
+  const panes = [];
+  const texts = [];
+  const threads = [];
+  let id = 0;
+  scene.traverseVisible((m) => {
+    if (!m.isMesh || !m.material) return;
+    const mt = m.material;
+    const u = mt.uniforms;
+    if (u?.p0 && u?.p3) {
+      if (u.intensity.value > 0.05) threads.push(m);
+      return;
+    }
+    const t = texOf(mt);
+    if (!t || !t.image || !m.geometry) return;
+    const g = m.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox;
+    const opacity = u?.opacity ? u.opacity.value : mt.opacity ?? 1;
+    const flat = bb.max.z - bb.min.z < 0.03;
+    const pane = { id: id++, m, bb, toLocal: inv(m), opacity, light: lightOf(m), flat };
+    panes.push(pane);
+    const c = t.image;
+    const list = c.__t;
+    if (!list || !list.length) return;
+    const cw = c.width;
+    const ch = c.height;
+    const reveal = u?.reveal ? u.reveal.value : 1;
+    const zc = (bb.min.z + bb.max.z) / 2;
+    const local = (x, y) => [bb.min.x + (x / cw) * (bb.max.x - bb.min.x), bb.max.y - (y / ch) * (bb.max.y - bb.min.y), zc];
+    for (const e of list) {
+      const [l, tp, r, b] = e.box;
+      if (1 - b / ch > reveal) continue;
+      const pts = [[l, tp], [r, tp], [r, b], [l, b]].map(([x, y]) => screen(toWorld(m, ...local(x, y))));
+      if (pts.some((q) => !q)) continue;
+      const xs = pts.map((q) => q[0]);
+      const ys = pts.map((q) => q[1]);
+      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      if (box[2] < 0 || box[0] > W || box[3] < 0 || box[1] > H) continue;
+      const px = Number((e.font.match(/(\d+(?:\.\d+)?)px/) || [0, 0])[1]);
+      // screen px per canvas px, from the box's left edge
+      const scale = Math.hypot(pts[3][0] - pts[0][0], pts[3][1] - pts[0][1]) / Math.max(1, b - tp);
+      // a drawing lying in the dark is lit in a pool round where the camera looks (fx.ts sheetMaterial)
+      let light = pane.light;
+      if (u?.pool && u?.poolR) {
+        const w = toWorld(m, ...local((l + r) / 2, (tp + b) / 2));
+        const d2 = (w[0] - u.pool.value.x) ** 2 + (w[2] - u.pool.value.z) ** 2;
+        light *= 0.06 + 0.95 * Math.exp(-d2 / (u.poolR.value * u.poolR.value));
+      }
+      texts.push({ pane: pane.id, s: e.s, box, cbox: e.box, z: (pts[0][2] + pts[2][2]) / 2, light, fontPx: px * scale, color: e.color });
+    }
+    pane.canvas = c;
+    pane.tex = t;
+  });
+  // is world point w hidden behind a pane (a pane crosses the line from the camera to it)?
+  const hidden = (w) => {
+    for (const p of panes) {
+      if (p.opacity < 0.5 || !p.flat) continue;
+      const a = p.toLocal(camPos);
+      const b = p.toLocal(w);
+      const zc = (p.bb.min.z + p.bb.max.z) / 2;
+      if ((a[2] - zc) * (b[2] - zc) >= 0) continue;
+      const k = (a[2] - zc) / (a[2] - b[2]);
+      if (k >= 0.995) continue;
+      const x = a[0] + (b[0] - a[0]) * k;
+      const y = a[1] + (b[1] - a[1]) * k;
+      if (x > p.bb.min.x && x < p.bb.max.x && y > p.bb.min.y && y < p.bb.max.y) return true;
+    }
+    return false;
+  };
+  const bez = (u, t) => {
+    const v = 1 - t;
+    const P0 = u.p0.value, P1 = u.p1.value, P2 = u.p2.value, P3 = u.p3.value;
+    return ["x", "y", "z"].map((k) => v * v * v * P0[k] + 3 * v * v * t * P1[k] + 3 * v * t * t * P2[k] + t * t * t * P3[k]);
+  };
+  const lines = threads.map((m) => {
+    const u = m.material.uniforms;
+    const from = u.from.value;
+    const to = u.to.value;
+    const pts = [];
+    for (let i = 0; i <= 80; i++) {
+      const w = toWorld(m, ...bez(u, from + (to - from) * (i / 80)));
+      const q = screen(w);
+      pts.push(q ? [q[0], q[1], hidden(w) ? 0 : 1] : null);
+    }
+    return { intensity: u.intensity.value, pts };
+  });
+  // the canvas drawn again without its text: what of its own lines and symbols lies in each text's box
+  const ink = {};
+  for (const p of panes) {
+    if (!p.canvas || !p.canvas.__t?.length || !p.tex.last) continue;
+    const c = document.createElement("canvas");
+    c.width = p.canvas.width;
+    c.height = p.canvas.height;
+    const ctx = c.getContext("2d");
+    window.__noText = true;
+    try {
+      p.tex.last(ctx, c.width, c.height);
+    } catch {}
+    window.__noText = false;
+    ink[p.id] = p.canvas.__t.map((e) => {
+      const x0 = Math.max(0, Math.floor(e.box[0]));
+      const y0 = Math.max(0, Math.floor(e.box[1]));
+      const x1 = Math.min(c.width, Math.ceil(e.box[2]));
+      const y1 = Math.min(c.height, Math.ceil(e.box[3]));
+      if (x1 - x0 < 2 || y1 - y0 < 2) return 0;
+      const d = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+      const count = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        const key = ((d[i] >> 4) << 12) | ((d[i + 1] >> 4) << 8) | ((d[i + 2] >> 4) << 4) | (d[i + 3] >> 4);
+        count.set(key, (count.get(key) || 0) + 1);
+      }
+      let bg = 0, best = -1;
+      for (const [k, n] of count) if (n > best) (best = n), (bg = k);
+      const br = (bg >> 12) & 15, bgc = (bg >> 8) & 15, bb2 = (bg >> 4) & 15, ba = bg & 15;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const dd = Math.abs((d[i] >> 4) - br) + Math.abs((d[i + 1] >> 4) - bgc) + Math.abs((d[i + 2] >> 4) - bb2) + Math.abs((d[i + 3] >> 4) - ba);
+        if (dd > 3) n++;
+      }
+      return n / (d.length / 4) > 0.006 && n >= 8 ? n / (d.length / 4) : 0;
+    });
+  }
+  const textInk = texts.map((t) => {
+    const p = panes.find((q) => q.id === t.pane);
+    const k = p.canvas.__t.findIndex((e) => e.box === t.cbox || (e.s === t.s && e.box[0] === t.cbox[0] && e.box[1] === t.cbox[1]));
+    return ink[t.pane]?.[k] ?? 0;
+  });
+  texts.forEach((t, i) => (t.ink = textInk[i]));
+  // each lit pane's height on the screen (the subject's size)
+  const lit = panes
+    .filter((p) => p.light >= 0.75 && p.opacity > 0.5)
+    .map((p) => {
+      const bb = p.bb;
+      const pts = [[bb.min.x, bb.min.y], [bb.max.x, bb.min.y], [bb.max.x, bb.max.y], [bb.min.x, bb.max.y]].map(([x, y]) => screen(toWorld(p.m, x, y, 0)));
+      if (pts.some((q) => !q)) return null;
+      const ys = pts.map((q) => q[1]);
+      const xs = pts.map((q) => q[0]);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    })
+    .filter(Boolean);
+  return { W, H, texts: texts.map(({ cbox, ...t }) => t), lines, lit };
+}
+
+// ---------- in the page: the page's own words, presses and buttons ----------
+function probeDom(stageSel) {
+  const stage = document.querySelector(stageSel);
+  const W = innerWidth;
+  const H = innerHeight;
+  const alphaOf = (c) => {
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return c === "transparent" ? 0 : 1;
+    const p = m[1].split(/[ ,/]+/).filter(Boolean);
+    return p.length > 3 ? Number(p[3]) : 1;
+  };
+  const look = (el) => {
+    let k = 1;
+    let clip = [0, 0, W, H];
+    let fill = false;
+    for (let e = el; e && e !== stage.parentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.display === "none" || cs.visibility === "hidden") return null;
+      if (e.classList.contains("visually-hidden")) return null;
+      k *= Number(cs.opacity);
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible") {
+        const r = e.getBoundingClientRect();
+        clip = [Math.max(clip[0], r.left), Math.max(clip[1], r.top), Math.min(clip[2], r.right), Math.min(clip[3], r.bottom)];
+      }
+      if (e !== el || e.tagName !== "SPAN") if (alphaOf(cs.backgroundColor) >= 0.85) fill = fill || e !== stage;
+    }
+    return { k, clip, fill };
+  };
+  const cut = (r, c) => {
+    const b = [Math.max(r[0], c[0]), Math.max(r[1], c[1]), Math.min(r[2], c[2]), Math.min(r[3], c[3])];
+    return b[2] - b[0] > 1 && b[3] - b[1] > 1 ? b : null;
+  };
+  const texts = [];
+  const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    const el = n.parentElement;
+    if (el.closest("noscript")) continue;
+    const l = look(el);
+    if (!l) continue;
+    const cs = getComputedStyle(el);
+    const k = l.k * alphaOf(cs.color);
+    if (k < 0.2) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) {
+      const b = cut([r.left, r.top, r.right, r.bottom], l.clip);
+      if (!b || b[2] - b[0] < 6) continue;
+      // near the edge of a row that scrolls, where it fades out on purpose
+      const edge = l.clip[2] - l.clip[0] < W - 1 && (b[0] < l.clip[0] + 28 || b[2] > l.clip[2] - 28);
+      texts.push({ s: n.textContent.trim().slice(0, 60), box: b, fill: l.fill, el: elId(el), para: elId(el.closest("p, li, button, a, h2, h3, div") || el), edge, fontPx: parseFloat(cs.fontSize) });
+    }
+  }
+  // controls: anything with a visible background or border that is not a page-sized layer
+  const controls = [];
+  for (const el of stage.querySelectorAll("*")) {
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (r.width < 6 || r.height < 6 || r.width * r.height > W * H * 0.3) continue;
+    const bg = alphaOf(cs.backgroundColor) > 0.2 || cs.backgroundImage !== "none";
+    const border = parseFloat(cs.borderTopWidth) > 0 && alphaOf(cs.borderTopColor) > 0.2 && cs.borderTopStyle !== "none";
+    if (!bg && !border) continue;
+    if (el.tagName === "IMG" || el.tagName === "svg") continue;
+    const l = look(el);
+    if (!l || l.k < 0.2) continue;
+    const b = cut([r.left, r.top, r.right, r.bottom], l.clip);
+    if (b) controls.push({ s: (el.getAttribute("aria-label") || el.textContent || el.className).trim().slice(0, 40), box: b, el: elId(el) });
+  }
+  function elId(e) {
+    if (!e.__lid) e.__lid = (window.__lidN = (window.__lidN || 0) + 1);
+    return e.__lid;
+  }
+  // which control holds each text (its own label is not an overlap)
+  const within = (t) => {
+    const el = [...stage.querySelectorAll("*")].find((x) => x.__lid === t.el);
+    return controls.filter((c) => {
+      const ce = [...stage.querySelectorAll("*")].find((x) => x.__lid === c.el);
+      return ce && el && ce.contains(el);
+    }).map((c) => c.el);
+  };
+  texts.forEach((t) => (t.owners = within(t)));
+  // controls inside controls (a pill inside its press)
+  controls.forEach((c) => {
+    const ce = [...stage.querySelectorAll("*")].find((x) => x.__lid === c.el);
+    c.owners = controls.filter((o) => o !== c && [...stage.querySelectorAll("*")].find((x) => x.__lid === o.el)?.contains(ce)).map((o) => o.el);
+  });
+  return { texts, controls };
+}
+
+// ---------- the screenshot ----------
+function decodePng(buf) {
+  let i = 8;
+  let w = 0, h = 0, type = 0;
+  const idat = [];
+  while (i < buf.length) {
+    const len = buf.readUInt32BE(i);
+    const kind = buf.toString("ascii", i + 4, i + 8);
+    const data = buf.subarray(i + 8, i + 8 + len);
+    if (kind === "IHDR") {
+      w = data.readUInt32BE(0);
+      h = data.readUInt32BE(4);
+      type = data[9];
+      if (data[8] !== 8 || data[12] !== 0) throw new Error("png: 8-bit, not interlaced only");
+    } else if (kind === "IDAT") idat.push(data);
+    else if (kind === "IEND") break;
+    i += 12 + len;
+  }
+  const bpp = type === 6 ? 4 : type === 2 ? 3 : 0;
+  if (!bpp) throw new Error(`png: colour type ${type}`);
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = w * bpp;
+  const px = Buffer.alloc(w * h * 3);
+  const prev = Buffer.alloc(stride);
+  const cur = Buffer.alloc(stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)];
+    const row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? cur[x - bpp] : 0;
+      const b = prev[x];
+      const c = x >= bpp ? prev[x - bpp] : 0;
+      let v = row[x];
+      if (f === 1) v += a;
+      else if (f === 2) v += b;
+      else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      cur[x] = v & 255;
+    }
+    for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) px[(y * w + x) * 3 + k] = cur[x * bpp + k];
+    cur.copy(prev);
+  }
+  return { w, h, px };
+}
+const LIN = new Float32Array(256).map((_, i) => {
+  const c = i / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+});
+/** Contrast of a box: the lightest against the darkest of what is in it, in chunks along a line of
+ * text (so a glow at one end does not lend its contrast to the other); the worst chunk. */
+function contrast(img, box, hiP = 0.95, loP = 0.08) {
+  const x0 = Math.max(0, Math.round(box[0]));
+  const y0 = Math.max(0, Math.round(box[1]));
+  const x1 = Math.min(img.w, Math.round(box[2]));
+  const y1 = Math.min(img.h, Math.round(box[3]));
+  const h = y1 - y0;
+  if (x1 - x0 < 2 || h < 2) return null;
+  const chunk = Math.max(8, h * 4);
+  const n = Math.max(1, Math.floor((x1 - x0) / chunk));
+  let worst = Infinity;
+  for (let c = 0; c < n; c++) {
+    const a = x0 + Math.round(((x1 - x0) * c) / n);
+    const b = x0 + Math.round(((x1 - x0) * (c + 1)) / n);
+    const L = [];
+    for (let y = y0; y < y1; y++)
+      for (let x = a; x < b; x++) {
+        const i = (y * img.w + x) * 3;
+        L.push(0.2126 * LIN[img.px[i]] + 0.7152 * LIN[img.px[i + 1]] + 0.0722 * LIN[img.px[i + 2]]);
+      }
+    L.sort((p, q) => p - q);
+    const hi = L[Math.min(L.length - 1, Math.floor(L.length * hiP))];
+    const lo = L[Math.floor(L.length * loP)];
+    worst = Math.min(worst, (hi + 0.05) / (lo + 0.05));
+  }
+  return worst;
+}
+
+// ---------- geometry ----------
+const meet = (a, b, pad = OVERLAP) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > pad && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > pad;
+const inside = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
+/** Does the segment p-q pass through the box (grown by g)? */
+function crosses(p, q, box, g = 1) {
+  const [x0, y0, x1, y1] = [box[0] - g, box[1] - g, box[2] + g, box[3] + g];
+  let t0 = 0, t1 = 1;
+  const dx = q[0] - p[0], dy = q[1] - p[1];
+  for (const [pp, qq] of [[-dx, p[0] - x0], [dx, x1 - p[0]], [-dy, p[1] - y0], [dy, y1 - p[1]]]) {
+    if (pp === 0) {
+      if (qq < 0) return false;
+    } else {
+      const r = qq / pp;
+      if (pp < 0) t0 = Math.max(t0, r);
+      else t1 = Math.min(t1, r);
+      if (t0 > t1) return false;
+    }
+  }
+  return true;
+}
+const r0 = (b) => b.map((v) => Math.round(v));
+const q = (s) => JSON.stringify(s.length > 32 ? `${s.slice(0, 30)}…` : s);
+
+/** All the failures in one state. */
+function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
+  const fails = [];
+  const add = (rule, what, box) => fails.push({ state, rule, what, box: r0(box) });
+  // what of the scene's text can be read (in the frame with the page's words made clear)
+  for (const t of scene.texts) {
+    t.contrast = contrast(pressFrame ? full : calm, t.box) ?? 0;
+    t.legible = t.contrast >= LEGIBLE && t.box[3] - t.box[1] >= 4;
+    t.subject = t.light >= SUBJECT;
+  }
+  const seen = scene.texts.filter((t) => t.legible);
+  if (!pressFrame) {
+    // (a) scene text on scene text, and the canvas's own lines and symbols in a text's box
+    for (let i = 0; i < seen.length; i++) {
+      const a = seen[i];
+      if (a.ink) add("a", `${q(a.s)} sits on a line or a symbol of its own pane (${Math.round(a.ink * 100)} % of its box)`, a.box);
+      for (let j = i + 1; j < seen.length; j++) {
+        const b = seen[j];
+        if (meet(a.box, b.box)) add("a", `${q(a.s)} and ${q(b.s)} overlap`, [Math.min(a.box[0], b.box[0]), Math.min(a.box[1], b.box[1]), Math.max(a.box[2], b.box[2]), Math.max(a.box[3], b.box[3])]);
+      }
+    }
+    // the page's words and presses on each other and on the scene's text
+    for (let i = 0; i < dom.texts.length; i++) {
+      const a = dom.texts[i];
+      for (let j = i + 1; j < dom.texts.length; j++) {
+        const b = dom.texts[j];
+        // two pieces of one paragraph (a line and its accent word) share its lines
+        if (a.para !== b.para && meet(a.box, b.box)) add("a", `${q(a.s)} and ${q(b.s)} overlap`, a.box);
+      }
+      for (const c of dom.controls) if (!a.owners.includes(c.el) && meet(a.box, c.box)) add("a", `the control ${q(c.s)} covers ${q(a.s)}`, c.box);
+      for (const t of seen) if (meet(a.box, t.box)) add("a", `${q(a.s)} sits on the scene's ${q(t.s)}`, t.box);
+    }
+    for (let i = 0; i < dom.controls.length; i++) {
+      const c = dom.controls[i];
+      for (let j = i + 1; j < dom.controls.length; j++) {
+        const d = dom.controls[j];
+        if (c.owners.includes(d.el) || d.owners.includes(c.el)) continue;
+        if (meet(c.box, d.box)) add("a", `the controls ${q(c.s)} and ${q(d.s)} overlap`, c.box);
+      }
+      for (const t of seen) if (meet(c.box, t.box)) add("a", `the control ${q(c.s)} covers the scene's ${q(t.s)}`, t.box);
+    }
+    // (b) threads across words: the visible stretches, less a few px at each end
+    for (const line of scene.lines) {
+      if (line.intensity < 0.15) continue;
+      const pts = line.pts;
+      const hits = new Set();
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const p = pts[i], r = pts[i + 1];
+        if (!p || !r || !p[2] || !r[2]) continue;
+        const first = pts.find(Boolean), last = [...pts].reverse().find(Boolean);
+        if (Math.hypot(p[0] - first[0], p[1] - first[1]) < 4 || Math.hypot(r[0] - last[0], r[1] - last[1]) < 4) continue;
+        for (const t of seen) if (!hits.has(t) && crosses(p, r, t.box)) hits.add(t);
+        for (const t of dom.texts) if (!hits.has(t) && crosses(p, r, t.box)) hits.add(t);
+      }
+      for (const t of hits) add("b", `a thread crosses ${q(t.s)}`, t.box);
+    }
+    // (c) the page's words sit on calm dark: what the scene shows behind them
+    for (const t of dom.texts) {
+      if (t.fill) continue;
+      const k = contrast(calm, t.box, 0.9, 0.05);
+      if (k !== null && k >= CALM) add("c", `behind ${q(t.s)} the scene shows lines or light (${k.toFixed(1)}:1)`, t.box);
+    }
+  }
+  // (c) contrast of what is meant to be read
+  for (const t of scene.texts) {
+    if (!t.subject || t.box[3] - t.box[1] < 5) continue;
+    if (t.contrast < READ) add("c", `${q(t.s)} reads at ${t.contrast.toFixed(1)}:1`, t.box);
+  }
+  for (const t of dom.texts) {
+    if (t.edge) continue;
+    const k = contrast(full, t.box);
+    if (k !== null && k < READ) add("c", `the page's ${q(t.s)} reads at ${k.toFixed(1)}:1`, t.box);
+  }
+  return fails;
+}
+
+// ---------- the walk ----------
+async function shot(page) {
+  const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+  return Buffer.from(data, "base64");
+}
+
+const failures = [];
+const measures = [];
+
+for (const size of SIZES) {
+  await test(`the in-action page at ${size.width}x${size.height}: nothing on text, no thread across words, text that reads`, async (t) => {
+    const browser = await launchBrowser();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ width: size.width, height: size.height });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: WATCH });
+    await page.goto(new URL("/in-action", base).href);
+    const S = (sel) => `document.querySelector(${JSON.stringify(stageSel + sel)})`;
+    await page.waitFor(`!!${S("[data-ready]")}`, 90000);
+    const dir = out ? path.join(out, size.name) : "";
+    if (dir) mkdirSync(dir, { recursive: true });
+    // after a press the flag still reads the last rest for a frame or two: wait for the move to start
+    const settle = async (moved = true) => {
+      if (moved) await page.waitFor(`${S("")}.dataset.settled === "false"`, 3000).catch(() => {});
+      await page.waitFor(`${S("")}.dataset.settled === "true"`, 60000);
+      await wait(1700);
+    };
+    const check = async (name, opts = {}) => {
+      if (only && !only.test(name)) return;
+      const scene = await page.evaluate(`(${probeScene.toString()})()`);
+      const dom = await page.evaluate(`(${probeDom.toString()})(${JSON.stringify(stageSel)})`);
+      const fullBuf = await shot(page);
+      let calmBuf = fullBuf;
+      if (!opts.pressFrame) {
+        await page.evaluate(`(() => { const s = document.createElement("style"); s.id = "__clear"; s.textContent = ${JSON.stringify(`${stageSel} *:not(canvas){color:transparent!important;text-shadow:none!important;transition:none!important;-webkit-text-fill-color:transparent!important}${stageSel} svg{visibility:hidden!important}${stageSel} img{visibility:hidden!important}`)}; document.head.append(s); })()`);
+        await page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+        calmBuf = await shot(page);
+        await page.evaluate(`document.getElementById("__clear")?.remove()`);
+      }
+      const full = decodePng(fullBuf);
+      const calm = decodePng(calmBuf);
+      const state = `${size.name} ${name}`;
+      const f = judge(state, scene, dom, full, calm, opts);
+      failures.push(...f);
+      const subject = scene.texts.filter((x) => x.subject && x.legible);
+      const smallest = subject.length ? Math.min(...subject.map((x) => x.fontPx)) : null;
+      const tallest = scene.lit.length ? Math.max(...scene.lit.map((b) => (Math.min(b[3], size.height) - Math.max(0, b[1])) / size.height)) : 0;
+      measures.push({ state, smallestPx: smallest && Number(smallest.toFixed(1)), smallestText: subject.find((x) => x.fontPx === smallest)?.s, subjectHeight: Number(tallest.toFixed(2)), fails: f.length });
+      if (dir) {
+        const file = name.replace(/[^a-z0-9-]+/gi, "_");
+        writeFileSync(path.join(dir, `${file}.png`), fullBuf);
+        writeFileSync(path.join(dir, `${file}.json`), JSON.stringify({ scene, dom, fails: f }, null, 1));
+      }
+    };
+    const click = async (js) => {
+      await page.waitFor(`!!(${js})`, 60000);
+      await page.evaluate(`(${js}).click()`);
+    };
+    const byText = (sel, text) => `[...document.querySelectorAll(${JSON.stringify(`${stageSel} ${sel}`)})].find((b) => b.textContent.trim().startsWith(${JSON.stringify(text)}) && b.getClientRects().length)`;
+    const nav = (name) => byText('nav[aria-label="Fields"] button', name);
+    const example = (line) => byText('[role="group"] button', line);
+    const next = S(' button[aria-label="Next"]');
+    const fieldNames = await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${stageSel} nav[aria-label="Fields"] button`)})].map((b) => b.textContent.trim())`);
+
+    await settle(false);
+    await check("menu");
+    for (const name of fieldNames) {
+      await click(nav(name));
+      await settle();
+      await check(`field ${name}`);
+    }
+    const walks = [
+      { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing" },
+      { field: "Office work", line: "An email becomes a job.", id: "email" },
+      { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice" },
+      { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai" },
+    ];
+    for (const w of walks) {
+      await click(nav(w.field));
+      await settle();
+      await click(example(w.line));
+      for (let k = 1; k <= 6; k++) {
+        await page.waitFor(`${S("")}.dataset.stop === "${k}"`, 30000);
+        await settle();
+        const label = k === 6 ? "end" : String(k);
+        await check(`${w.id} ${label}`);
+        if (k === 6) break;
+        // the visitor's own presses
+        const onePress = `[...document.querySelectorAll(${JSON.stringify(`${stageSel} button[data-front]:not([data-i])`)})].find((b) => !b.hidden)`;
+        const cards = `document.querySelectorAll(${JSON.stringify(`${stageSel} button[data-i]:not([hidden])`)}).length`;
+        if (await page.evaluate(`!!(${onePress})`)) {
+          await page.evaluate(`(${onePress}).click()`);
+          await wait(90);
+          await check(`${w.id} ${label} press lands`, { pressFrame: true });
+          await wait(1700);
+          await check(`${w.id} ${label} pressed`);
+        } else if (w.id === "drawing" && (await page.evaluate(cards)) >= 4) {
+          for (let done = 1; done <= 3; done++) {
+            await page.waitFor(`!!${S(" button[data-i][data-front]:not([hidden])")}`, 30000);
+            await wait(700);
+            await page.evaluate(`${S(" button[data-i][data-front]")}.click()`);
+            if (done === 1) {
+              await wait(90);
+              await check(`${w.id} ${label} press lands`, { pressFrame: true });
+            }
+            await page.waitFor(`document.querySelectorAll(${JSON.stringify(`${stageSel} button[data-kind="approved"]`)}).length === ${done}`, 30000);
+          }
+          await wait(1800);
+          await check(`${w.id} ${label} approved`);
+        }
+        await click(next);
+      }
+    }
+  });
+}
+
+await test("the layout check's list", () => {
+  const lines = failures.map((f) => `${f.state} | ${f.rule} | ${f.what} | at ${f.box.join(",")}`);
+  if (out) {
+    writeFileSync(path.join(out, "failures.json"), JSON.stringify(failures, null, 1));
+    writeFileSync(path.join(out, "measures.json"), JSON.stringify(measures, null, 1));
+  }
+  console.log(`\n${measures.map((m) => `${m.state}: smallest subject text ${m.smallestPx ?? "-"} px (${m.smallestText ?? ""}), lit pane ${Math.round(m.subjectHeight * 100)} % of the height, ${m.fails} failures`).join("\n")}\n`);
+  assert.equal(failures.length, 0, `${failures.length} failures:\n${lines.join("\n")}`);
+});

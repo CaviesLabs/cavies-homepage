@@ -526,6 +526,11 @@ export function createEngine(
     }
   };
 
+  // The layout check (tests/in-action-layout.test.mjs) sets this flag before the page loads and reads
+  // the scene through it: where each text and thread lands on the screen. Nothing else reads it.
+  const probe = window as unknown as { __IN_ACTION_PROBE__?: unknown };
+  if (probe.__IN_ACTION_PROBE__ === true) probe.__IN_ACTION_PROBE__ = { scene, camera, size: () => [width, height] };
+
   return {
     go: (r) => {
       const fieldChanged = r.field !== field;

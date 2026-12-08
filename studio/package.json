@@ -13,6 +13,7 @@
     "test:content": "node --test tests/ship-content.test.mjs",
     "test:deploy-gate": "node --test tests/deploy-gate.test.mjs",
     "test:smoke": "node --test tests/site-smoke.test.mjs",
+    "test:layout": "node --test tests/in-action-layout.test.mjs",
     "build:cf": "node scripts/build-cf.mjs",
     "deploy:cf": "node scripts/deploy-cf.mjs test",
     "test:workerd": "node --test tests/workerd.test.mjs",
