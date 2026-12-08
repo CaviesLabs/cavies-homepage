@@ -98,7 +98,7 @@ export function drawPhone(st: PhoneState) {
     let y = HEAD + 30;
     boxes.forEach((b, i) => {
       starts.push(y);
-      if (b.label) y += 54;
+      if (b.label) y += 58;
       tops.push(y);
       y += placed[i].h + 44 + GAP + (b.pill ? 96 : 0);
     });
@@ -118,7 +118,7 @@ export function drawPhone(st: PhoneState) {
       const top = tops[i];
       const left = b.who === "them";
       const x0 = left ? PAD : w - PAD - bw;
-      if (b.label) txt(ctx, b.label, left ? x0 : x0 + bw, top - 16, font(800, 40), b.tone, left ? "left" : "right");
+      if (b.label) txt(ctx, b.label, left ? x0 : x0 + bw, top - 16, font(800, 44), b.tone, left ? "left" : "right");
       rr(ctx, x0, top, bw, bh, 26);
       ctx.strokeStyle = b.tone;
       ctx.lineWidth = left ? 3 : 4;

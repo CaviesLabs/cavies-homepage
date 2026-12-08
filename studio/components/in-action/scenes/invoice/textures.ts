@@ -144,11 +144,11 @@ export function drawInvoice(ctx: Ctx, w: number, h: number) {
   ctx.fillStyle = C.white;
   ctx.fillRect(0, 0, w, h);
   txt(ctx, firm, 56, 110, serif(64), C.ink);
-  txt(ctx, "INVOICE", w - 56, 104, font(800, 36), C.ink, "right");
+  txt(ctx, "INVOICE", w - 56, 104, font(800, 38), C.inkDeep, "right");
   ctx.fillStyle = C.line;
   ctx.fillRect(50, 140, w - 100, 3);
   const kv = (k: string, v: string, y: number) => {
-    txt(ctx, k, 56, y, font(700, 30), C.muted);
+    txt(ctx, k, 56, y, font(700, 32), C.ink);
     txt(ctx, v, 56, y + 46, font(800, 40), C.ink);
   };
   kv("Number", invoiceNumber, 210);
@@ -162,8 +162,8 @@ export function drawInvoice(ctx: Ctx, w: number, h: number) {
   ctx.fillRect(50, 640, w - 100, 3);
   txt(ctx, "Total", 56, 710, font(800, 40), C.ink);
   txt(ctx, invoiceLine.amount, w - 56, 710, font(800, 44), C.ink, "right");
-  txt(ctx, pdfName, 56, h - 110, font(700, 30), C.muted);
-  txt(ctx, "Sample invoice, made-up data", 56, h - 60, font(700, 30), C.muted);
+  txt(ctx, pdfName, 56, h - 110, font(800, 32), C.ink);
+  txt(ctx, "Sample invoice, made-up data", 56, h - 60, font(800, 32), C.ink);
 }
 /** The template before it fills: the same page as an outline in light, its fields empty. */
 export function drawTemplate(ctx: Ctx, w: number, h: number) {
