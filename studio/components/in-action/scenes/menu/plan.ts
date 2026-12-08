@@ -5,6 +5,7 @@
 import { openings } from "@/lib/in-action/drawing";
 import { drawingFields as fields } from "@/lib/in-action/fields";
 import { font, rr, serif, txt, type Ctx } from "../../kit";
+const write = txt;
 
 export const PLAN_PX = { w: 2048, h: 1448 };
 /** The markups are drawn at half the sheet's size: they are lines and large type. */
@@ -48,7 +49,7 @@ const RISER = { x: 7380, y: 3600 }; // the riser cupboard by the stair
 type Pal = { ink: string; muted: string; faint: string; fill: string };
 const LIGHT: Pal = {
   ink: "rgba(246,232,212,0.95)",
-  muted: "rgba(246,232,212,0.75)",
+  muted: "rgba(246,232,212,0.88)",
   faint: "rgba(246,232,212,0.16)",
   fill: "rgba(246,232,212,0.04)",
 };
@@ -58,7 +59,10 @@ function wallRect(ctx: Ctx, r: R) {
 }
 
 /** The plan, its lines in light on a dark sheet. */
-export function drawPlanLight(ctx: Ctx, w: number, h: number) {
+/** The plan; with names false, its lines only: in a field's view the field's markups are the only
+ * words on it, so the thread to the field's pane crosses none of the plan's. */
+export const planDrawer = (names: boolean) => (ctx: Ctx, w: number, h: number) => {
+  const txt: typeof write = names ? write : () => {};
   const P = LIGHT;
   // borders and the title block, as on the elevation
   ctx.strokeStyle = P.ink;
@@ -193,14 +197,15 @@ export function drawPlanLight(ctx: Ctx, w: number, h: number) {
   for (let i = 0; i < 4; i++) ctx.strokeRect(X(600 + i * 2000), Y(1500), px(1600), px(800));
   // room names
   // room names, each where no line or fixture is: the office's above its desks, the meeting room's
-  // under its table, the WC's on two lines between its door's swing and its basin
+  // under its table, the WC's on two lines in its free corner, right of its basin and under its pan
   const at = (r: R, fy: number) => [X(r.x + r.w / 2), Y(r.y + r.h * fy) + 11] as const;
-  txt(ctx, ROOMS.office.name, ...at(ROOMS.office, 0.26), font(800, 30), P.muted, "center");
-  txt(ctx, ROOMS.corridor.name, ...at(ROOMS.corridor, 0.5), font(800, 30), P.muted, "center");
+  // the office's and the corridor's off centre, clear of the markups that sit on their middles
+  txt(ctx, ROOMS.office.name, X(1300), Y(884) + 11, font(800, 30), P.muted, "center");
+  txt(ctx, ROOMS.corridor.name, X(5200), Y(4100) + 11, font(800, 30), P.muted, "center");
   txt(ctx, ROOMS.meeting.name, ...at(ROOMS.meeting, 0.88), font(800, 30), P.muted, "center");
   txt(ctx, ROOMS.kitchen.name, ...at(ROOMS.kitchen, 0.42), font(800, 30), P.muted, "center");
-  txt(ctx, "ACCESSIBLE", X(7120), Y(6230), font(800, 26), P.muted, "center");
-  txt(ctx, "WC", X(7120), Y(6560), font(800, 26), P.muted, "center");
+  txt(ctx, "ACCESSIBLE", X(7990), Y(6950), font(800, 24), P.muted, "center");
+  txt(ctx, "WC", X(7990), Y(7250), font(800, 24), P.muted, "center");
   // grid lines A to C, 1 to 3
   ctx.setLineDash([22, 10, 4, 10]);
   ctx.strokeStyle = P.faint;
@@ -224,27 +229,28 @@ export function drawPlanLight(ctx: Ctx, w: number, h: number) {
   txt(ctx, `${W + 2 * EXT}`, X(W / 2), dy + 36, font(700, 24), P.muted, "center");
   // label and title block
   const tx = w - 470;
-  txt(ctx, "LEVEL 1 PLAN", tx, h - 340, font(800, 40), P.ink);
-  txt(ctx, "1:100", tx + 300, h - 340, font(600, 32), P.muted);
-  const ty = h - 290;
+  txt(ctx, "LEVEL 1 PLAN", tx, h - 380, font(800, 40), P.ink);
+  txt(ctx, "1:100", tx + 300, h - 380, font(600, 32), P.muted);
+  const ty = h - 330; // the block stays inside the sheet's border
   ctx.strokeStyle = P.ink;
   ctx.lineWidth = 3;
-  ctx.strokeRect(tx, ty, 414, 234);
+  ctx.strokeRect(tx, ty, 414, 262);
   ctx.beginPath();
   ctx.moveTo(tx, ty + 70);
   ctx.lineTo(tx + 414, ty + 70);
-  ctx.moveTo(tx, ty + 170);
-  ctx.lineTo(tx + 414, ty + 170);
+  ctx.moveTo(tx, ty + 190);
+  ctx.lineTo(tx + 414, ty + 190);
   ctx.stroke();
   txt(ctx, "SAMPLE PROJECT", tx + 22, ty + 48, font(800, 30), P.ink);
-  txt(ctx, "Level 1 plan", tx + 22, ty + 124, serif(46), P.ink);
-  txt(ctx, "Drawing DEMO-A102 · Rev P1", tx + 22, ty + 158, font(600, 24), P.muted);
-  txt(ctx, "Made-up drawing", tx + 22, ty + 212, font(700, 26), P.muted);
+  txt(ctx, "Level 1 plan", tx + 22, ty + 116, serif(42), P.ink);
+  txt(ctx, "Drawing DEMO-A102 · Rev P1", tx + 22, ty + 168, font(600, 24), P.muted);
+  txt(ctx, "Made-up drawing", tx + 22, ty + 236, font(700, 26), P.muted);
   txt(ctx, "LEGEND", w - 470, 140, font(800, 26), P.ink);
   ["W2 wall type", "L1 luminaire", "SD supply diffuser", "CW cold water"].forEach((s, i) =>
     txt(ctx, s, w - 470, 190 + i * 40, font(600, 24), P.muted),
   );
-}
+};
+export const drawPlanLight = planDrawer(true);
 
 // ---------- the fields' markups, in light ----------
 const MARK = "#ffe3bd";
@@ -260,7 +266,8 @@ function arrow(ctx: Ctx, x: number, y: number, ang: number, s: number) {
 function label(ctx: Ctx, s: string, x: number, y: number, size = 34) {
   ctx.font = font(800, size);
   const tw = ctx.measureText(s).width + 22;
-  ctx.fillStyle = "rgba(0,0,0,0.9)";
+  // opaque: no line shows through behind the value
+  ctx.fillStyle = "#000";
   rr(ctx, x - tw / 2, y - size * 0.75, tw, size * 1.5, 8);
   ctx.fill();
   txt(ctx, s, x, y + size * 0.36, font(800, size), MARK, "center");
@@ -314,6 +321,19 @@ export const fieldAnchor: { x: number; y: number }[] = [
   { x: X(4440), y: Y(3450) }, // structural: B2
 ];
 
+/** Where each field's thread leaves its markups, in sheet pixels: an end or an edge of them, so the
+ * thread crosses none of their own words on its way to the pane. */
+export const threadFrom: { x: number; y: number }[] = [
+  { x: X(4440) + 190, y: Y(1700) + 92 }, // architectural: the open office's tag, its corner
+  fieldAnchor[1], // access
+  { x: X(2710) + 80, y: Y(-EXT - 1000) }, // fire: EL-001's tag, its right end
+  { x: X(3380), y: Y(4750) }, // acoustic: the wall, its east end
+  { x: X(7380), y: Y(2500) }, // electrical: the circuit's corner
+  fieldAnchor[5], // plumbing
+  fieldAnchor[6], // mechanical
+  { x: X(7140) + 20, y: Y(3450) }, // structural: the beam's east end
+];
+
 /** Field i's markups, in light, on a clear canvas the size of the sheet times MARKS_SCALE. */
 export function drawFieldMarks(i: number) {
   return (ctx: Ctx, w: number, h: number) => {
@@ -328,7 +348,7 @@ export function drawFieldMarks(i: number) {
       outline(ctx, o);
       const cx = X(o.x + o.w / 2);
       const cy = Y(o.y + o.h / 2);
-      ctx.fillStyle = "rgba(0,0,0,0.9)";
+      ctx.fillStyle = "#000";
       rr(ctx, cx - 190, cy - 92, 380, 184, 16);
       ctx.fill();
       ctx.strokeStyle = MARK;
@@ -342,14 +362,16 @@ export function drawFieldMarks(i: number) {
     } else if (f === "Access") {
       const d = DOORS[3];
       const y = Y(d.at + INT);
-      dim(ctx, X(d.a), y + 150, X(d.b), y + 150, "850 clear", 30);
+      // in the corridor, off the WC's name
+      // the corridor's outline first, so no line of it crosses a value
+      outline(ctx, ROOMS.corridor);
+      dim(ctx, X(d.a), y - 117, X(d.b), y - 117, "850 clear", 28);
       // latch side: the clear wall beside the door's latch edge
       dim(ctx, X(d.b), y - 70, X(d.b + 530), y - 70, "530", 30);
       tag(ctx, "D04", X(d.a - 420), y + 150);
       // the corridor's clear width
       const c = ROOMS.corridor;
       dim(ctx, X(3000), Y(c.y), X(3000), Y(c.y + c.h), "1200", 32);
-      outline(ctx, c);
     } else if (f === "Fire") {
       const op = openings[0];
       const n = NORTH[0];
@@ -523,7 +545,7 @@ export function drawExamplePane(field: string, line: string, tag: string) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, field.toUpperCase(), 48, 82, font(800, 30), L.muted);
+    txt(ctx, field.toUpperCase(), 48, 82, font(800, 34), L.text);
     ctx.fillStyle = L.faint;
     ctx.fillRect(48, 112, w - 96, 2);
     // the line, wrapped to the pane

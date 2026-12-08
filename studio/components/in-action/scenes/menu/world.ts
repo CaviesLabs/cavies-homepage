@@ -23,7 +23,9 @@ import {
   drawFieldMarks,
   drawFieldPane,
   drawPlanLight,
+  planDrawer,
   fieldAnchor,
+  threadFrom,
 } from "./plan";
 
 export type MenuApi = {
@@ -55,6 +57,7 @@ const ROW_GAP = 0.5;
 const COL_GAP = 0.32;
 const onPlan = (px: number, py: number) => new THREE.Vector3((px / PLAN_PX.w - 0.5) * PLW, 0, (py / PLAN_PX.h - 0.5) * PLH);
 const fieldSpot = fieldAnchor.map((a) => onPlan(a.x, a.y));
+const threadSpot = threadFrom.map((a) => onPlan(a.x, a.y));
 /** The kinds of work with a frame: their navbar index and their scenes. */
 const frames = navFields.flatMap((f, n) => (f.things ? [] : [{ n, field: f, examples: scenes.filter((s) => s.field === f.id) }]));
 /** A navbar index's drawing field (its index in drawingFields), or -1. */
@@ -65,9 +68,11 @@ const drawingOf = (f: number | null) => (f === null ? -1 : drawingFields.indexOf
 function layout(tall: boolean) {
   // where each example's pane rests in its frame, in the frame's coordinates: a row on the laptop, a
   // column on the phone (a row of two is too small to read there)
+  // on the phone the column's middle is high enough that its lowest pane stands clear of the floor
+  const colY = (n: number) => Math.max(1.3, 0.25 + ((Math.max(2, n) - 1) / 2) * (EH + COL_GAP) + EH / 2);
   const rest = (k: number, n: number): Pose =>
     tall
-      ? P(0, 1.3 + ((n - 1) / 2 - k) * (EH + COL_GAP), 0, 0, 1)
+      ? P(0, colY(n) + ((n - 1) / 2 - k) * (EH + COL_GAP), 0, 0, 1)
       : P((k - (n - 1) / 2) * (EW + ROW_GAP), 1.3, 0.25 * Math.abs(k - (n - 1) / 2), -0.12 * (k - (n - 1) / 2), 1);
   // one pane alone is not shown larger than two side by side would be
   const span = (n: number): [number, number] =>
@@ -123,7 +128,7 @@ function layout(tall: boolean) {
     fieldShot,
     rest,
     plan: { at: [-1.3, 0, 1.0], yaw: 0.04, pitch: 1.0, fit: [5.9, 4.6], rect: [0.03, 0.13, 0.97, 0.44], ap: 0.016, dim: 1 } as Shot,
-    work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.06, pitch: 0.1, fit: span(n), rect: [0.08, 0.16, 0.92, 0.56], ap: 0.03, dim: 1 }),
+    work: (x: number, n: number): Shot => ({ at: [x, colY(n), 0], yaw: 0.06, pitch: 0.1, fit: span(n), rect: [0.08, 0.16, 0.92, 0.56], ap: 0.03, dim: 1 }),
   };
 }
 type Layout = ReturnType<typeof layout>;
@@ -211,6 +216,7 @@ export function createMenu(s: Shared): MenuWorld {
   let field: number | null = null;
   let drawn = -1; // the drawing field on the pane
   let paneK = 0; // the pane lifted, 0 to 1
+  let names = true; // the plan's own words, off while a field's pane is up
   let swapAt = -10;
   let L: Layout = layout(s.view.tall);
   const look = new THREE.Vector3();
@@ -253,6 +259,10 @@ export function createMenu(s: Shared): MenuWorld {
     // sends it back a little and brings it forward again with the new three things
     paneK = clamp(paneK + (d >= 0 ? dt / 1.1 : -dt / 0.6));
     const kPane = E.io(paneK);
+    if (paneK > 0.3 === names) {
+      names = !names;
+      planTex.redraw(planDrawer(names));
+    }
     const anchor = fieldSpot[Math.max(0, drawn)];
     fieldPool.position.set(anchor.x, 0.007, anchor.z);
     fieldPool.scale.setScalar(4.5);
@@ -282,8 +292,9 @@ export function createMenu(s: Shared): MenuWorld {
       .multiplyScalar(pose.s)
       .add(fieldPane.position);
     const tu = fieldThread.u;
-    (tu.p0.value as THREE.Vector3).copy(anchor).setY(0.02);
-    (tu.p1.value as THREE.Vector3).copy(anchor).setY(0.7);
+    const from = threadSpot[Math.max(0, drawn)];
+    (tu.p0.value as THREE.Vector3).copy(from).setY(0.02);
+    (tu.p1.value as THREE.Vector3).copy(from).setY(0.7);
     (tu.p2.value as THREE.Vector3).copy(paneFoot).add(tall ? tmpV.set(0, 0.5, -0.3) : tmpV.set(-0.6, 0.2, 0));
     (tu.p3.value as THREE.Vector3).copy(paneFoot);
     tu.to.value = kPane * E.out(kNew);

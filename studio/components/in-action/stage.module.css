@@ -560,7 +560,8 @@
 .presses:not([data-forward="1"]) .press[data-i="1"] .pill,
 .presses:not([data-forward="2"]) .press[data-i="2"] .pill,
 .presses:not([data-forward="3"]) .press[data-i="3"] .pill {
-  opacity: 0.35;
+  /* dim while its pane comes, but its word still reads */
+  opacity: 0.6;
   animation: none;
 }
 .press[data-kind="approve"] .pill {
@@ -609,8 +610,9 @@
 /* the recording's button, top right at Out, under the navbar */
 .watch {
   position: absolute;
+  /* under the step's name, on the left: the papers and their chips are on the right */
   top: calc(clamp(14px, 3.2vh, 30px) + 52px);
-  right: var(--side);
+  left: var(--side);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -981,10 +983,26 @@
   .example {
     font-size: 14px;
   }
+  /* on a phone, top right on two short lines, clear of the step's name and of the papers below */
   .watch {
     top: 64px;
-    padding: 0 12px;
+    left: auto;
+    right: var(--side);
+    max-width: 128px;
+    padding: 4px 12px;
     font-size: 10px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  /* the papers are small here: the chips sit further out from their corners, and the cover's on its
+     left corner, clear of the table beside it */
+  .chip {
+    right: -18px;
+    top: -18px;
+  }
+  .paper[data-paper="0"] .chip {
+    right: auto;
+    left: -18px;
   }
 }
 
