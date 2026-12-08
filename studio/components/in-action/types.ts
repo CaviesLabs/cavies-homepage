@@ -31,8 +31,11 @@ export type Shared = {
   camera: THREE.PerspectiveCamera;
   /** The scene's own group, at its place in the world. Add everything to it. */
   root: THREE.Group;
-  /** A canvas texture with the stage's anisotropy. The scene disposes what it makes. */
+  /** A canvas texture with the stage's anisotropy. The scene disposes what it makes. Its first drawing
+   * runs a little later, in order, spread over frames before the scene is shown. */
   tex: (w: number, h: number, draw: Draw) => CanvasTexture;
+  /** Other heavy drawing at build time (a canvas that is not a texture), queued in the same order. */
+  later: (fn: () => void) => void;
   /** The rectangle on the screen of a w x h plane centred on g, or false when g is hidden. */
   rectOf: (g: THREE.Object3D, w: number, h: number, out: Rect) => boolean;
   /** A phone or a tablet: fewer particles. */

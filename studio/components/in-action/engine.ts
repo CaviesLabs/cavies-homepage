@@ -131,18 +131,30 @@ export function createEngine(
     return true;
   };
   let disposed = false;
-  // canvases go up to the GPU a few at a time before they are first seen, not all in one frame
+  // A scene's canvases are drawn a few at a time, in order, within a budget per frame, then go up to
+  // the GPU two a frame, all before they are first seen: building a scene never takes one long frame.
   const warm: CanvasTexture[] = [];
+  const jobs: { root: THREE.Group; run: () => void }[] = [];
   const shared = (root: THREE.Group, own: CanvasTexture[]): Shared => ({
     scene,
     camera,
     root,
     tex: (w, h, d) => {
-      const t = canvasTex(w, h, d, aniso);
+      const t = canvasTex(w, h, d, aniso, true);
       own.push(t);
-      warm.push(t);
+      jobs.push({
+        root,
+        run: () => {
+          if (!t.drawn) t.redraw();
+          // the browser draws a canvas lazily, when it is read: read one pixel so the drawing happens
+          // here, in this job's budget, not in the frame that uploads it
+          t.canvas.getContext("2d")!.getImageData(0, 0, 1, 1);
+          warm.push(t);
+        },
+      });
       return t;
     },
+    later: (fn) => jobs.push({ root, run: fn }),
     rectOf,
     coarse,
     view,
@@ -158,11 +170,15 @@ export function createEngine(
       }
     });
     let promise: Promise<unknown>;
+    // into the lens's target, as the frame draws: a program built for the screen is not the same one
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(lens.target);
     try {
       promise = renderer.compileAsync(root, camera, scene);
     } catch {
       promise = Promise.resolve();
     }
+    renderer.setRenderTarget(was);
     hidden.forEach((o) => (o.visible = false));
     promise.then(() => !disposed && done(), () => !disposed && done());
   };
@@ -201,7 +217,8 @@ export function createEngine(
   const gen: number[] = plans.map(() => 0);
   let wanted = new Set<number>();
   /** Scene i can be flown into: built, compiled and its canvases on the GPU. */
-  const ready = (i: number) => !!worlds[i] && prepared[i] && !textures[i].some((t) => warm.includes(t));
+  const ready = (i: number) =>
+    !!worlds[i] && prepared[i] && !jobs.some((j) => j.root === roots[i]) && !textures[i].some((t) => warm.includes(t));
   const load = (i: number) => {
     if (i < 0 || i >= plans.length || worlds[i] || loading[i]) return;
     loading[i] = true;
@@ -239,6 +256,7 @@ export function createEngine(
     });
     roots[i].clear();
     roots[i].visible = false;
+    for (let k = jobs.length - 1; k >= 0; k--) if (jobs[k].root === roots[i]) jobs.splice(k, 1);
     for (const t of textures[i]) {
       const k = warm.indexOf(t);
       if (k >= 0) warm.splice(k, 1);
@@ -408,8 +426,20 @@ export function createEngine(
   let frames = 0;
   const frame = (dt: number, time: number) => {
     view.now = time;
-    for (let n = 0; n < 2 && warm.length; n++) renderer.initTexture(warm.shift()!);
-    if (!menuReady) return;
+    if (jobs.length) {
+      const t0 = performance.now();
+      do jobs.shift()!.run();
+      while (jobs.length && performance.now() - t0 < 6);
+    }
+    // one large canvas a frame, or two small ones
+    for (let n = 0; n < 2 && warm.length; n++) {
+      const big = warm[0].image.width * warm[0].image.height > 1e6;
+      if (big && n > 0) break;
+      const tx = warm.shift()!;
+      renderer.initTexture(tx);
+      if (big) break;
+    }
+    if (!menuReady || jobs.some((j) => j.root === menuRoot)) return;
     if (p !== goal && track !== null) {
       if (goal > p) {
         const entering = Math.min(lastStop(), Math.floor(p + 1e-6) + 1);
@@ -532,7 +562,7 @@ export function createEngine(
     settled: () => p === goal && jumpK >= 1 && menuReady && (track === null || goal === 0 || ready(track)),
     local: (i) => (i === track ? p : ghost?.i === i ? ghost.p : 0),
     api: (i) => worlds[i]?.api ?? null,
-    menu: () => (menuReady && menuWorld ? menuWorld.api : null),
+    menu: () => (menuReady && menuWorld && !jobs.some((j) => j.root === menuRoot) ? menuWorld.api : null),
     setPointer: (x, y) => pointer.set(clamp(x, -1, 1), clamp(y, -1, 1)),
     frame,
     resize,

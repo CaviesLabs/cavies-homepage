@@ -209,11 +209,11 @@ export function createWorld(s: Shared): World<DrawingApi> {
   const paperSheet = document.createElement("canvas");
   paperSheet.width = SHEET_PX.w;
   paperSheet.height = SHEET_PX.h;
-  drawSheet(paperSheet.getContext("2d")!, SHEET_PX.w, SHEET_PX.h);
+  s.later(() => drawSheet(paperSheet.getContext("2d")!, SHEET_PX.w, SHEET_PX.h));
   const paperMarks = document.createElement("canvas");
   paperMarks.width = SHEET_PX.w;
   paperMarks.height = SHEET_PX.h;
-  drawMarkups(paperMarks.getContext("2d")!, SHEET_PX.w, SHEET_PX.h);
+  s.later(() => drawMarkups(paperMarks.getContext("2d")!, SHEET_PX.w, SHEET_PX.h));
 
   const linesTex = tex(SHEET_PX.w, SHEET_PX.h, drawSheetLight);
   const sheetMat = sheetMaterial(linesTex);

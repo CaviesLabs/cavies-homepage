@@ -55,21 +55,27 @@ export type Draw = (ctx: Ctx, w: number, h: number) => void;
 export type CanvasTexture = THREE.CanvasTexture & {
   redraw: (fn?: Draw) => void;
   canvas: HTMLCanvasElement;
+  /** Drawn at least once (a texture made with `later` is not, until its first redraw). */
+  drawn: boolean;
 };
 
-export function canvasTex(w: number, h: number, draw: Draw, maxAniso = 8) {
+/** A canvas texture. With `later`, its drawing waits for the first redraw (the stage spreads first
+ * drawings over several frames). */
+export function canvasTex(w: number, h: number, draw: Draw, maxAniso = 8, later = false) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d")!;
-  draw(ctx, w, h);
+  if (!later) draw(ctx, w, h);
   const tex = new THREE.CanvasTexture(c) as CanvasTexture;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAniso;
   tex.canvas = c;
+  tex.drawn = !later;
   tex.redraw = (fn) => {
     ctx.clearRect(0, 0, w, h);
     (fn || draw)(ctx, w, h);
+    tex.drawn = true;
     tex.needsUpdate = true;
   };
   return tex;
