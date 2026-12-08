@@ -56,4 +56,6 @@ accepted film (`Cavies Studio/output/showcase-2026-12/one-press-story-fur-r8.mp4
 the eight stills (start, hold-1, hold-2, end, in each shape). The film itself is not changed.
 
 The videos go through the Worker for byte ranges, as the Oddly Orderly trailer does (`assets.run_worker_first`
-covers every `.mp4`; see `cloudflare-workers.md`, "Video byte ranges"). Nothing new was needed for them.
+covers every `.mp4`; see `cloudflare-workers.md`, "Video byte ranges"). `public/_headers` gives the pieces and the
+stills the trailer's cache rule (a day, then revalidate). The Worker's video cache keeps its copy as long as that
+rule says, so without it every range request in production would be cut by the slower path.
