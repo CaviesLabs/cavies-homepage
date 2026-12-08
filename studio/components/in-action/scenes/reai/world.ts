@@ -219,7 +219,7 @@ export function createWorld(s: Shared): World<ReaiApi> {
     });
     // the clock's glow sits behind the glass: a halo round the phone's top, never on its words
     onPane(phone, PHONE_PX.w, PHONE_PX.h, PHONE_PX.w / 2, 90, A);
-    clockGlow.set(A.x, A.y, A.z - 0.12, 2.2, 0.3 * seg(p, 0.2, 0.6) * (1 - 0.6 * tw(p, 2.0, 2.4)) * end);
+    clockGlow.behind(phone, A, 0.12, 2.2, 0.3 * seg(p, 0.2, 0.6) * (1 - 0.6 * tw(p, 2.0, 2.4)) * end);
 
     // ---------- Wait: the ring fills, and starts again at each message ----------
     const last = MSG.filter((m) => p >= m).pop();
@@ -267,7 +267,7 @@ export function createWorld(s: Shared): World<ReaiApi> {
     });
     // the check: a lime glow behind the phone, round its edge by the reply, not on the reply's words
     onPane(phone, PHONE_PX.w, PHONE_PX.h, phoneAnchors.reply.x, phoneAnchors.reply.y, A);
-    lamp.set(A.x, A.y, A.z - 0.14, 2.6, st.checked ? (0.2 + 0.6 * Math.exp(-(p - 2.85) * 9)) * (1 - tw(p, 3.1, 3.4)) : 0);
+    lamp.behind(phone, A, 0.14, 2.6, st.checked ? (0.2 + 0.6 * Math.exp(-(p - 2.85) * 9)) * (1 - tw(p, 3.1, 3.4)) : 0);
 
     // ---------- Your step: the commission question, handed to the agent on a card ----------
     const ck = String(pressed && p > 3.5);

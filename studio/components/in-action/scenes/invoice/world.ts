@@ -213,7 +213,7 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     onPane(sheet, SHEET_PX.w, SHEET_PX.h, sheetAnchors.row.x, sheetAnchors.row.y, A);
     const pulse = 0.85 + 0.15 * Math.sin(now * 3);
     // the due row's glow sits behind the sheet: a halo at its edges, never on its words
-    rowGlow.set(A.x, A.y, A.z - 0.12, 3.4, 0.3 * tw(p, 0.7, 0.95) * pulse * (p < 1.2 ? 1 : 0.3) * end);
+    rowGlow.behind(sheet, A, 0.12, 3.4, 0.3 * tw(p, 0.7, 0.95) * pulse * (p < 1.2 ? 1 : 0.3) * end);
 
     // ---------- Number: part by part, each tied to its source ----------
     const kStrip = tw(p, 1.05, 1.35);
@@ -236,7 +236,7 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     const regFace = p < 2.15 ? 0.3 : p < 4.2 ? 0.14 : lerp(0.14, 1, tw(p, 4.2, 4.5));
     lightPane(reg, { fade: end, gain: regFace * end, opacity: seg(kReg, 0, 0.3), rim: state === 2 && p > 4.5 ? LIME : AMBER, rimK: 0.5 + 1.2 * Math.exp(-Math.abs(p - 4.5) * 10), now, seed: 2 });
     onPane(reg, REG_PX.w, REG_PX.h, regAnchors.made.x, regAnchors.made.y, A);
-    regGlow.set(A.x, A.y, A.z - 0.12, 3.0, 0.3 * tw(p, 4.4, 4.6) * end);
+    regGlow.behind(reg, A, 0.12, 3.0, 0.3 * tw(p, 4.4, 4.6) * end);
     // the threads: the code and the date from the row, the sequence from the register. Each leaves its
     // source's edge, outward, and comes up to the strip's bottom edge under its part.
     const sources = [null, sheetAnchors.code, sheetAnchors.date, sheetAnchors.date, regAnchors.last];

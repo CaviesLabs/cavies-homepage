@@ -170,13 +170,22 @@ export function glow(s: Shared, color: THREE.ColorRepresentation, flat = false) 
   if (flat) m.rotation.x = -Math.PI / 2;
   m.renderOrder = flat ? 3 : 6;
   s.root.add(m);
+  const set = (x: number, y: number, z: number, size: number, intensity: number) => {
+    m.position.set(x, y, z);
+    m.scale.setScalar(size);
+    (m.material as THREE.ShaderMaterial).uniforms.intensity.value = intensity;
+    m.visible = intensity > 0.002;
+  };
+  const n = new THREE.Vector3();
   return {
     m,
-    set: (x: number, y: number, z: number, size: number, intensity: number) => {
-      m.position.set(x, y, z);
-      m.scale.setScalar(size);
-      (m.material as THREE.ShaderMaterial).uniforms.intensity.value = intensity;
-      m.visible = intensity > 0.002;
+    set,
+    /** A halo behind a pane: turned as the pane is and set back along its normal, so it never cuts
+     * through a turned pane (where it did, it lit one side of the face up to a hard line). */
+    behind: (p: { g: THREE.Object3D }, at: THREE.Vector3, back: number, size: number, intensity: number) => {
+      m.quaternion.copy(p.g.quaternion);
+      n.set(0, 0, -back).applyQuaternion(p.g.quaternion);
+      set(at.x + n.x, at.y + n.y, at.z + n.z, size, intensity);
     },
   };
 }

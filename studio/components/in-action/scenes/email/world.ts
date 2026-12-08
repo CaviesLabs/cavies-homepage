@@ -295,7 +295,7 @@ export function createWorld(s: Shared): World<EmailApi> {
     lightPane(list, { fade: end, gain: listFace * end, opacity: kOut, rimK: 0.45, now, seed: 7 });
     onPane(list, LIST_PX.w, LIST_PX.h, LIST_PX.w / 2, listAnchors.made.y, A);
     // the new row's glow sits behind the list: a halo at its edge, not on its words
-    rowGlow.set(A.x, A.y, A.z - 0.12, 3.2, 0.3 * tw(p, 4.3, 4.6) * end);
+    rowGlow.behind(list, A, 0.12, 3.2, 0.3 * tw(p, 4.3, 4.6) * end);
 
     // the templates, copied into 03 Proposal
     apply(tpl.g, L.tpl);
