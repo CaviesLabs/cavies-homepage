@@ -60,6 +60,8 @@ const frames = navFields.flatMap((f, n) => (f.things ? [] : [{ n, field: f, exam
 /** A navbar index's drawing field (its index in drawingFields), or -1. */
 const drawingOf = (f: number | null) => (f === null ? -1 : drawingFields.indexOf(navFields[f]));
 
+/** The plan's shot is on the building (about 5 by 5 m of the sheet, left of its title block), close
+ * enough that the haze does not swallow it on a phone. */
 function layout(tall: boolean) {
   // where each example's pane rests in its frame, in the frame's coordinates: a row on the laptop, a
   // column on the phone (a row of two is too small to read there)
@@ -75,7 +77,7 @@ function layout(tall: boolean) {
     return {
       pane,
       rest,
-      plan: { at: [0.4, 0, 0.2], yaw: 0.16, pitch: 0.95, fit: [12.4, 7.0], rect: [0.4, 0.13, 0.97, 0.9], ap: 0.016, dim: 1 } as Shot,
+      plan: { at: [-0.9, 0, 0.8], yaw: 0.16, pitch: 0.95, fit: [8.5, 5.2], rect: [0.4, 0.13, 0.97, 0.88], ap: 0.016, dim: 1 } as Shot,
       field: { at: [pane.x, pane.y, pane.z], yaw: 0.1, pitch: 0.72, fit: [FW, FH], rect: [0.66, 0.3, 0.94, 0.76], ap: 0.022, dim: 1 } as Shot,
       work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.12, pitch: 0.1, fit: span(n), rect: [0.48, 0.18, 0.9, 0.66], ap: 0.03, dim: 1 }),
     };
@@ -84,7 +86,7 @@ function layout(tall: boolean) {
   return {
     pane,
     rest,
-    plan: { at: [0, 0, 0.3], yaw: 0.05, pitch: 1.05, fit: [11.6, 7.6], rect: [0.03, 0.15, 0.97, 0.55], ap: 0.016, dim: 1 } as Shot,
+    plan: { at: [-1.3, 0, 1.0], yaw: 0.04, pitch: 1.0, fit: [5.9, 4.6], rect: [0.02, 0.16, 0.98, 0.56], ap: 0.016, dim: 1 } as Shot,
     field: { at: [pane.x, pane.y, pane.z], yaw: 0.04, pitch: 0.8, fit: [FW, FH], rect: [0.16, 0.3, 0.84, 0.55], ap: 0.022, dim: 1 } as Shot,
     work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.06, pitch: 0.1, fit: span(n), rect: [0.08, 0.16, 0.92, 0.56], ap: 0.03, dim: 1 }),
   };

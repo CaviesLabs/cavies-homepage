@@ -276,7 +276,10 @@ export function createEngine(
   const camA: Cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 1 };
   const camB: Cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 1 };
   const camFor = (s: Shot, origin: THREE.Vector3, out: Cam) => {
-    const [x0, y0, x1, y1] = s.rect;
+    const [x0, top, x1, y1] = s.rect;
+    // the navbar (and, on a phone, the step and the tag under it) take a band at the top: a subject
+    // that would reach into it is fitted below it
+    const y0 = top > 0 ? Math.max(top, tall ? 0.12 : 0.08) : top;
     const H = Math.max(s.fit[1] / (y1 - y0), s.fit[0] / ((x1 - x0) * camera.aspect));
     const d = H / (2 * tanH());
     dir.set(Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch));
