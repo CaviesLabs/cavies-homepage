@@ -505,9 +505,9 @@ export function makeStory({ scene, office }) {
     go: [[...o(-0.2, DH + 0.5, 1.1), 13.8, -0.03, 0.32], [...o(-0.2, DH + 0.5, 1.1), 13.3, -0.03, 0.32]],
     'send-one': [[...o(1.8, DH + 1.35, -0.8), 9.3, -0.1, 0.5], [...o(1.8, DH + 1.35, -0.8), 8.9, -0.1, 0.5]],
     // r9 'yes': the set of send-one from a little right of it and lower, so the cut reads and the reply has room under
-    // the card. The Sent card is as far from the camera as at send-one's start (depth 7.85), so no line on it is smaller
+    // the card. The Sent card is no further from the camera than once settled in send-one (depth 7.77 to 7.47 here, 7.81 to 7.45 there), so no line on it is smaller
     // than send-one's smallest; aimed under the two cards' middle, so they stand clear of the caption
-    reply: [[...o(1.85, DH + 1.3, 0.4), 7.9, 0.12, 0.3], [...o(1.85, DH + 1.3, 0.4), 7.6, 0.12, 0.3]],
+    reply: [[...o(1.85, DH + 1.3, 0.4), 7.8, 0.12, 0.3], [...o(1.85, DH + 1.3, 0.4), 7.5, 0.12, 0.3]],
     // r9 'next': all-night's framing, held still: the mirror
     next: [NIGHT[0], NIGHT[0]],
     // (pass 4: further back and aimed lower, so the three have room and the button is whole in the frame)
