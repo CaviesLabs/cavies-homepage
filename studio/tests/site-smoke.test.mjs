@@ -552,6 +552,10 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
   assert.equal(presses.length, 4, "a press for each of the four openings");
   assert.match(html, /href="\/contact"[^>]*>Tell us about your work/, "the link to the enquiry form, also without JavaScript");
   assert.match(html, /Sample data: every name, number and drawing here is made up\./);
+  // the last step's fields and their three things, in the text version for anyone without the 3D
+  for (const field of ["Architectural", "Access", "Fire", "Acoustic", "Electrical", "Plumbing", "Mechanical", "Structural"])
+    assert.match(html, new RegExp(`<dt>${field}</dt>`), `the text version lists ${field}`);
+  assert.match(html, /Section: 310UB40\.4/, "and what each shows");
   assert.ok(!/autoplay/i.test(html), "no autoplay");
   for (const [path, page] of htmlByPath) {
     assert.ok(!page.includes('href="/in-action'), `${path} does not link it`);
@@ -680,6 +684,25 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await stopIs(5);
     await page.press("Enter");
     await stopIs(6);
+    // the last step: a row of fields, real buttons before Back and Next, one lit
+    const fieldsJs = `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"][aria-label="Fields"] button`)})]`;
+    await page.waitFor(`${fieldsJs}.length === 8`);
+    assert.equal(await page.evaluate(`${fieldsJs}.filter((b) => b.getAttribute("aria-pressed") === "true").length`), 1, "one field is lit at rest");
+    assert.ok(
+      await page.evaluate(`${fieldsJs}.every((b) => b.getBoundingClientRect().height >= 44)`),
+      "the fields' buttons are 44 px or more",
+    );
+    assert.ok(
+      await page.evaluate(`!!(${fieldsJs}[7].compareDocumentPosition(${q(' button[aria-label="Back"]')}) & Node.DOCUMENT_POSITION_FOLLOWING)`),
+      "the fields come before Back and Next in keyboard order",
+    );
+    await focusOn(`${fieldsJs}[2]`);
+    await page.press("Enter");
+    await page.waitFor(`${fieldsJs}[2].getAttribute("aria-pressed") === "true"`);
+    assert.equal(await page.evaluate(`${fieldsJs}.filter((b) => b.getAttribute("aria-pressed") === "true").length`), 1, "pressing a field lights it alone");
+    await focusOn(nextJs);
+    await page.press("Enter");
+    await stopIs(7);
     await settle();
     assert.equal(
       await page.evaluate(`document.activeElement === (${enquiryJs})`),
