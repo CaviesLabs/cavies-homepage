@@ -76,7 +76,7 @@ export const menu = {
   eyebrow: "In action",
   line: "Our tools at work, one step at a time.",
   say: ["Our tools at ", "work", ", one step at a time."] as [string, string, string],
-  detail: "Pick a field above to see its examples.",
+  detail: "Pick a field to see its examples.",
   tag: "Sample data",
   /** Over the presses of a field's scenes. */
   examples: "Examples",

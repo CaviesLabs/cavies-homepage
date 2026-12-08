@@ -12,7 +12,7 @@ import { drawingFields, navFields, scenes } from "@/lib/in-action";
 import { glassMaterial, glowMaterial, sheetMaterial, threadMesh } from "../../fx";
 import { E, clamp, lerp, rrPlane, seg, type CanvasTexture } from "../../kit";
 import type { Shared, Shot } from "../../types";
-import { AMBER, P, apply, mix, type Pose } from "../common";
+import { AMBER, P, apply, mix, v3, type Pose } from "../common";
 import { fieldOrigin } from "./places";
 import {
   EXAMPLE_PX,
@@ -72,22 +72,57 @@ function layout(tall: boolean) {
   // one pane alone is not shown larger than two side by side would be
   const span = (n: number): [number, number] =>
     tall ? [EW * 1.15, Math.max(2, n) * EH + (Math.max(2, n) - 1) * COL_GAP] : [Math.max(2, n) * EW + (Math.max(2, n) - 1) * ROW_GAP, EH];
-  if (!tall) {
-    const pane = P(2.4, 1.3, 6.0, 0.1, 1, -0.6);
+  // A drawing field: its markups and its pane are both in view. The pane stands off the plan's south
+  // edge, over the dark floor (so the words never sit on the plan), facing the camera, to the right of
+  // its markups on the laptop and under them on the phone; the shot frames the two together.
+  const yaw = tall ? 0.04 : 0.1;
+  const pitch = tall ? 0.85 : 0.74;
+  const mark: [number, number] = tall ? [1.1, 0.9] : [1.4, 1.0];
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).multiplyScalar(-1).normalize();
+  const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+  const paneFor = (d: number): Pose => {
+    const sp = fieldSpot[Math.max(0, d)];
+    return tall ? P(clamp(sp.x + 0.2, -3.4, 1.0), 1.1, 5.7, yaw, 1, -pitch) : P(sp.x + 3.1, 1.2, 5.9, yaw, 1, -pitch);
+  };
+  const fieldShot = (d: number): Shot => {
+    const pane = paneFor(d);
+    const c = v3(pane);
+    // the markups' place on the screen, relative to the pane, in metres across the view
+    const rel = fieldSpot[Math.max(0, d)].clone().sub(c);
+    const along = rel.dot(dir);
+    const k = 1 / (1 - along / 12); // a little perspective: far things look smaller
+    const sx = rel.dot(right) * k;
+    const sy = rel.dot(up) * k;
+    const x0 = Math.min(-FW / 2, sx - mark[0]);
+    const x1 = Math.max(FW / 2, sx + mark[0]);
+    const y0 = Math.min(-FH / 2, sy - mark[1]);
+    const y1 = Math.max(FH / 2, sy + mark[1]);
+    const at = c.clone().addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
     return {
-      pane,
+      at: [at.x, at.y, at.z],
+      yaw,
+      pitch,
+      fit: [x1 - x0, y1 - y0],
+      rect: tall ? [0.04, 0.13, 0.96, 0.66] : [0.4, 0.12, 0.97, 0.84],
+      ap: 0.02,
+      dim: 1,
+    };
+  };
+  if (!tall) {
+    return {
+      paneFor,
+      fieldShot,
       rest,
-      plan: { at: [-0.9, 0, 0.8], yaw: 0.16, pitch: 0.95, fit: [8.5, 5.2], rect: [0.4, 0.13, 0.97, 0.88], ap: 0.016, dim: 1 } as Shot,
-      field: { at: [pane.x, pane.y, pane.z], yaw: 0.1, pitch: 0.72, fit: [FW, FH], rect: [0.66, 0.3, 0.94, 0.76], ap: 0.022, dim: 1 } as Shot,
+      plan: { at: [-0.9, 0, 0.8], yaw: 0.16, pitch: 0.95, fit: [8.5, 5.2], rect: [0.55, 0.1, 0.97, 0.6], ap: 0.016, dim: 1 } as Shot,
       work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.12, pitch: 0.1, fit: span(n), rect: [0.48, 0.18, 0.9, 0.66], ap: 0.03, dim: 1 }),
     };
   }
-  const pane = P(0.2, 1.2, 6.0, 0.04, 1, -0.65);
   return {
-    pane,
+    paneFor,
+    fieldShot,
     rest,
-    plan: { at: [-1.3, 0, 1.0], yaw: 0.04, pitch: 1.0, fit: [5.9, 4.6], rect: [0.02, 0.16, 0.98, 0.56], ap: 0.016, dim: 1 } as Shot,
-    field: { at: [pane.x, pane.y, pane.z], yaw: 0.04, pitch: 0.8, fit: [FW, FH], rect: [0.16, 0.3, 0.84, 0.55], ap: 0.022, dim: 1 } as Shot,
+    plan: { at: [-1.3, 0, 1.0], yaw: 0.04, pitch: 1.0, fit: [5.9, 4.6], rect: [0.03, 0.13, 0.97, 0.44], ap: 0.016, dim: 1 } as Shot,
     work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.06, pitch: 0.1, fit: span(n), rect: [0.08, 0.16, 0.92, 0.56], ap: 0.03, dim: 1 }),
   };
 }
@@ -180,6 +215,7 @@ export function createMenu(s: Shared): MenuWorld {
   let L: Layout = layout(s.view.tall);
   const look = new THREE.Vector3();
   const paneFoot = new THREE.Vector3();
+  const tmpV = new THREE.Vector3();
   const q = new THREE.Quaternion();
 
   const place = (dt: number) => {
@@ -224,9 +260,9 @@ export function createMenu(s: Shared): MenuWorld {
     const since = now - swapAt;
     const kNew = clamp(since / 0.55);
     const born = P(anchor.x, 0.03, anchor.z, 0, 0.3, -Math.PI / 2);
-    const pose = mix(born, L.pane, kPane);
+    const pose = mix(born, L.paneFor(drawn), kPane);
     pose.y += Math.sin(kPane * Math.PI) * 0.6;
-    pose.rx = lerp(-Math.PI / 2, L.pane.rx, E.out(seg(kPane, 0.05, 0.85)));
+    pose.rx = lerp(-Math.PI / 2, L.paneFor(drawn).rx, E.out(seg(kPane, 0.05, 0.85)));
     pose.z -= (1 - E.out(kNew)) * 0.8;
     pose.y -= (1 - E.out(kNew)) * 0.25;
     apply(fieldPane, pose);
@@ -237,12 +273,18 @@ export function createMenu(s: Shared): MenuWorld {
     fu.rimK.value = 0.6 + (1 - kNew) * 0.8;
     (fu.rim.value as THREE.Color).copy(AMBER);
     fu.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + 0.7);
-    // its thread, from the field's markups to the foot of the pane
-    paneFoot.set(0, -FH / 2, 0).applyQuaternion(q.setFromEuler(fieldPane.rotation)).multiplyScalar(pose.s).add(fieldPane.position);
+    // its thread, from the field's markups to the pane's edge that faces them (its top on the phone,
+    // its left on the laptop), never across the pane's face
+    const tall = s.view.tall;
+    paneFoot
+      .set(tall ? 0 : -FW / 2, tall ? FH / 2 : FH * 0.3, 0)
+      .applyQuaternion(q.setFromEuler(fieldPane.rotation))
+      .multiplyScalar(pose.s)
+      .add(fieldPane.position);
     const tu = fieldThread.u;
     (tu.p0.value as THREE.Vector3).copy(anchor).setY(0.02);
-    (tu.p1.value as THREE.Vector3).copy(anchor).setY(1.0);
-    (tu.p2.value as THREE.Vector3).copy(paneFoot).setY(paneFoot.y - 1.2);
+    (tu.p1.value as THREE.Vector3).copy(anchor).setY(0.7);
+    (tu.p2.value as THREE.Vector3).copy(paneFoot).add(tall ? tmpV.set(0, 0.5, -0.3) : tmpV.set(-0.6, 0.2, 0));
     (tu.p3.value as THREE.Vector3).copy(paneFoot);
     tu.to.value = kPane * E.out(kNew);
     tu.intensity.value = kPane;
@@ -278,7 +320,7 @@ export function createMenu(s: Shared): MenuWorld {
   const shot = (f: number | null, tall: boolean): Shot => {
     const l = tall === s.view.tall ? L : layout(tall);
     if (f === null) return l.plan;
-    if (drawingOf(f) >= 0) return l.field;
+    if (drawingOf(f) >= 0) return l.fieldShot(drawingOf(f));
     const fr = frames.find((x) => x.n === f);
     return fr ? l.work(fieldOrigin(f)[0], fr.examples.length) : l.plan;
   };

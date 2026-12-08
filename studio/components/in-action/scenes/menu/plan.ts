@@ -48,7 +48,7 @@ const RISER = { x: 7380, y: 3600 }; // the riser cupboard by the stair
 type Pal = { ink: string; muted: string; faint: string; fill: string };
 const LIGHT: Pal = {
   ink: "rgba(246,232,212,0.95)",
-  muted: "rgba(246,232,212,0.55)",
+  muted: "rgba(246,232,212,0.75)",
   faint: "rgba(246,232,212,0.16)",
   fill: "rgba(246,232,212,0.04)",
 };
@@ -478,7 +478,7 @@ export function drawFieldMarks(i: number) {
 export const FIELD_PX = { w: 900, h: 780 };
 const L = {
   text: "#f3e6d2",
-  muted: "rgba(243,230,210,0.62)",
+  muted: "rgba(243,230,210,0.82)",
   faint: "rgba(243,230,210,0.22)",
   amber: "#ffc57e",
 };
@@ -494,7 +494,7 @@ export function drawFieldPane(i: number) {
     ctx.fillRect(44, 132, w - 88, 2);
     let y = 196;
     (f.things ?? []).forEach((t) => {
-      txt(ctx, t.label, 44, y, font(700, 40), L.muted);
+      txt(ctx, t.label, 44, y, font(700, 44), L.muted);
       txt(ctx, t.value, 44, y + 92, font(800, 84), L.amber);
       y += 172;
     });

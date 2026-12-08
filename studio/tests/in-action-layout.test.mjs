@@ -15,6 +15,7 @@
 //   LAYOUT_OUT=<folder>   also write each state's screenshot and the list of failures (JSON) there
 //   LAYOUT_ONLY=<regex>   only the states whose name matches (the walk still goes through the rest)
 //   LAYOUT_SIZES=laptop|phone
+//   LAYOUT_PARTS=menu,drawing,email,invoice,reai   walk only these parts
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -29,6 +30,7 @@ const SIZES = [
   { name: "laptop", width: 1440, height: 900 },
   { name: "phone", width: 390, height: 844 },
 ].filter((s) => !process.env.LAYOUT_SIZES || process.env.LAYOUT_SIZES.split(",").includes(s.name));
+const parts = process.env.LAYOUT_PARTS ? process.env.LAYOUT_PARTS.split(",") : null;
 const stageSel = 'section[aria-labelledby="in-action-line"]';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -595,8 +597,8 @@ for (const size of SIZES) {
     const fieldNames = await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${stageSel} nav[aria-label="Fields"] button`)})].map((b) => b.textContent.trim())`);
 
     await settle(false);
-    await check("menu");
-    for (const name of fieldNames) {
+    if (!parts || parts.includes("menu")) await check("menu");
+    for (const name of !parts || parts.includes("menu") ? fieldNames : []) {
       await click(nav(name));
       await settle();
       await check(`field ${name}`);
@@ -608,6 +610,7 @@ for (const size of SIZES) {
       { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai" },
     ];
     for (const w of walks) {
+      if (parts && !parts.includes(w.id)) continue;
       await click(nav(w.field));
       await settle();
       await click(example(w.line));

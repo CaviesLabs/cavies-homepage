@@ -363,7 +363,7 @@ export const exportRowCount = exportRows.length;
 // Light on dark: what glows on a pane of glass. The canvas is black; the shader takes it as light.
 const L = {
   text: "#f3e6d2",
-  muted: "rgba(243,230,210,0.52)",
+  muted: "rgba(243,230,210,0.8)",
   faint: "rgba(243,230,210,0.22)",
   amber: "#ffc57e",
   lime: "#dcf59b",

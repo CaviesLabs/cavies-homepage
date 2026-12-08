@@ -162,6 +162,20 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     return () => cancelAnimationFrame(id);
   }, [route]);
 
+  // The row shows that it scrolls: a fade at each end that has more beyond it.
+  const onNavScroll = useCallback(() => {
+    const row = navRowRef.current;
+    if (!row) return;
+    const more = row.scrollWidth > row.clientWidth + 1;
+    row.dataset.left = more && row.scrollLeft > 2 ? "true" : "false";
+    row.dataset.right = more && row.scrollLeft + row.clientWidth < row.scrollWidth - 2 ? "true" : "false";
+  }, []);
+  useEffect(() => {
+    onNavScroll();
+    window.addEventListener("resize", onNavScroll);
+    return () => window.removeEventListener("resize", onNavScroll);
+  }, [onNavScroll, field]);
+
   // The current field stays in view in the navbar (it scrolls sideways on a phone).
   useEffect(() => {
     const row = navRowRef.current;
@@ -440,6 +454,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       data-stop={stop}
       data-settled="false"
       data-close={close || undefined}
+      data-menu={field === null && example === null ? true : undefined}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => (swipe.current = null)}
@@ -454,6 +469,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       </div>
 
       <div className={styles.live}>
+        {/* a dark band at the top, so nothing bright shows behind the navbar and the tag */}
+        <div className={styles.band} aria-hidden="true" />
         <h2 id="in-action-line" className="visually-hidden">
           {menu.line}
         </h2>
@@ -471,20 +488,25 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
           </p>
         </div>
 
-        {/* the navbar: every field with something to show, first in keyboard order after the mark */}
+        {/* the navbar: every field with something to show, first in keyboard order after the mark. On the
+            first frame it is the thing to do: every field a press in the frame, the drawing fields and then
+            the other kinds of work, wrapped in rows. Once a field is picked it is a quiet row at the top. */}
         <nav className={styles.fieldNav} aria-label="Fields">
-          <ul ref={navRowRef} className={styles.fieldRow}>
+          <ul ref={navRowRef} className={styles.fieldRow} onScroll={onNavScroll}>
             {navFields.map((x, k) => (
-              <li key={x.id}>
-                <button
-                  type="button"
-                  className={styles.fieldItem}
-                  aria-current={k === field ? "true" : undefined}
-                  onClick={() => pickField(k)}
-                >
-                  {x.name}
-                </button>
-              </li>
+              <Fragment key={x.id}>
+                {k > 0 && !x.things && navFields[k - 1].things && <li className={styles.fieldBreak} role="none" aria-hidden="true" />}
+                <li>
+                  <button
+                    type="button"
+                    className={styles.fieldItem}
+                    aria-current={k === field ? "true" : undefined}
+                    onClick={() => pickField(k)}
+                  >
+                    {x.name}
+                  </button>
+                </li>
+              </Fragment>
             ))}
           </ul>
         </nav>

@@ -144,7 +144,7 @@ export function glassMaterial(map: THREE.Texture, w: number, h: number) {
         c += rim * rimK * edge * (0.75 + 3.0 * g);
         // a faint sheen across the face with the glint
         c += rim * 0.018 * exp(-pow((s - glint) * 2.5, 2.0));
-        float a = clamp(0.93 + lum * 1.2 + edge * rimK, 0.0, 1.0) * opacity;
+        float a = clamp(0.985 + lum * 1.2 + edge * rimK, 0.0, 1.0) * opacity;
         c = mix(c, fogColor, fogF(vDist));
         gl_FragColor = vec4(c, a);
       }`,
