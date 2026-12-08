@@ -564,7 +564,13 @@ await test("the one-press page is noindex, unlinked, and has its three presses",
     headers: { range: "bytes=0-1" },
   });
   assert.equal(piece.status, 206, "a piece answers byte ranges");
+  // The trailer's cache rule (public/_headers): the Worker's video cache keeps a copy as long as this says.
+  assert.match(piece.headers.get("cache-control") ?? "", /max-age=86400/, "a piece is cached for a day");
   await piece.arrayBuffer();
+  const still = await request("/one-press/wide-hold-1.webp");
+  assert.equal(still.status, 200);
+  assert.match(still.headers.get("cache-control") ?? "", /max-age=86400/, "a still is cached for a day");
+  await still.arrayBuffer();
 });
 
 await test("missing routes are real noindex 404s", async () => {
