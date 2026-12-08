@@ -31,6 +31,78 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## Clips, round 2 (8 Dec 2026)
+
+Meow accepted clip 2, "One button", as the pattern on 8 Dec. Round 2 cut the other two clips on it and made every
+caption fade in as the film's do. `clips.py --clip <clip>` makes each one; nothing new is rendered. Out, in
+`Cavies Studio/output/showcase-2026-12/clips/`: `the-late-night-{square,upright}-r2.mp4`,
+`the-evening-back-{square,upright}-r2.mp4`, `one-button-{square,upright}-r2.mp4` and one sheet, `clips-r2-sheet.jpg`.
+Round 1's three files are kept as they were.
+
+The music's beat k is at 0.1333 + 0.57147 k s, in four-beat bars from beat 0 (round 1 below).
+
+| clip | cut in beats | film frames | frames | seconds | sound |
+|---|---|---|---|---|---|
+| 1, The late night | 0 to 24, then 96 to 104 | 0 to 415, then 1650 to 1786 | 553 | 18.43 | -16.0 LUFS, -3.1 dBTP |
+| 2, One button | 40 to 70, then 98 to 104 | 690 to 1203, then 1684 to 1786 | 617 | 20.57 | -16.1 LUFS, -3.4 dBTP |
+| 3, The evening back | 77 to 104 | 1324 to 1786 | 463 | 15.43 | -16.0 LUFS, -2.5 dBTP |
+
+**Clip 1, the end card from beat 96.** 24, 96 and 100 are all bar lines. From 96 the lockup and "We build the systems."
+are in, "You make the calls." lands on 97 and the call to action on 99, as in the film; the card is whole from beat
+99.9, 2.4 s. From 100 it would be whole for 2.3 s but would arrive all at once.
+
+**Windows** (left edge of the 1080 px window in the 1920 frame; eased between points, seconds into the shot). The end
+card is at 420 in every clip, set again from its parts; round 2 lands each part on its beat as overlay.js does (the
+lockup at the card's beat 0, the pitch's four words from beat 1, the second line at beat 3, the call to action at 5),
+so clip 3 shows the whole build. A part that has landed is drawn exactly as in round 1.
+- night-desk 312: the phone and "Dinner's getting cold" whole, the owner's face whole. The camera pushes in, and in the
+  last frames the phone (294 to 519) and the face (to about 1392) need 1106 px, so the phone's left rim loses about
+  18 px; its words stay in. The photo frame is cut at the end.
+- split: no full-width frame of either half is kept (each half is the middle 956 px of its own view, story.js `SPLIT`;
+  only the joined frame and its fur layers are on disk). So the square shows the halves one after the other, each
+  956 px square crop scaled to 1080 (113.0 %): the home (x 0, top 70) to beat 11 (film frame 193), then the photo
+  (x 964, top 90). Tried and not built: side by side as 540 px windows, where the chair or the family is cut and the
+  photo frame is cut. Both are on the sheet.
+- all-night 680: the owner (744 to 1151), the pile and its teal card (1053 to 1291), the window with the moon and the
+  sun (1375 to 1755). The phone is cut.
+- done 640 to 2.3 s, then 640 to 190 by 3.75 s: at the desk the "Overnight runs" screen (650 to 970), the three helpers
+  (970 to 1655), the face and the wave (to 1720); then a slide left with the owner to the door (face 210 to 790 at
+  film frame 1436). The screen reads from the start to 3.75 s.
+- dinner 410: the three faces (420 to 1490) and the puppy (1165 to 1265). The owner's back and the partner's far side
+  are cut.
+- the photo (photo-end before its inner cut) 0: the frame (30 to 750) whole, the new photo with the owner in it.
+
+**Captions.** The film's lines and times. Square: "No more late nights." and "No more" / "skipped dinners." 76 px,
+bottom left on the film's scrim (pale ground). "Work piling up?" / "Life on hold?" and "No more" / "missed moments."
+on the film's dark pill, cream type, 68 px, one pill a line: all-night top left (the accent line in lime italic, as
+the film's panel has it), the photo top right (its wall is dark at night: mean 99, 83, 84). Upright, in the paper
+band: one-line captions 86 px, two-line ones 75 px (the band holds two lines of 1.04; clip 2's list stays 73). The accent line is the
+film's italic in wine.
+
+**The fade.** Round 1's plain captions popped in: `draw_lines` drew with ImageDraw on the frame, which replaces pixels,
+so only the lift moved. Now each line is drawn as a mask (the word's opacity in it) and laid on in ink, so it fades in
+over 0.45 s as the film's do. Proof: every clip 2 frame built with round 1's code and with round 2's, compared. On the
+501 frames where no caption is fading, the largest difference is 0 in both shapes; the 116 that differ are all inside a
+fade.
+
+**Sound.** The film's mix for the same frames, as in round 1: a 12 ms fade in, a 10 ms equal power crossfade at a join,
+the film's own fade over the last four beats, one gain to -16 LUFS. Clip 3 starts on beat 77 in a quiet stretch where
+the last note is dying away (rms 0.034 at the cut, 0.019 by 0.15 s, then the swell into beat 78), so its fade in is
+150 ms. Clip 1's join (beat 24 to 96): the largest sample step near it is 0.16, the clip's 99.9th percentile is 0.16.
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film clips" --units 4 -- python clips.py --clip the-late-night --name r2
+python ~/.cavies/job_slots.py --who "cavies-film clips" --units 4 -- python clips.py --clip the-evening-back --name r2
+python ~/.cavies/job_slots.py --who "cavies-film clips" --units 4 -- python clips.py --clip one-button --name r2
+python clips.py --combine the-late-night,the-evening-back,one-button --name r2      # the round's one sheet
+python clips.py --clip the-evening-back --frames 0,60,112 --png out/clips/look         # a few clip frames as PNGs
+python loudness.py "../../../output/showcase-2026-12/clips/the-late-night-square-r2.mp4"
+python assemble.py --cut story --check                                                   # the film: 0 faults
+```
+
+Each clip's own sheet goes to `out/clips/<clip>-<name>-sheet.png` (one frame a part in each shape, the covered areas,
+390 px and full size, then the clip's own rows); `--combine` stacks them. Clip 2's r2 sheet is only the fade strip.
+
 ## Clips, round 1 (8 Dec 2026)
 
 Clip 2, "One button", cut from the accepted film's own frames in two shapes. The target is in the studio repo,
