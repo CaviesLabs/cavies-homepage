@@ -37,3 +37,5 @@
   Cache-Control: public, max-age=86400, must-revalidate
 /games/oddly-orderly/*.mp4
   Cache-Control: public, max-age=86400, must-revalidate
+/showcase/workflow-demo*
+  Cache-Control: public, max-age=86400, must-revalidate
