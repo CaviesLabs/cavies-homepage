@@ -146,6 +146,8 @@ export function OnePressFilm() {
     holdFocus();
     const at: Shape = window.matchMedia(squareQuery).matches ? "square" : "wide";
     const still = window.matchMedia(reducedQuery).matches;
+    // The captions' upright face (one-press-film.module.css), fetched now so it is in before the first one.
+    if (at === "square") document.fonts?.load('26px "One Press Serif"').catch(() => undefined);
     stopAll();
     run.current = { shape: at, mode: nextMode };
     setShape(at);

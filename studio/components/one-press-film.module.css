@@ -1,7 +1,21 @@
 /* The /one-press stage. The wide shape is the film as it is (16:9); at 760 px and under, the square picture
    with the captions as text below it (the same query as squareQuery in one-press-film.tsx). */
 
+/* The film's captions are upright DM Serif Display. The site loads only its italic face, and an upright face
+   under the same name would turn this page's headline upright too, so the captions get the upright file under
+   a name of their own. It comes from the site's own package, served from the site; it loads when Start
+   is pressed on a phone (one-press-film.tsx), before the first caption. */
+@font-face {
+  font-family: "One Press Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2")
+    format("woff2");
+}
+
 .stage {
+  --caption-serif: "One Press Serif", Georgia, serif;
   --frame-width: min(100%, 1180px, calc((100svh - 330px) * 16 / 9));
   width: var(--frame-width);
   margin-inline: auto;
@@ -119,11 +133,12 @@
   visibility: visible;
 }
 
+/* Low in the picture, on the desk's front, so the owner's face above it stays whole. */
 .start {
   position: absolute;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  bottom: 7%;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -140,10 +155,12 @@
 }
 
 .start:hover {
-  transform: translate(-50%, calc(-50% - 2px));
+  transform: translate(-50%, -2px);
 }
 
-/* The thing to press, where it sits in the picture: a quiet lime ring that breathes. */
+/* The thing to press, where it sits in the picture: a thick lime ring with a dark edge on both sides, so it
+   reads on the light close-up and on the dark card, and a lime pulse that grows out of it. It sits outside
+   the box, so the button's mark and the word "Send" stay clear. */
 .target {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -154,23 +171,33 @@
   background: transparent;
 }
 
+.target::before,
 .target::after {
   content: "";
   position: absolute;
-  inset: -8px;
-  border: 4px solid var(--lime);
+  inset: -14px;
   border-radius: inherit;
-  box-shadow:
-    0 0 0 2px rgb(57 41 45 / 0.55),
-    inset 0 0 0 2px rgb(57 41 45 / 0.35);
-  animation: ring 1.6s ease-in-out infinite;
   pointer-events: none;
+}
+
+.target::after {
+  border: 7px solid var(--lime);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    inset 0 0 0 2px var(--ink),
+    0 6px 18px rgb(57 41 45 / 0.4);
+}
+
+.target::before {
+  border: 4px solid var(--lime);
+  box-shadow: 0 0 0 2px rgb(57 41 45 / 0.7);
+  animation: pulse 2s ease-out infinite;
 }
 
 .target:focus-visible {
   outline: 4px solid var(--wine);
-  outline-offset: 20px;
-  box-shadow: 0 0 0 16px rgb(247 247 242 / 0.7);
+  outline-offset: 24px;
+  box-shadow: 0 0 0 22px rgb(247 247 242 / 0.7);
 }
 
 .round {
@@ -181,15 +208,14 @@
   border-radius: 100px;
 }
 
-@keyframes ring {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  50% {
+@keyframes pulse {
+  0% {
     opacity: 1;
-    transform: scale(1.04);
+    inset: -14px;
+  }
+  100% {
+    opacity: 0;
+    inset: -34px;
   }
 }
 
@@ -254,17 +280,18 @@
   --frame-width: min(100%, 560px);
 }
 
+/* The captions as text under the square picture, upright as in the film. The box keeps the height of the
+   longest caption (the five-word list), so the controls under it never move when a caption changes. */
 .stage[data-shape="square"] .caption {
   position: static;
   width: auto;
-  height: auto;
-  min-height: calc(2 * 1.1em + 14px);
+  height: calc(var(--caption-lines) * 1.1em);
   overflow: visible;
   clip-path: none;
   white-space: normal;
-  margin-top: 14px;
-  font-family: var(--serif);
-  font-size: 27px;
+  margin-top: 12px;
+  font-family: var(--caption-serif);
+  font-size: 26px;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
@@ -273,9 +300,22 @@
   display: block;
 }
 
+.stage[data-shape="square"] .em {
+  font-family: var(--serif);
+}
+
 @media (max-width: 760px) {
+  /* The square picture is as wide as the column, unless the screen is too short for it and everything under
+     it: then it shrinks (not below 280 px), so the caption and every control stay on the first screen.
+     The 492 px is everything above and below the picture on this page at this width. */
   .stage {
     --frame-width: 100%;
+    --caption-lines: 2;
+  }
+
+  .frame {
+    width: min(100%, max(280px, 100svh - 492px));
+    margin-inline: auto;
   }
 
   /* before Start the shape follows the screen: the caption's place is kept, so nothing moves on Start */
@@ -286,16 +326,16 @@
   .stage:not([data-shape]) .caption {
     position: static;
     width: auto;
-    height: auto;
-    min-height: calc(2 * 1.1em + 14px);
+    height: calc(var(--caption-lines) * 1.1em);
     clip-path: none;
-    margin-top: 14px;
-    font-size: 27px;
+    margin-top: 12px;
+    font-size: 26px;
     line-height: 1.1;
   }
 
   .bar {
     align-items: flex-start;
+    margin-bottom: 10px;
   }
 
   .counter {
@@ -313,16 +353,21 @@
   }
 
   .hint {
-    min-height: 2.3em;
+    height: 2.3em;
     padding-top: 6px;
     font-size: 22px;
+  }
+
+  .controls {
+    gap: 4px 22px;
+    margin-top: 10px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .target::after {
-    animation: none;
-    opacity: 1;
+  /* a steady ring, no pulse */
+  .target::before {
+    display: none;
   }
 
   .word,
