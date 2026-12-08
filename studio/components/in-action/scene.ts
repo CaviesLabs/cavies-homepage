@@ -1,37 +1,56 @@
-// The /in-action scene: "A marked-up drawing becomes a report".
+// The /in-action scene: "A marked-up drawing becomes a report", as one camera flight.
 // Everything is a function of one number, p, from 0 (the opening card) to 6 (the end card).
-// Moving from k - 1 to k plays step k; going back plays it in reverse. The visitor's
-// approvals are the only other state. See docs/in-action.md for how a scene is built.
+// Moving from k - 1 to k plays step k; going back plays it in reverse. The visitor's approvals,
+// the pane forward and the paper brought close are the only other state. See docs/in-action.md.
+//
+// The world: a large drawing lies in the dark on the ground. In, the camera skims low over it to one
+// markup. Read, it rises as each opening lifts off the sheet as a pane of light, tied to its place by
+// a thread. Check, a sheet of light runs through the panes and lights their lamps; the fourth fails
+// and sinks back. Your step, the camera closes on one pane at a time. Out, the approved panes fly down
+// their threads into a column of light where the pages form.
 import * as THREE from "three";
 import { openings } from "@/lib/in-action";
-import { C, E, canvasTex, clamp, lerp, mat, paper, seg, tw, type CanvasTexture } from "./kit";
+import { E, canvasTex, clamp, lerp, rrPlane, seg, tw, type CanvasTexture } from "./kit";
 import {
-  CARD_PX,
   EXPORT_PX,
   PAGE_PX,
-  PLATE_PX,
+  PANE_PX,
   RECORD_PX,
   REGISTER_PX,
   SHEET_PX,
-  drawCard,
   drawCover,
   drawExport,
   drawMarkups,
-  drawPlate,
+  drawMarkupsLight,
+  drawPane,
   drawRecord,
   drawRegister,
   drawSheet,
+  drawSheetLight,
   drawTablePage,
   exportRowCount,
+  lampAt,
   markupRects,
   openingRects,
   recordLines,
   type CardState,
 } from "./textures";
+import { FOG, columnMaterial, dust, glowMaterial, glowPaperMaterial, sheetMaterial, sweepMaterial, threadMesh } from "./fx";
+import { createLens } from "./post";
 
 export const STOPS = 7; // opening, in, read, check, approve, out, end
 /** Seconds to play each step forward (index = the step entered). */
-const DURATION = [0, 3.2, 2.6, 3.4, 1.6, 4.2, 1.4];
+const DURATION = [0, 2.5, 2.8, 2.8, 1.8, 3.6, 2.2];
+/** The camera's flight inside each step, as a share of the step: it travels, then the step plays out. */
+const FLIGHT: [number, number][] = [
+  [0, 1],
+  [0, 0.8],
+  [0, 0.55],
+  [0, 0.45],
+  [0, 0.82],
+  [0.12, 0.62],
+  [0, 0.92],
+];
 
 /** A rectangle on the screen in CSS pixels, and its depth (smaller is nearer). */
 export type Rect = { x: number; y: number; w: number; h: number; z?: number };
@@ -40,11 +59,15 @@ export const PAPERS = 4;
 export type SceneHandle = {
   go: (target: number) => void;
   position: () => number;
+  /** The pane that has arrived at the front (it follows setFront a moment later). */
+  forward: () => number;
   setApprovals: (a: boolean[]) => void;
-  /** The card that is forward at the visitor's step. */
+  /** The pane that is forward at the visitor's step. */
   setFront: (i: number) => void;
   /** The paper brought close at Out, or -1. */
   setClose: (j: number) => void;
+  /** The stopped pane was pressed: it shudders. */
+  refuse: (i: number) => void;
   setPointer: (x: number, y: number) => void;
   frame: (dt: number, time: number) => void;
   cardRect: (i: number, out: Rect) => boolean;
@@ -53,163 +76,114 @@ export type SceneHandle = {
   dispose: () => void;
 };
 
-type Pose = { x: number; y: number; z: number; rz: number; s: number };
-const P = (x: number, y: number, z = 0, rz = 0, s = 1): Pose => ({ x, y, z, rz, s });
+// ---------- poses ----------
+type Pose = { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number };
+const P = (x: number, y: number, z: number, ry = 0, s = 1, rx = 0, rz = 0): Pose => ({ x, y, z, rx, ry, rz, s });
 const mix = (a: Pose, b: Pose, k: number): Pose => ({
   x: lerp(a.x, b.x, k),
   y: lerp(a.y, b.y, k),
   z: lerp(a.z, b.z, k),
+  rx: lerp(a.rx, b.rx, k),
+  ry: lerp(a.ry, b.ry, k),
   rz: lerp(a.rz, b.rz, k),
   s: lerp(a.s, b.s, k),
 });
-const lift = (a: Pose, dy: number, dz: number, drz = 0.18): Pose => ({
-  ...a,
-  y: a.y + dy,
-  z: a.z + dz,
-  rz: a.rz + drz,
-});
 const apply = (o: THREE.Object3D, p: Pose) => {
   o.position.set(p.x, p.y, p.z);
-  o.rotation.set(0, 0, p.rz);
+  o.rotation.set(p.rx, p.ry, p.rz, "YXZ");
   o.scale.setScalar(p.s);
 };
 
-// Sizes in scene units.
-const SW = 4;
-const SH = SW / (SHEET_PX.w / SHEET_PX.h);
-const CW = 1.5;
-const CH = CW / (CARD_PX.w / CARD_PX.h);
-const XW = 2.4;
-const XH = XW / (EXPORT_PX.w / EXPORT_PX.h);
+// ---------- sizes, in metres of the scene ----------
+const SW = 12;
+const SH = SW * (SHEET_PX.h / SHEET_PX.w);
+const SX = 1.1; // the sheet sits a little right, so the facade is under the middle
 const PW = 1.6;
-const PH = PW / (PAGE_PX.w / PAGE_PX.h);
-const RW = 2.2;
-const RH = RW / (REGISTER_PX.w / REGISTER_PX.h);
+const PH = PW * (PANE_PX.h / PANE_PX.w);
+const GW = 1.84; // a page of the report
+const GH = GW * (PAGE_PX.h / PAGE_PX.w);
+const RW = 2.1;
+const RH = RW * (REGISTER_PX.h / REGISTER_PX.w);
 const DW = 1.5;
-const DH = DW / (RECORD_PX.w / RECORD_PX.h);
-const LW = 2.4;
-const LH = LW / (PLATE_PX.w / PLATE_PX.h);
+const DH = DW * (RECORD_PX.h / RECORD_PX.w);
+const XW = 4.4;
+const XH = XW * (EXPORT_PX.h / EXPORT_PX.w);
+/** A point of the drawing, from sheet pixels to the ground. */
+const onSheet = (px: number, py: number) =>
+  new THREE.Vector3((px / SHEET_PX.w - 0.5) * SW + SX, 0, (py / SHEET_PX.h - 0.5) * SH);
+const openingAt = openingRects.map((r) => onSheet(r.x + r.w / 2, r.y + r.h / 2));
+const markAt = markupRects.map((r) => onSheet(r.x + r.w / 2, r.y + r.h / 2));
+const COLUMN = new THREE.Vector3(0.9, 0, -2.9);
 
-type Shot = { cx: number; cy: number; w: number; h: number; fz: number; ap: number; dim: number };
+/** A shot: the subject's centre, the camera's direction to it, the subject's size and where on the
+ * screen it goes (fractions of the stage: left, top, right, bottom), the focus and the dim. */
+type Shot = {
+  at: [number, number, number];
+  yaw: number;
+  pitch: number;
+  fit: [number, number];
+  rect: [number, number, number, number];
+  ap: number;
+  dim: number;
+  /** A point the flight into this shot passes near (a swoop), and how high the path arcs. */
+  via?: [number, number, number];
+  arc?: number;
+};
 
-/**
- * Where everything sits, for a wide stage and for a tall one. A shot is the rectangle (on the desk)
- * the camera fits inside the free part of the stage; papers raised off the desk look a little larger.
- * The visitor's step puts one card forward (`front`), the others waiting (`wait`) or done (`done`).
- */
 function layout(tall: boolean) {
+  const o1 = markAt[0];
   if (!tall)
     return {
-      sheet: [P(-0.9, 0.4, 0, 0.1), P(-1.25, 0, 0, 0.015), P(-0.25, 1.4, -0.3, 0.015), P(-6.5, 2.6, -0.3, 0.12)],
-      exp: [P(6.8, -0.3, 0, -0.1), P(2.3, -0.08, 0.02, -0.025), P(4.6, 1.6, 0.02, -0.08), P(6.5, 2.2, 0, -0.1)],
-      row: (i: number) => P(-2.34 + i * 1.56, -0.45, 1.0),
-      front: P(0, -0.1, 1.25, 0, 1.5),
-      // the next in line (k = 0) sits nearest the front card and on top
-      wait: (k: number) => P(-2.1 - k * 0.72, -0.5 - k * 0.06, 0.9 - k * 0.04, 0.03, 0.9),
-      done: (k: number) => P(2.1 + k * 0.72, -0.5 - k * 0.06, 0.9 - k * 0.04, -0.03, 0.9),
-      plate: P(-2.85, 1.05, 0.8, -0.01, 1.0),
-      cover: P(-2.05, 0, 0.25, 0.02, 1.12),
-      table: P(-0.1, 0, 0.3, -0.012, 1.12),
-      register: P(1.88, 0.72, 0.28, 0.012, 0.8),
-      record: P(1.88, -0.66, 0.3, -0.015, 0.7),
-      aside: P(-3.55, -0.62, 0.3, 0.06, 0.52),
+      row: (i: number) => P(-2.7 + i * 1.8, 2.55, -1.0),
+      sunk: P(2.75, 2.2, -2.0, -0.12, 0.95),
+      front: P(0.15, 2.6, 1.6),
+      wait: (k: number) => P(-1.85 - k * 0.55, 2.5, 0.75 - k * 0.5, 0.62, 0.95),
+      done: (k: number) => P(2.25 + k * 0.5, 2.5, 0.75 - k * 0.5, -0.62, 0.95),
+      hang: P(COLUMN.x - 4.6, 3.5, COLUMN.z - 2.2, 0.45, 0.85),
+      cover: P(COLUMN.x + 0.4, 2.75, COLUMN.z + 1.0, -0.05, 1.0),
+      table: P(COLUMN.x + 2.5, 2.75, COLUMN.z + 0.5, -0.24, 0.92),
+      register: P(COLUMN.x - 2.45, 3.6, COLUMN.z + 0.1, 0.24, 0.8),
+      record: P(COLUMN.x - 1.2, 3.15, COLUMN.z - 0.45, 0.14, 0.78),
+      sweep: { from: -4.4, to: 4.4, horizontal: false },
       shots: [
-        { cx: -1.0, cy: 0.3, w: 9.5, h: 5.2, fz: 2.4, ap: 0.05, dim: 0.5 },
-        { cx: 0.1, cy: -0.02, w: 7.0, h: 2.95, fz: 0.02, ap: 0.018, dim: 1 },
-        { cx: 0, cy: -0.45, w: 6.9, h: 2.6, fz: 1.0, ap: 0.035, dim: 1 },
-        { cx: 0, cy: -0.45, w: 6.9, h: 2.6, fz: 1.0, ap: 0.035, dim: 1 },
-        { cx: 0, cy: -0.3, w: 8.2, h: 3.55, fz: 1.25, ap: 0.035, dim: 1 },
-        { cx: -0.6, cy: 0.02, w: 6.3, h: 2.8, fz: 0.3, ap: 0.025, dim: 1 },
-        { cx: -0.4, cy: -0.1, w: 11, h: 6, fz: 2.6, ap: 0.05, dim: 0.42 },
+        { at: [0.2, 0, 0.2], yaw: 0.25, pitch: 1.05, fit: [13, 7.5], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
+        { at: [o1.x + 0.1, 0, o1.z - 0.05], yaw: 0.42, pitch: 0.46, fit: [3.4, 1.6], rect: [0.36, 0.1, 0.96, 0.7], ap: 0.075, dim: 1, via: [4.5, 0.75, 2.2] },
+        { at: [0, 2.45, -1.0], yaw: -0.06, pitch: 0.12, fit: [7.0, 2.5], rect: [0.03, 0.09, 0.97, 0.7], ap: 0.04, dim: 1, arc: 0.6 },
+        { at: [0.05, 2.45, -1.0], yaw: 0.1, pitch: 0.06, fit: [7.0, 2.5], rect: [0.03, 0.09, 0.97, 0.7], ap: 0.04, dim: 1 },
+        { at: [0.15, 2.6, 1.6], yaw: 0.0, pitch: 0.03, fit: [1.6, 2.4], rect: [0.46, 0.06, 0.94, 0.88], ap: 0.055, dim: 1 },
+        { at: [COLUMN.x + 0.3, 2.95, COLUMN.z + 0.8], yaw: -0.08, pitch: 0.08, fit: [6.4, 2.7], rect: [0.03, 0.06, 0.98, 0.68], ap: 0.035, dim: 1, arc: 0.8 },
+        { at: [COLUMN.x, 2.2, COLUMN.z + 0.5], yaw: -0.35, pitch: 0.42, fit: [15, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
       ] as Shot[],
     };
   return {
-    sheet: [P(0.2, 1.4, 0, 0.12), P(0.32, 0.95, 0, 0.0), P(0, 3.3, -0.3, 0.012), P(0.4, 6.5, -0.3, 0.1)],
-    exp: [P(0, -5.5, 0, -0.08), P(0, -1.4, 0.02, -0.01), P(2.7, 4.2, 0.02, -0.1), P(3.6, 5.2, 0, -0.1)],
-    row: (i: number) => P(i % 2 ? 0.82 : -0.82, i < 2 ? 1.22 : -1.2, 1.0, 0, 1.0),
-    front: P(0, -0.42, 1.25, 0, 1.28),
-    wait: (k: number) => P(-1.32 - k * 0.1, -0.25 - k * 0.2, 0.9 - k * 0.04, 0.05 + k * 0.03, 0.9),
-    done: (k: number) => P(1.32 + k * 0.1, -0.25 - k * 0.2, 0.9 - k * 0.04, -0.05 - k * 0.03, 0.9),
-    plate: P(0, 1.18, 0.8, -0.01, 0.66),
-    cover: P(-0.88, 0.78, 0.25, 0.012, 1.04),
-    table: P(0.88, 0.78, 0.3, -0.012, 1.04),
-    register: P(-0.88, -1.12, 0.28, 0.012, 0.78),
-    record: P(0.55, -1.12, 0.3, -0.015, 0.62),
-    aside: P(1.42, -1.2, 0.3, 0.06, 0.4),
+    row: (i: number) => P(i % 2 ? 0.86 : -0.86, i < 2 ? 3.85 : 1.25, -1.0),
+    sunk: P(0.95, 1.05, -2.0, -0.1, 0.92),
+    front: P(0, 2.6, 1.6),
+    wait: (k: number) => P(-1.3 - k * 0.15, 2.5, 0.85 - k * 0.45, 0.62, 0.95),
+    done: (k: number) => P(1.3 + k * 0.15, 2.5, 0.85 - k * 0.45, -0.62, 0.95),
+    hang: P(COLUMN.x - 1.5, 1.0, COLUMN.z - 1.8, 0.3, 0.8),
+    cover: P(COLUMN.x, 2.75, COLUMN.z + 1.0, 0, 1.0),
+    table: P(COLUMN.x + 1.0, 1.45, COLUMN.z + 0.2, -0.25, 0.68),
+    register: P(COLUMN.x - 0.95, 4.4, COLUMN.z + 0.1, 0.2, 0.6),
+    record: P(COLUMN.x + 0.95, 4.45, COLUMN.z + 0.1, -0.2, 0.6),
+    sweep: { from: 5.3, to: -0.2, horizontal: true },
     shots: [
-      { cx: 0.1, cy: 1.0, w: 5.8, h: 8.5, fz: 2.4, ap: 0.05, dim: 0.5 },
-      { cx: 0, cy: -0.1, w: 2.5, h: 2.5, fz: 0.02, ap: 0.012, dim: 1 },
-      { cx: 0, cy: 0.0, w: 3.6, h: 5.3, fz: 1.0, ap: 0.025, dim: 1 },
-      { cx: 0, cy: 0.0, w: 3.6, h: 5.3, fz: 1.0, ap: 0.025, dim: 1 },
-      { cx: 0, cy: -0.52, w: 2.8, h: 3.5, fz: 1.25, ap: 0.025, dim: 1 },
-      { cx: 0, cy: -0.1, w: 3.7, h: 3.8, fz: 0.3, ap: 0.025, dim: 1 },
-      { cx: 0.05, cy: -0.4, w: 6.2, h: 10, fz: 2.6, ap: 0.05, dim: 0.42 },
+      { at: [-0.4, 0, -0.2], yaw: 0.2, pitch: 1.1, fit: [6.5, 11], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
+      { at: [o1.x + 0.02, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [1.95, 1.0], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.06, dim: 1, via: [3.2, 0.8, 2.6] },
+      { at: [0, 2.55, -1.0], yaw: -0.05, pitch: 0.12, fit: [3.42, 5.05], rect: [0.03, 0.08, 0.97, 0.66], ap: 0.03, dim: 1, arc: 0.6 },
+      { at: [0, 2.55, -1.0], yaw: 0.07, pitch: 0.08, fit: [3.42, 5.05], rect: [0.03, 0.08, 0.97, 0.66], ap: 0.03, dim: 1 },
+      { at: [0, 2.6, 1.6], yaw: 0, pitch: 0.03, fit: [1.6, 2.4], rect: [0.09, 0.09, 0.91, 0.64], ap: 0.04, dim: 1 },
+      { at: [COLUMN.x, 2.95, COLUMN.z + 1.0], yaw: -0.05, pitch: 0.08, fit: [2.2, 3.7], rect: [0.04, 0.08, 0.96, 0.66], ap: 0.03, dim: 1, arc: 0.8 },
+      { at: [COLUMN.x, 2.6, COLUMN.z + 0.4], yaw: -0.3, pitch: 0.4, fit: [8, 12], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
     ] as Shot[],
   };
 }
-
-const POST_VS = /* glsl */ `
-varying vec2 vUv;
-void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-
-// Shallow focus (a gather blur sized by each pixel's distance from the focus plane),
-// a vignette, the end-card dim, the output transfer and a little grain.
-const POST_FS = /* glsl */ `
-precision highp float;
-#include <packing>
-uniform sampler2D tColor;
-uniform sampler2D tDepth;
-uniform vec2 resolution;
-uniform float cameraNear;
-uniform float cameraFar;
-uniform float focus;
-uniform float aperture;
-uniform float maxBlur;
-uniform float dim;
-uniform float time;
-uniform float grain;
-varying vec2 vUv;
-float viewZ(vec2 uv) {
-  return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar);
-}
-float cocAt(float z) { return clamp(abs(z - focus) / z * aperture, 0.0, maxBlur); }
-void main() {
-  float coc = cocAt(viewZ(vUv));
-  vec3 col = texture2D(tColor, vUv).rgb;
-  if (coc * resolution.y > 0.75) {
-    vec2 aspect = vec2(resolution.y / resolution.x, 1.0);
-    vec3 acc = col;
-    float wsum = 1.0;
-    for (int i = 0; i < 14; i++) {
-      float fi = float(i);
-      float r = sqrt((fi + 0.5) / 14.0);
-      float a = fi * 2.39996;
-      vec2 uv = vUv + vec2(cos(a), sin(a)) * r * coc * aspect;
-      float sc = cocAt(viewZ(uv));
-      // a sharp neighbour does not bleed into the blur behind it
-      float w = smoothstep(0.0, coc, sc + coc * 0.15);
-      acc += texture2D(tColor, uv).rgb * w;
-      wsum += w;
-    }
-    col = acc / wsum;
-  }
-  vec2 q = vUv - 0.5;
-  q.x *= resolution.x / resolution.y;
-  col *= mix(1.0, 0.52, smoothstep(0.35, 1.15, length(q)));
-  col *= dim;
-  vec4 outC = linearToOutputTexel(vec4(col, 1.0));
-  vec2 g = gl_FragCoord.xy + fract(time * 7.13) * vec2(193.7, 71.3);
-  float n = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-  outC.rgb += n * grain;
-  gl_FragColor = vec4(outC.rgb, 1.0);
-}`;
+type Layout = ReturnType<typeof layout>;
 
 export function createScene(host: HTMLElement, onLost: () => void): SceneHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
+  renderer.toneMapping = THREE.NoToneMapping;
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
   host.appendChild(canvas);
@@ -225,163 +199,195 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   let dpr = maxDpr;
 
   const scene = new THREE.Scene();
-  const bg = new THREE.Color("#1a1214");
-  scene.background = bg;
-  scene.fog = new THREE.Fog(bg, 10, 30);
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 80);
-
-  // The desk: everything sits on a plane tilted back from the viewer.
-  const desk = new THREE.Group();
-  desk.rotation.x = -0.42;
-  scene.add(desk);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mat("#2c1f23", { roughness: 1 }));
-  ground.position.z = -0.03;
-  ground.receiveShadow = true;
-  desk.add(ground);
-
-  // Warm key light that follows the shot, and a cool dim fill.
-  const key = new THREE.SpotLight("#ffd9ad", 3.1, 0, 0.62, 0.85, 0);
-  key.castShadow = true;
-  key.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
-  key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.02;
-  key.shadow.radius = 4;
-  key.shadow.camera.near = 4;
-  key.shadow.camera.far = 30;
-  scene.add(key, key.target);
-  const fill = new THREE.HemisphereLight("#e6d6da", "#1a1214", 0.55);
-  scene.add(fill);
+  scene.background = new THREE.Color("#060507");
+  scene.fog = new THREE.FogExp2(FOG.color.value, FOG.density.value);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
+  scene.add(camera);
+  const lens = createLens(renderer, maxDpr >= 2 ? 2 : 4);
 
   const tex = (w: number, h: number, d: Parameters<typeof canvasTex>[2]) => canvasTex(w, h, d, aniso);
+  const textures: CanvasTexture[] = [];
+  const keep = <T extends CanvasTexture>(t: T) => (textures.push(t), t);
 
-  // The sheet and its markups.
-  const sheetTex = tex(SHEET_PX.w, SHEET_PX.h, drawSheet);
-  const marksTex = tex(SHEET_PX.w, SHEET_PX.h, drawMarkups);
-  const sheet = paper(SW, SH, sheetTex, { d: 0.015, r: 0.03 });
-  desk.add(sheet.group);
+  // The ground and the drawing on it.
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 120),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.006, 0.005, 0.006) }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.01;
+  scene.add(ground);
+
+  // Paper versions of the drawing and its markups, for the crops on the panes and in the report.
+  const paperSheet = document.createElement("canvas");
+  paperSheet.width = SHEET_PX.w;
+  paperSheet.height = SHEET_PX.h;
+  drawSheet(paperSheet.getContext("2d")!, SHEET_PX.w, SHEET_PX.h);
+  const paperMarks = document.createElement("canvas");
+  paperMarks.width = SHEET_PX.w;
+  paperMarks.height = SHEET_PX.h;
+  drawMarkups(paperMarks.getContext("2d")!, SHEET_PX.w, SHEET_PX.h);
+
+  const linesTex = keep(tex(SHEET_PX.w, SHEET_PX.h, drawSheetLight));
+  const sheetMat = sheetMaterial(linesTex);
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), sheetMat);
+  sheet.rotation.x = -Math.PI / 2;
+  sheet.position.x = SX;
+  scene.add(sheet);
+
+  // The markups, in light, one quad per opening, so each can light on its own.
+  const marksTex = keep(tex(SHEET_PX.w, SHEET_PX.h, drawMarkupsLight));
   const markups = markupRects.map((r) => {
     const g = new THREE.PlaneGeometry((r.w / SHEET_PX.w) * SW, (r.h / SHEET_PX.h) * SH);
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++)
-      uv.setXY(
-        i,
-        (r.x + uv.getX(i) * r.w) / SHEET_PX.w,
-        1 - (r.y + (1 - uv.getY(i)) * r.h) / SHEET_PX.h,
-      );
+      uv.setXY(i, (r.x + uv.getX(i) * r.w) / SHEET_PX.w, 1 - (r.y + (1 - uv.getY(i)) * r.h) / SHEET_PX.h);
     const m = new THREE.Mesh(
       g,
-      new THREE.MeshStandardMaterial({ map: marksTex, transparent: true, depthWrite: false, roughness: 0.9 }),
+      new THREE.MeshBasicMaterial({ map: marksTex, transparent: true, depthWrite: false, color: new THREE.Color(0, 0, 0) }),
     );
-    m.position.set(
-      ((r.x + r.w / 2) / SHEET_PX.w - 0.5) * SW,
-      (0.5 - (r.y + r.h / 2) / SHEET_PX.h) * SH,
-      0.02,
-    );
+    const c = onSheet(r.x + r.w / 2, r.y + r.h / 2);
+    m.position.set(c.x, 0.004, c.z);
+    m.rotation.x = -Math.PI / 2;
     m.renderOrder = 2;
-    sheet.group.add(m);
+    scene.add(m);
     return m;
   });
+  // a pool of light under the markup the camera looks at
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#ffb978"));
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.006;
+  pool.renderOrder = 3;
+  scene.add(pool);
 
-  // The export.
+  // The export, lying off to the side in the dark: far, dim and soft.
   let expRows = -1;
-  const expTex = tex(EXPORT_PX.w, EXPORT_PX.h, drawExport(0));
-  const exp = paper(XW, XH, expTex, { d: 0.015, r: 0.03 });
-  desk.add(exp.group);
+  const expTex = keep(tex(EXPORT_PX.w, EXPORT_PX.h, drawExport(0)));
+  const expMat = glowPaperMaterial(expTex, XW, XH);
+  expMat.uniforms.gain.value = 0.32;
+  expMat.uniforms.rimK.value = 0.2;
+  const exp = new THREE.Mesh(rrPlane(XW, XH, 0.05), expMat);
+  exp.rotation.set(-Math.PI / 2, 0, -0.08);
+  exp.position.set(SX + SW / 2 + 2.9, 0.01, 0.4);
+  scene.add(exp);
 
-  // The four cards.
+  // ---------- the panes ----------
   const cardStates: CardState[] = openings.map(() => ({ checks: 0, approved: false, review: false }));
   const drawnStates = openings.map(() => "");
-  const cardTex = openings.map((_, i) =>
-    tex(CARD_PX.w, CARD_PX.h, drawCard(i, sheetTex.canvas, marksTex.canvas, cardStates[i])),
+  const paneTex = openings.map((_, i) =>
+    keep(tex(PANE_PX.w, PANE_PX.h, drawPane(i, paperSheet, paperMarks, cardStates[i]))),
   );
-  const cards = openings.map((_, i) => {
-    const c = paper(CW, CH, cardTex[i], { d: 0.03, r: 0.06 });
-    desk.add(c.group);
-    return c;
+  const LIME = new THREE.Color(0.75, 1.0, 0.32);
+  const WINE = new THREE.Color(1.0, 0.25, 0.38);
+  const AMBER = new THREE.Color(1.0, 0.7, 0.42);
+  const panes = openings.map((_, i) => {
+    const g = new THREE.Group();
+    const mat = glowPaperMaterial(paneTex[i], PW, PH);
+    const face = new THREE.Mesh(rrPlane(PW, PH, 0.07), mat);
+    g.add(face);
+    // the four lamps glow on their own, over the ones drawn on the face
+    const lamps = [0, 1, 2, 3].map((k) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), glowMaterial(LIME));
+      const at = lampAt(k);
+      m.position.set((at.x / PANE_PX.w - 0.5) * PW, (0.5 - at.y / PANE_PX.h) * PH, 0.01);
+      m.renderOrder = 6;
+      g.add(m);
+      return m;
+    });
+    // the seal: a ring of lime light that ripples out when the visitor approves
+    const ripple = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial(LIME, 0.5));
+    ripple.position.z = 0.02;
+    ripple.renderOrder = 7;
+    ripple.visible = false;
+    g.add(ripple);
+    scene.add(g);
+    return { g, mat, lamps, ripple };
   });
+  const threads = openings.map(() => {
+    const t = threadMesh();
+    scene.add(t.mesh);
+    return t;
+  });
+
+  // The visitor's state, and the same state as shown (it follows a moment later, so a seal is seen
+  // landing before its pane swings away).
   const approved = openings.map(() => false);
+  const shownApproved = openings.map(() => false);
   let front = 0;
-  // Each card's place in the visitor's step, eased toward where its role puts it.
+  let shownFront = 0;
+  let changedAt = -1;
+  const sealAt = openings.map(() => -10);
+  const refusedAt = openings.map(() => -10);
   const queued: (Pose | null)[] = openings.map(() => null);
+  let now = 0;
 
-  // The reviewer's plate.
-  const plate = paper(LW, LH, tex(PLATE_PX.w, PLATE_PX.h, drawPlate), { d: 0.04, r: 0.05, color: C.ink });
-  desk.add(plate.group);
+  // The sheet of light that runs the checks.
+  const sweep = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sweepMaterial());
+  sweep.renderOrder = 8;
+  scene.add(sweep);
 
-  // What comes out.
-  const cover = paper(PW, PH, tex(PAGE_PX.w, PAGE_PX.h, drawCover));
+  // ---------- what comes out ----------
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 11, 48, 1, true), columnMaterial());
+  column.position.set(COLUMN.x, 5.5, COLUMN.z);
+  column.renderOrder = 4;
+  const columnCore = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 11, 24, 1, true), columnMaterial());
+  columnCore.position.copy(column.position);
+  columnCore.renderOrder = 4;
+  const columnFoot = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), glowMaterial("#ffc58a"));
+  columnFoot.rotation.x = -Math.PI / 2;
+  columnFoot.position.set(COLUMN.x, 0.012, COLUMN.z);
+  columnFoot.renderOrder = 3;
+  scene.add(column, columnCore, columnFoot);
+  const columnU = column.material.uniforms;
+  const coreU = columnCore.material.uniforms;
+
   let tableRows = -1;
-  const tableTex = tex(PAGE_PX.w, PAGE_PX.h, drawTablePage(0, sheetTex.canvas, marksTex.canvas));
-  const table = paper(PW, PH, tableTex);
+  const tableTex = keep(tex(PAGE_PX.w, PAGE_PX.h, drawTablePage(0, paperSheet, paperMarks)));
   let registerRows = -1;
-  const registerTex = tex(REGISTER_PX.w, REGISTER_PX.h, drawRegister(0));
-  const register = paper(RW, RH, registerTex);
+  const registerTex = keep(tex(REGISTER_PX.w, REGISTER_PX.h, drawRegister(0)));
   let recordN = -1;
-  const recordTex = tex(RECORD_PX.w, RECORD_PX.h, drawRecord(0));
-  const record = paper(DW, DH, recordTex);
-  desk.add(cover.group, table.group, register.group, record.group);
+  const recordTex = keep(tex(RECORD_PX.w, RECORD_PX.h, drawRecord(0)));
+  const coverTex = keep(tex(PAGE_PX.w, PAGE_PX.h, drawCover));
+  const page = (t: THREE.Texture, w: number, h: number) => {
+    const mat = glowPaperMaterial(t, w, h);
+    const m = new THREE.Mesh(rrPlane(w, h, 0.03), mat);
+    const g = new THREE.Group();
+    g.add(m);
+    scene.add(g);
+    return { g, mat, w, h };
+  };
   const papers = [
-    { g: cover.group, w: PW, h: PH },
-    { g: table.group, w: PW, h: PH },
-    { g: register.group, w: RW, h: RH },
-    { g: record.group, w: DW, h: DH },
+    page(coverTex, GW, GH),
+    page(tableTex, GW, GH),
+    page(registerTex, RW, RH),
+    page(recordTex, DW, DH),
   ];
-  // A paper brought close: it rises to the middle of the free stage over a dark veil.
   let closeWant = -1;
   const closeK = papers.map(() => 0);
-  const CLOSE_Z = 1.1;
-  const closeAt = { x: 0, y: 0, m: 1, availW: 1, availH: 1 };
+  const CLOSE_D = 3.2;
   const veil = new THREE.Mesh(
-    new THREE.PlaneGeometry(80, 80),
-    new THREE.MeshBasicMaterial({ color: "#100b0c", transparent: true, opacity: 0, depthWrite: false }),
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshBasicMaterial({ color: "#050405", transparent: true, opacity: 0, depthWrite: false, fog: false }),
   );
-  veil.position.z = CLOSE_Z - 0.2;
+  veil.position.z = -(CLOSE_D + 0.5);
+  veil.renderOrder = 9;
   veil.visible = false;
-  desk.add(veil);
+  camera.add(veil);
 
-  const textures: CanvasTexture[] = [sheetTex, marksTex, expTex, ...cardTex, tableTex, registerTex, recordTex];
+  // A warm haze behind whatever the camera looks at, and dust in the air.
+  const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#b8764a"));
+  haze.renderOrder = 1;
+  scene.add(haze);
+  const motes = dust(coarse ? 420 : 800);
+  scene.add(motes.points);
 
-  // Post: render to a target with depth, then one full-screen pass.
-  const halfFloat =
-    renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
-  const target = new THREE.WebGLRenderTarget(1, 1, {
-    type: halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
-    samples: maxDpr >= 2 ? 2 : 4,
-    depthTexture: new THREE.DepthTexture(1, 1),
-  });
-  const post = new THREE.ShaderMaterial({
-    vertexShader: POST_VS,
-    fragmentShader: POST_FS,
-    uniforms: {
-      tColor: { value: target.texture },
-      tDepth: { value: target.depthTexture },
-      resolution: { value: new THREE.Vector2(1, 1) },
-      cameraNear: { value: camera.near },
-      cameraFar: { value: camera.far },
-      focus: { value: 10 },
-      aperture: { value: 0.03 },
-      maxBlur: { value: 0.016 },
-      dim: { value: 1 },
-      time: { value: 0 },
-      grain: { value: 0.035 },
-    },
-    depthTest: false,
-    depthWrite: false,
-  });
-  const postScene = new THREE.Scene();
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post);
-  quad.frustumCulled = false;
-  postScene.add(quad);
-  const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-
+  // ---------- size ----------
   let width = 1;
   let height = 1;
   let tall = false;
-  let L = layout(false);
+  let L: Layout = layout(false);
   let p = 0;
   let goal = 0;
-  let lastP = -1;
-  let shadowDirty = true;
   const pointer = new THREE.Vector2();
   const pointerSmooth = new THREE.Vector2();
 
@@ -392,249 +398,350 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     renderer.setSize(width, height, false);
     canvas.style.width = "100%";
     canvas.style.height = "100%";
-    const w = Math.round(width * dpr);
-    const h = Math.round(height * dpr);
-    target.setSize(w, h);
-    post.uniforms.resolution.value.set(w, h);
+    lens.setSize(Math.round(width * dpr), Math.round(height * dpr));
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     tall = width / height < 0.9;
     L = layout(tall);
     queued.fill(null);
-    shadowDirty = true;
   };
   resize();
 
-  // ---------- helpers ----------
-  const sheetLocal = (px: number, py: number) => ({
-    x: (px / SHEET_PX.w - 0.5) * SW,
-    y: (0.5 - py / SHEET_PX.h) * SH,
-  });
-  const onSheet = (s: Pose, lx: number, ly: number, z: number): Pose => {
-    const c = Math.cos(s.rz);
-    const n = Math.sin(s.rz);
-    return P(s.x + lx * c - ly * n, s.y + lx * n + ly * c, s.z + z, s.rz);
+  // ---------- the camera ----------
+  const tanH = () => Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const dir = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const upV = new THREE.Vector3();
+  const WORLD_UP = new THREE.Vector3(0, 1, 0);
+  type Cam = { pos: THREE.Vector3; look: THREE.Vector3; focus: number };
+  const camA: Cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 1 };
+  const camB: Cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 1 };
+  const camFor = (s: Shot, out: Cam) => {
+    const [x0, y0, x1, y1] = s.rect;
+    const H = Math.max(s.fit[1] / (y1 - y0), s.fit[0] / ((x1 - x0) * camera.aspect));
+    const d = H / (2 * tanH());
+    dir.set(Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch));
+    right.crossVectors(dir, WORLD_UP).multiplyScalar(-1).normalize();
+    upV.crossVectors(dir, right).normalize();
+    const ox = ((x0 + x1) / 2 - 0.5) * H * camera.aspect;
+    const oy = (0.5 - (y0 + y1) / 2) * H;
+    out.look.set(s.at[0], s.at[1], s.at[2]).addScaledVector(right, -ox).addScaledVector(upV, -oy);
+    out.pos.copy(out.look).addScaledVector(dir, d);
+    out.focus = d;
   };
-  const chain = (poses: Pose[], ks: number[]) => {
-    let out = poses[0];
-    ks.forEach((k, i) => (out = mix(out, poses[i + 1], k)));
-    return out;
-  };
-  const show = (o: THREE.Object3D, k: number, from: Pose, to: Pose) => {
-    o.visible = k > 0.001;
-    if (o.visible) apply(o, mix(from, to, E.out(k)));
-  };
-
-  const deskNormal = new THREE.Vector3();
-  const v = new THREE.Vector3();
+  const via = new THREE.Vector3();
   const look = new THREE.Vector3();
-  const focusPoint = new THREE.Vector3();
-
-  const shotAt = (q: number): Shot => {
-    const a = Math.floor(clamp(q, 0, STOPS - 1));
-    const b = Math.min(STOPS - 1, a + 1);
-    const k = E.io(q - a);
-    const A = L.shots[a];
-    const B = L.shots[b];
-    return {
-      cx: lerp(A.cx, B.cx, k),
-      cy: lerp(A.cy, B.cy, k),
-      w: lerp(A.w, B.w, k),
-      h: lerp(A.h, B.h, k),
-      fz: lerp(A.fz, B.fz, k),
-      ap: lerp(A.ap, B.ap, k),
-      dim: lerp(A.dim, B.dim, k),
-    };
+  let focusNow = 5;
+  let apNow = 0.03;
+  let dimNow = 1;
+  /** Which stop the camera comes from and goes to at p, and how far along the flight it is. */
+  const flightAt = (q: number) => {
+    const b = clamp(Math.ceil(q - 1e-6), 0, STOPS - 1);
+    const a = Math.max(0, b - 1);
+    const [f0, f1] = FLIGHT[b];
+    const k = b === 0 ? 1 : E.io(seg(q - a, f0, f1));
+    return { a, b, k };
   };
 
   const placeCamera = (time: number) => {
-    const s = shotAt(p);
-    // Fit the shot's rectangle inside the stage, leaving room for the line and the controls.
-    const fov = THREE.MathUtils.degToRad(camera.fov);
-    // room for the line above and the controls below, in pixels; the visitor's step also keeps
-    // room for a press and a message, and Out for the recording's button
-    const busyA = tw(p, 3.3, 3.8) * (1 - tw(p, 4.2, 4.7));
-    const busyO = tw(p, 4.2, 4.7) * (1 - tw(p, 5.3, 5.7));
-    const padTop = tall ? 104 : 112;
-    const padBottom = (tall ? 98 : 100) + busyA * (tall ? 112 : 118) + busyO * (tall ? 62 : 66);
-    const usable = clamp((height - padTop - padBottom) / height, 0.4, 0.9);
-    const visH = Math.max(s.h / usable, s.w / camera.aspect / 0.94);
-    const rise = ((padBottom - padTop) / 2 / height) * visH;
-    const dist = visH / (2 * Math.tan(fov / 2)) / 0.96;
-    pointerSmooth.lerp(pointer, 0.06);
-    const yaw = Math.sin(time * 0.11) * 0.05 + pointerSmooth.x * 0.07;
-    const pitch = 0.3 + Math.sin(time * 0.083 + 1.3) * 0.025 - pointerSmooth.y * 0.05;
-    look.set(s.cx, s.cy - rise, 0);
-    desk.localToWorld(look);
-    // a view down the desk's normal, pitched further back and swung a little
-    deskNormal.set(0, 0, 1).applyQuaternion(desk.quaternion);
-    v.copy(deskNormal)
-      .applyAxisAngle(new THREE.Vector3(1, 0, 0), -pitch)
-      .applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-    camera.position.copy(look).addScaledVector(v, dist);
+    const { a, b, k } = flightAt(p);
+    const A = L.shots[a];
+    const B = L.shots[b];
+    camFor(A, camA);
+    camFor(B, camB);
+    look.lerpVectors(camA.look, camB.look, k);
+    if (B.via) {
+      // a swoop: a quadratic path through a point near the given one
+      via.set(B.via[0], B.via[1], B.via[2]);
+      const u = 1 - k;
+      camera.position
+        .copy(camA.pos)
+        .multiplyScalar(u * u)
+        .addScaledVector(via, 2 * u * k)
+        .addScaledVector(camB.pos, k * k);
+    } else {
+      camera.position.lerpVectors(camA.pos, camB.pos, k);
+      camera.position.y += Math.sin(k * Math.PI) * (B.arc ?? 0);
+    }
+    focusNow = lerp(camA.focus, camB.focus, k);
+    apNow = lerp(A.ap, B.ap, k);
+    dimNow = lerp(A.dim, B.dim, k);
+    // At rest it breathes and leans with the pointer.
+    pointerSmooth.lerp(pointer, 0.05);
+    const yaw = Math.sin(time * 0.13) * 0.022 + pointerSmooth.x * 0.05;
+    const pitch = Math.sin(time * 0.097 + 1.3) * 0.014 - pointerSmooth.y * 0.035;
+    const off = camera.position.clone().sub(look);
+    off.applyAxisAngle(WORLD_UP, yaw);
+    right.crossVectors(off, WORLD_UP).normalize();
+    off.applyAxisAngle(right, pitch);
+    camera.position.copy(look).add(off);
     camera.lookAt(look);
-    camera.near = Math.max(0.3, dist * 0.35);
-    camera.far = dist * 3.2;
+    const dist = off.length();
+    camera.near = Math.max(0.1, dist * 0.12);
+    camera.far = dist * 6 + 20;
     camera.updateProjectionMatrix();
-    const fog = scene.fog as THREE.Fog;
-    fog.near = dist * 1.05;
-    fog.far = dist * 2.6;
-    // Where a paper brought close sits: on the line from the camera to the shot's centre, CLOSE_Z
-    // above the desk, sized to the free part of the stage.
-    const cam = desk.worldToLocal(v.copy(camera.position));
-    const t = CLOSE_Z / Math.max(cam.z, CLOSE_Z + 0.5);
-    closeAt.x = lerp(s.cx, cam.x, t);
-    closeAt.y = lerp(s.cy, cam.y, t);
-    closeAt.m = 1 / (1 - t);
-    closeAt.availH = visH * usable * (tall ? 1.04 : 0.94);
-    closeAt.availW = visH * camera.aspect * (tall ? 0.94 : 0.8);
-    const closeNow = Math.max(...closeK);
-    focusPoint.set(s.cx, s.cy, lerp(s.fz, CLOSE_Z, closeNow));
-    desk.localToWorld(focusPoint);
-    const toFocus = focusPoint.sub(camera.position);
-    camera.getWorldDirection(v);
-    post.uniforms.focus.value = toFocus.dot(v);
-    post.uniforms.cameraNear.value = camera.near;
-    post.uniforms.cameraFar.value = camera.far;
-    post.uniforms.aperture.value = s.ap * (tall ? 0.85 : 1);
-    post.uniforms.dim.value = s.dim;
-    // the key light hangs above and to the left of the shot
-    key.target.position.copy(look);
-    v.set(-0.35 * dist, 0.6 * dist, 0.55 * dist).applyQuaternion(desk.quaternion);
-    key.position.copy(look).add(v);
-    key.intensity = 3.1 * (0.6 + 0.4 * s.dim);
-    key.shadow.camera.far = dist * 2.5;
+    camera.updateMatrixWorld();
+    // the haze sits behind what the camera looks at
+    camera.getWorldDirection(dir);
+    haze.position.copy(look).addScaledVector(dir, 5);
+    haze.quaternion.copy(camera.quaternion);
+    haze.scale.setScalar(dist * 2.2);
+    (haze.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.09;
   };
 
+  // ---------- the poses ----------
+  const qFlat = new THREE.Quaternion();
+  const curve = (t: number, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, out: THREE.Vector3) => {
+    const u = 1 - t;
+    return out
+      .copy(a)
+      .multiplyScalar(u * u * u)
+      .addScaledVector(b, 3 * u * u * t)
+      .addScaledVector(c, 3 * u * t * t)
+      .addScaledVector(d, t * t * t);
+  };
+  const paneFoot = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  const flyFrom = openings.map(() => ({ pose: null as Pose | null }));
+  const closePose = (j: number, out: Pose) => {
+    const fit = tall ? [0.94, 0.7] : [0.6, 0.78];
+    const visH = 2 * CLOSE_D * tanH();
+    const visW = visH * camera.aspect;
+    const pp = papers[j];
+    const s = Math.min((fit[0] * visW) / pp.w, (fit[1] * visH) / pp.h);
+    camera.getWorldDirection(dir);
+    const cy = tall ? 0.42 : 0.46;
+    upV.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    tmp.copy(camera.position).addScaledVector(dir, CLOSE_D).addScaledVector(upV, (0.5 - cy) * visH);
+    const e = new THREE.Euler().setFromQuaternion(camera.quaternion, "YXZ");
+    out.x = tmp.x;
+    out.y = tmp.y;
+    out.z = tmp.z;
+    out.rx = e.x;
+    out.ry = e.y;
+    out.rz = e.z;
+    out.s = s;
+    return out;
+  };
+  const closeOut = P(0, 0, 0);
+
   const place = (dt: number) => {
-    const sheetPose = chain(L.sheet, [tw(p, 0, 0.45), tw(p, 1, 1.5), tw(p, 4, 4.4)]);
-    apply(sheet.group, sheetPose);
+    // the drawing: a pool of light where the camera looks; the markups light as their step comes
+    const kIn = tw(p, 0.3, 0.8);
+    const kRead = (i: number) => tw(p, 1.05 + i * 0.13, 1.22 + i * 0.13);
+    sheetMat.uniforms.pool.value.set(look.x, 0, look.z - (p < 1.5 ? 0 : 1.2));
+    sheetMat.uniforms.poolR.value = lerp(2.2, 4.5, tw(p, 1, 1.6));
+    sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.5, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6));
     markups.forEach((m, i) => {
-      const k = seg(p, 0.35 + i * 0.12, 0.55 + i * 0.12);
-      m.visible = k > 0.001;
-      m.scale.setScalar(lerp(1.08, 1, E.out(k)));
-      (m.material as THREE.MeshStandardMaterial).opacity = k;
+      const lit = i === 0 ? kIn : kIn * 0.22;
+      const read = kRead(i) * (1 - 0.8 * tw(p, 1.35 + i * 0.13, 1.8 + i * 0.13));
+      const k = Math.max(lit * (i === 0 ? 1 - 0.8 * tw(p, 1.35, 1.8) : 1 - 0.5 * tw(p, 1, 1.5)), read, 0.05 * tw(p, 0, 0.5));
+      const c = (m.material as THREE.MeshBasicMaterial).color;
+      const g = 1.6 * k * lerp(1, 0.5, tw(p, 4, 4.6));
+      c.setRGB(g, g * 0.92, g * 0.82);
+      m.visible = k > 0.01;
     });
-    exp.group.visible = p < 4.9;
-    apply(exp.group, chain(L.exp, [tw(p, 0.25, 0.7), tw(p, 1, 1.45), tw(p, 4, 4.4)]));
-    const rows = Math.floor(seg(p, 0.55, 0.98) * exportRowCount + 1e-4);
+    pool.position.set(markAt[0].x, 0.006, markAt[0].z);
+    pool.scale.setScalar(4.2);
+    (pool.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.28 * kIn * (1 - tw(p, 1.2, 1.8));
+    const rows = Math.floor(seg(p, 0.45, 0.95) * exportRowCount + 1e-4);
     if (rows !== expRows) {
       expRows = rows;
       expTex.redraw(drawExport(rows));
     }
 
-    // cards: at the visitor's step one comes forward, the others wait on the left or, approved, on the right
-    const tablePose = L.table;
-    let tableFilled = 0;
-    const kQ = tw(p, 3.15, 3.75);
-    const waiting = openings.map((_, i) => i).filter((i) => i !== front && !approved[i]);
-    const done = openings.map((_, i) => i).filter((i) => i !== front && approved[i]);
-    const kXY = 1 - Math.exp(-dt * 6);
-    // height moves faster than place, so the card coming forward is already above the one leaving
-    const kZ = 1 - Math.exp(-dt * 16);
+    // the shown state follows the visitor's a moment later
+    if (changedAt >= 0 && now - changedAt > 0.45) {
+      changedAt = -1;
+      approved.forEach((a, i) => (shownApproved[i] = a));
+      shownFront = front;
+    }
+
+    // the panes
+    const kQ = tw(p, 3.05, 3.7);
+    const waiting = openings.map((_, i) => i).filter((i) => i !== shownFront && !shownApproved[i]);
+    const done = openings.map((_, i) => i).filter((i) => i !== shownFront && shownApproved[i]);
+    const kXY = 1 - Math.exp(-dt * 5.5);
     openings.forEach((_, i) => {
-      const want =
-        i === front ? L.front : approved[i] ? L.done(done.indexOf(i)) : L.wait(waiting.indexOf(i));
+      const want = i === shownFront ? L.front : shownApproved[i] ? L.done(done.indexOf(i)) : L.wait(waiting.indexOf(i));
       const q = queued[i];
       if (!q || kQ <= 0) queued[i] = { ...want };
       else {
-        const moving = Math.abs(q.x - want.x) + Math.abs(q.y - want.y) + Math.abs(q.z - want.z) > 0.002;
-        if (moving) shadowDirty = true;
         q.x = lerp(q.x, want.x, kXY);
         q.y = lerp(q.y, want.y, kXY);
+        q.z = lerp(q.z, want.z, i === shownFront ? 1 - Math.exp(-dt * 9) : kXY);
+        q.rx = lerp(q.rx, want.rx, kXY);
+        q.ry = lerp(q.ry, want.ry, kXY);
         q.rz = lerp(q.rz, want.rz, kXY);
         q.s = lerp(q.s, want.s, kXY);
-        q.z = lerp(q.z, want.z, kZ);
       }
     });
+    const sw = L.sweep;
+    const sweepK = seg(p, 2.08, 2.85);
+    const sweepAt = lerp(sw.from, sw.to, sweepK);
     openings.forEach((o, i) => {
-      const card = cards[i].group;
-      const r = openingRects[i];
-      const at = sheetLocal(r.x + r.w / 2, r.y + r.h / 2);
-      const start = onSheet(sheetPose, at.x, at.y, 0.04);
-      start.s = ((r.w / SHEET_PX.w) * SW * 1.25) / CW;
-      const kLift = tw(p, 1.1 + i * 0.12, 1.62 + i * 0.12);
+      const pn = panes[i];
+      const stopped = o.height === null;
+      const mr = markupRects[i];
+      // born flat on the drawing, the size of its markups; it stands up and rises to its place
+      const start = P(markAt[i].x, 0.03, markAt[i].z, 0, ((mr.w / SHEET_PX.w) * SW) / PW, -Math.PI / 2);
+      const kLift = tw(p, 1.12 + i * 0.13, 1.66 + i * 0.13);
       const row = L.row(i);
       let pose = mix(start, row, kLift);
-      pose.z += Math.sin(kLift * Math.PI) * 0.55;
-      card.visible = kLift > 0.001;
-      // checks
-      const checks = Math.floor(seg(p, 2.03 + i * 0.18, 2.33 + i * 0.18) * 4 + 1e-4);
-      cardStates[i].checks = checks;
+      pose.y += Math.sin(kLift * Math.PI) * 0.5;
+      pose.rx = lerp(-Math.PI / 2, 0, E.out(seg(kLift, 0.05, 0.85)));
+      // the checks: the sheet of light lights each lamp as it passes
+      const along = sw.horizontal ? row.y : row.x;
+      const passed = sw.horizontal ? (along + PH / 2 - sweepAt) / PH : (sweepAt - (along - PW / 2)) / PW;
+      const checks = p >= 2.85 ? 4 : Math.floor(clamp(passed * 1.25, 0, 1) * 4 + 1e-4);
+      cardStates[i].checks = p < 2.02 ? 0 : checks;
       cardStates[i].review = p >= 3.1;
-      const stopped = o.height === null;
+      let sink = 0;
       if (stopped) {
-        const k = tw(p, 2.85, 3.0);
-        pose = { ...pose, z: pose.z - 0.32 * k, y: pose.y - 0.1 * k, rz: pose.rz - 0.035 * k };
+        sink = tw(p, 2.82, 3.0);
+        pose = mix(pose, L.sunk, sink);
       }
       if (kQ > 0) pose = mix(pose, queued[i]!, kQ);
+      // a press refused: it shudders
+      const r = now - refusedAt[i];
+      if (r < 0.7) pose.rz += Math.sin(r * 46) * 0.045 * (1 - r / 0.7);
+
+      let gain = lerp(0.0, 1.0, seg(kLift, 0, 0.5));
+      let alpha = 1;
+      let fly = 0;
+      // Out: the approved panes fly down their threads into the column; the stopped one hangs back
       if (stopped) {
-        const kA = tw(p, 4.05, 4.5);
-        pose = mix(pose, L.aside, kA);
+        const kH = tw(p, 4.0, 4.6);
+        pose = mix(pose, L.hang, kH);
+        gain *= lerp(lerp(1, 0.55, sink), 0.4, kH);
       } else {
-        // out: each approved card flies into its row of the report
-        const kOut = tw(p, 4.05 + i * 0.13, 4.45 + i * 0.13);
-        if (kOut > 0) {
-          const ly = (0.5 - (335 + 200 * i) / PAGE_PX.h) * PH * tablePose.s;
-          const lx = (195 / PAGE_PX.w - 0.5) * PW * tablePose.s;
-          const slot = onSheet(tablePose, lx, ly, 0.03);
-          slot.s = ((270 / PAGE_PX.w) * PW * tablePose.s) / CW;
-          pose = mix(pose, slot, kOut);
-          pose.z += Math.sin(kOut * Math.PI) * 0.4;
-          if (kOut >= 0.999) {
-            card.visible = false;
-            tableFilled++;
-          }
+        fly = tw(p, 4.0 + i * 0.1, 4.42 + i * 0.1, E.io);
+        if (fly <= 0 || !flyFrom[i].pose) flyFrom[i].pose = { ...pose };
+        if (fly > 0) {
+          const f = flyFrom[i].pose!;
+          const base = tmp.set(COLUMN.x, 0.4, COLUMN.z);
+          const from = new THREE.Vector3(f.x, f.y - (PH / 2) * f.s, f.z);
+          const c1 = from.clone().add(new THREE.Vector3(0, -1.2, 0));
+          const c2 = base.clone().add(new THREE.Vector3(0, 1.4, 0.6));
+          const at = curve(fly, from, c1, c2, base, new THREE.Vector3());
+          pose = { ...f, x: at.x, y: at.y + (PH / 2) * f.s * (1 - fly), z: at.z, s: f.s * lerp(1, 0.12, fly) };
+          gain *= 1 + fly * 2.5;
+          alpha = 1 - seg(fly, 0.85, 1);
         }
-        cardStates[i].approved = approved[i] && p > 3.2;
       }
-      apply(card, pose);
+      apply(pn.g, pose);
+      pn.g.visible = kLift > 0.001 && alpha > 0.001;
+      const u = pn.mat.uniforms;
+      u.gain.value = gain;
+      u.opacity.value = alpha;
+      pn.mat.transparent = alpha < 1;
+      // the rim says the state: warm while read, lime once approved, wine when stopped
+      const seal = now - sealAt[i];
+      const sealK = seal < 1.2 ? Math.exp(-seal * 2.2) : 0;
+      const isApproved = approved[i] && p > 3.2;
+      (u.rim.value as THREE.Color).copy(stopped && cardStates[i].checks >= 4 ? WINE : isApproved ? LIME : AMBER);
+      u.rimK.value = (stopped ? 0.3 + 0.5 * sink : isApproved ? 0.7 : 0.35) + sealK * 1.4;
+      (u.tint.value as THREE.Color).setRGB(1, stopped ? lerp(1, 0.86, sink) : 1, stopped ? lerp(1, 0.88, sink) : 1);
+      // the lamps
+      pn.lamps.forEach((lamp, k) => {
+        const on = k < cardStates[i].checks && (!cardStates[i].review || stopped);
+        lamp.visible = on && pn.g.visible;
+        const lu = (lamp.material as THREE.ShaderMaterial).uniforms;
+        (lu.color.value as THREE.Color).copy(stopped && k === 3 ? WINE : LIME);
+        lu.intensity.value = 1.1;
+      });
+      // the seal's ripple
+      pn.ripple.visible = seal < 1.0 && pn.g.visible;
+      if (pn.ripple.visible) {
+        pn.ripple.scale.setScalar(lerp(0.6, 4.2, E.out(seal)));
+        const ru = (pn.ripple.material as THREE.ShaderMaterial).uniforms;
+        ru.intensity.value = 1.1 * (1 - seal);
+      }
+      cardStates[i].approved = approved[i] && p > 3.2;
       const key = `${cardStates[i].checks}${cardStates[i].approved}${cardStates[i].review}`;
       if (key !== drawnStates[i]) {
         drawnStates[i] = key;
-        cardTex[i].redraw(drawCard(i, sheetTex.canvas, marksTex.canvas, cardStates[i]));
+        paneTex[i].redraw(drawPane(i, paperSheet, paperMarks, cardStates[i]));
       }
+
+      // the thread: from the opening on the drawing to the foot of the pane
+      const th = threads[i];
+      paneFoot.set(0, -PH / 2, 0).applyQuaternion(qFlat.setFromEuler(pn.g.rotation)).multiplyScalar(pose.s).add(pn.g.position);
+      const tu = th.u;
+      (tu.p0.value as THREE.Vector3).copy(openingAt[i]).setY(0.02);
+      (tu.p1.value as THREE.Vector3).copy(openingAt[i]).setY(0.9);
+      (tu.p2.value as THREE.Vector3).copy(paneFoot).setY(paneFoot.y - 1.1);
+      (tu.p3.value as THREE.Vector3).copy(paneFoot);
+      tu.to.value = kLift;
+      const tc = tu.color.value as THREE.Color;
+      if (stopped && cardStates[i].checks >= 4) tc.setRGB(1.0, 0.22, 0.34);
+      else tc.setRGB(1.0, 0.72, 0.4);
+      tu.intensity.value = kLift * (stopped ? lerp(1, 0.55, sink) : 1) * (1 - fly) * lerp(1, 0.7, kQ);
+      tu.pulse.value = stopped && sink > 0.5 ? 0 : 1;
+      th.mesh.visible = tu.intensity.value > 0.002;
     });
 
-    // the reviewer's plate
-    const kIn = tw(p, 3.0, 3.6);
-    const kOut = tw(p, 4.0, 4.3, E.io);
-    plate.group.visible = kIn > 0.001 && kOut < 0.999;
-    if (plate.group.visible) apply(plate.group, mix(mix(lift(L.plate, 1.6, 1.2), L.plate, E.out(kIn)), lift(L.plate, 2.6, 0.4), kOut));
+    // the sheet of light
+    const sweepOn = seg(p, 2.04, 2.14) * (1 - seg(p, 2.8, 2.9));
+    sweep.visible = sweepOn > 0.001;
+    if (sweep.visible) {
+      const su = sweep.material.uniforms;
+      su.intensity.value = sweepOn;
+      const rowZ = L.row(0).z;
+      if (sw.horizontal) {
+        sweep.position.set(0, sweepAt + 0.84, rowZ + 0.05);
+        sweep.rotation.set(0, 0, -Math.PI / 2);
+        sweep.scale.set(1.2 * 2, 4.4, 1);
+      } else {
+        sweep.position.set(sweepAt - 0.84, 2.55, rowZ + 0.05);
+        sweep.rotation.set(0, 0, 0);
+        sweep.scale.set(1.2 * 2, 3.6, 1);
+      }
+    }
 
-    // out
-    show(cover.group, tw(p, 4.0, 4.35), lift(L.cover, 3.2, 1.2), L.cover);
-    show(table.group, tw(p, 4.08, 4.42), lift(L.table, 3.2, 1.3, -0.2), L.table);
-    show(register.group, tw(p, 4.3, 4.65), lift(L.register, -3.2, 1.2, -0.15), L.register);
-    show(record.group, tw(p, 4.42, 4.78), lift(L.record, 3.2, 1.2), L.record);
-    // a paper brought close (only once Out has come to rest)
+    // the column of light, and the pages that form in it
+    const kCol = tw(p, 3.95, 4.5);
+    column.visible = columnCore.visible = columnFoot.visible = kCol > 0.001;
+    columnU.intensity.value = 0.55 * kCol;
+    columnU.rise.value = lerp(0, 1.15, kCol);
+    coreU.intensity.value = 1.1 * kCol;
+    coreU.rise.value = lerp(0, 1.15, kCol);
+    (columnFoot.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.4 * kCol;
     const rest = [L.cover, L.table, L.register, L.record];
-    papers.forEach((paperObj, j) => {
+    papers.forEach((pp, j) => {
+      const kForm = tw(p, 4.42 + j * 0.1, 4.82 + j * 0.1, E.out);
+      pp.g.visible = kForm > 0.001;
+      const born = { ...rest[j], y: rest[j].y - 0.7, z: rest[j].z - 0.3 };
+      let pose = mix(born, rest[j], kForm);
+      // a paper brought close (only once Out has come to rest)
       const want = j === closeWant && p > 4.95 ? 1 : 0;
       closeK[j] += (want - closeK[j]) * Math.min(1, dt * 7);
       if (Math.abs(want - closeK[j]) < 0.001) closeK[j] = want;
-      else shadowDirty = true;
-      const k = closeK[j];
-      if (k <= 0) return;
-      const s = Math.min(closeAt.availW / paperObj.w, closeAt.availH / paperObj.h) / closeAt.m;
-      const near = P(closeAt.x, closeAt.y, CLOSE_Z, 0, s);
-      const pose = mix(rest[j], near, E.io(k));
-      pose.z += Math.sin(k * Math.PI) * 0.25;
-      apply(paperObj.g, pose);
+      if (closeK[j] > 0) {
+        pose = mix(pose, closePose(j, closeOut), E.io(closeK[j]));
+      }
+      apply(pp.g, pose);
+      const u = pp.mat.uniforms;
+      u.reveal.value = kForm;
+      u.gain.value = j === 0 ? 1.0 : lerp(0.88, 0.97, closeK[j]);
+      u.rimK.value = 0.3 + (1 - kForm) * 1.5;
+      pp.g.renderOrder = closeK[j] > 0 ? 10 : 0;
+      (pp.g.children[0] as THREE.Mesh).renderOrder = closeK[j] > 0 ? 10 : 0;
     });
     const veilK = Math.max(...closeK);
     veil.visible = veilK > 0.001;
-    (veil.material as THREE.MeshBasicMaterial).opacity = 0.62 * veilK;
-    if (tableFilled !== tableRows) {
-      tableRows = tableFilled;
-      tableTex.redraw(drawTablePage(tableFilled, sheetTex.canvas, marksTex.canvas));
+    (veil.material as THREE.MeshBasicMaterial).opacity = 0.75 * veilK;
+    const filled = openings.filter((o, i) => o.height !== null && tw(p, 4.0 + i * 0.1, 4.42 + i * 0.1) >= 0.999).length;
+    if (filled !== tableRows) {
+      tableRows = filled;
+      tableTex.redraw(drawTablePage(filled, paperSheet, paperMarks));
     }
-    const reg = Math.floor(seg(p, 4.55, 4.85) * 3 + 1e-4);
+    const reg = Math.floor(seg(p, 4.6, 4.9) * 3 + 1e-4);
     if (reg !== registerRows) {
       registerRows = reg;
       registerTex.redraw(drawRegister(reg));
     }
-    const lines = Math.floor(seg(p, 4.6, 5.0) * recordLines.length + 1e-4);
+    const lines = Math.floor(seg(p, 4.65, 5.0) * recordLines.length + 1e-4);
     if (lines !== recordN) {
       recordN = lines;
       recordTex.redraw(drawRecord(lines));
@@ -645,6 +752,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   let slowFrames = 0;
   let frames = 0;
   const frame = (dt: number, time: number) => {
+    now = time;
     if (p !== goal) {
       if (goal > p) {
         const entering = Math.min(STOPS - 1, Math.floor(p + 1e-6) + 1);
@@ -655,25 +763,30 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
         p = Math.max(goal, p - (dt / DURATION[leaving]) * 3);
       }
     }
-    if (p !== lastP) shadowDirty = true;
-    lastP = p;
-    place(dt);
     placeCamera(time);
-    if (shadowDirty) {
-      renderer.shadowMap.needsUpdate = true;
-      shadowDirty = false;
-    }
-    post.uniforms.time.value = time;
-    renderer.setRenderTarget(target);
+    place(dt);
+    const closeNow = Math.max(...closeK);
+    const focus = lerp(focusNow, CLOSE_D, closeNow);
+    // a lens's blur is a share of the frame: it is set for the stage's height
+    const ap = apNow * (tall ? 0.8 : 1);
+    lens.set({ focus, aperture: ap, dim: dimNow, near: camera.near, far: camera.far, time });
+    sheetMat.uniforms.time.value = time;
+    threads.forEach((t) => (t.u.time.value = time));
+    columnU.time.value = coreU.time.value = time;
+    motes.u.time.value = time;
+    motes.u.focus.value = focus;
+    motes.u.aperture.value = ap;
+    motes.u.pxScale.value = height * dpr;
+    renderer.setRenderTarget(lens.target);
+    renderer.clear();
     renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.render(postScene, postCam);
+    lens.render(renderer, camera, dt);
     // Keep the frame rate: step the resolution down when frames run long.
     frames++;
     if (dt > 1 / 42) slowFrames++;
     if (frames >= 90) {
-      if (slowFrames > 45 && dpr > 1) {
-        dpr = Math.max(1, dpr - 0.25);
+      if (slowFrames > 45 && dpr > 0.75) {
+        dpr = Math.max(0.75, dpr - 0.25);
         resize();
       }
       frames = 0;
@@ -684,6 +797,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
   const corner = new THREE.Vector3();
   const rectOf = (g: THREE.Object3D, w: number, h: number, out: Rect) => {
     if (!g.visible) return false;
+    g.updateMatrixWorld();
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
@@ -695,7 +809,7 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       [1, 1],
       [-1, 1],
     ]) {
-      corner.set((sx * w) / 2, (sy * h) / 2, 0.03);
+      corner.set((sx * w) / 2, (sy * h) / 2, 0.01);
       g.localToWorld(corner);
       corner.project(camera);
       const x = (corner.x * 0.5 + 0.5) * width;
@@ -713,24 +827,20 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
     out.z = z;
     return true;
   };
-  const cardRect = (i: number, out: Rect) => rectOf(cards[i].group, CW, CH, out);
+  const cardRect = (i: number, out: Rect) => rectOf(panes[i].g, PW, PH, out);
   const paperRect = (j: number, out: Rect) => rectOf(papers[j].g, papers[j].w, papers[j].h, out);
 
   const dispose = () => {
     canvas.removeEventListener("webglcontextlost", lost);
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) {
+      if (m.isMesh || (o as THREE.Points).isPoints) {
         m.geometry.dispose();
         (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
       }
     });
     textures.forEach((t) => t.dispose());
-    target.dispose();
-    target.depthTexture?.dispose();
-    post.dispose();
-    quad.geometry.dispose();
-    key.shadow.dispose();
+    lens.dispose();
     // the context goes now, not when the garbage collector finds it (the lost listener is gone above)
     renderer.forceContextLoss();
     renderer.dispose();
@@ -742,16 +852,25 @@ export function createScene(host: HTMLElement, onLost: () => void): SceneHandle 
       goal = clamp(Math.round(t), 0, STOPS - 1);
     },
     position: () => p,
+    forward: () => shownFront,
     setApprovals: (a) => {
-      a.forEach((x, i) => (approved[i] = x));
-      shadowDirty = true;
+      a.forEach((x, i) => {
+        if (x && !approved[i]) sealAt[i] = now;
+        approved[i] = x;
+      });
+      changedAt = now;
     },
     setFront: (i) => {
       front = clamp(i, 0, openings.length - 1);
-      shadowDirty = true;
+      // before the visitor's step, the pane forward is simply the one to show
+      if (p < 3.05) shownFront = front;
+      else changedAt = now;
     },
     setClose: (j) => {
       closeWant = j >= 0 && j < PAPERS ? j : -1;
+    },
+    refuse: (i) => {
+      refusedAt[i] = now;
     },
     setPointer: (x, y) => pointer.set(clamp(x, -1, 1), clamp(y, -1, 1)),
     frame,

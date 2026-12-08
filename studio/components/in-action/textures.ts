@@ -61,10 +61,36 @@ export const cropRects: Rect[] = openingRects.map((r) => {
   return { x: cx - w / 2 + 40, y: cy - h / 2, w, h };
 });
 
+/** The drawing's colours: ink on paper for the crops, light on dark for the sheet in the scene. */
+type Pal = { bg: string | null; ink: string; muted: string; wall: string; course: string; glass: string; door: string; hatch: string; bars: string };
+const PAPER_PAL: Pal = {
+  bg: C.white,
+  ink: C.ink,
+  muted: C.muted,
+  wall: "#f1ece3",
+  course: "rgba(57,41,45,.10)",
+  glass: "#e9eef0",
+  door: "#efe9de",
+  hatch: "rgba(57,41,45,.28)",
+  bars: C.bars,
+};
+const LIGHT_PAL: Pal = {
+  bg: null,
+  ink: "rgba(246,232,212,0.95)",
+  muted: "rgba(246,232,212,0.55)",
+  wall: "rgba(246,232,212,0.035)",
+  course: "rgba(246,232,212,0.10)",
+  glass: "rgba(246,232,212,0.06)",
+  door: "rgba(246,232,212,0.05)",
+  hatch: "rgba(246,232,212,0.30)",
+  bars: "rgba(246,232,212,0.22)",
+};
+let pal = PAPER_PAL;
+
 function drawWindow(ctx: Ctx, r: Rect) {
-  ctx.fillStyle = "#e9eef0";
+  ctx.fillStyle = pal.glass;
   ctx.fillRect(r.x, r.y, r.w, r.h);
-  ctx.strokeStyle = C.ink;
+  ctx.strokeStyle = pal.ink;
   ctx.lineWidth = 5;
   ctx.strokeRect(r.x, r.y, r.w, r.h);
   ctx.lineWidth = 2.5;
@@ -78,7 +104,7 @@ function drawWindow(ctx: Ctx, r: Rect) {
     ctx.stroke();
   }
   // glass hatch
-  ctx.strokeStyle = "rgba(57,41,45,.28)";
+  ctx.strokeStyle = pal.hatch;
   ctx.lineWidth = 2;
   for (let i = 0; i < panes; i++) {
     const x0 = r.x + (r.w * i) / panes;
@@ -90,14 +116,14 @@ function drawWindow(ctx: Ctx, r: Rect) {
     ctx.stroke();
   }
   // sill
-  ctx.fillStyle = C.ink;
+  ctx.fillStyle = pal.ink;
   ctx.fillRect(r.x - 14, r.y + r.h, r.w + 28, 9);
 }
 
 function drawDoor(ctx: Ctx, r: Rect) {
-  ctx.fillStyle = "#efe9de";
+  ctx.fillStyle = pal.door;
   ctx.fillRect(r.x, r.y, r.w, r.h);
-  ctx.strokeStyle = C.ink;
+  ctx.strokeStyle = pal.ink;
   ctx.lineWidth = 5;
   ctx.strokeRect(r.x, r.y, r.w, r.h);
   ctx.lineWidth = 2.5;
@@ -105,22 +131,24 @@ function drawDoor(ctx: Ctx, r: Rect) {
   ctx.strokeRect(r.x + 22, r.y + r.h * 0.5, r.w - 44, r.h * 0.42);
   ctx.beginPath();
   ctx.arc(r.x + r.w - 22, r.y + r.h * 0.47, 6, 0, 7);
-  ctx.fillStyle = C.ink;
+  ctx.fillStyle = pal.ink;
   ctx.fill();
 }
 
-export function drawSheet(ctx: Ctx, w: number, h: number) {
-  ctx.fillStyle = C.white;
-  ctx.fillRect(0, 0, w, h);
+function sheetWith(ctx: Ctx, w: number, h: number) {
+  if (pal.bg) {
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, w, h);
+  }
   // borders
-  ctx.strokeStyle = C.ink;
+  ctx.strokeStyle = pal.ink;
   ctx.lineWidth = 3;
   ctx.strokeRect(40, 40, w - 80, h - 80);
   ctx.lineWidth = 1.5;
   ctx.strokeRect(56, 56, w - 112, h - 112);
   // grid references
   ctx.font = font(600, 22);
-  ctx.fillStyle = C.muted;
+  ctx.fillStyle = pal.muted;
   ctx.textAlign = "center";
   for (let i = 0; i < 8; i++) ctx.fillText(String(i + 1), 140 + i * 250, 50);
   // facade
@@ -128,10 +156,10 @@ export function drawSheet(ctx: Ctx, w: number, h: number) {
   const fw = 1240;
   const top = 380;
   const ground = 1180;
-  ctx.fillStyle = "#f1ece3";
+  ctx.fillStyle = pal.wall;
   ctx.fillRect(fx, top, fw, ground - top);
   // brick courses
-  ctx.strokeStyle = "rgba(57,41,45,.10)";
+  ctx.strokeStyle = pal.course;
   ctx.lineWidth = 1.5;
   for (let y = top + 14; y < ground; y += 14) {
     ctx.beginPath();
@@ -139,7 +167,7 @@ export function drawSheet(ctx: Ctx, w: number, h: number) {
     ctx.lineTo(fx + fw, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = C.ink;
+  ctx.strokeStyle = pal.ink;
   ctx.lineWidth = 6;
   ctx.strokeRect(fx, top, fw, ground - top);
   // parapet and roof
@@ -153,15 +181,15 @@ export function drawSheet(ctx: Ctx, w: number, h: number) {
   ctx.lineTo(fx + fw + 80, 790);
   ctx.stroke();
   ctx.setLineDash([]);
-  txt(ctx, "LEVEL 1", fx + fw + 30, 780, font(700, 24), C.muted);
-  txt(ctx, "GROUND", fx + fw + 30, ground - 10, font(700, 24), C.muted);
+  txt(ctx, "LEVEL 1", fx + fw + 30, 780, font(700, 24), pal.muted);
+  txt(ctx, "GROUND", fx + fw + 30, ground - 10, font(700, 24), pal.muted);
   // ground line
   ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(110, ground);
   ctx.lineTo(1600, ground);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(57,41,45,.35)";
+  ctx.strokeStyle = pal.hatch;
   ctx.lineWidth = 2;
   for (let x = 120; x < 1600; x += 26) {
     ctx.beginPath();
@@ -175,12 +203,12 @@ export function drawSheet(ctx: Ctx, w: number, h: number) {
     else drawWindow(ctx, openingRects[i]);
   });
   // label
-  txt(ctx, "NORTH ELEVATION", fx, ground + 150, font(800, 40), C.ink);
-  txt(ctx, "1:100", fx + 380, ground + 150, font(600, 32), C.muted);
+  txt(ctx, "NORTH ELEVATION", fx, ground + 150, font(800, 40), pal.ink);
+  txt(ctx, "1:100", fx + 380, ground + 150, font(600, 32), pal.muted);
   // title block
   const tx = w - 470;
   const ty = h - 290;
-  ctx.strokeStyle = C.ink;
+  ctx.strokeStyle = pal.ink;
   ctx.lineWidth = 3;
   ctx.strokeRect(tx, ty, 414, 234);
   ctx.beginPath();
@@ -189,13 +217,25 @@ export function drawSheet(ctx: Ctx, w: number, h: number) {
   ctx.moveTo(tx, ty + 170);
   ctx.lineTo(tx + 414, ty + 170);
   ctx.stroke();
-  txt(ctx, "SAMPLE PROJECT", tx + 22, ty + 48, font(800, 30), C.ink);
-  txt(ctx, "North elevation", tx + 22, ty + 124, serif(46), C.ink);
-  txt(ctx, `Drawing ${sheetName} · Rev P1`, tx + 22, ty + 158, font(600, 24), C.muted);
-  txt(ctx, "Made-up drawing", tx + 22, ty + 212, font(700, 26), C.muted);
+  txt(ctx, "SAMPLE PROJECT", tx + 22, ty + 48, font(800, 30), pal.ink);
+  txt(ctx, "North elevation", tx + 22, ty + 124, serif(46), pal.ink);
+  txt(ctx, `Drawing ${sheetName} · Rev P1`, tx + 22, ty + 158, font(600, 24), pal.muted);
+  txt(ctx, "Made-up drawing", tx + 22, ty + 212, font(700, 26), pal.muted);
   // notes column
-  txt(ctx, "NOTES", w - 470, 140, font(800, 26), C.ink);
-  for (let i = 0; i < 6; i++) bar(ctx, w - 470, 170 + i * 36, 380 - ((i * 53) % 150), 12, C.bars);
+  txt(ctx, "NOTES", w - 470, 140, font(800, 26), pal.ink);
+  for (let i = 0; i < 6; i++) bar(ctx, w - 470, 170 + i * 36, 380 - ((i * 53) % 150), 12, pal.bars);
+}
+
+/** The drawing as it is printed: ink on paper (the crops on the panes and in the report). */
+export function drawSheet(ctx: Ctx, w: number, h: number) {
+  pal = PAPER_PAL;
+  sheetWith(ctx, w, h);
+}
+/** The drawing in the scene: its lines in light on a dark sheet. */
+export function drawSheetLight(ctx: Ctx, w: number, h: number) {
+  pal = LIGHT_PAL;
+  sheetWith(ctx, w, h);
+  pal = PAPER_PAL;
 }
 
 function arrowHead(ctx: Ctx, x: number, y: number, ang: number, s: number) {
@@ -207,26 +247,42 @@ function arrowHead(ctx: Ctx, x: number, y: number, ang: number, s: number) {
   ctx.fill();
 }
 
+type MarkPal = { line: string; label: string; tag: string; tagText: string };
+const MARK_PAPER: MarkPal = { line: C.markup, label: C.white, tag: C.markup, tagText: "#ffffff" };
+/** The markups in light, for the drawing in the scene. */
+const MARK_LIGHT: MarkPal = { line: "#ffe3bd", label: "rgba(18,12,11,0.92)", tag: "#ffe3bd", tagText: "#1a1110" };
+let mp = MARK_PAPER;
+
 function dimLabel(ctx: Ctx, s: string, x: number, y: number) {
   // large enough to read on a phone when the camera rests on the sheet
   ctx.font = font(800, 42);
   const tw = ctx.measureText(s).width + 26;
-  ctx.fillStyle = C.white;
+  ctx.fillStyle = mp.label;
   rr(ctx, x - tw / 2, y - 31, tw, 62, 9);
   ctx.fill();
-  ctx.strokeStyle = C.markup;
+  ctx.strokeStyle = mp.line;
   ctx.lineWidth = 3.5;
   ctx.stroke();
-  txt(ctx, s, x, y + 15, font(800, 42), C.markup, "center");
+  txt(ctx, s, x, y + 15, font(800, 42), mp.line, "center");
 }
 
 /** The markups, as a PDF markup tool leaves them: dimension lines, values and an issue tag. */
 export function drawMarkups(ctx: Ctx, w: number, h: number) {
+  mp = MARK_PAPER;
+  marksWith(ctx, w, h);
+}
+/** The same markups drawn in light, for the scene. */
+export function drawMarkupsLight(ctx: Ctx, w: number, h: number) {
+  mp = MARK_LIGHT;
+  marksWith(ctx, w, h);
+  mp = MARK_PAPER;
+}
+function marksWith(ctx: Ctx, w: number, h: number) {
   ctx.clearRect(0, 0, w, h);
   openings.forEach((o: Opening, i) => {
     const r = openingRects[i];
-    ctx.strokeStyle = C.markup;
-    ctx.fillStyle = C.markup;
+    ctx.strokeStyle = mp.line;
+    ctx.fillStyle = mp.line;
     ctx.lineWidth = 3.5;
     // width, above the opening
     const y = r.y - 42;
@@ -257,8 +313,8 @@ export function drawMarkups(ctx: Ctx, w: number, h: number) {
       dimLabel(ctx, `${o.height} mm`, x + 8, r.y + r.h / 2);
     }
     // distance to the boundary, as a callout under the sill
-    ctx.strokeStyle = C.markup;
-    ctx.fillStyle = C.markup;
+    ctx.strokeStyle = mp.line;
+    ctx.fillStyle = mp.line;
     ctx.lineWidth = 3;
     ctx.setLineDash([10, 8]);
     ctx.beginPath();
@@ -270,10 +326,10 @@ export function drawMarkups(ctx: Ctx, w: number, h: number) {
     // issue tag
     const tx = r.x - 10;
     const ty = r.y - 138;
-    ctx.fillStyle = C.markup;
+    ctx.fillStyle = mp.tag;
     rr(ctx, tx, ty, 184, 56, 28);
     ctx.fill();
-    txt(ctx, o.id, tx + 92, ty + 41, font(800, 38), "#ffffff", "center");
+    txt(ctx, o.id, tx + 92, ty + 41, font(800, 38), mp.tagText, "center");
   });
 }
 
@@ -328,11 +384,16 @@ export function drawExport(rowsShown: number) {
   };
 }
 
-// ---------- the cards ----------
-export const CARD_PX = { w: 640, h: 960 };
+// ---------- the panes ----------
+// One pane of light per opening: its crop, its three numbers (large, so they read on a phone)
+// and the four checks as lamps. At the visitor's step the lamps give way to what one press
+// stands for. The band at the foot says approved or stopped.
+export const PANE_PX = { w: 768, h: 1152 };
 export const checkNames = ["Role", "Units", "Duplicates", "Values"];
 /** checks: how many of the four have run; review: the visitor's step has begun. */
 export type CardState = { checks: number; approved: boolean; review: boolean };
+/** The centre of check lamp k on the pane, in pane pixels. */
+export const lampAt = (k: number) => ({ x: 64 + (k % 2) * 352, y: 916 + Math.floor(k / 2) * 72 });
 
 /** Splits a line into lines no wider than max at the given font. */
 function wrap(ctx: Ctx, s: string, f: string, max: number) {
@@ -352,15 +413,15 @@ function wrap(ctx: Ctx, s: string, f: string, max: number) {
 
 function box(ctx: Ctx, x: number, y: number, on: boolean) {
   ctx.fillStyle = on ? C.lime : C.white;
-  rr(ctx, x, y, 38, 38, 8);
+  rr(ctx, x, y, 44, 44, 9);
   ctx.fill();
   ctx.strokeStyle = on ? C.limeDeep : "#a7a19c";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.5;
   ctx.stroke();
-  if (on) tick(ctx, x + 19, y + 19, 24, C.ink, 5);
+  if (on) tick(ctx, x + 22, y + 22, 28, C.ink, 5.5);
 }
 
-export function drawCard(
+export function drawPane(
   i: number,
   sheet: HTMLCanvasElement,
   marks: HTMLCanvasElement,
@@ -369,9 +430,9 @@ export function drawCard(
   const o = openings[i];
   const stopped = o.height === null;
   return (ctx: Ctx, w: number, h: number) => {
-    ctx.fillStyle = C.white;
+    ctx.fillStyle = "#fbf6ea";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, o.id, 40, 96, font(800, 76), C.ink);
+    txt(ctx, o.id, 40, 94, font(800, 74), C.ink);
     // status pill
     const done = s.checks >= 4;
     const label = s.approved
@@ -383,14 +444,14 @@ export function drawCard(
         : s.checks > 0
           ? "Checking"
           : "Read";
-    const bg = s.approved ? C.lime : done && stopped ? C.wine : "#ecebe3";
+    const bg = s.approved ? C.lime : done && stopped ? C.wine : "#ece7da";
     const fg = done && stopped && !s.approved ? "#ffffff" : C.ink;
-    ctx.font = font(800, 28);
-    const pw = ctx.measureText(label).width + 36;
+    ctx.font = font(800, 30);
+    const pw = ctx.measureText(label).width + 40;
     ctx.fillStyle = bg;
-    rr(ctx, w - 40 - pw, 46, pw, 52, 26);
+    rr(ctx, w - 40 - pw, 44, pw, 56, 28);
     ctx.fill();
-    txt(ctx, label, w - 40 - pw / 2, 82, font(800, 28), fg, "center");
+    txt(ctx, label, w - 40 - pw / 2, 82, font(800, 30), fg, "center");
     // the crop the tool matched from the PDF markup
     const c = cropRects[i];
     const cx = 40;
@@ -398,77 +459,65 @@ export function drawCard(
     const cw = w - 80;
     const ch = cw / 2.07;
     ctx.save();
-    rr(ctx, cx, cy, cw, ch, 14);
+    rr(ctx, cx, cy, cw, ch, 16);
     ctx.clip();
     ctx.fillStyle = C.white;
     ctx.fillRect(cx, cy, cw, ch);
     ctx.drawImage(sheet, c.x, c.y, c.w, c.h, cx, cy, cw, ch);
     ctx.drawImage(marks, c.x, c.y, c.w, c.h, cx, cy, cw, ch);
     ctx.restore();
-    ctx.strokeStyle = C.line;
+    ctx.strokeStyle = "#ddd6c6";
     ctx.lineWidth = 3;
-    rr(ctx, cx, cy, cw, ch, 14);
+    rr(ctx, cx, cy, cw, ch, 16);
     ctx.stroke();
-    txt(ctx, "Matched from PDF annotation", cx, cy + ch + 38, font(600, 26), C.muted);
-    // values: large, so the numbers read on a phone
-    let y = cy + ch + 104;
+    txt(ctx, "Matched from PDF annotation", cx, cy + ch + 44, font(600, 30), C.muted);
+    // the three numbers
+    let y = cy + ch + 150;
     const row = (k: string, v: string, bad = false) => {
-      txt(ctx, k, 40, y, font(700, 38), C.muted);
-      txt(ctx, v, w - 40, y, font(800, 58), bad ? C.wine : C.ink, "right");
-      y += 66;
+      txt(ctx, k, 40, y - 6, font(700, 36), C.muted);
+      txt(ctx, v, w - 40, y, font(800, 92), bad ? C.wine : C.ink, "right");
+      y += 112;
     };
     row("Width", `${o.width} mm`);
     row("Height", o.height === null ? "missing" : `${o.height} mm`, o.height === null);
     row("Boundary", `${o.boundary} mm`);
-    y -= 16;
+    ctx.fillStyle = "#e6dfcf";
+    ctx.fillRect(40, 868, w - 80, 3);
     if (s.review && !stopped) {
-      // what one press stands for, each on up to two lines
-      let cyk = y;
+      // what one press stands for
+      let cyk = 896;
       confirmations.forEach((line) => {
         box(ctx, 40, cyk, s.approved);
-        const lines = wrap(ctx, line, font(700, 34), w - 136);
-        lines.forEach((l, n) => txt(ctx, l, 96, cyk + 31 + n * 40, font(700, 34), C.ink));
-        cyk += lines.length * 40 + 24;
+        const lines = wrap(ctx, line, font(700, 36), w - 150);
+        lines.forEach((l, n) => txt(ctx, l, 104, cyk + 34 + n * 42, font(700, 36), C.ink));
+        cyk += lines.length * 42 + 22;
       });
     } else {
-      // the four checks, two by two
+      // the four checks, as lamps
       checkNames.forEach((name, k) => {
-        const col = k % 2;
-        const rowY = y + Math.floor(k / 2) * 58;
-        const x = 40 + col * 284;
+        const { x, y: ly } = lampAt(k);
         const shown = k < s.checks;
-        const fail = stopped && k === 3;
-        ctx.fillStyle = !shown ? "#f1f0e9" : fail ? "#f3e3e6" : "#eef6d6";
-        rr(ctx, x, rowY, 272, 48, 12);
+        const fail = stopped && k === 3 && shown;
+        ctx.beginPath();
+        ctx.arc(x, ly, 17, 0, 7);
+        ctx.fillStyle = !shown ? "#ddd6c6" : fail ? C.wine : "#a9cc48";
         ctx.fill();
-        if (shown) {
-          if (fail) cross(ctx, x + 30, rowY + 24, 20, C.wine, 6);
-          else tick(ctx, x + 30, rowY + 24, 28, C.limeDeep, 6);
-        }
-        txt(ctx, name, x + 58, rowY + 35, font(700, 29), shown ? (fail ? C.wine : C.ink) : "#9b9490");
+        if (shown && !fail) tick(ctx, x, ly, 20, C.ink, 4.5);
+        if (fail) cross(ctx, x, ly, 14, "#ffffff", 4.5);
+        txt(ctx, name, x + 34, ly + 16, font(700, 46), shown ? (fail ? C.wine : C.ink) : "#a39b92");
       });
     }
     // the band at the foot
     if (s.approved) {
       ctx.fillStyle = C.lime;
-      ctx.fillRect(0, h - 66, w, 66);
-      txt(ctx, `Approved by ${reviewer}`, 40, h - 21, font(800, 32), C.ink);
+      ctx.fillRect(0, h - 84, w, 84);
+      txt(ctx, `Approved by ${reviewer}`, 40, h - 30, font(800, 38), C.ink);
     } else if (stopped && done) {
       ctx.fillStyle = C.wine;
-      ctx.fillRect(0, h - 66, w, 66);
-      txt(ctx, stoppedWords, 40, h - 21, font(800, 32), "#ffffff");
+      ctx.fillRect(0, h - 84, w, 84);
+      txt(ctx, stoppedWords, 40, h - 30, font(800, 36), "#ffffff");
     }
   };
-}
-
-// ---------- the reviewer's plate ----------
-export const PLATE_PX = { w: 1024, h: 256 };
-export function drawPlate(ctx: Ctx, w: number, h: number) {
-  ctx.fillStyle = C.ink;
-  ctx.fillRect(0, 0, w, h);
-  txt(ctx, "REVIEWER", 48, 72, font(800, 32), C.lime);
-  txt(ctx, reviewer, 48, 168, serif(100), C.paper);
-  txt(ctx, "Any change clears an approval", 48, 222, font(600, 30), "#cdbfc2");
 }
 
 // ---------- what comes out ----------

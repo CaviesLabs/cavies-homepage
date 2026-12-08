@@ -3,7 +3,6 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { Footer } from "@/components/footer";
 import { InActionStage } from "@/components/in-action/stage";
-import { Navigation } from "@/components/navigation";
 import {
   inActionPath,
   recording,
@@ -46,7 +45,7 @@ export default function InActionPage() {
   const steps = recordingSteps();
   return (
     <>
-      <Navigation />
+      {/* The stage is the whole screen on this page: no site header over it, only the mark on the stage. */}
       <main id="main" className={styles.main}>
         <h1 className="visually-hidden">Cavies Studio in action</h1>
         <InActionStage recording={steps} />

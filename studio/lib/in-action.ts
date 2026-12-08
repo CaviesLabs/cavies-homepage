@@ -13,6 +13,10 @@ export type Stop = {
   name: string;
   /** One sentence for the text version and for screen readers. */
   text: string;
+  /** The stage's big line in three parts: before, the accent word, after. */
+  say: [string, string, string];
+  /** The small line under it: the real detail of the step. */
+  detail: string;
 };
 
 export const sceneSteps: Stop[] = [
@@ -20,39 +24,54 @@ export const sceneSteps: Stop[] = [
     id: "in",
     name: "In: a marked-up drawing and its export",
     text: "A drawing sheet with four openings. Each width, height and distance to the boundary is marked on it with a PDF markup tool, and the export of those measurements sits beside it.",
+    say: ["A marked-up ", "drawing", " comes in."],
+    detail: "Each width, height and distance to the boundary is a PDF markup, exported to a CSV with it.",
   },
   {
     id: "read",
     name: "Read: four openings",
     text: "The four openings lift off the sheet as cards. Each card carries the crop the tool matched from the PDF markup, its ID, its width, its height, its distance to the boundary and its unit.",
+    say: ["The tool reads each ", "opening", " off its markups."],
+    detail: "Four openings, three numbers each, every one matched from its PDF annotation.",
   },
   {
     id: "check",
     name: "Check: role, units, duplicates, missing values",
     text: "Each card is checked. Three pass. The fourth has no valid height in the export, so it is stopped and cannot be approved.",
+    say: ["Then it checks every ", "number", "."],
+    detail: "Role, units, duplicates and values. EL-004 has no valid height, so it is stopped.",
   },
   {
     id: "approve",
     name: "Your step: approve each complete opening",
     text: "The reviewer, Dana Whitlock, approves each complete opening: the measurements, sources and scale checked, and the crop shows the right opening. Nothing goes on until they do, and any change clears an approval.",
+    say: ["Nothing goes on until ", "you", " approve it."],
+    detail: "One press confirms the measurements, sources and scale, and that the crop shows the right opening.",
   },
   {
     id: "out",
     name: "Out: a draft report, a register and a record",
     text: "The approved openings become a draft package: a report with their crops, a register of the measurements and a record of what was done. It is marked as a draft that requires engineering verification, and it has no calculated results.",
+    say: ["Only what you approved goes in the ", "draft", "."],
+    detail: "A report, a register and a record of what was done. A draft that requires engineering verification.",
   },
 ];
 
 export const openingCard = {
   eyebrow: "In action",
   line: "Our tools at work, one step at a time.",
+  say: ["Our tools at ", "work", ", one step at a time."] as [string, string, string],
   how: "Press Next, use the arrow keys or swipe. When it is your turn, you press.",
 };
 
 export const endCard = {
   line: "We build the systems. You make the calls.",
+  say: ["We build the systems. You make the ", "calls", "."] as [string, string, string],
   button: "Tell us about your work",
 };
+
+/** Under the studio's mark, in small type, at every step. */
+export const sceneTag = "Emberline pilot, sample data";
 
 export const madeUpNote =
   "Sample data: every name, number and drawing here is made up.";

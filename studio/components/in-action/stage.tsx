@@ -1,7 +1,11 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Maximize2, Minimize2, Play, RotateCcw, X } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+// The upright serif for the stage's lines (the site loads only the italic).
+import "@fontsource/dm-serif-display/latin-400.css";
 import {
   allApprovedMessage,
   approveFirstMessage,
@@ -14,6 +18,7 @@ import {
   recording as recordingFiles,
   sceneLine,
   sceneSteps,
+  sceneTag,
   still,
   toolNote,
   type RecordingStep,
@@ -179,6 +184,9 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       };
       const live = stopRef.current === APPROVE && pos > 3.55 && pos < 4.05;
       cardRefs.current.forEach((button, i) => ride(button, live, (r) => scene.cardRect(i, r)));
+      // the pill shows once its pane has come forward
+      const arrived = String(scene.forward());
+      if (stage.dataset.forward !== arrived) stage.dataset.forward = arrived;
       const made = stopRef.current === OUT && pos > 4.95;
       // while one paper is close, only its button stays
       paperRefs.current.forEach((button, j) =>
@@ -332,6 +340,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       return;
     }
     if (!complete[i]) {
+      sceneRef.current?.refuse(i);
       setMessage(blockedMessage);
       return;
     }
@@ -405,10 +414,11 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
   const inScene = stop > 0 && stop < END;
   const step = inScene ? sceneSteps[stop - 1] : null;
   const status = step
-    ? `Step ${stop} of ${sceneSteps.length}. ${step.name}.`
+    ? `Step ${stop} of ${sceneSteps.length}. ${step.name}. ${step.say.join("")}`
     : stop === 0
       ? openingCard.line
       : endCard.line;
+  const held = stop === APPROVE && !allApproved;
 
   if (mode === "fallback")
     return (
@@ -424,6 +434,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       aria-labelledby="in-action-line"
       data-ready={ready ? "true" : undefined}
       data-stop={stop}
+      data-settled="false"
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => (swipe.current = null)}
@@ -438,29 +449,45 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
       </div>
 
       <div className={styles.live}>
-        <div className={styles.top} data-shown={inScene || undefined}>
-          <h2 id="in-action-line" className={styles.line}>
-            {sceneLine}
-          </h2>
-          <p className={styles.stepName} aria-hidden="true">
-            {step && (
-              <>
-                <span className={styles.stepVerb}>{step.name.split(":")[0]}</span>
-                {step.name.includes(":") && <span>{step.name.slice(step.name.indexOf(":") + 1)}</span>}
-              </>
-            )}
-          </p>
-        </div>
+        <h2 id="in-action-line" className="visually-hidden">
+          {sceneLine}
+        </h2>
         <p className="visually-hidden" aria-live="polite">
           {status}
         </p>
 
+        <div className={styles.chrome}>
+          <Link href="/" className={styles.mark} aria-label="Cavies Studio home">
+            <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" priority style={{ height: "auto" }} />
+          </Link>
+          <p className={styles.tag} aria-hidden="true">
+            <span className={styles.tagStep}>
+              {step ? (
+                <>
+                  <b>{String(stop).padStart(2, "0")}</b> {step.name.split(":")[0]}
+                </>
+              ) : stop === 0 ? (
+                openingCard.eyebrow
+              ) : (
+                "The end"
+              )}
+            </span>
+            <span>{sceneTag}</span>
+          </p>
+        </div>
+
         {stop === 0 && (
-          <div className={styles.card}>
-            <span className={styles.eyebrow}>{openingCard.eyebrow}</span>
-            <p className={styles.cardLine}>{openingCard.line}</p>
+          <div className={styles.card} data-kind="open">
+            <p className={styles.eyebrow}>{openingCard.eyebrow}</p>
+            <p className={styles.cardLine}>
+              {openingCard.say[0]}
+              <em>{openingCard.say[1]}</em>
+              {openingCard.say[2]}
+            </p>
+            <span className={styles.rule} aria-hidden="true" />
             <p className={styles.cardHow}>{openingCard.how}</p>
             <p className={styles.cardTool}>{toolNote}</p>
+            <p className={styles.cardNote}>{madeUpNote}</p>
             <button ref={startButtonRef} type="button" className={styles.primary} onClick={next}>
               Start <ArrowRight size={18} aria-hidden="true" />
             </button>
@@ -468,8 +495,12 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
         )}
 
         {stop === END && (
-          <div className={styles.card}>
-            <p className={styles.cardLine}>{endCard.line}</p>
+          <div className={styles.card} data-kind="end">
+            <p className={styles.cardLine}>
+              {endCard.say[0]}
+              <em>{endCard.say[1]}</em>
+              {endCard.say[2]}
+            </p>
             <div className={styles.cardActions}>
               <a ref={endLinkRef} href="/contact" className={styles.primary}>
                 {endCard.button} <ArrowRight size={18} aria-hidden="true" />
@@ -478,6 +509,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
                 <RotateCcw size={16} aria-hidden="true" /> Watch again
               </button>
             </div>
+            <p className={styles.cardNote}>{madeUpNote}</p>
           </div>
         )}
 
@@ -497,6 +529,7 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
                 className={styles.press}
                 data-kind={ok ? (done ? "approved" : "approve") : "stopped"}
                 data-front={forward || undefined}
+                data-i={i}
                 aria-pressed={ok && forward ? done : undefined}
                 aria-label={
                   !forward
@@ -540,17 +573,31 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
 
         {recording && stop === OUT && !watching && (
           <button ref={watchRef} type="button" className={styles.watch} onClick={openRecording}>
-            <Play size={16} aria-hidden="true" /> Watch the real tool
+            <Play size={14} aria-hidden="true" /> Watch the real tool
           </button>
         )}
 
-        <p className={styles.message} role="status">
-          {message}
-        </p>
+        <div className={styles.words} data-shown={inScene || undefined}>
+          {step && (
+            <p key={stop} className={styles.big} aria-hidden="true">
+              {step.say[0]}
+              <em>{step.say[1]}</em>
+              {step.say[2]}
+            </p>
+          )}
+          {step && (
+            <p key={`d${stop}`} className={styles.small} aria-hidden="true" data-quiet={message ? true : undefined}>
+              {step.detail}
+            </p>
+          )}
+          <p className={styles.message} role="status" data-tone={message === blockedMessage ? "stopped" : undefined}>
+            {message}
+          </p>
+        </div>
 
         {stop > 0 && (
           <nav className={styles.controls} aria-label="Scene steps">
-            <button type="button" className={styles.nav} onClick={back} aria-label="Back">
+            <button type="button" className={styles.back} onClick={back} aria-label="Back">
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
             <ol className={styles.ticks} aria-hidden="true">
@@ -562,19 +609,23 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
               <button
                 ref={nextButtonRef}
                 type="button"
-                className={styles.nav}
+                className={styles.next}
                 onClick={next}
                 aria-label="Next"
-                aria-disabled={stop === APPROVE && !allApproved ? "true" : undefined}
+                aria-disabled={held ? "true" : undefined}
               >
-                <ArrowRight size={20} aria-hidden="true" />
+                <span className={styles.nextLabel} aria-hidden="true">
+                  Next
+                </span>
+                <span className={styles.nextRound}>
+                  <ArrowRight size={20} aria-hidden="true" />
+                </span>
               </button>
             ) : (
               <span className={styles.navSpace} />
             )}
           </nav>
         )}
-        <p className={styles.note}>{madeUpNote}</p>
       </div>
 
       {watching && recording && (
@@ -613,6 +664,9 @@ export function InActionStage({ recording }: { recording: RecordingStep[] | null
 function StillView({ id }: { id?: string }) {
   return (
     <div className={styles.stillView}>
+      <Link href="/" className={styles.stillMark} aria-label="Cavies Studio home">
+        <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" style={{ height: "auto" }} />
+      </Link>
       <h2 id={id} className={styles.stillLine}>
         {sceneLine}
       </h2>
