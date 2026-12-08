@@ -8,7 +8,8 @@ type Pt = { x: number; y: number };
 
 // ---------- the email ----------
 export const EMAIL_PX = { w: 1024, h: 800 };
-/** Where the words the system reads sit on the email's canvas (filled by the first draw). */
+/** Where a thread leaves each word the system reads: the word's right end, where nothing follows it on
+ * its line (filled by the first draw). */
 export const emailAnchors = { address: { x: 0, y: 0 } as Pt, client: { x: 0, y: 0 } as Pt, att: [{ x: 0, y: 0 }, { x: 0, y: 0 }] as Pt[] };
 
 function docIcon(ctx: Ctx, x: number, y: number, tone: string) {
@@ -29,11 +30,11 @@ export function drawEmail(read: number) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, "Email", 48, 70, font(800, 32), L.muted);
-    txt(ctx, email.time, w - 48, 70, font(700, 32), L.muted, "right");
-    txt(ctx, "From", 48, 140, font(700, 34), L.muted);
+    txt(ctx, "Email", 48, 72, font(800, 38), L.muted);
+    txt(ctx, email.time, w - 48, 72, font(700, 38), L.muted, "right");
+    txt(ctx, "From", 48, 140, font(700, 36), L.muted);
     txt(ctx, `${email.from}, ${email.business}`, 170, 140, font(800, 38), L.text);
-    txt(ctx, "To", 48, 192, font(700, 34), L.muted);
+    txt(ctx, "To", 48, 192, font(700, 36), L.muted);
     txt(ctx, email.to, 170, 192, font(800, 38), L.text);
     // the subject, with the address the system reads
     const subjectFont = font(800, 46);
@@ -53,7 +54,7 @@ export function drawEmail(read: number) {
       ctx.fillStyle = L.amber;
       ctx.fillRect(48 + hw, 284, aw, 3);
     }
-    emailAnchors.address = { x: 48 + hw + aw / 2, y: 292 };
+    emailAnchors.address = { x: 48 + hw + aw + 10, y: 256 };
     ctx.fillStyle = L.faint;
     ctx.fillRect(48, 316, w - 96, 2);
     let y = 378;
@@ -81,7 +82,7 @@ export function drawEmail(read: number) {
       ctx.fillStyle = L.amber;
       ctx.fillRect(48, y + 110, cw, 3);
     }
-    emailAnchors.client = { x: 48 + cw, y: y + 88 };
+    emailAnchors.client = { x: 48 + cw + 10, y: y + 88 };
     // the two attachments
     email.attachments.forEach((a, i) => {
       const x = 48 + i * 470;
@@ -109,9 +110,11 @@ export function drawAttachment(name: string) {
 }
 
 // ---------- the proposed job ----------
-export const CARD_PX = { w: 900, h: 800 };
-/** Where each proposed value starts on the card (the threads land there). */
-export const cardAnchors = { number: { x: 44, y: 236 }, address: { x: 44, y: 420 }, client: { x: 44, y: 586 } };
+const CARD_W = 900;
+export const CARD_PX = { w: CARD_W, h: 800 };
+/** Where each proposed value's thread arrives: the card's edge, on the value's line (the number from the
+ * list, on the right; the address and the client from the email, on the left). */
+export const cardAnchors = { number: { x: CARD_W, y: 232 }, address: { x: 0, y: 412 }, client: { x: 0, y: 578 } };
 export function drawCard(confirmed: boolean) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
@@ -120,9 +123,9 @@ export function drawCard(confirmed: boolean) {
     tagPill(ctx, confirmed ? "Confirmed" : "Proposed", w - 44, 36, confirmed ? L.lime : L.amber, 30);
     const figure = confirmed ? L.lime : L.amber;
     const row = (label: string, value: string, source: string, y: number, px: number) => {
-      txt(ctx, label, 44, y, font(700, 32), L.muted);
+      txt(ctx, label, 44, y, font(700, 34), L.muted);
       txt(ctx, value, 44, y + px + 6, font(800, px), figure);
-      txt(ctx, source, w - 44, y, font(600, 30), L.muted, "right");
+      txt(ctx, source, w - 44, y, font(600, 34), L.muted, "right");
     };
     row("Proposal number", proposed.number, "next in the list", 180, 72);
     row("Address", proposed.address, "from the subject", 372, 54);
@@ -181,8 +184,8 @@ export function drawList(made: boolean) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     txt(ctx, "Jobs list", 44, 82, font(800, 52), L.text);
-    txt(ctx, firm, w - 44, 82, font(700, 34), L.muted, "right");
-    ["Number", "Address", "Client"].forEach((s, i) => txt(ctx, s, COLS[i], 160, font(800, 34), L.muted));
+    txt(ctx, firm, w - 44, 82, font(700, 40), L.muted, "right");
+    ["Number", "Address", "Client"].forEach((s, i) => txt(ctx, s, COLS[i], 160, font(800, 40), L.muted));
     ctx.fillStyle = L.faint;
     ctx.fillRect(36, 182, w - 72, 2);
     const street = (a: string) => a.split(",")[0];
@@ -203,7 +206,8 @@ export function drawList(made: boolean) {
       txt(ctx, newRow.client, COLS[2], y, font(800, 46), L.amber);
     }
     listAnchors.made = { x: 40, y: y - 18 };
-    listAnchors.last = { x: COLS[0] + 290, y: y - 92 - 16 };
+    // the last row's right edge: the thread for the next number leaves from there, crossing nothing
+    listAnchors.last = { x: w - 30, y: y - 92 - 16 };
   };
 }
 

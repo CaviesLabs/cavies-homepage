@@ -151,16 +151,20 @@ export function drawPlanLight(ctx: Ctx, w: number, h: number) {
     ctx.arc(X(d.a), y, r, 0, Math.PI / 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    txt(ctx, d.id, X((d.a + d.b) / 2), y - 30, font(700, 20), P.muted, "center");
+    // the door's name beside the tip of its swing, clear of the leaf, the arc and the wall
+    txt(ctx, d.id, X(d.b) + 8, y + 30, font(700, 20), P.muted);
   }
   // the stair: treads and an arrow
   ctx.strokeStyle = P.muted;
   ctx.lineWidth = 2;
   const st = ROOMS.stair;
+  // the treads break round the word, so it touches no line
   for (let i = 1; i < 8; i++) {
     const x = X(st.x + (st.w * i) / 8);
     ctx.beginPath();
     ctx.moveTo(x, Y(st.y));
+    ctx.lineTo(x, Y(st.y + st.h * 0.3));
+    ctx.moveTo(x, Y(st.y + st.h * 0.72));
     ctx.lineTo(x, Y(st.y + st.h));
     ctx.stroke();
   }
@@ -188,8 +192,15 @@ export function drawPlanLight(ctx: Ctx, w: number, h: number) {
   ctx.stroke();
   for (let i = 0; i < 4; i++) ctx.strokeRect(X(600 + i * 2000), Y(1500), px(1600), px(800));
   // room names
-  for (const r of Object.values(ROOMS))
-    if (r.name) txt(ctx, r.name, X(r.x + r.w / 2), Y(r.y + r.h / 2) + 14, font(800, 30), P.muted, "center");
+  // room names, each where no line or fixture is: the office's above its desks, the meeting room's
+  // under its table, the WC's on two lines between its door's swing and its basin
+  const at = (r: R, fy: number) => [X(r.x + r.w / 2), Y(r.y + r.h * fy) + 11] as const;
+  txt(ctx, ROOMS.office.name, ...at(ROOMS.office, 0.26), font(800, 30), P.muted, "center");
+  txt(ctx, ROOMS.corridor.name, ...at(ROOMS.corridor, 0.5), font(800, 30), P.muted, "center");
+  txt(ctx, ROOMS.meeting.name, ...at(ROOMS.meeting, 0.88), font(800, 30), P.muted, "center");
+  txt(ctx, ROOMS.kitchen.name, ...at(ROOMS.kitchen, 0.42), font(800, 30), P.muted, "center");
+  txt(ctx, "ACCESSIBLE", X(7120), Y(6230), font(800, 26), P.muted, "center");
+  txt(ctx, "WC", X(7120), Y(6560), font(800, 26), P.muted, "center");
   // grid lines A to C, 1 to 3
   ctx.setLineDash([22, 10, 4, 10]);
   ctx.strokeStyle = P.faint;

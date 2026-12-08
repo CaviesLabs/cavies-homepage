@@ -254,13 +254,27 @@ const MARK_PAPER: MarkPal = { line: C.markup, label: C.white, tag: C.markup, tag
 const MARK_LIGHT: MarkPal = { line: "#ffe3bd", label: "#000000", tag: "#ffe3bd", tagText: "#ffe3bd", light: true };
 let mp = MARK_PAPER;
 
-function dimLabel(ctx: Ctx, s: string, x: number, y: number) {
+/** The boxes of the labels and tags already placed on this drawing of the markups: a label that would
+ * touch one moves along (down, or up for a tag) until it is clear. */
+let placed: Rect[] = [];
+const touches = (a: Rect) => placed.some((b) => a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y < b.y + b.h + 6 && b.y < a.y + a.h + 6);
+function clear(r: Rect, dy: number, dx = 0) {
+  for (let n = 0; n < 40 && touches(r); n++) {
+    r.y += dy;
+    r.x += dx;
+  }
+  placed.push(r);
+  return r;
+}
+function dimLabel(ctx: Ctx, s: string, x: number, y: number, move = 0) {
   // large enough to read on a phone when the camera rests on the sheet
   ctx.font = font(800, 42);
   const tw = ctx.measureText(s).width + 26;
+  if (move) y = clear({ x: x - tw / 2, y: y - 31, w: tw, h: 62 }, move).y + 31;
+  else placed.push({ x: x - tw / 2, y: y - 31, w: tw, h: 62 });
   if (mp.light) {
     // a gap in the lines (dark on the dark sheet), so the value reads as light and not as a box
-    ctx.fillStyle = "rgba(0,0,0,0.88)";
+    ctx.fillStyle = "#000";
     rr(ctx, x - tw / 2, y - 31, tw, 62, 9);
     ctx.fill();
   } else {
@@ -287,6 +301,7 @@ export function drawMarkupsLight(ctx: Ctx, w: number, h: number) {
 }
 function marksWith(ctx: Ctx, w: number, h: number) {
   ctx.clearRect(0, 0, w, h);
+  placed = [];
   openings.forEach((o: Opening, i) => {
     const r = openingRects[i];
     ctx.strokeStyle = mp.line;
@@ -330,10 +345,11 @@ function marksWith(ctx: Ctx, w: number, h: number) {
     ctx.lineTo(r.x + r.w * 0.5 + 24, r.y + r.h + 36);
     ctx.stroke();
     ctx.setLineDash([]);
-    dimLabel(ctx, `to boundary ${o.boundary} mm`, r.x + r.w * 0.5 + 60, r.y + r.h + 64);
+    dimLabel(ctx, `to boundary ${o.boundary} mm`, r.x + r.w * 0.5 + 60, r.y + r.h + 64, 8);
     // issue tag
-    const tx = r.x - 10;
-    const ty = r.y - 138;
+    const tag = clear({ x: r.x - 10, y: r.y - 138, w: 184, h: 56 }, 0, -10);
+    const tx = tag.x;
+    const ty = tag.y;
     rr(ctx, tx, ty, 184, 56, 28);
     if (mp.light) {
       ctx.strokeStyle = mp.tag;

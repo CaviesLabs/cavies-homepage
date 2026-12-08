@@ -3,18 +3,43 @@
 // the only other state.
 //
 // The world: a phone-shaped pane of glass in the dark, its clock reading 11:47 pm. In, a greeting comes.
-// Wait, two more messages follow; a ring beside the phone fills while the assistant waits and starts
-// again at each message, then completes. Answer, the agent's listing hangs beside the phone and the
-// reply forms, each fact tied by a thread to its line in the listing; a lamp shows it was checked.
-// Your step, a question about commission comes; the assistant hands it to the agent on a card with a
-// suggested reply, and the visitor, as the agent, takes the handover. Out, the agent's reply goes into
-// the phone and a record shows what was answered from the listing and what was handed over.
+// Wait, two more messages follow; a ring on the phone's empty lower half fills while the assistant waits
+// and starts again at each message, then completes. Answer, the agent's listing hangs far behind to the
+// right and the reply forms on the phone, each fact tied by a thread from its line in the listing to the
+// reply's edge; the phone's rim glows to show it was checked. Your step, a question about commission
+// comes; the assistant hands it to the agent on a card that comes forward with a suggested reply, and
+// the visitor, as the agent, takes the handover. Out, the agent's reply goes into the phone and the
+// record comes forward beside it, clear of the phone's clock.
+//
+// One subject at each rest, large: the phone (In, Wait, Answer), the card (Your step), the record (Out).
+// What is not the subject is dim and soft. A face with words stays under the bloom; the light is on rims.
 import * as THREE from "three";
 import { reply } from "@/lib/in-action/reai";
 import { tw } from "../../kit";
 import type { Rect, Shared, Shot, World } from "../../types";
 import type { PressApi } from "../one-press";
-import { AMBER, E, LIME, P, WINE, apply, clamp, flyPose, floor, glassPane, glow, lerp, lightPane, mix, onPane, seal, seg, thread } from "../common";
+import {
+  AMBER,
+  E,
+  LIME,
+  P,
+  WINE,
+  apply,
+  clamp,
+  ending,
+  flyPose,
+  floor,
+  glassPane,
+  glow,
+  lerp,
+  lightPane,
+  mix,
+  onPane,
+  seal,
+  seg,
+  thread,
+  type Pose,
+} from "../common";
 import {
   CARD_PX,
   LIST_PX,
@@ -48,7 +73,7 @@ export type ReaiApi = PressApi;
 
 const PW = 1.6;
 const PH = PW * (PHONE_PX.h / PHONE_PX.w);
-const RW = 1.2;
+const RW = 1.5;
 const RH = RW * (RING_PX.h / RING_PX.w);
 const LW = 2.3;
 const LH = LW * (LIST_PX.h / LIST_PX.w);
@@ -62,13 +87,27 @@ const MSG = [0.62, 1.1, 1.3];
 const WAIT = 0.55;
 const facts = reply.map((r, i) => ({ fact: r.fact, part: i })).filter((r) => r.fact !== undefined) as { fact: number; part: number }[];
 
+/** A shot straight at a pane (its pose), the camera turned by `turn` from square on. */
+const on = (p: Pose, w: number, h: number, rect: Shot["rect"], o: Partial<Shot> & { turn?: number } = {}): Shot => ({
+  at: [p.x, p.y, p.z],
+  yaw: p.ry + (o.turn ?? 0),
+  pitch: 0.05,
+  fit: [w * p.s, h * p.s],
+  rect,
+  ap: 0.06,
+  dim: 1,
+  ...o,
+});
+
 function layout(tall: boolean) {
   if (!tall) {
-    const phone = P(-0.85, 2.3, 0.4, 0.1);
-    const ring = P(0.55, 3.35, 0.7, -0.05);
-    const list = P(1.4, 2.45, -0.2, -0.2);
-    const card = P(0.75, 2.25, 1.4, -0.1);
-    const record = P(1.4, 2.45, 0.15, -0.2);
+    const phone = P(-0.3, 2.45, 0, 0.08);
+    // the ring hangs a little in front of the phone's lower half, which is empty while it waits
+    const ring = P(-0.3 + 0.06, 2.45 - 0.82, 0.22, 0.08);
+    const list = P(3.0, 2.75, -2.6, -0.45);
+    const card = P(0.6, 2.35, 1.7, -0.06);
+    const record = P(1.75, 2.4, 1.0, -0.14);
+    const R: Shot["rect"] = [0.58, 0.04, 0.9, 0.96];
     return {
       phone,
       ring,
@@ -77,20 +116,21 @@ function layout(tall: boolean) {
       record,
       shots: [
         { at: [0.3, 2.4, -1], yaw: 0.15, pitch: 0.14, fit: [9, 5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-        { at: [-0.35, 2.4, 0.4], yaw: 0.12, pitch: 0.06, fit: [3.0, 3.3], rect: [0.5, 0.06, 0.95, 0.8], ap: 0.06, dim: 1 },
-        { at: [-0.3, 2.5, 0.4], yaw: 0.06, pitch: 0.06, fit: [3.0, 3.3], rect: [0.5, 0.06, 0.95, 0.8], ap: 0.06, dim: 1, arc: 0.2 },
-        { at: [0.35, 2.35, 0.1], yaw: 0.02, pitch: 0.06, fit: [4.4, 3.3], rect: [0.36, 0.06, 0.98, 0.72], ap: 0.035, dim: 1, arc: 0.3 },
-        { at: [card.x - 0.3, card.y, card.z], yaw: -0.06, pitch: 0.05, fit: [2.6, 2.2], rect: [0.5, 0.06, 0.95, 0.78], ap: 0.06, dim: 1 },
-        { at: [0.35, 2.35, 0.15], yaw: -0.04, pitch: 0.06, fit: [4.4, 3.3], rect: [0.36, 0.06, 0.98, 0.72], ap: 0.035, dim: 1, arc: 0.3 },
-        { at: [0.3, 2.4, -1.5], yaw: -0.2, pitch: 0.3, fit: [10, 6], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 0.8 },
+        on(phone, PW, PH, R, { turn: 0.04 }),
+        on(phone, PW, PH, R, { turn: -0.04, arc: 0.15 }),
+        on(phone, PW, PH, [0.57, 0.04, 0.86, 0.96], { turn: -0.16, ap: 0.065, arc: 0.2 }),
+        on(card, CW, CH, [0.56, 0.06, 0.94, 0.86], { turn: -0.02, ap: 0.065 }),
+        on(record, KW, KH, [0.52, 0.08, 0.96, 0.84], { turn: -0.03, ap: 0.055, arc: 0.3 }),
+        { at: [0.3, 2.4, -1.5], yaw: -0.2, pitch: 0.3, fit: [10, 6], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
     };
   }
-  const phone = P(0, 2.2, 0, 0.02);
-  const ring = P(0, 4.0, 0.25, 0);
-  const list = P(0, 3.55, 0.6, 0);
-  const card = P(0, 2.4, 0.9, 0);
-  const record = P(0, 4.0, 0.65, 0);
+  const phone = P(0, 2.4, 0, 0.03);
+  const ring = P(0, 2.4 - 0.82, 0.25, 0.03, 1.5);
+  const list = P(2.9, 4.3, -2.8, -0.35);
+  const card = P(0, 2.3, 1.7, 0);
+  const record = P(0, 1.75, 1.3, 0);
+  const R: Shot["rect"] = [0.04, 0.12, 0.96, 0.62];
   return {
     phone,
     ring,
@@ -99,12 +139,12 @@ function layout(tall: boolean) {
     record,
     shots: [
       { at: [0, 2.6, -1], yaw: 0.12, pitch: 0.14, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-      { at: [0, 2.45, 0.1], yaw: 0.06, pitch: 0.06, fit: [1.8, 3.7], rect: [0.04, 0.12, 0.96, 0.63], ap: 0.06, dim: 1 },
-      { at: [0, 2.45, 0.1], yaw: 0.03, pitch: 0.06, fit: [1.8, 3.7], rect: [0.04, 0.12, 0.96, 0.63], ap: 0.06, dim: 1, arc: 0.2 },
-      { at: [0, 2.72, 0.3], yaw: 0.02, pitch: 0.06, fit: [2.4, 3.75], rect: [0.04, 0.1, 0.96, 0.63], ap: 0.035, dim: 1, arc: 0.3 },
-      { at: [card.x, card.y, card.z], yaw: -0.03, pitch: 0.05, fit: [CW, CH], rect: [0.04, 0.12, 0.96, 0.6], ap: 0.065, dim: 1 },
-      { at: [0, 2.9, 0.3], yaw: -0.02, pitch: 0.06, fit: [2.4, 4.05], rect: [0.04, 0.1, 0.96, 0.63], ap: 0.035, dim: 1, arc: 0.3 },
-      { at: [0, 2.6, -1.5], yaw: -0.2, pitch: 0.3, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 0.8 },
+      on(phone, PW, PH, R, { turn: 0.03 }),
+      on(phone, PW, PH, R, { turn: -0.03, arc: 0.15 }),
+      on(phone, PW, PH, R, { turn: -0.08, ap: 0.065, arc: 0.2 }),
+      on(card, CW, CH, R, { ap: 0.065 }),
+      on(record, KW, KH, [0.04, 0.3, 0.96, 0.62], { ap: 0.055, arc: 0.3 }),
+      { at: [0, 2.6, -1.5], yaw: -0.2, pitch: 0.3, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
   };
 }
@@ -139,6 +179,8 @@ export function createWorld(s: Shared): World<ReaiApi> {
   const A = new THREE.Vector3();
   const B = new THREE.Vector3();
   const fly = new THREE.Vector3();
+  const leave = new THREE.Vector3();
+  const arrive = new THREE.Vector3();
   let L: Layout = layout(s.view.tall);
   let pressed = false;
   let pressedAt = -10;
@@ -146,7 +188,8 @@ export function createWorld(s: Shared): World<ReaiApi> {
   const place = (p: number) => {
     const now = s.view.now;
     const tall = s.view.tall;
-    ground.place(lerp(0.45, 0.85, tw(p, 0, 0.8)));
+    const end = ending(p, STEPS);
+    ground.place(lerp(0.45, 0.85, tw(p, 0, 0.8)) * lerp(1, 0.5, 1 - end));
 
     // ---------- the phone: what it shows at this p ----------
     const st: PhoneState = {
@@ -164,19 +207,19 @@ export function createWorld(s: Shared): World<ReaiApi> {
     }
     const kPhone = tw(p, 0.1, 0.55, E.out);
     apply(phone.g, mix({ ...L.phone, z: L.phone.z - 1.4, s: 0.85 }, L.phone, kPhone));
-    // the phone steps back while the handover is the visitor's (a veil on the phone)
-    const back = tw(p, 3.35, 3.7) * (1 - tw(p, 4.05, 4.35));
-    const phoneFace = lerp(1, tall ? 0.12 : 0.45, back);
+    // the phone steps back once the handover is the visitor's, and stays back while the record shows
+    const phoneFace = lerp(1, 0.12, tw(p, 3.35, 3.7));
     const msgFlash = MSG.reduce((a, m) => a + Math.exp(-Math.abs(p - m) * 16) * (p >= m ? 1 : 0), 0);
     lightPane(phone, {
-      gain: 1.2 * phoneFace,
+      gain: phoneFace * end,
       opacity: seg(p, 0.1, 0.3),
-      rim: st.sent ? LIME : AMBER,
-      rimK: 0.55 + 0.8 * msgFlash + 1.0 * Math.exp(-Math.abs(p - 4.3) * 12),
+      rim: st.sent ? LIME : st.checked && p < 3.2 ? LIME : AMBER,
+      rimK: 0.55 + 0.8 * msgFlash + 1.4 * Math.exp(-Math.abs(p - 2.9) * 8) * (st.checked ? 1 : 0) + 1.0 * Math.exp(-Math.abs(p - 4.3) * 12),
       now,
     });
+    // the clock's glow sits behind the glass: a halo round the phone's top, never on its words
     onPane(phone, PHONE_PX.w, PHONE_PX.h, PHONE_PX.w / 2, 90, A);
-    clockGlow.set(A.x, A.y, A.z + 0.04, 1.6, 0.32 * seg(p, 0.2, 0.6) * (1 - 0.6 * tw(p, 2.0, 2.4)) * phoneFace);
+    clockGlow.set(A.x, A.y, A.z - 0.12, 2.2, 0.3 * seg(p, 0.2, 0.6) * (1 - 0.6 * tw(p, 2.0, 2.4)) * end);
 
     // ---------- Wait: the ring fills, and starts again at each message ----------
     const last = MSG.filter((m) => p >= m).pop();
@@ -188,17 +231,17 @@ export function createWorld(s: Shared): World<ReaiApi> {
       ringTex.redraw(drawRing(fill, done));
     }
     const kRing = tw(p, 0.55, 0.75);
-    apply(ring.g, mix({ ...L.ring, y: L.ring.y - 0.3, s: 0.8 }, L.ring, kRing));
+    apply(ring.g, mix({ ...L.ring, y: L.ring.y - 0.3, s: L.ring.s * 0.8 }, L.ring, kRing));
     lightPane(ring, {
-      gain: 1.3,
-      opacity: seg(kRing, 0, 0.4) * (1 - tw(p, 2.1, 2.4)),
+      gain: 1,
+      opacity: seg(kRing, 0, 0.4) * (1 - tw(p, 2.05, 2.3)),
       rim: done ? LIME : AMBER,
       rimK: 0.5 + 1.2 * msgFlash + 1.2 * Math.exp(-Math.abs(p - (MSG[2] + WAIT)) * 14),
       now,
       seed: 1,
     });
 
-    // ---------- Answer: the listing, the reply, a thread for each fact, the lamp ----------
+    // ---------- Answer: the listing far behind, the reply, a thread for each fact ----------
     const kList = tw(p, 2.05, 2.4);
     apply(list.g, mix({ ...L.list, z: L.list.z - 1.2, s: 0.85 }, L.list, kList));
     const lk = String(p >= 2.4);
@@ -206,9 +249,13 @@ export function createWorld(s: Shared): World<ReaiApi> {
       listKey = lk;
       listTex.redraw(drawListing(p >= 2.4));
     }
-    // it goes once the question it cannot answer comes (the card would show it through the glass)
-    lightPane(list, { gain: 1.2, opacity: seg(kList, 0, 0.3) * (1 - tw(p, 3.2, 3.45)), rimK: 0.5, now, seed: 2 });
+    // a source, not the subject: dim and soft; it goes once the question it cannot answer comes
+    lightPane(list, { gain: 0.3, opacity: seg(kList, 0, 0.3) * (1 - tw(p, 3.2, 3.45)), rimK: 0.5, now, seed: 2 });
     const tone = st.checked ? LIME : AMBER;
+    // each thread leaves its listing line's left edge and arrives at the reply box's right edge, on the
+    // fact's line: it crosses no label and no word of the reply
+    leave.set(-0.5, 0, 0.1);
+    arrive.set(tall ? 0.7 : 0.6, tall ? 0.25 : 0.05, 0);
     facts.forEach((f, j) => {
       const k = tw(p, 2.45 + 0.1 * j, 2.65 + 0.1 * j) * (1 - tw(p, 3.15, 3.4));
       const a = listAnchors[f.fact];
@@ -216,10 +263,11 @@ export function createWorld(s: Shared): World<ReaiApi> {
       if (!a || !b || st.reply <= f.part) return threads[j].set(A, A, 0, 0, tone);
       onPane(list, LIST_PX.w, LIST_PX.h, a.x, a.y, A);
       onPane(phone, PHONE_PX.w, PHONE_PX.h, b.x, b.y, B);
-      threads[j].set(A, B, k, 0.95, tone, new THREE.Vector3(0, 0.15, 0.45));
+      threads[j].set(A, B, k, 0.8, tone, leave, arrive);
     });
+    // the check: a lime glow behind the phone, round its edge by the reply, not on the reply's words
     onPane(phone, PHONE_PX.w, PHONE_PX.h, phoneAnchors.reply.x, phoneAnchors.reply.y, A);
-    lamp.set(A.x, A.y, A.z + 0.06, 2.4, st.checked ? (0.22 + 0.9 * Math.exp(-(p - 2.85) * 9)) * (1 - tw(p, 3.1, 3.4)) : 0);
+    lamp.set(A.x, A.y, A.z - 0.14, 2.6, st.checked ? (0.2 + 0.6 * Math.exp(-(p - 2.85) * 9)) * (1 - tw(p, 3.1, 3.4)) : 0);
 
     // ---------- Your step: the commission question, handed to the agent on a card ----------
     const ck = String(pressed && p > 3.5);
@@ -238,15 +286,16 @@ export function createWorld(s: Shared): World<ReaiApi> {
     const since = now - pressedAt;
     const showPressed = pressed && p > 3.5;
     lightPane(card, {
-      gain: 1.25,
+      gain: 1,
       opacity: seg(kCard, 0, 0.35) * (1 - seg(kGo, 0.6, 1)),
       rim: showPressed ? LIME : WINE,
       rimK: 0.7 + (showPressed ? 0.3 : 0) + (since < 1.2 ? Math.exp(-since * 2.2) * 1.4 : 0) + kGo,
       now,
       seed: 3,
     });
+    // the seal's ripple spreads behind the card: its light rings the card's edge, not its words
     ripple(showPressed && kGo === 0 ? since : -1, 4.2);
-    streak.set(card.g.position.x, card.g.position.y, card.g.position.z, 2.2 * (1 - kGo) + 0.4, kGo > 0 && kGo < 1 ? 1.1 * Math.sin(kGo * Math.PI) : 0);
+    streak.set(card.g.position.x, card.g.position.y, card.g.position.z - 0.1, 2.2 * (1 - kGo) + 0.4, kGo > 0 && kGo < 1 ? 1.1 * Math.sin(kGo * Math.PI) : 0);
 
     // ---------- Out: the record ----------
     const kRec = tw(p, 4.3, 4.65);
@@ -256,7 +305,7 @@ export function createWorld(s: Shared): World<ReaiApi> {
       recordShown = shown;
       recordTex.redraw(drawRecord(shown));
     }
-    lightPane(rec, { gain: 1.2, opacity: seg(kRec, 0, 0.3), rim: LIME, rimK: 0.5, now, seed: 4 });
+    lightPane(rec, { gain: end, opacity: seg(kRec, 0, 0.3), rim: LIME, rimK: 0.5, now, seed: 4 });
   };
 
   return {

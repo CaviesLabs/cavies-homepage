@@ -92,16 +92,23 @@ export function glassPane(s: Shared, map: THREE.Texture, w: number, h: number, r
 }
 export type Pane = ReturnType<typeof glassPane>;
 
-/** Sets a pane's light for this frame: how bright its face is, how much shows, its rim. */
+/** Sets a pane's light for this frame: how bright its face is, how much shows, its rim. A face with
+ * words on it stays under the lens's bloom (1.0), so its words never wash out in their own glow: the rim
+ * carries the light. */
 export function lightPane(p: Pane, o: { gain: number; opacity: number; rim?: THREE.Color; rimK?: number; now: number; seed?: number }) {
   const u = p.mat.uniforms;
-  u.gain.value = o.gain;
+  u.gain.value = Math.min(o.gain, 1.0);
   u.opacity.value = o.opacity;
   (u.rim.value as THREE.Color).copy(o.rim ?? AMBER);
   u.rimK.value = o.rimK ?? 0.6;
   u.glint.value = 0.5 + 0.45 * Math.sin(o.now * 0.3 + (o.seed ?? 0) * 1.9);
   p.g.visible = o.opacity > 0.002;
 }
+
+/** The end of an example: the scene's faces go dark under the end's words (their rims stay), so none of
+ * its words can be read behind the page's. A factor for a pane's gain, 1 until the scene's last step is
+ * left. */
+export const ending = (p: number, steps: number) => lerp(1, 0, seg(p, steps + 0.1, steps + 0.55));
 
 /** A point on a pane, from its canvas pixels (px of a cw x ch canvas), in the root's coordinates. */
 export function onPane(p: Pane, cw: number, ch: number, px: number, py: number, out: THREE.Vector3) {
@@ -114,11 +121,20 @@ export function onPane(p: Pane, cw: number, ch: number, px: number, py: number, 
 export function thread(s: Shared) {
   const t = threadMesh();
   s.root.add(t.mesh);
-  const set = (a: THREE.Vector3, b: THREE.Vector3, k: number, intensity: number, color: THREE.Color, bow = new THREE.Vector3(0, 0, 0.6)) => {
+  /** bow: how the thread leaves a; bowB, how it arrives at b (the same as bow if not given). */
+  const set = (
+    a: THREE.Vector3,
+    b: THREE.Vector3,
+    k: number,
+    intensity: number,
+    color: THREE.Color,
+    bow = new THREE.Vector3(0, 0, 0.6),
+    bowB?: THREE.Vector3,
+  ) => {
     const u = t.u;
     (u.p0.value as THREE.Vector3).copy(a);
     (u.p1.value as THREE.Vector3).copy(a).add(bow);
-    (u.p2.value as THREE.Vector3).copy(b).add(bow);
+    (u.p2.value as THREE.Vector3).copy(b).add(bowB ?? bow);
     (u.p3.value as THREE.Vector3).copy(b);
     u.to.value = clamp(k);
     (u.color.value as THREE.Color).copy(color);
@@ -129,10 +145,11 @@ export function thread(s: Shared) {
   return { ...t, set };
 }
 
-/** The seal: a ring of lime light that ripples out from a pane when the visitor presses. */
+/** The seal: a ring of lime light that ripples out from a pane when the visitor presses. It spreads
+ * just behind the pane, so its light shows round the pane's edge and never over its words. */
 export function seal(parent: THREE.Object3D, color: THREE.ColorRepresentation = LIME) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial(color, 0.5));
-  m.position.z = 0.02;
+  m.position.z = -0.04;
   m.renderOrder = 7;
   m.visible = false;
   parent.add(m);

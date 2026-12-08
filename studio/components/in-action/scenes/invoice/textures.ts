@@ -23,18 +23,35 @@ type Pt = { x: number; y: number };
 
 // ---------- the sheet of clients ----------
 export const SHEET_PX = { w: 1200, h: 720 };
-const SC = [44, 250, 560, 830];
 const rowY = (i: number) => 262 + i * 100;
-/** Where the due row's code and date sit (the threads leave from there), and the row's middle. */
-export const sheetAnchors = { code: { x: SC[0] + 60, y: rowY(due) - 16 } as Pt, date: { x: SC[3] + 150, y: rowY(due) - 16 } as Pt, row: { x: 600, y: rowY(due) - 16 } as Pt };
-/** moved: the due row shows its next date. */
+/** Where the threads leave the due row: the left edge of its band for the code, the right edge for the
+ * date (so they cross no word of the sheet on the way out), and the row's middle. */
+export const sheetAnchors = { code: { x: 30, y: rowY(due) - 18 } as Pt, date: { x: SHEET_PX.w - 30, y: rowY(due) - 18 } as Pt, row: { x: 600, y: rowY(due) - 16 } as Pt };
+const HEAD_F = font(800, 40);
+const ROW_F = font(800, 48);
+const PILL_PX = 30;
+/** moved: the due row shows its next date. The columns are measured, and "Due" has a column of its own
+ * after the date, so it never sits on a value. */
 export function drawSheet(rowsShown: number, moved: boolean) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     txt(ctx, "Clients", 44, 84, font(800, 54), L.text);
-    txt(ctx, `Today: ${today}`, w - 44, 84, font(700, 36), L.muted, "right");
-    ["Code", "How often", "Amount", "Next date"].forEach((s, i) => txt(ctx, s, SC[i], 168, font(800, 34), L.muted));
+    txt(ctx, `Today: ${today}`, w - 44, 84, font(700, 40), L.muted, "right");
+    const heads = ["Code", "How often", "Amount", "Next date"];
+    const cells = sheetRows.map((r) => [r.code, r.often, r.amount, r.next]);
+    const width = (s: string, f: string) => {
+      ctx.font = f;
+      return ctx.measureText(s).width;
+    };
+    const colW = heads.map((hd, i) => Math.max(width(hd, HEAD_F), ...cells.map((c) => width(c[i], ROW_F)), width(nextDate, ROW_F) * (i === 3 ? 1 : 0)));
+    ctx.font = font(800, PILL_PX);
+    const pillW = ctx.measureText("Due").width + PILL_PX * 1.3;
+    // the space left over goes between the columns, evenly
+    const spare = (w - 88 - pillW - colW.reduce((a, b) => a + b, 0)) / 4;
+    const xs = [44];
+    for (let i = 1; i < 4; i++) xs.push(xs[i - 1] + colW[i - 1] + spare);
+    heads.forEach((s, i) => txt(ctx, s, xs[i], 168, HEAD_F, L.muted));
     ctx.fillStyle = L.faint;
     ctx.fillRect(36, 190, w - 72, 2);
     sheetRows.slice(0, rowsShown).forEach((r, i) => {
@@ -47,24 +64,24 @@ export function drawSheet(rowsShown: number, moved: boolean) {
       }
       const tone = i === due ? (moved ? L.lime : L.amber) : L.text;
       const f = font(i === due ? 800 : 700, 48);
-      txt(ctx, r.code, SC[0], y, f, tone);
-      txt(ctx, r.often, SC[1], y, f, tone);
-      txt(ctx, r.amount, SC[2], y, f, tone);
-      txt(ctx, i === due && moved ? nextDate : r.next, SC[3], y, f, tone);
-      if (isDue) tagPill(ctx, "Due", w - 40, y - 52, L.amber, 26);
+      txt(ctx, r.code, xs[0], y, f, tone);
+      txt(ctx, r.often, xs[1], y, f, tone);
+      txt(ctx, r.amount, xs[2], y, f, tone);
+      txt(ctx, i === due && moved ? nextDate : r.next, xs[3], y, f, tone);
+      if (isDue) tagPill(ctx, "Due", w - 44, y - 50, L.amber, PILL_PX);
     });
   };
 }
 
 // ---------- the invoice number, part by part ----------
 export const NUMBER_PX = { w: 1200, h: 280 };
-/** Where each part sits on the strip (its middle, at the foot of the figures). */
+/** Where each part's thread arrives: the strip's bottom edge, under the part. */
 export const partAnchors: Pt[] = parts.map(() => ({ x: 0, y: 0 }));
 export function drawNumber(shown: number) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, "Invoice number", 44, 70, font(800, 36), L.muted);
+    txt(ctx, "Invoice number", 44, 72, font(800, 42), L.muted);
     const f = font(800, 96);
     ctx.font = f;
     const dash = ctx.measureText("-").width;
@@ -76,7 +93,7 @@ export function drawNumber(shown: number) {
         txt(ctx, p.text, x, 200, f, i === 0 ? L.text : L.amber);
         if (i < parts.length - 1 && i + 1 < shown) txt(ctx, "-", x + widths[i], 200, f, L.muted);
       } else dashed(ctx, x - 4, 112, widths[i] + 8, 108, 12);
-      partAnchors[i] = { x: x + widths[i] / 2, y: 226 };
+      partAnchors[i] = { x: x + widths[i] / 2, y: h };
       x += widths[i] + dash;
     });
   };
@@ -91,9 +108,9 @@ export function drawRegister(state: number) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     txt(ctx, "Register", 44, 84, font(800, 54), L.text);
-    txt(ctx, "Invoices", w - 44, 84, font(700, 36), L.muted, "right");
-    txt(ctx, "Number", 44, 166, font(800, 34), L.muted);
-    txt(ctx, "Status", 820, 166, font(800, 34), L.muted);
+    txt(ctx, "Invoices", w - 44, 84, font(700, 40), L.muted, "right");
+    txt(ctx, "Number", 44, 166, font(800, 40), L.muted);
+    txt(ctx, "Status", 820, 166, font(800, 40), L.muted);
     ctx.fillStyle = L.faint;
     ctx.fillRect(36, 188, w - 72, 2);
     registerRows.forEach((r, i) => {
@@ -101,10 +118,11 @@ export function drawRegister(state: number) {
       txt(ctx, r.number, 44, y, font(700, 50), L.text);
       txt(ctx, r.status, 820, y, font(700, 46), L.muted);
     });
-    // the last number used: its sequence is where the next one comes from
-    ctx.font = font(700, 50);
-    const seqX = 44 + ctx.measureText(registerRows[1].number.slice(0, -3)).width;
-    regAnchors.last = { x: seqX + ctx.measureText("006").width / 2, y: 262 + 96 + 14 };
+    // the last number used is where the next one comes from: its thread leaves the row's left edge
+    regAnchors.last = { x: 30, y: 262 + 96 - 18 };
+    ctx.fillStyle = "rgba(255,197,126,0.10)";
+    rr(ctx, 30, 262 + 96 - 66, w - 60, 94, 14);
+    ctx.fill();
     const y = 262 + 2 * 96;
     regAnchors.made = { x: w / 2, y: y - 18 };
     if (state === 0) {
@@ -116,7 +134,7 @@ export function drawRegister(state: number) {
     rr(ctx, 30, y - 66, w - 60, 94, 14);
     ctx.fill();
     txt(ctx, invoiceNumber, 44, y, font(800, 50), sent ? L.lime : L.amber);
-    tagPill(ctx, sent ? "Sent" : "Draft", 820, y - 54, sent ? L.lime : L.amber, 32, "left");
+    tagPill(ctx, sent ? "Sent" : "Draft", 820, y - 56, sent ? L.lime : L.amber, 38, "left");
   };
 }
 
@@ -170,13 +188,13 @@ export function drawDraft(state: "forming" | "draft" | "sent") {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, "Email", 48, 76, font(800, 34), L.muted);
+    txt(ctx, "Email", 48, 76, font(800, 38), L.muted);
     const sent = state === "sent";
-    tagPill(ctx, sent ? "Sent" : "Draft: not sent", w - 48, 30, sent ? L.lime : L.amber, 30);
-    txt(ctx, "To", 48, 160, font(700, 34), L.muted);
+    tagPill(ctx, sent ? "Sent" : "Draft: not sent", w - 48, 26, sent ? L.lime : L.amber, 36);
+    txt(ctx, "To", 48, 160, font(700, 38), L.muted);
     txt(ctx, draftEmail.to, 150, 160, font(800, 40), L.text);
-    txt(ctx, "Subject", 48, 226, font(700, 34), L.muted);
-    txt(ctx, draftEmail.subject, 190, 226, font(800, 40), L.text);
+    txt(ctx, "Subject", 48, 226, font(700, 38), L.muted);
+    txt(ctx, draftEmail.subject, 232, 226, font(800, 40), L.text);
     ctx.fillStyle = L.faint;
     ctx.fillRect(48, 262, w - 96, 2);
     draftEmail.body.forEach((line, i) => txt(ctx, line, 48, 334 + i * 56, font(600, 40), L.text));

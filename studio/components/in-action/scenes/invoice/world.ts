@@ -3,18 +3,41 @@
 // the only other state.
 //
 // The world: a sheet of clients hangs in the dark as lines of light; one row is due and glows. Number,
-// the invoice number builds part by part on a strip of glass, each part tied by a thread to its source:
-// the row's code and date, the register's last number. Made, the template fills and becomes a page of
-// paper, the invoice; a Draft row joins the register; an email is drafted and the PDF flies into it.
-// Your step, the camera closes on the draft. Out, the email goes, the register's row turns to Sent and
-// the sheet's row moves on to its next date.
+// the camera rises close on the invoice number as it builds part by part on a strip of glass above the
+// sheet, each part tied by a thread that runs off the frame to its source: the row's code and date, the
+// register's last number. Made, the camera goes back and to the left, close on the template as it fills
+// and becomes a page of paper, the invoice; a Draft row joins the register and an email is drafted with
+// the PDF in it, out of view. Your step, the camera comes forward, close on the draft. Out, the email
+// goes, and the camera goes deep to the right, close on the register's row as it turns to Sent.
+//
+// One subject at each rest, large: the sheet, the number, the invoice, the draft, the register. What is
+// not the subject is dim and soft. A face with words stays under the bloom; the light is on rims.
 import * as THREE from "three";
 import { parts } from "@/lib/in-action/invoice";
 import { glowPaperMaterial } from "../../fx";
 import { rrPlane, tw } from "../../kit";
 import type { Rect, Shared, Shot, World } from "../../types";
 import type { PressApi } from "../one-press";
-import { AMBER, E, LIME, P, apply, flyPose, floor, glassPane, glow, lerp, lightPane, mix, onPane, seal, seg, thread } from "../common";
+import {
+  AMBER,
+  E,
+  LIME,
+  P,
+  apply,
+  ending,
+  flyPose,
+  floor,
+  glassPane,
+  glow,
+  lerp,
+  lightPane,
+  mix,
+  onPane,
+  seal,
+  seg,
+  thread,
+  type Pose,
+} from "../common";
 import {
   CHIP_PX,
   DRAFT_PX,
@@ -43,7 +66,7 @@ const FLIGHT: [number, number][] = [
   [0, 0.4],
   [0, 0.4],
   [0, 0.8],
-  [0, 0.5],
+  [0.15, 0.6],
   [0, 0.9],
 ];
 export const SEND = 4;
@@ -62,14 +85,27 @@ const DH = DW * (DRAFT_PX.h / DRAFT_PX.w);
 const CHW = 0.9; // the PDF as it flies into the email
 const CHH = CHW * (84 / 620);
 
+/** A shot straight at a pane (its pose), the camera turned by `turn` from square on. */
+const on = (p: Pose, w: number, h: number, rect: Shot["rect"], o: Partial<Shot> & { turn?: number } = {}): Shot => ({
+  at: [p.x, p.y, p.z],
+  yaw: p.ry + (o.turn ?? 0),
+  pitch: 0.05,
+  fit: [w * p.s, h * p.s],
+  rect,
+  ap: 0.06,
+  dim: 1,
+  ...o,
+});
+
 function layout(tall: boolean) {
   if (!tall) {
-    const sheet = P(0, 2.3, 0, 0.05);
-    const strip = P(0.65, 3.75, 0.9, -0.03);
-    const reg = P(3.05, 2.55, -1.1, -0.28);
-    const page = P(-2.55, 2.5, -0.5, 0.28);
-    const draft = P(0.75, 2.35, 1.4, -0.08);
-    const away = P(5.5, 5.5, -6, -0.4, 0.2);
+    const sheet = P(0, 2.4, 0, 0.08);
+    // left of the sheet: with the number framed on the right, the sheet falls right too, clear of the words
+    const strip = P(-0.7, 4.05, 1.5, -0.04);
+    const reg = P(3.6, 2.45, -2.4, -0.32);
+    const page = P(-2.8, 2.6, -1.9, 0.34);
+    const draft = P(0.9, 2.35, 1.7, -0.08);
+    const away = P(6.5, 5.5, -7, -0.4, 0.2);
     return {
       sheet,
       strip,
@@ -79,21 +115,23 @@ function layout(tall: boolean) {
       away,
       shots: [
         { at: [0, 2.4, -1], yaw: 0.15, pitch: 0.14, fit: [9, 5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-        { at: [sheet.x, sheet.y, sheet.z], yaw: 0.1, pitch: 0.06, fit: [SW, SH], rect: [0.48, 0.08, 0.95, 0.72], ap: 0.06, dim: 1 },
-        { at: [1.3, 3.0, 0.1], yaw: 0.02, pitch: 0.06, fit: [5.2, 2.4], rect: [0.36, 0.05, 0.97, 0.7], ap: 0.04, dim: 1, arc: 0.3 },
-        { at: [0.15, 2.5, 0.1], yaw: 0.04, pitch: 0.06, fit: [6.6, 2.5], rect: [0.34, 0.06, 0.98, 0.7], ap: 0.035, dim: 1, arc: 0.4 },
-        { at: [draft.x, draft.y, draft.z], yaw: -0.08, pitch: 0.05, fit: [DW, DH], rect: [0.55, 0.06, 0.93, 0.78], ap: 0.065, dim: 1 },
-        { at: [1.45, 2.45, -0.5], yaw: 0.0, pitch: 0.07, fit: [5.4, 2.2], rect: [0.36, 0.08, 0.97, 0.7], ap: 0.035, dim: 1, arc: 0.4 },
-        { at: [0, 2.4, -1.5], yaw: -0.2, pitch: 0.3, fit: [10, 6], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 0.8 },
+        on(sheet, SW, SH, [0.44, 0.07, 0.97, 0.8], { turn: 0.03 }),
+        on(strip, NW, NH, [0.38, 0.14, 0.97, 0.5], { turn: 0.02, pitch: 0.02, ap: 0.07, arc: 0.3 }),
+        on(page, IW, IH, [0.6, 0.04, 0.9, 0.96], { turn: 0.02, ap: 0.07, arc: 0.4 }),
+        on(draft, DW, DH, [0.55, 0.06, 0.95, 0.84], { turn: 0, ap: 0.065 }),
+        on(reg, RW, RH, [0.42, 0.06, 0.97, 0.76], { turn: 0.04, ap: 0.05, arc: 0.4 }),
+        { at: [0.4, 2.4, -1.5], yaw: -0.2, pitch: 0.3, fit: [11, 6], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
     };
   }
-  const sheet = P(0, 1.85, 0, 0.03);
-  const strip = P(0, 3.3, 0.7, 0);
-  const reg = P(0, 4.6, -0.9, -0.03);
-  const page = P(-0.05, 4.2, 0.2, 0.06);
-  const draft = P(0, 1.95, 1.3, -0.02);
-  const away = P(1.8, 8, -6, -0.2, 0.2);
+  const sheet = P(0, 2.4, 0, 0.03);
+  const strip = P(0, 4.0, 1.4, 0);
+  const reg = P(0.4, 4.5, -2.6, -0.06);
+  const page = P(-0.6, 2.7, -1.9, 0.08);
+  // in front of where the camera stands for the invoice, so it is never between the lens and the page
+  const draft = P(0, 2.35, 3.1, 0);
+  const away = P(2.4, 8, -6, -0.2, 0.2);
+  const R: Shot["rect"] = [0.03, 0.12, 0.97, 0.62];
   return {
     sheet,
     strip,
@@ -103,12 +141,12 @@ function layout(tall: boolean) {
     away,
     shots: [
       { at: [0, 2.6, -1], yaw: 0.12, pitch: 0.14, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-      { at: [sheet.x, sheet.y, sheet.z], yaw: 0.06, pitch: 0.06, fit: [SW, SH], rect: [0.04, 0.14, 0.96, 0.6], ap: 0.06, dim: 1 },
-      { at: [0, 3.2, 0], yaw: 0.02, pitch: 0.06, fit: [2.65, 4.2], rect: [0.04, 0.1, 0.96, 0.63], ap: 0.04, dim: 1, arc: 0.3 },
-      { at: [0, 3.1, 0.7], yaw: 0.02, pitch: 0.06, fit: [2.2, 4.1], rect: [0.04, 0.1, 0.96, 0.63], ap: 0.035, dim: 1, arc: 0.4 },
-      { at: [draft.x, draft.y, draft.z], yaw: -0.03, pitch: 0.05, fit: [DW, DH], rect: [0.04, 0.12, 0.96, 0.6], ap: 0.065, dim: 1 },
-      { at: [0, 3.25, -0.45], yaw: 0.0, pitch: 0.06, fit: [2.7, 4.1], rect: [0.04, 0.1, 0.96, 0.63], ap: 0.035, dim: 1, arc: 0.4 },
-      { at: [0, 2.6, -1.5], yaw: -0.2, pitch: 0.3, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 0.8 },
+      on(sheet, SW, SH, [0.03, 0.16, 0.97, 0.6], { turn: 0.02 }),
+      on(strip, NW, NH, [0.02, 0.26, 0.98, 0.46], { pitch: 0.02, ap: 0.07, arc: 0.3 }),
+      on(page, IW, IH, R, { turn: 0.02, ap: 0.07, arc: 0.4 }),
+      on(draft, DW, DH, R, { ap: 0.065 }),
+      on(reg, RW, RH, [0.03, 0.16, 0.97, 0.6], { turn: 0.02, ap: 0.05, arc: 0.4 }),
+      { at: [0, 2.6, -1.5], yaw: -0.2, pitch: 0.3, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
   };
 }
@@ -147,14 +185,16 @@ export function createWorld(s: Shared): World<InvoiceApi> {
   const A = new THREE.Vector3();
   const B = new THREE.Vector3();
   const fly = new THREE.Vector3();
+  const out = new THREE.Vector3();
+  const up = new THREE.Vector3(0, -0.6, 0);
   let L: Layout = layout(s.view.tall);
   let pressed = false;
   let pressedAt = -10;
 
   const place = (p: number) => {
     const now = s.view.now;
-    const tall = s.view.tall;
-    ground.place(lerp(0.5, 0.9, tw(p, 0, 0.8)));
+    const end = ending(p, STEPS);
+    ground.place(lerp(0.5, 0.9, tw(p, 0, 0.8)) * lerp(1, 0.5, 1 - end));
 
     // ---------- In: the sheet, one row due ----------
     const kIn = tw(p, 0.15, 0.6, E.out);
@@ -166,12 +206,13 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       sheetKey = key;
       sheetTex.redraw(drawSheet(rows, moved));
     }
-    // the sheet is the subject at In and Out; a source at Number; quiet while the invoice is made
-    const sheetFace = p < 2.15 ? 1 : p < 4.3 ? (tall ? 0.06 : 0.25) : 1;
-    lightPane(sheet, { gain: 1.2 * sheetFace, opacity: seg(p, 0.1, 0.3), rimK: 0.5, now });
+    // the subject at In; a source at Number; far and quiet after
+    const sheetFace = p < 1.2 ? 1 : p < 2.15 ? 0.3 : 0.14;
+    lightPane(sheet, { gain: sheetFace * end, opacity: seg(p, 0.1, 0.3), rimK: 0.5, now });
     onPane(sheet, SHEET_PX.w, SHEET_PX.h, sheetAnchors.row.x, sheetAnchors.row.y, A);
     const pulse = 0.85 + 0.15 * Math.sin(now * 3);
-    rowGlow.set(A.x, A.y, A.z + 0.05, 2.8, (0.3 * tw(p, 0.7, 0.95) * pulse) * (p < 2.15 ? 1 : 0.25) + 0.4 * Math.exp(-Math.abs(p - 4.65) * 14));
+    // the due row's glow sits behind the sheet: a halo at its edges, never on its words
+    rowGlow.set(A.x, A.y, A.z - 0.12, 3.4, 0.3 * tw(p, 0.7, 0.95) * pulse * (p < 1.2 ? 1 : 0.3) * end);
 
     // ---------- Number: part by part, each tied to its source ----------
     const kStrip = tw(p, 1.05, 1.35);
@@ -181,8 +222,8 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       shownParts = shown;
       numberTex.redraw(drawNumber(shown));
     }
-    const stripFace = p < 2.3 ? 1 : 0.3;
-    lightPane(strip, { gain: 1.25 * stripFace, opacity: seg(kStrip, 0, 0.3) * (1 - tw(p, 3.6, 4.0)), rimK: 0.55, now, seed: 1 });
+    const stripFace = p < 2.3 ? 1 : 0.2;
+    lightPane(strip, { gain: stripFace, opacity: seg(kStrip, 0, 0.3) * (1 - tw(p, 3.0, 3.4)), rimK: 0.55, now, seed: 1 });
     const kReg = tw(p, 1.05, 1.45);
     apply(reg.g, mix({ ...L.reg, z: L.reg.z - 1.2, s: 0.85 }, L.reg, kReg));
     const state = p >= 4.45 ? 2 : p >= 2.68 ? 1 : 0;
@@ -190,11 +231,13 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       regState = state;
       regTex.redraw(drawRegister(state));
     }
-    const regFace = p < 2.15 ? 1 : p < 3.0 ? 1 : p < 4.3 ? (tall ? 0.06 : 0.3) : 1;
-    lightPane(reg, { gain: 1.2 * regFace, opacity: seg(kReg, 0, 0.3), rim: state === 2 && p > 4.5 ? LIME : AMBER, rimK: 0.5 + 1.2 * Math.exp(-Math.abs(p - 4.5) * 10), now, seed: 2 });
+    // a source at Number, quiet while the invoice is made, the subject at Out
+    const regFace = p < 2.15 ? 0.3 : p < 4.2 ? 0.14 : lerp(0.14, 1, tw(p, 4.2, 4.5));
+    lightPane(reg, { gain: regFace * end, opacity: seg(kReg, 0, 0.3), rim: state === 2 && p > 4.5 ? LIME : AMBER, rimK: 0.5 + 1.2 * Math.exp(-Math.abs(p - 4.5) * 10), now, seed: 2 });
     onPane(reg, REG_PX.w, REG_PX.h, regAnchors.made.x, regAnchors.made.y, A);
-    regGlow.set(A.x, A.y, A.z + 0.05, 2.6, 0.3 * tw(p, 2.66, 2.8) * regFace);
-    // the threads: the code and the date from the row, the sequence from the register
+    regGlow.set(A.x, A.y, A.z - 0.12, 3.0, 0.3 * tw(p, 4.4, 4.6) * end);
+    // the threads: the code and the date from the row, the sequence from the register. Each leaves its
+    // source's edge, outward, and comes up to the strip's bottom edge under its part.
     const sources = [null, sheetAnchors.code, sheetAnchors.date, sheetAnchors.date, regAnchors.last];
     parts.forEach((_, i) => {
       const src = sources[i];
@@ -203,26 +246,28 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       if (i === 4) onPane(reg, REG_PX.w, REG_PX.h, src.x, src.y, A);
       else onPane(sheet, SHEET_PX.w, SHEET_PX.h, src.x, src.y, A);
       onPane(strip, NUMBER_PX.w, NUMBER_PX.h, partAnchors[i].x, partAnchors[i].y, B);
-      threads[i].set(A, B, k, 0.9, AMBER, new THREE.Vector3(0, 0, 0.4));
+      // on a phone the sheet fills the width: the thread goes well out to the side, round its labels
+      const side = s.view.tall ? 1.3 : 0.6;
+      out.set(src.x < 100 ? -side : side, s.view.tall ? 0 : 0.2, s.view.tall ? 0.5 : 0.2);
+      threads[i].set(A, B, k, 0.9, AMBER, out, up);
     });
 
     // ---------- Made: the template fills and becomes the invoice; the draft email ----------
     const kTpl = tw(p, 2.05, 2.3);
     const kPage = tw(p, 2.3, 2.65);
     apply(tpl.g, mix({ ...L.page, z: L.page.z - 0.8, s: 0.8 }, L.page, kTpl));
-    lightPane(tpl, { gain: 1.15, opacity: seg(kTpl, 0, 0.4) * (1 - seg(kPage, 0.6, 1)), rimK: 0.5, now, seed: 3 });
+    lightPane(tpl, { gain: 1, opacity: seg(kTpl, 0, 0.4) * (1 - seg(kPage, 0.6, 1)), rimK: 0.5, now, seed: 3 });
     apply(page, { ...L.page, z: L.page.z + 0.01 });
-    // on the phone the page sits over the register: it goes once the email is sent
-    page.visible = kPage > 0.001 && p < 5.6 && !(tall && p > 4.1);
+    page.visible = kPage > 0.001 && p < 5.6;
     pageMat.uniforms.reveal.value = kPage;
-    const pageFace = p < 3.0 ? 1 : p < 4.3 ? (tall ? 0.1 : 0.35) : tall ? 0.1 : 0.6;
-    pageMat.uniforms.gain.value = 0.95 * pageFace;
+    const pageFace = p < 3.0 ? 1 : p < 4.3 ? 0.2 : 0.12;
+    pageMat.uniforms.gain.value = 0.95 * pageFace * end;
     pageMat.uniforms.rimK.value = 0.18 + (1 - kPage) * 1.4;
-    // a thread from the number to the page's number field as it fills
-    onPane(strip, NUMBER_PX.w, NUMBER_PX.h, NUMBER_PX.w / 2, NUMBER_PX.h - 20, A);
+    // a thread from the strip's foot to the page's left edge, on its number's line, as it fills
+    onPane(strip, NUMBER_PX.w, NUMBER_PX.h, NUMBER_PX.w / 2, NUMBER_PX.h, A);
     page.updateMatrix();
-    B.set(-IW * 0.2, IH * 0.22, 0.01).applyMatrix4(page.matrix);
-    pageThread.set(A, B, tw(p, 2.1, 2.35) * (1 - tw(p, 2.7, 3.0)), 0.8, AMBER, new THREE.Vector3(0, 0.3, 0.3));
+    B.set(-IW / 2, IH * (0.5 - 236 / PAGE_PX.h), 0.01).applyMatrix4(page.matrix);
+    pageThread.set(A, B, tw(p, 2.1, 2.35) * (1 - tw(p, 2.7, 3.0)), 0.8, AMBER, new THREE.Vector3(0, -0.6, 0), new THREE.Vector3(-0.6, 0, 0));
     const kDraft = tw(p, 2.55, 2.85);
     apply(draft.g, mix({ ...L.draft, z: L.draft.z - 1.0, s: 0.8 }, L.draft, kDraft));
     // Out: the email goes
@@ -236,7 +281,7 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     const since = now - pressedAt;
     const showPressed = pressed && p > 3.5;
     lightPane(draft, {
-      gain: 1.25,
+      gain: p < 3.0 ? 0.3 : 1,
       opacity: seg(kDraft, 0, 0.3) * (1 - seg(kGo, 0.7, 1)),
       rim: showPressed ? LIME : AMBER,
       rimK: 0.6 + (showPressed ? 0.3 : 0) + (since < 1.2 ? Math.exp(-since * 2.2) * 1.4 : 0) + kGo * 1.5,
@@ -244,14 +289,14 @@ export function createWorld(s: Shared): World<InvoiceApi> {
       seed: 4,
     });
     ripple(showPressed ? since : -1, 4.4);
-    streak.set(draft.g.position.x, draft.g.position.y, draft.g.position.z, 2.5 * (1 - kGo) + 0.4, kGo > 0 && kGo < 1 ? 1.2 * Math.sin(kGo * Math.PI) : 0);
+    streak.set(draft.g.position.x, draft.g.position.y, draft.g.position.z - 0.1, 2.5 * (1 - kGo) + 0.4, kGo > 0 && kGo < 1 ? 1.2 * Math.sin(kGo * Math.PI) : 0);
     // the PDF flies from the page into the email
     const kChip = tw(p, 2.66, 2.9);
     page.updateMatrix();
     A.set(0, -IH * 0.3, 0.02).applyMatrix4(page.matrix);
     onPane(draft, DRAFT_PX.w, DRAFT_PX.h, draftAnchors.att.x, draftAnchors.att.y, B);
     apply(chip.g, flyPose({ ...L.page, x: A.x, y: A.y, z: A.z, s: 1 }, { ...L.draft, x: B.x, y: B.y, z: B.z + 0.02, s: 1 }, kChip, 0.6, fly));
-    lightPane(chip, { gain: 1.4, opacity: kChip > 0 && kChip < 1 ? 1 - seg(kChip, 0.85, 1) : 0, rimK: 1, now, seed: 5 });
+    lightPane(chip, { gain: 1, opacity: kChip > 0 && kChip < 1 ? 1 - seg(kChip, 0.85, 1) : 0, rimK: 1, now, seed: 5 });
   };
 
   return {

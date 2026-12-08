@@ -434,6 +434,9 @@ export function createWorld(s: Shared): World<DrawingApi> {
   const place = (pNow: number, dt: number) => {
     p = pNow;
     const now = s.view.now;
+    // the end of the example: the faces go dark under the end's words (their rims stay), so none of the
+    // scene's words can be read behind the page's
+    const end = lerp(1, 0.05, seg(p, 5.1, 5.55));
     look.copy(s.view.look);
     root.worldToLocal(look);
     // the drawing: a pool of light where the camera looks; the markups light as their step comes
@@ -444,7 +447,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
     sheetMat.uniforms.pool.value.set(look.x, 0, look.z - (p < 1.5 ? 0 : 1.2)).add(root.position);
     sheetMat.uniforms.poolR.value = lerp(2.2, 4.5, tw(p, 1, 1.6));
     // below the panes the drawing goes dim: the panes are the light now
-    sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.3, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6));
+    sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.3, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6)) * lerp(1, 0.3, 1 - end);
     // Only the markup that matters is bright: EL-001's at In, each as it lifts at Read. The others
     // stay faint until their turn, and all go faint once the panes hold the light.
     const kM = 1 - Math.exp(-dt * 8);
@@ -455,7 +458,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
       markGlow[i] = p < 1.9 ? want : lerp(markGlow[i], want, kM);
       const k = markGlow[i];
       const c = (m.material as THREE.MeshBasicMaterial).color;
-      const g = 1.6 * k * lerp(1, 0.5, tw(p, 4, 4.6));
+      const g = 1.6 * k * lerp(1, 0.5, tw(p, 4, 4.6)) * end;
       c.setRGB(g, g * 0.92, g * 0.82);
       m.visible = k > 0.01;
     });
@@ -570,7 +573,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
       apply(pn.g, pose);
       pn.g.visible = kLift > 0.001 && alpha > 0.001;
       const u = pn.mat.uniforms;
-      u.gain.value = 1.25 * gain * face[i];
+      u.gain.value = 1.25 * gain * face[i] * end;
       u.opacity.value = alpha;
       // the rim says the state: warm while read, lime once approved, wine when stopped
       const seal = now - sealAt[i];
@@ -616,7 +619,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
       tu.to.value = kLift;
       const tc = tu.color.value as THREE.Color;
       tc.setRGB(1.0, 0.72, 0.4).lerp(WINE_THREAD, failed);
-      tu.intensity.value = kLift * (1 - fly) * Math.min(1, gain + 0.15) * lerp(1, 0.7, kQ) * alpha;
+      tu.intensity.value = kLift * (1 - fly) * Math.min(1, gain + 0.15) * lerp(1, 0.7, kQ) * alpha * end;
       tu.pulse.value = failed > 0.5 ? 0 : 1;
       th.mesh.visible = tu.intensity.value > 0.002;
     });
@@ -660,7 +663,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
         if (closeK[j] > 0) pose = mix(pose, closePose(j, closeOut), E.io(closeK[j]));
         apply(pp.g, pose);
         u.reveal.value = kForm;
-        u.gain.value = 1.0;
+        u.gain.value = end;
         u.rimK.value = 0.18 + (1 - kForm) * 1.5;
       } else {
         // The register and the record rest as small tabs of glass; brought close, the paper grows out
@@ -670,7 +673,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
         tab.g.visible = kForm > 0.001 && closeK[j] < 0.999;
         const tu = tab.mat.uniforms;
         tu.opacity.value = kForm * (1 - closeK[j]);
-        tu.gain.value = 1.1;
+        tu.gain.value = 1.1 * end;
         tu.rimK.value = 0.55 + (1 - kForm) * 1.5;
         (tu.rim.value as THREE.Color).copy(AMBER);
         tu.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + j * 1.3);
