@@ -91,6 +91,8 @@
 .tag {
   display: grid;
   gap: 4px;
+  /* a long tag wraps, clear of the menu's band */
+  max-width: 240px;
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1.3;
@@ -107,23 +109,28 @@
   margin-right: 0.4em;
 }
 
-/* the navbar: one quiet row at the top of the stage, in the small mono type, the current field in lime.
-   It scrolls sideways when it does not fit (on a phone), with the current field kept in view. */
+/* the navbar: the page's menu, a row on its own dark band across the top of the stage, the current
+   field marked in lime. It scrolls sideways when it does not fit (on a phone), with the current field
+   kept in view. */
 .fieldNav {
   position: absolute;
   z-index: 3;
-  top: calc(clamp(16px, 3.4vh, 32px) - 13px);
-  right: calc(var(--side) - 10px);
-  max-width: calc(100% - 2 * var(--side) - 290px);
+  top: calc(clamp(16px, 3.4vh, 32px) - 14px);
+  right: var(--side);
+  max-width: calc(100% - 2 * var(--side) - 270px);
 }
 .fieldRow {
   display: flex;
+  gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: 4px;
   list-style: none;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+  border: 1px solid rgba(244, 236, 223, 0.16);
+  border-radius: 999px;
+  background: rgba(6, 5, 7, 0.78);
 }
 .fieldRow::-webkit-scrollbar {
   display: none;
@@ -131,14 +138,14 @@
 .fieldItem {
   position: relative;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 11px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--stage-muted);
+  color: rgba(244, 236, 223, 0.82);
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
+  font-size: 13px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
@@ -149,15 +156,8 @@
 }
 .fieldItem[aria-current] {
   color: var(--lime);
-}
-.fieldItem[aria-current]::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  height: 1px;
-  background: var(--lime);
+  background: rgba(220, 245, 155, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(220, 245, 155, 0.7);
 }
 .fieldItem:focus-visible {
   outline-offset: -3px;
@@ -178,6 +178,9 @@
   gap: 8px;
   overflow: visible;
   padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -941,18 +944,24 @@
     flex-direction: column;
     gap: 14px;
   }
-  .fieldNav {
-    top: calc(clamp(16px, 3.4vh, 32px) - 10px);
-    left: calc(var(--side) + 40px);
-    right: 0;
+  .tag {
     max-width: none;
+  }
+  .fieldNav {
+    top: calc(clamp(16px, 3.4vh, 32px) - 12px);
+    left: calc(var(--side) + 40px);
+    right: 8px;
+    max-width: none;
+  }
+  .fieldItem {
+    padding: 0 12px;
   }
   .band {
     height: 150px;
   }
   /* the row scrolls: the next field is cut by the edge, under a fade, at either end that has more */
   .fieldRow {
-    padding-right: 16px;
+    padding: 3px 16px 3px 3px;
     --fade-l: 0px;
     --fade-r: 0px;
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
@@ -985,7 +994,7 @@
   }
   /* on a phone, top right on two short lines, clear of the step's name and of the papers below */
   .watch {
-    top: 64px;
+    top: 72px;
     left: auto;
     right: var(--side);
     max-width: 128px;
