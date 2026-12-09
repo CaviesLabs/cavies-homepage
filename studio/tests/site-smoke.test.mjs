@@ -785,7 +785,7 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
       "Architectural's one press is its film",
     );
     {
-      const fetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo")).length`;
+      const fetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo-architectural")).length`;
       assert.equal(await page.evaluate(fetched), 0, "nothing of Architectural's film loads before its press");
       const dialog = `document.querySelector('[role="dialog"][aria-labelledby="in-action-film"]')`;
       await press(byText('[role="group"] button', "Watch one job, start to finish (3 min)"));
@@ -829,7 +829,7 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     // each return focus to the press that opened it.
     const filmLine = "Watch one job, start to finish (3 min)";
     const filmJs = byText('[role="group"] button', filmLine);
-    const filmFetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo")).length`;
+    const filmFetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo-fire")).length`;
     assert.equal(await page.evaluate(filmFetched), 0, "nothing of the film loads before its press");
     const filmDialog = `document.querySelector('[role="dialog"][aria-labelledby="in-action-film"]')`;
     const escape = async () => {
