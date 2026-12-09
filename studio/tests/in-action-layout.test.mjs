@@ -153,7 +153,10 @@ function probeScene(RIM_SHARP) {
     const bb = g.boundingBox;
     const opacity = u?.opacity ? u.opacity.value : mt.opacity ?? 1;
     const flat = bb.max.z - bb.min.z < 0.03;
-    const pane = { id: id++, m, bb, toLocal: inv(m), opacity, light: lightOf(m), flat };
+    // a layer of data (the lab's smoke, a DataTexture) is coloured light over what is under it: it hides
+    // nothing, so the words under it are judged as they show through it
+    const see = !(t.image instanceof HTMLCanvasElement || (typeof OffscreenCanvas !== "undefined" && t.image instanceof OffscreenCanvas));
+    const pane = { id: id++, m, bb, toLocal: inv(m), opacity, light: lightOf(m), flat, see };
     panes.push(pane);
     const c = t.image;
     const list = c.__t;
@@ -208,7 +211,7 @@ function probeScene(RIM_SHARP) {
   // is world point w hidden behind a pane (a pane crosses the line from the camera to it)?
   const hidden = (w, self = -1) => {
     for (const p of panes) {
-      if (p.opacity < 0.5 || !p.flat || p.id === self) continue;
+      if (p.opacity < 0.5 || !p.flat || p.see || p.id === self) continue;
       const a = p.toLocal(camPos);
       const b = p.toLocal(w);
       const zc = (p.bb.min.z + p.bb.max.z) / 2;
@@ -772,6 +775,15 @@ for (const size of SIZES) {
           if (size.width > 700 && Math.max(...widths) - Math.min(...widths) > 1) f.push({ state, rule: "f", what: `the presses are not one width (${widths.map((x) => Math.round(x)).join(", ")} px)`, box: r0(list.box) });
         }
       }
+      // (g) the lab's run: every word in its frame reads, or is not there at all. Nothing is half seen
+      // through the smoke (until 9 Dec the smoke layer counted as a pane that hides what is under it, so
+      // the floor's faint labels under it were never judged)
+      if (!opts.pressFrame && /^lab 4/.test(name))
+        for (const x of scene.texts) {
+          if (x.light < 0.05 || x.box[3] - x.box[1] < 4 || !/[\p{L}\p{N}]/u.test(x.s)) continue;
+          if (x.box[2] < 0 || x.box[0] > size.width || x.box[3] < 0 || x.box[1] > size.height) continue;
+          if (x.contrast < READ) f.push({ state, rule: "g", what: `${q(x.s)} is half seen in the run (${x.contrast.toFixed(1)}:1)`, box: r0(x.box) });
+        }
       // (e) in an example: a word on a lit pane is whole inside the frame or wholly out of it, never cut by its
       // edge (until 9 Dec this rule looked only at the menu's plan, so the services plan's words cut by a
       // phone's edge passed)
