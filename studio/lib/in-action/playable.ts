@@ -15,7 +15,7 @@ export const demo = {
   genre: "Puzzle",
   /** The file itself (the address with its folder's index, so a dev server serves it too). */
   file: `${playableAdsPath}/demos/tide-jars/index.html`,
-  /** Its size in the repo, in bytes (the file as committed, checked by tests/in-action-scenes.test.mjs). */
+  /** Its size in the repo, in bytes (the file as committed, checked by tests/in-action-plan.test.mjs). */
   bytes: 178384,
   /** The store link the demo carries in its own settings: the button never follows it here. */
   storeLink: "cavies.studio/playable-ads",
@@ -84,6 +84,7 @@ export const playableScene: SceneInfo = {
   tag: "Our own demo game, a real playable",
   tool: "Shown: how a playable ad is made from a game, with our own demo game, Tide Jars.",
   steps: sceneSteps,
+  link: { label: "How we make playable ads", href: playableAdsPath },
   still: {
     wide: "/in-action/playable-still-wide.webp",
     tall: "/in-action/playable-still-tall.webp",

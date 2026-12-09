@@ -1357,7 +1357,11 @@
   outline-offset: -3px;
 }
 /* under the words, for anyone who cannot play: goes on without a move */
+/* A step's own small press under the small line: "Go on without playing", or a link at Out */
 .skip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   margin-top: 12px;
   min-height: 44px;
   padding: 0 18px;

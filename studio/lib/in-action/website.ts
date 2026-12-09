@@ -19,8 +19,8 @@ export const priorities = [
   { k: "First job", v: "Make it easy to get in touch" },
 ];
 
-/** The home page's sections, built one after another. */
-export const services = ["Review reports", "Site advice", "Drawings checked"];
+/** The home page's services before launch; the month after, one more is asked for (change.added). */
+export const servicesBefore = ["Review reports", "Drawings checked"];
 export const sectors = [
   { name: "Commercial", project: "Penmoor Street offices" },
   { name: "Education", project: "Larchfield Library" },
@@ -29,7 +29,7 @@ export const sectors = [
 /** The visitor's path walked before launch: home to the enquiry form. */
 export const journey = ["Home", "Services", "Projects", "Contact", "Enquiry form"];
 /** The change asked for the month after launch. */
-export const change = { ask: "Add the new site advice service", done: "Site advice, added to Services" };
+export const change = { ask: "Add the new site advice service", added: "Site advice", done: "Site advice, added to Services" };
 
 export const sceneSteps: Stop[] = [
   {
@@ -89,6 +89,7 @@ export const websiteScene: SceneInfo = {
   tag: "Website work, made-up business",
   tool: "Shown: how the studio builds a business website, on a made-up business.",
   steps: sceneSteps,
+  link: more,
   still: {
     wide: "/in-action/website-still-wide.webp",
     tall: "/in-action/website-still-tall.webp",

@@ -566,14 +566,14 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
   const names = [...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1]);
   assert.deepEqual(
     names,
-    ["Architectural", "Access", "Fire", "Acoustic", "Electrical", "Plumbing", "Mechanical", "Structural", "Office work", "Assistants"],
+    ["Architectural", "Access", "Fire", "Acoustic", "Electrical", "Plumbing", "Mechanical", "Structural", "Office work", "Assistants", "Websites", "Playable ads"],
     "the navbar's fields, in order",
   );
   assert.ok(!/<button[^>]*>Start/.test(html), "no Start: the first press is a pick");
   const presses = html.match(/<button[^>]*data-i="\d"/g) ?? [];
   assert.equal(presses.length, 4, "a press for each of the drawing's four openings");
   // the other scenes' one press each, real buttons in the HTML
-  for (const label of ["Confirm", "Send", "Take the handover"]) assert.match(html, new RegExp(`<button[^>]*data-front[^>]*><span[^>]*>${label}</span>`), `the ${label} press`);
+  for (const label of ["Confirm", "Send", "Sign", "Take the handover", "Launch"]) assert.match(html, new RegExp(`<button[^>]*data-front[^>]*><span[^>]*>${label}</span>`), `the ${label} press`);
   assert.match(html, /href="\/contact"[^>]*>Tell us about your work/, "the link to the enquiry form, also without JavaScript");
   assert.match(html, /Sample data: every name, business, address, number, message and drawing here is made up\./);
   // every field and what it shows, in the text version for anyone without the 3D
@@ -1058,17 +1058,17 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await at("field", 8);
     assert.deepEqual(
       await pressLines(),
-      ["An email becomes a job.", "The invoice is ready when it is due.", "Watch one job, start to finish (1.5 min)"],
-      "Office work shows its two examples and its film",
+      ["An email becomes a job.", "The invoice is ready when it is due.", "A report comes back checked.", "Watch one job, start to finish (1.5 min)"],
+      "Office work shows its three examples and its film",
     );
     await new Promise((r) => setTimeout(r, 1500));
-    assert.ok(!(await loaded()).some((i) => i === "0" || i === "1"), `opening a field fetches none of its examples (loaded: ${await loaded()})`);
+    assert.ok(!(await loaded()).some((i) => i === "0" || i === "1" || i === "2"), `opening a field fetches none of its examples (loaded: ${await loaded()})`);
     await checkFilm("office", "Watch one job, start to finish (1.5 min)");
     await focusOn(exampleJs("The invoice is ready when it is due."));
     await focusOn(exampleJs("An email becomes a job."));
     await page.waitFor(`["0", "1"].every((i) => (${q("")}.dataset.loaded || "").split(",").includes(i))`, 60000);
-    await page.waitFor(`!(${q("")}.dataset.loaded || "").split(",").includes("2")`, 20000).catch(() => {});
-    assert.ok(!(await loaded()).includes("2"), `the drawing scene is freed once its field is left (loaded: ${await loaded()})`);
+    await page.waitFor(`!(${q("")}.dataset.loaded || "").split(",").includes("3")`, 20000).catch(() => {});
+    assert.ok(!(await loaded()).includes("3"), `the drawing scene is freed once its field is left (loaded: ${await loaded()})`);
     await press(exampleJs("An email becomes a job."));
     await at("stop", 1);
     const onePressJs = `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} button[data-front]:not([data-i])`)})].find((b) => !b.hidden)`;
@@ -1087,22 +1087,50 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     assert.equal(await page.evaluate(`!!${nextJs}`), false, "no Next at a field");
     await page.waitFor(`${q("")}.dataset.loaded === ""`, 30000).catch(() => {});
     assert.deepEqual(await loaded(), [], "the left field's 3D is freed; nothing of Assistants loads before a point or a press");
-    // the two other one-press scenes, each to its Out
-    const walkOnePress = async (line) => {
+    // the other one-press scenes, each to its Out: its press at step `own` of `steps`
+    const walkOnePress = async (line, own = 5, steps = 5) => {
       await press(exampleJs(line));
       await at("stop", 1);
-      for (let k = 2; k <= 4; k++) await next(k);
+      for (let k = 2; k <= own; k++) await next(k);
       await page.waitFor(`!!(${onePressJs})`, 60000);
       await focusOn(onePressJs);
       await page.press("Enter");
       await page.waitFor(`(${onePressJs})?.dataset.kind === "approved"`);
-      await next(5);
+      for (let k = own + 1; k <= steps; k++) await next(k);
       await settle();
     };
-    await walkOnePress("Customers get an answer at midnight.");
+    await walkOnePress("Customers get an answer at midnight.", 4, 5);
     await press(navJs("Office work"));
     await at("field", 8);
-    await walkOnePress("The invoice is ready when it is due.");
+    await walkOnePress("The invoice is ready when it is due.", 4, 5);
+    await press(navJs("Office work"));
+    await at("field", 8);
+    await walkOnePress("A report comes back checked.", 5, 6);
+    await press(navJs("Websites"));
+    await at("field", 10);
+    await walkOnePress("And the website it all sits behind.", 4, 5);
+    // the playable: by keyboard to Play (focus lands on it), the demo loads with its sound shut, one real
+    // tap in it is a move, and Next goes on to Out
+    await press(navJs("Playable ads"));
+    await at("field", 11);
+    await press(exampleJs("A game becomes an ad you can play."));
+    await at("stop", 1);
+    await next(2);
+    await next(3);
+    const playJs = q(" button[data-front][data-kind=approve]:not([hidden])");
+    await page.waitFor(`!!(${playJs})`, 60000);
+    await page.waitFor(`document.activeElement === (${playJs})`, 10000).catch(() => {});
+    assert.equal(await page.evaluate(`document.activeElement === (${playJs})`), true, `after a keyboard Next into the game's step, focus is on Play (it is on ${await page.evaluate(active)})`);
+    await page.press("Enter");
+    await page.waitFor(`!!(window.__inActionGame && window.__inActionGame.loaded)`, 30000);
+    await new Promise((r) => setTimeout(r, 1500));
+    const tap = await page.evaluate(`(() => { const b = ${q(" iframe")}.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * 0.55]; })()`);
+    await page.click(tap[0], tap[1]);
+    await page.waitFor(`window.__inActionGame.moves > 0`, 15000);
+    await new Promise((r) => setTimeout(r, 800));
+    assert.equal(await page.evaluate("window.__inActionGame.audible"), false, `the game stays silent with the switch off (${await page.evaluate("JSON.stringify(window.__inActionGame)")})`);
+    await next(4);
+    await settle();
     // With the sound off (the default), every scene walked to its Out: no sound file fetched, no audio
     // context made, nothing played. The scenes did name their sounds.
     assert.equal(await page.evaluate(`${q(' button[aria-label="Sound"]')}?.getAttribute("aria-pressed")`), "false", "the sound's switch is there, and off");

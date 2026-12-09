@@ -139,7 +139,13 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   );
   const next = useCallback(() => step(1), [step]);
   const back = useCallback(() => step(-1), [step]);
-  const more = useCallback(() => goTo({ field: routeRef.current.field, scene: null, stop: 0 }), [goTo]);
+  // More examples: back to the field's examples, or to the first frame's fields where the field holds
+  // nothing else (one example and no film: Assistants, Websites, Playable ads)
+  const more = useCallback(() => {
+    const f = routeRef.current.field;
+    const alone = f !== null && examplesOf(f).length < 2 && !fieldFilmsOf(navFields[f].id).length;
+    goTo({ field: alone ? null : f, scene: null, stop: 0 });
+  }, [goTo]);
 
   // The engine follows the route. A scene's 3D is fetched when the visitor points at its press, focuses
   // it or presses it, and kept while its field is open; opening a field fetches none of its examples.
@@ -904,6 +910,11 @@ function StillView({ id }: { id?: string }) {
                     <li key={x.id}>{x.name}</li>
                   ))}
                 </ol>
+                {s.link && (
+                  <a href={s.link.href} className={styles.stillFilm}>
+                    {s.link.label}
+                  </a>
+                )}
               </Fragment>
             );
           })}

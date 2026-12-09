@@ -22,7 +22,7 @@
 //   LAYOUT_ONLY=<regex>   only the states whose name matches (the walk still goes through the rest)
 //   LAYOUT_SIZES=laptop,phone,wide,owner
 //   LAYOUT_CYCLE=1        the menu also with each of the eight drawing fields' markups lit by its cycle
-//   LAYOUT_PARTS=menu,player,drawing,layout,calc,lab,email,invoice,reai   walk only these parts
+//   LAYOUT_PARTS=menu,player,drawing,layout,calc,lab,email,invoice,reai,report,playable,website   walk only these parts
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -1009,6 +1009,23 @@ for (const size of SIZES) {
       await wait(1800);
       if (look(k)) await check(`${label} moved`);
     };
+    // the playable's own step: press Play, wait for the demo, then tap it once with a real mouse
+    const ownGame = (at) => async ({ page, k, label, look, check, wait, S }) => {
+      if (k !== at) return;
+      const play = `${S(" button[data-front][data-kind=approve]:not([hidden])")}`;
+      await page.waitFor(`!!${play}`, 30000);
+      await page.evaluate(`${play}.click()`);
+      await wait(90);
+      if (look(k)) await check(`${label} press lands`, { pressFrame: true });
+      await page.waitFor(`!!(window.__inActionGame && window.__inActionGame.loaded)`, 30000);
+      await wait(2500);
+      if (look(k)) await check(`${label} game`);
+      const at2 = await page.evaluate(`(() => { const b = ${S(" iframe")}.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * 0.55]; })()`);
+      await page.click(at2[0], at2[1]);
+      await page.waitFor(`window.__inActionGame.moves > 0`, 15000);
+      await wait(1500);
+      if (look(k)) await check(`${label} played`);
+    };
     const walks = [
       { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing", large: [], rec: 5 },
       // the three Fire scenes of group 2, each with its own step: a choice, a slider, a choice
@@ -1020,6 +1037,10 @@ for (const size of SIZES) {
       { field: "Office work", line: "An email becomes a job.", id: "email", large: [] },
       { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice", large: [] },
       { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai", large: [] },
+      // group 3: on the large sizes, each scene's own step and its Out
+      { field: "Office work", line: "A report comes back checked.", id: "report", large: [5, 6] },
+      { field: "Playable ads", line: "A game becomes an ad you can play.", id: "playable", large: [3, 4], own: ownGame(3) },
+      { field: "Websites", line: "And the website it all sits behind.", id: "website", large: [4, 5] },
     ];
     for (const w of walks) {
       if (parts && !parts.includes(w.id.replace(/-.*/, ""))) continue;

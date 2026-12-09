@@ -65,6 +65,8 @@ export type SceneInfo = {
   /** Taken from the running scene with the words hidden: 1380 x 550 and 780 x 940. */
   still: { wide: string; tall: string; alt: string };
   recording?: Recording;
+  /** A public page that says more about the real thing: in the fallback, under the steps. */
+  link?: { label: string; href: string };
 };
 
 /** Every scene. Their order inside a field is their order here. */
@@ -92,8 +94,8 @@ export const fieldOf = (i: number): number => navFields.findIndex((f) => f.id ==
 /** The menu before a field is picked. */
 export const menu = {
   eyebrow: "In action",
-  line: "Our tools at work, one step at a time.",
-  say: ["Our tools at ", "work", ", one step at a time."] as [string, string, string],
+  line: "Our work, one step at a time.",
+  say: ["Our ", "work", ", one step at a time."] as [string, string, string],
   detail: "Pick a field to see its examples.",
   tag: "Sample data",
   /** Over the presses of a field's scenes. */
@@ -107,7 +109,7 @@ export const endCard = {
   more: "More examples",
 };
 
-export const madeUpNote = "Sample data: every name, business, address, number, message and drawing here is made up.";
+export const madeUpNote = "Sample data: every name, business, address, number, message and drawing here is made up. The game is our own demo.";
 
 /** A film's length on its press, to the nearest half minute ("3 min", "1.5 min"), from its own entry. */
 const filmMinutes = (seconds: number) => `${Math.max(1, Math.round(seconds / 30)) / 2} min`;

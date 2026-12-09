@@ -104,3 +104,10 @@ test("the lab's floor: each measuring point's name is clear of the walls", async
   }
   assert.deepEqual([...new Set(faults)], []);
 });
+
+test("the playable scene: the demo's weight it shows is the file's own", async () => {
+  const { statSync } = await import("node:fs");
+  const { demo } = await import("../lib/in-action/playable.ts");
+  const size = statSync(new URL(`../public${demo.file}`, import.meta.url)).size;
+  assert.equal(size, demo.bytes, `the scene says ${demo.bytes} bytes; ${demo.file} is ${size}`);
+});
