@@ -34,6 +34,7 @@ The fur pass of the story cut (5 Dec 2026), --cut story only:
   `--rejoin` takes every frame that has kept layers, draws its passes again and joins it over the finished frame.
   `--keep-layers` keeps them for any other shot.
 - `--final-root <dir>`: the finished frames go to <dir>/<shot>/ (a trial: out/trial-story), not out/final-story.
+- `--r9` (9 Dec 2026): the r9 cut, with yes and next (TREATMENT-4.md); the passes open the page with ?r9=1.
 - `--stage passes|blender|join|finish` with `--no-queue`: one stage alone, its commands run as they are, not through the
   job slots or the GPU lock. So the trial of many shots waits once in each queue: one queued job runs the passes stage
   of every shot, one GPU lock the Blender stage of every shot, one queued job the joins (README, the fur pass). `all`
@@ -62,9 +63,11 @@ ap.add_argument('--stage', default='all', choices=('all', 'passes', 'blender', '
 ap.add_argument('--no-queue', action='store_true', help='run the commands as they are (inside one queued job), not through the slots or the GPU lock')
 ap.add_argument('--keep-layers', action='store_true', help='story: keep the Blender layers in <final>/<shot>/layers/ (on by default for the button shots)')
 ap.add_argument('--rejoin', action='store_true', help='story: join again every frame whose Blender layers are kept (a new plate, the same fur)')
+ap.add_argument('--r9', action='store_true', help='story: the r9 cut (TREATMENT-4.md: yes and next after send-one); the page opens with ?r9=1')
 A = ap.parse_args()
 os.chdir(HERE)
-STORY = A.cut == 'story'; CUTARG = ['--cut', 'story'] if STORY else []
+STORY = A.cut == 'story'; CUTARG = (['--cut', 'story'] + (['--r9'] if A.r9 else [])) if STORY else []
+if A.r9 and not STORY: sys.exit('--r9 is for --cut story')
 if STORY:
     ROOT = os.path.abspath(A.final_root or 'out/final-story')
     D = os.path.abspath(f'out/story-work/{A.shot}'); FINAL = os.path.join(ROOT, A.shot)
