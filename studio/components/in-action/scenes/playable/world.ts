@@ -91,7 +91,7 @@ function layout(tall: boolean) {
       shots: [
         { at: [0.5, 2.5, -1], yaw: 0.12, pitch: 0.12, fit: [8, 4.5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
         { at: [0.65, 2.55, 0], yaw: -0.04, pitch: 0.04, fit: [4.0, 2.5], rect: [0.44, 0.06, 0.97, 0.84], ap: 0.05, dim: 1 },
-        { at: [1.25, 2.5, 0], yaw: -0.08, pitch: 0.04, fit: [3.6, PH], rect: [0.46, 0.05, 0.95, 0.88], ap: 0.05, dim: 1, arc: 0.3 },
+        { at: [1.25, 2.5, 0], yaw: -0.08, pitch: 0.04, fit: [3.6, PH], rect: [0.46, 0.04, 0.97, 0.8], ap: 0.05, dim: 1, arc: 0.3 },
         on(phone, PW, PH, [0.56, 0.05, 0.9, 0.92], { ap: 0.07 }),
         { at: [sheetsAt.x, sheetsAt.y, sheetsAt.z], yaw: sheetsAt.ry, pitch: 0.04, fit: [KW, 2.52], rect: [0.48, 0.06, 0.94, 0.86], ap: 0.05, dim: 1, arc: 0.5 },
         { at: [0.6, 2.5, -1.6], yaw: -0.14, pitch: 0.28, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },

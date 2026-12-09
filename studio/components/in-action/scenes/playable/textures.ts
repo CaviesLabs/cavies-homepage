@@ -76,8 +76,8 @@ export function drawSheet(k: number) {
     ctx.fillStyle = C.white;
     ctx.fillRect(0, 0, w, h);
     txt(ctx, networks[k], 44, 92, font(900, 54), C.inkDeep);
-    txt(ctx, "index.html, one file", 44, 164, font(700, 40), C.ink);
+    txt(ctx, "index.html, one file", 44, 164, font(700, 40), C.inkDeep);
     txt(ctx, kb(demo.bytes), w - 44, 104, font(900, 72), C.inkDeep, "right");
-    txt(ctx, "our demo's build", w - 44, 164, font(700, 38), C.ink, "right");
+    txt(ctx, "our demo's build", w - 44, 164, font(700, 38), C.inkDeep, "right");
   };
 }
