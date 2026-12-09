@@ -388,6 +388,10 @@ export function createWorld(s: Shared): World<LabApi> {
   ring.renderOrder = 8;
   s.root.add(ring);
   const camRight = new THREE.Vector3();
+  const edgeA = new THREE.Vector3();
+  const edgeB = new THREE.Vector3();
+  const edgeD = new THREE.Vector3();
+  const EDGE = 14;
   const camUp = new THREE.Vector3();
   /** Hold a label at its place, facing the camera: side -1 ends at the place, +1 starts at it, 0 is centred;
    *  up 1 sits above it, -1 below. */
@@ -405,6 +409,19 @@ export function createWorld(s: Shared): World<LabApi> {
       .copy(l.at)
       .addScaledVector(camRight, l.side * (w / 2 + 0.08))
       .addScaledVector(camUp, l.up * (h / 2 + 0.05));
+    // whole in the frame, EDGE px or more clear of its sides (on a phone the run's view ends at the east
+    // wall, so the east exit's label, centred on its door, ran past the edge)
+    const c = edgeA.copy(l.mesh.position);
+    s.root.localToWorld(c);
+    const dist = edgeB.copy(c).sub(s.camera.position).dot(edgeD.set(0, 0, -1).applyQuaternion(s.camera.quaternion));
+    if (dist > 0) {
+      const perPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(s.camera.fov) / 2)) / s.view.height;
+      c.project(s.camera);
+      const cx = ((c.x + 1) / 2) * s.view.width;
+      const half = w / 2 / perPx;
+      const shift = Math.max(0, EDGE + half - cx) - Math.max(0, cx + half - (s.view.width - EDGE));
+      if (shift) l.mesh.position.addScaledVector(camRight, shift * perPx);
+    }
   };
 
   // ---------- the run's data: fetched for the fire placed ----------

@@ -65,13 +65,14 @@ export function drawFloor(marks: boolean, picked: FireId | null, run = false) {
       else ctx.fillRect(X((r[0] + r[2]) / 2) - 3, Y(r[3]), 6, (r[3] - r[1]) * K);
     }
     if (run) return;
-    // exit labels, beside their doors, inside the floor
+    // exit labels, beside their doors, inside the floor (a door in an east or west wall: its label about 20 px
+    // clear of the wall's line)
     for (const d of floorData.doors.filter((x) => x.exit)) {
       const r = d.rect;
       const cx = X((r[0] + r[2]) / 2);
       const cy = Y((r[1] + r[3]) / 2);
       const inside = cx > w / 2 ? -1 : 1;
-      txt(ctx, "EXIT", cx + (r[2] - r[0] > r[3] - r[1] ? 0 : inside * 70), cy + (r[2] - r[0] > r[3] - r[1] ? 46 : 12), font(800, 50), L.lime, "center");
+      txt(ctx, "EXIT", cx + (r[2] - r[0] > r[3] - r[1] ? 0 : inside * 92), cy + (r[2] - r[0] > r[3] - r[1] ? 46 : 12), font(800, 50), L.lime, "center");
     }
     // measuring points
     for (const p of floorData.points) {
