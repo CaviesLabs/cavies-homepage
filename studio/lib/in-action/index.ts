@@ -94,8 +94,9 @@ export const fieldOf = (i: number): number => navFields.findIndex((f) => f.id ==
 /** The menu before a field is picked. */
 export const menu = {
   eyebrow: "In action",
-  line: "Our work, one step at a time.",
-  say: ["Our ", "work", ", one step at a time."] as [string, string, string],
+  // "at a time" kept together, so a phone's two lines break after "step", not before "time."
+  line: "Our work, one step at\u00a0a\u00a0time.",
+  say: ["Our ", "work", ", one step at\u00a0a\u00a0time."] as [string, string, string],
   detail: "Pick a field to see its examples.",
   tag: "Sample data",
   /** Over the presses of a field's scenes. */
