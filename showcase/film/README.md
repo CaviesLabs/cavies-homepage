@@ -31,6 +31,51 @@ node sound.mjs --launch --bedfile out/stylin-from-9s.wav --video out/one-press.m
 `sound.mjs` pads the mix and cuts it to the picture's own length, so the sound file keeps every frame (until pass 2 it
 muxed with `-shortest`, and the mix, a few hundredths of a second short, cut the last frames).
 
+## The two shots in fur (9 Dec 2026)
+
+Brief: `growth/showcase/briefs/film-r9-fur-brief.md` in the studio repo. Meow on the animatic: "yep it's good, go
+ahead". The cut, the captions and the staging stand, but for one change: the envelope in `next`.
+
+- The envelope. It cannot rest where the pile was: nothing holds it up there, flat it cannot be read, and leaning it
+  stands in front of the photo. It now drops onto the desk at x 0.5 and leans back on the laptop's lid (lean 1.22),
+  clear of the frame, the phone and the button. On screen it spans x 855 to 1055; the frame starts at 1160. The label is
+  larger than in the animatic. A light tap sounds as it tips onto the lid. The owner looks at it there. The helpers run
+  to its right; lavender waits 0.3 nearer, facing us, and does not hop at the press, so its fur keeps off the button.
+- `yes`, 86 frames: teal and ginger in fur, the cards rigid. Card time 18.2 s a frame, 26.5 min wall.
+- `next`, 120 frames: the owner and the three helpers in fur. Card time 16.7 s a frame, 34 min wall (one full render
+  thrown away when lavender moved).
+- The light. Blender takes the state's `light`, so `LIGHT.afternoon` comes through as is. No new code was needed.
+- Hops: `yes` and `next` render with `cavy_lib.configure(floor=-1.0)`, as done does, so no underside is cut flat.
+
+The film: 19 shots, 116 beats, 1,993 frames, 66.43 s. Loudness -16.0 LUFS, true peak -2.6 dBTP, loudest second
+-13.5 LUFS. The 17 other shots are r8's frames, hard-linked into `out/final-r9` (`assemble.py --cut story --r9 --link`).
+Proof: one middle frame a shot is the same file as r8's, and its difference is 0, raw and with captions.
+
+Checks: pierce `visible pairs left: 0 (reviewed and left: 37)`; check-screen `least 32.2 px`; `--title` `least
+distance 87.6 px`; check-reach `next asked max 0.000 (within)`. Caption ink to fur: yes 190 px, next 25 px. In `next`
+the owner's tuft comes to the dark pill's lower right corner (0 px) from 1433 to the end, below the type.
+
+Kept: `out/final-r9/{yes,next}/layers/{blender,contact}/` (2.2 GB), to join again on a new plate with `--rejoin`.
+Out: `Cavies Studio/output/showcase-2026-12/one-press-story-fur-r9.mp4`, `-sheet.jpg`, `-fixes.jpg`,
+`story-fur-r9-shots/`.
+
+As run, from this folder (heavy steps through `python ~/.cavies/job_slots.py --who "one-press film" --units 4 -- ...`):
+
+```
+python assemble.py --cut story --r9 --link
+python render_shot.py --shot yes --cut story --r9 --final-root out/final-r9 --keep-layers
+python render_shot.py --shot next --cut story --r9 --final-root out/final-r9 --keep-layers
+python assemble.py --cut story --r9 --check
+python assemble.py --cut story --r9 --out out/story/one-press-story-fur-r9-silent.mp4
+node sound.mjs --cut story --r9 --launch --bedfile out/stylin-from-9s.wav --video out/story/one-press-story-fur-r9-silent.mp4 --out out/story/one-press-story-fur-r9.mp4
+python loudness.py out/story/one-press-story-fur-r9.mp4
+python sheet_r9_fur.py --out <folder> --png out/r9-fur-png
+node check-pierce.mjs --cut story --r9
+node check-screen.mjs --cut story --r9 --grow 14
+node check-screen.mjs --cut story --r9 --title
+node check-reach.mjs --cut story --r9
+```
+
 ## Two shots for more clients (9 Dec 2026)
 
 Brief: `growth/showcase/briefs/film-r9-animatic-brief.md` in the studio repo. Two shots go between `send-one` and
