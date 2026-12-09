@@ -7,6 +7,7 @@ import { Navigation } from "@/components/navigation";
 import { pageMetadata } from "@/lib/seo";
 import {
   workflowFilmLength,
+  workflowFilmSpokenLength,
   workflowFilmPath,
   workflowFilms,
   workflowIndexPath,
@@ -67,8 +68,10 @@ export default function WorkflowListPage() {
                     <div className={styles.meta}>
                       <h3 className={styles.field}>{film.field}</h3>
                       <span className={styles.length}>
-                        <span className="visually-hidden">Length </span>
-                        {workflowFilmLength(film)}
+                        <span className="visually-hidden">
+                          Length {workflowFilmSpokenLength(film)}
+                        </span>
+                        <span aria-hidden="true">{workflowFilmLength(film)}</span>
                       </span>
                     </div>
                     <p className={styles.summary}>{film.summary}</p>

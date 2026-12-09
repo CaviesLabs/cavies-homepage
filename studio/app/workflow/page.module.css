@@ -5,6 +5,21 @@
   padding-block: 82px 44px;
 }
 
+.back {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 26px;
+  color: var(--muted);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--wine);
+}
+
 .hero h1 {
   max-width: 1050px;
   margin-top: 30px;
