@@ -22,6 +22,7 @@ npm run test:enquiry
 npm run test:scope
 npm run test:workerd
 npm run test:content
+npm run test:workflow
 ```
 
 For production HTTP/SEO smoke checks, run `npm run build:cf`, then `npx wrangler dev --port 3100` in one terminal and `npm run test:smoke` in another (or point `SITE_TEST_URL` at a deployed workers.dev address). Set `SITE_TEST_URL` if the server uses another port. These checks cover public routes, metadata, sitemap, robots, redirects and real 404s; they do not replace mobile/desktop browser and keyboard QA. `npm run deploy:cf` (the test Worker) runs this crawl by itself after the deploy, against the test Worker's address, and fails the deploy when it fails (it sets `SITE_TEST_NOINDEX=1`, so the crawl expects the test Worker's noindex pages where it expects indexable ones against production).

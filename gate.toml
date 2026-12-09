@@ -91,3 +91,11 @@ run = "cd studio && npm run test:deploy-gate"
 # wrangler: nothing deploys, no real network. No page, component, Worker or library file can change its result.
 skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/lib", "studio/worker", "studio/public"]
 beside = true
+
+[[check]]
+name = "workflow film lengths"
+run = "cd studio && npm run test:workflow"
+# Each card's stated length in lib/workflow-demo.ts against its mp4's own header in public/showcase/. It
+# reads those two and writes nothing; gate.toml is not among them.
+skip = ["docs", "film", "content", "gate.toml"]
+beside = true

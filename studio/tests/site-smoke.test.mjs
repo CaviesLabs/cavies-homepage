@@ -616,6 +616,28 @@ await test("/workflow lists the films, links to each page, plays nothing, and is
   assert.deepEqual([...linked].sort(), workflowFilms.map(({ path }) => path).sort(), "links these films and no others");
   const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
   assert.equal(canonical, `${canonicalOrigin}/workflow`, "canonical");
+  // The list's link preview is the first card's film picture (office), not the site's default card.
+  const listSocial = `${canonicalOrigin}${workflowFilms[0].social}`;
+  assert.equal(html.match(/<meta property="og:image" content="([^"]*)"/)?.[1], listSocial, "og:image");
+  assert.equal(html.match(/<meta name="twitter:image" content="([^"]*)"/)?.[1], listSocial, "twitter:image");
+  // Each card's poster, in every size the browser may pick from its srcset.
+  const images = html.match(/<img[^>]*>/g) ?? [];
+  for (const { poster } of workflowFilms) {
+    const name = poster.replace(/^\/showcase\//, "").replace(/\.[a-z]+$/, "");
+    const tag = images.find((image) => image.includes(`/_img/showcase/${name}-`));
+    assert.ok(tag, `a card shows ${poster}`);
+    const srcset = attribute(tag, "srcSet") || attribute(tag, "srcset") || "";
+    const urls = new Set([attribute(tag, "src"), ...srcset.split(",").map((entry) => entry.trim().split(/\s+/)[0])]);
+    urls.delete("");
+    urls.delete(undefined);
+    assert.ok(urls.size > 1, `${poster} has a srcset`);
+    for (const url of urls) {
+      const image = await request(url.replaceAll("&amp;", "&"));
+      assert.equal(image.status, 200, url);
+      assert.match(image.headers.get("content-type") ?? "", /^image\//, url);
+      await image.arrayBuffer();
+    }
+  }
   assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
 });
 
