@@ -374,7 +374,8 @@
 /* the made-up line, at the menu before a field is picked */
 .menuNote {
   margin-top: 10px;
-  max-width: 560px;
+  /* one line on a laptop, so the words keep their height and the plan its accepted framing */
+  max-width: 760px;
   font-size: 13px;
   line-height: 1.45;
   color: var(--stage-muted);
