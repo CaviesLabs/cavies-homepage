@@ -66,10 +66,11 @@ export const play = {
   label: "Play",
   aria: `Play ${demo.name}, our own demo game, inside the phone`,
   frameTitle: `${demo.name}: our own demo game, a real playable ad`,
-  /** Said when Next is pressed before a move: the second Next goes on without playing. */
-  held: "Tap the game once to play a move, or press Go on without playing.",
+  /** Said when Next is pressed before a tap: the second Next goes on without playing. */
+  held: "Tap the game once, or press Go on without playing.",
   playing: "It is yours. Tap a jar to lift it, and tap another to pour.",
-  moved: "One move played. Play on, or press Next.",
+  /** Said after the first tap or key in the game. Any tap counts, a missed one too, so it claims no move. */
+  moved: "You are playing it. Play on, or press Next.",
   /** The demo's last button: where the store page would open. It never leaves this page. */
   store: "Here the store page would open. On this page it stays shut.",
   /** While the 3D is not there: the still and the public page. */
