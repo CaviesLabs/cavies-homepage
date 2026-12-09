@@ -230,13 +230,18 @@ export function createMenu(s: Shared): MenuWorld {
   root.add(fieldThread.mesh);
 
   // ---------- each kind of work's frame ----------
+  /** Each example's pane and how to draw it for the screen's shape (its words differ on a phone). */
+  const exampleTex: { t: CanvasTexture; draw: (tall: boolean) => ReturnType<typeof drawExamplePane> }[] = [];
+  let examplesTall = s.view.tall;
   const workFrames = frames.map(({ n, field, examples }) => {
     const [x] = fieldOrigin(n);
     const g = new THREE.Group();
     g.position.set(x, 0, 0);
     root.add(g);
     const panes = examples.map((sc) => {
-      const t = tex(EXAMPLE_PX.w, EXAMPLE_PX.h, drawExamplePane(field.name, sc.line, sc.tag));
+      const draw = (tall: boolean) => drawExamplePane(field.name, sc.line, sc.tag, tall);
+      const t = tex(EXAMPLE_PX.w, EXAMPLE_PX.h, draw(s.view.tall));
+      exampleTex.push({ t, draw });
       const mat = glassMaterial(t, EW, EH);
       const face = new THREE.Mesh(rrPlane(EW, EH, 0.06), mat);
       face.renderOrder = 4.5;
@@ -411,6 +416,10 @@ export function createMenu(s: Shared): MenuWorld {
       if (scale !== planScale) {
         planScale = scale;
         planTex.redraw(planDrawer(names, planScale));
+      }
+      if (s.view.tall !== examplesTall) {
+        examplesTall = s.view.tall;
+        for (const x of exampleTex) x.t.redraw(x.draw(examplesTall));
       }
     },
     dispose: () => textures.forEach((t) => t.dispose()),

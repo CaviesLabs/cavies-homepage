@@ -89,7 +89,9 @@ function layout(tall: boolean) {
   if (!tall) {
     const W: Shot["rect"] = [0.3, 0.05, 0.97, 0.7];
     const em = P(0, 2.45, 0, 0.06);
-    const job = P(2.15, 2.5, 0.35, -0.12);
+    // the job card in the email's focus plane, facing the camera (the shot's yaw is -0.03): it read soft
+    // when it stood 0.35 m nearer and turned
+    const job = P(2.15, 2.5, 0.07, -0.03);
     const chk = P(5.3, 2.5, -0.5, 0.02);
     const ask = P(7.35, 2.45, -0.35, -0.1);
     const sample = P(9.3, 2.45, -1.6, 0.32);

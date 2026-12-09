@@ -579,14 +579,17 @@ export function drawFieldPane(i: number, tall = false) {
 // ---------- a kind of work's frame ----------
 export const EXAMPLE_PX = { w: 900, h: 560 };
 /** A pane of glass for one example of a kind of work: the field's name, the example's line in the
- * serif, and its tag. Light on dark, as every pane before paper. */
-export function drawExamplePane(field: string, line: string, tag: string) {
+ * serif, and its tag. Light on dark, as every pane before paper. On a phone (`bare`) the line only: three
+ * panes in a column leave the name and the tag at about 6 px there, and the navbar names the field. */
+export function drawExamplePane(field: string, line: string, tag: string, bare = false) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, field.toUpperCase(), 48, 82, font(800, 34), L.text);
-    ctx.fillStyle = L.faint;
-    ctx.fillRect(48, 112, w - 96, 2);
+    if (!bare) {
+      txt(ctx, field.toUpperCase(), 48, 82, font(800, 40), L.text);
+      ctx.fillStyle = L.faint;
+      ctx.fillRect(48, 112, w - 96, 2);
+    }
     // the line, wrapped to the pane
     ctx.font = serif(76);
     const words = line.split(" ");
@@ -600,9 +603,12 @@ export function drawExamplePane(field: string, line: string, tag: string) {
       } else cur = next;
     }
     if (cur) lines.push(cur);
-    lines.slice(0, 3).forEach((l, k) => txt(ctx, l, 48, 210 + k * 86, serif(76), L.text));
+    // (bare: the line a little lower, in the pane's middle third)
+    lines.slice(0, 3).forEach((l, k) => txt(ctx, l, 48, (bare ? 170 : 210) + k * 86, serif(76), L.text));
+    if (bare) return;
     ctx.fillStyle = L.faint;
     ctx.fillRect(48, h - 92, w - 96, 2);
-    txt(ctx, tag, 48, h - 40, font(700, 32), L.amber);
+    // 40 px: about 12.5 px on the screen at 1440 x 900 with three panes in the row (32 read 10.2)
+    txt(ctx, tag, 48, h - 40, font(700, 40), L.amber);
   };
 }

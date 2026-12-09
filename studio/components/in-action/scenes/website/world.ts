@@ -104,7 +104,8 @@ function layout(tall: boolean) {
       one(phone, FW, FH, T, { arc: 0.5 }),
       one(phone, FW, FH, T, { yaw: 0.1, arc: 0.3 }),
       one(phone, FW, FH, [0.03, 0.1, 0.97, 0.66], { arc: 0.3, ap: 0.07 }),
-      one(phone, FW, FH, T, { yaw: -0.06, arc: 0.4 }),
+      // Out: the pane's foot 24 px or more above the big line
+      one(phone, FW, FH, [0.03, 0.11, 0.97, 0.685], { yaw: -0.06, arc: 0.4 }),
       { at: [4.0, 2.6, -1.8], yaw: -0.16, pitch: 0.28, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
   };

@@ -77,7 +77,9 @@ function layout(tall: boolean) {
   if (!tall) {
     const phone = P(0.5, 2.45, 0, 0);
     const piece = [P(-0.75, 2.75, 0.15, 0.2), P(0.2, 2.95, -0.35, 0.04), P(0.55, 1.85, 0.35, -0.12)];
-    const linkIn = P(2.05, 3.25, -0.35, -0.28);
+    // in the art's focus plane and facing the camera (it stood 0.35 m back and turned, and read soft),
+    // its right edge inside the shot's rectangle
+    const linkIn = P(1.75, 3.25, 0.04, -0.04);
     const linkBuilt = P(2.55, 3.05, -0.2, -0.3, 0.85);
     // the strips in a column, right of the words
     const sheet = (k: number) => P(1.75, 3.55 - k * 0.52, -0.3 - Math.abs(k - 2) * 0.04, -0.06);
