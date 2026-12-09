@@ -67,8 +67,9 @@ const CROPW = CROP_PX.w / PPM;
 const CROPH = CROP_PX.h / PPM;
 const CROP_AT = P(SHEET.x + ((CROP[0] + CROP[2]) / 2 / SHEET_PX.w - 0.5) * SW, SHEET.y + (0.5 - (CROP[1] + CROP[3]) / 2 / SHEET_PX.h) * SH, SHEET.z + 0.002, 0);
 
-/** The whole sheet, in canvas px, as the laptop's shots frame it. */
-const WHOLE: [number, number, number, number] = [40, 40, 2160, 1300];
+/** The whole sheet, in canvas px, as the laptop's shots frame it: the pane to its rim, so the rim keeps
+ * its 24 px above the words (the drawn part alone left it about 10 px). */
+const WHOLE: [number, number, number, number] = [0, 0, SHEET_PX.w, SHEET_PX.h];
 /** A drawing in focus: square on (the sheet and the papers stand upright, facing +z), placed by the stage. */
 const SQUARE: Partial<Shot> = { yaw: 0, pitch: 0, flat: true };
 const FLAT: Shot["rect"] = [0, 0, 1, 1];
