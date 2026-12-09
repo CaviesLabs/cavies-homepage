@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
@@ -5,36 +6,33 @@ import { Navigation } from "@/components/navigation";
 import { contactHref } from "@/lib/contact";
 import { pageMetadata } from "@/lib/seo";
 import {
-  workflowDemoChapters,
-  workflowDemoFilm,
+  type WorkflowFilm,
   workflowDemoMusic,
-  workflowDemoPath,
+  workflowFilmPath,
 } from "@/lib/workflow-demo";
 import styles from "./page.module.css";
 
-const title = "One job, start to finish";
-const description =
-  "A short film of one sample job going from a register entry to a fee proposal, a report, a calculation and a draft email. A person reviews, signs and sends.";
+// One film's page, at /workflow/<slug> (app/workflow/[film]). Not indexed and out of the sitemap
+// until Meow decides where the page is linked from. The title, description and picture still give
+// the link a proper preview in emails and chats.
+export function workflowFilmMetadata(film: WorkflowFilm): Metadata {
+  return {
+    ...pageMetadata({
+      title: film.title,
+      description: film.description,
+      path: workflowFilmPath(film),
+      image: {
+        url: film.socialImage,
+        width: film.width,
+        height: film.height,
+        alt: film.socialAlt,
+      },
+    }),
+    robots: { index: false, follow: true },
+  };
+}
 
-// The film's page, shown at /workflow/fire and, for now, at /workflow. Both give the film's address
-// as canonical. Not indexed and out of the sitemap until Meow decides where the page is linked from.
-// The title, description and picture still give the link a proper preview in emails and chats.
-export const workflowFilmMetadata = {
-  ...pageMetadata({
-    title,
-    description,
-    path: workflowDemoPath,
-    image: {
-      url: workflowDemoFilm.socialImage,
-      width: workflowDemoFilm.width,
-      height: workflowDemoFilm.height,
-      alt: "One job, start to finish: a still from the workflow demo film",
-    },
-  }),
-  robots: { index: false, follow: true },
-};
-
-export function WorkflowFilmPage() {
+export function WorkflowFilmPage({ film }: { film: WorkflowFilm }) {
   return (
     <>
       <Navigation />
@@ -47,12 +45,7 @@ export function WorkflowFilmPage() {
           <h1 id="workflow-title">
             One job, <em>start to finish.</em>
           </h1>
-          <p className={styles.lead}>
-            One job goes from a single entry in a register to a fee proposal, a
-            report, a calculation and a draft email, in the tools a practice
-            already uses. A person reviews, signs and sends. This example is a
-            fire engineering job on sample data, with made-up names and values.
-          </p>
+          <p className={styles.lead}>{film.lead}</p>
         </section>
 
         <section
@@ -70,14 +63,14 @@ export function WorkflowFilmPage() {
                 controls
                 preload="metadata"
                 playsInline
-                poster={workflowDemoFilm.poster}
-                width={workflowDemoFilm.width}
-                height={workflowDemoFilm.height}
-                aria-label={workflowDemoFilm.title}
+                poster={film.poster}
+                width={film.width}
+                height={film.height}
+                aria-label={film.label}
                 aria-describedby="film-caption"
               >
-                <source src={workflowDemoFilm.src} type="video/mp4" />
-                <a href={workflowDemoFilm.src}>Download the film (MP4)</a>
+                <source src={film.src} type="video/mp4" />
+                <a href={film.src}>Download the film (MP4)</a>
               </video>
             </div>
             <figcaption id="film-caption" className={styles.caption}>
@@ -101,7 +94,7 @@ export function WorkflowFilmPage() {
             What the film <em>shows.</em>
           </h2>
           <ol className={styles.chapterList}>
-            {workflowDemoChapters.map((chapter, index) => (
+            {film.chapters.map((chapter, index) => (
               <li key={chapter.title}>
                 <span className={styles.number} aria-hidden="true">
                   {String(index + 1).padStart(2, "0")}
