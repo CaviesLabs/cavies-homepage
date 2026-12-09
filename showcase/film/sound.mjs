@@ -158,6 +158,9 @@ if (R9) {
   cue(A('next', 1.41), 'soft', -8); cue(A('next', 1.45), 'tap', -3); cue(A('next', 1.53), 'confirm', -6);
   cue(A('next', 1.6), 'wheek', -11); cue(A('next', 1.62), 'swish', -12); each(6, (i) => cue(A('next', 1.7 + i * 0.22), 'tap', -21));
   cue(A('next', 3.15), 'wheek', -12); cue(A('next', 3.25), 'sparkle', -12);
+  // r9 fur: the envelope lands on its edge (0.7 s, above) and tips back onto the laptop's lid (0.9 s): a light tap. Last in
+  // the list, so every cue above keeps its take
+  cue(A('next', 0.9), 'tap', -17);
 }
 }
 
