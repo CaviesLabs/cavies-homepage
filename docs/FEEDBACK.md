@@ -1,4 +1,4 @@
-# cavies.studio site: feedback log
+# Cavies Studio website: feedback log
 
 Every piece of feedback goes here with its source and date, even if we decide to do nothing. The `/change` skill reads this file, classifies new rows and opens a change thread.
 
@@ -15,6 +15,14 @@ Every piece of feedback goes here with its source and date, even if we decide to
 
 | Source | Date | Text | Classification | Outcome | Link |
 |---|---|---|---|---|---|
+| Reviewer's read of #63 | 2026-12-09 | The smoke test's film list is fixed to fire and architectural; a third entry in `lib/workflow-demo.ts` gets no checks. | bug | planned: read the film pages from `/workflow`'s links, or check the card count. | #63 |
+| Reviewer's read of #63 | 2026-12-09 | Nothing tests that the architectural page never says fire or engineer, or that no product is named. | bug | planned: a text check in the per-film smoke test. | #63 |
+| Reviewer's read of #63 | 2026-12-09 | No test that an unknown `/workflow/<slug>` is a noindex 404. | bug | planned: add it beside the existing 404 test. | #63 |
+| Reviewer's read of #63 | 2026-12-09 | The list's card images (the `/_img/showcase/` variants) are never fetched by the smoke test. | bug | planned: fetch each card image in the `/workflow` test. | #63 |
+| Reviewer's read of #63 | 2026-12-09 | `/workflow` uses the site's default social card, whose alt text has an em dash. | copy | planned: give the list a film's picture; fix the default alt in `lib/seo.ts`. | #63 |
+| Reviewer's read of #63 | 2026-12-09 | The hidden label reads "Length 2:50", which a screen reader may say as "two fifty". | design | planned: a `<time>` element or a spoken "2 minutes 50 seconds". | #63 |
+| Reviewer's read of #63 | 2026-12-09 | Film lengths are typed by hand and can drift on a recut; the comment's example says 2:51 for a 2:50 film. | bug | planned: check `seconds` against the file; fix the comment. | #63 |
+| Reviewer's read of #63 | 2026-12-09 | The card image `sizes` is a little off on phones, and at exactly 700 px the grid shows two columns with phone padding. | design | planned: match the breakpoints to globals.css. | #63 |
 | The showcase seat | 2026-12-09 | One 76 ms frame when the Fire example opens. | bug | needs info: one try, 30 minutes, did not yield. With a real click the long frame is there (132 to 167 ms, then 70 to 97 ms, dev server, 1440 x 900), but the main thread runs about 25 ms of script in it and no shader link or texture upload follows the press: the wait is the GPU's first draw of the scene. A warm-up draw while it loads would move the stall, not remove it. Left as it is. | showcase/in-action |
 | The showcase seat | 2026-12-09 | The player's backdrop lets the page show through it. | bug | fixed: the player's backdrop is opaque. The layout check now fails when page text reads behind the player (rule p): it failed on the film player at three sizes, and passes. | showcase/in-action |
 | The showcase seat | 2026-12-09 | On the phone, a drawing field's pane has words under 12 px. | bug | fixed: on the phone the pane stands large under its markups, with larger type; its smallest words measure 14.3 px. The check measures every field at 390 x 844 (it found 5.5 to 11.1 px, and passes). | showcase/in-action |

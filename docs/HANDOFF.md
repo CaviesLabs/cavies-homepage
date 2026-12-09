@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The architectural workflow film is live, and /workflow is the list: 9 December 2026
+
+- **What shipped:** PR #63 merged as `a4fb623` (squash, `land.py`) and deployed to production as version `a2bad869-d1be-4f42-bad1-b6058f52b8a3` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `a4fb623` and `deploy-ok` yes. Previous version `8a40b2e8-1cca-44a3-935d-75ea0fd584c9` (the rollback target). The architectural film (round 2, bed B, accepted by Meow on 9 Dec 2026; 184.6 s, 21,321,505 bytes) plays at https://cavies.studio/workflow/architectural. `/workflow` is now the list: one card per film (poster, field, one line, length), canonical `/workflow`, no film. Both film pages come from `lib/workflow-demo.ts` through `app/workflow/[film]`: the next film is an entry there. All three addresses are noindex, out of the sitemap and linked from nowhere else.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (25 of 25 after the deploy; the first run lost one test to a network timeout on this PC, the rerun passed). By hand: the three addresses 200; both films 200 `video/mp4` and 206 on a range; the architectural film byte-identical to the master; `/workflow/fire`, the home page and `/contact` the same as before the deploy on text, head tags and links; `/contact` still shows "Send enquiry". Pictures: `output/showcase-2026-12/workflow-demo/page/workflow-list-*.png` and `workflow-architectural-*.png`.
+- **Not verified:** either film played to its end on production; playback on an iPhone or in Safari; a screen reader on the list cards.
+- **Open:** eight non-blocking review rows in `docs/FEEDBACK.md` (smoke test reads a fixed film list, `/workflow` uses the default social card, the length's spoken form, and others). The film pages do not link back to `/workflow` (not asked for).
+- **Decisions (mine):** the card length is the film's length rounded down, as the player shows it (2:50, 3:04). The list's social picture is the site default. The architectural page's lead opens with "A drawing comes in." as the film does. Models: Opus 5.5 built, merged and deployed; one `reviewer` read (Opus 5.5), nothing blocking.
+
+---
+
 ## Showcase page `/in-action`: the pattern scene accepted by Meow, not merged: 9 December 2026
 
 - **What shipped:** nothing is merged or in production. On the branch `showcase/in-action` (draft PR #61, commits 5fa96b0 to 9c9f2fa) there is a new page at `/in-action`: a full-screen stage drawn live with three.js, an opening card, one scene ("A marked-up drawing becomes a report", the Emberline pilot's own steps on made-up data, with a 43 s recording of the real pilot loaded only when asked) and an end card linking to `/contact`. It is noindex, out of the sitemap and linked from nowhere. Meow accepted its look as the pattern for the page on 9 Dec: "yes, very impressive, let's go!". The earlier video page (draft PR #60, `/one-press`) was not accepted on 8 Dec and is closed.

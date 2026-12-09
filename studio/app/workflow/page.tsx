@@ -1,7 +1,85 @@
-// /workflow: the same film page as /workflow/fire for now, with the film's address as canonical.
-// Later this becomes the list of examples.
-import { WorkflowFilmPage, workflowFilmMetadata } from "./workflow-film-page";
+// /workflow: the list of workflow demo films, one card per entry in lib/workflow-demo.ts. Each card
+// links to its film's page. Noindex, out of the sitemap and linked from nowhere else on the site.
+import Image from "next/image";
+import Link from "next/link";
+import { Footer } from "@/components/footer";
+import { Navigation } from "@/components/navigation";
+import { pageMetadata } from "@/lib/seo";
+import {
+  workflowFilmLength,
+  workflowFilmPath,
+  workflowFilms,
+  workflowIndexPath,
+} from "@/lib/workflow-demo";
+import styles from "./list.module.css";
 
-export const metadata = workflowFilmMetadata;
+export const metadata = {
+  ...pageMetadata({
+    title: "One job, start to finish: the films",
+    description:
+      "Short films of sample jobs in different fields. Each goes from the first entry to a draft email that a person reviews, signs and sends.",
+    path: workflowIndexPath,
+  }),
+  robots: { index: false, follow: true },
+};
 
-export default WorkflowFilmPage;
+export default function WorkflowListPage() {
+  return (
+    <>
+      <Navigation />
+      <main id="main">
+        <section
+          className={`${styles.hero} section-shell`}
+          aria-labelledby="workflow-title"
+        >
+          <span className="eyebrow">SHORT FILMS</span>
+          <h1 id="workflow-title">
+            One job, <em>start to finish.</em>
+          </h1>
+          <p className={styles.lead}>
+            Each film follows one sample job, from the first entry to a draft
+            email that a person reviews, signs and sends.
+          </p>
+        </section>
+
+        <section
+          className={`${styles.films} section-shell`}
+          aria-labelledby="films-title"
+        >
+          <h2 id="films-title" className="visually-hidden">
+            The films
+          </h2>
+          <ul className={styles.grid}>
+            {workflowFilms.map((film) => (
+              <li key={film.slug}>
+                <Link href={workflowFilmPath(film)} className={styles.card}>
+                  <div className={styles.stage}>
+                    <Image
+                      src={film.poster}
+                      alt=""
+                      width={film.width}
+                      height={film.height}
+                      sizes="(max-width: 700px) calc(100vw - 32px), 640px"
+                      className={styles.poster}
+                    />
+                  </div>
+                  <div className={styles.body}>
+                    <div className={styles.meta}>
+                      <h3 className={styles.field}>{film.field}</h3>
+                      <span className={styles.length}>
+                        <span className="visually-hidden">Length </span>
+                        {workflowFilmLength(film)}
+                      </span>
+                    </div>
+                    <p className={styles.summary}>{film.summary}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}

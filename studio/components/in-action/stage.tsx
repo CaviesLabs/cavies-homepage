@@ -10,14 +10,14 @@ import {
   drawingDetail,
   endCard,
   examplesOf,
-  fieldFilm,
+  fieldFilmOf,
   madeUpNote,
   menu,
   navFields,
   scenes,
   type RecordingStep,
 } from "@/lib/in-action";
-import { workflowDemoFilm, workflowDemoMusic, workflowDemoPath } from "@/lib/workflow-demo";
+import { workflowDemoMusic, workflowFilmBySlug, workflowFilmPath } from "@/lib/workflow-demo";
 // Types only: a value from ./engine would put three.js in the first scripts, also for the fallback.
 import type { EngineHandle, Route } from "./engine";
 import { sceneParts } from "./scenes";
@@ -495,6 +495,9 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
 
   // The words at the menu: before a pick, or the field picked.
   const f = field !== null ? navFields[field] : null;
+  // the open field's film, if it has one
+  const fieldFilm = fieldFilmOf(f?.id);
+  const film = fieldFilm ? workflowFilmBySlug(fieldFilm.film) : undefined;
   const examples = field !== null ? examplesOf(field) : [];
   const words = stepInfo ? stepInfo : example === null ? (f ?? menu) : null;
   const reading = f?.things ? `${f.name}, read off the plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.` : "";
@@ -656,7 +659,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
             {message}
           </p>
           {/* the field's examples: a press for each, before Back and Next */}
-          {example === null && examples.length > 0 && (
+          {example === null && (examples.length > 0 || fieldFilm) && (
             <div key={`e${field}`} className={styles.examples} role="group" aria-label={`${f!.name}: ${menu.examples}`}>
               {examples.map((i, k) => (
                 <button
@@ -674,7 +677,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
                 </button>
               ))}
               {/* the field's film: it opens in the player below; nothing of it loads before this press */}
-              {f?.id === fieldFilm.field && (
+              {fieldFilm && film && (
                 <button type="button" className={`${styles.example} ${styles.filmPress}`} onClick={(e) => openPlayer("film", e.currentTarget)}>
                   <Play size={16} aria-hidden="true" /> {fieldFilm.line}
                 </button>
@@ -718,7 +721,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         )}
       </div>
 
-      {player === "film" && (
+      {player === "film" && fieldFilm && film && (
         <div ref={dialogRef} className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-film">
           <div className={styles.recPanel}>
             <div className={styles.recHead}>
@@ -731,13 +734,13 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
             <video
               ref={videoRef}
               className={styles.video}
-              src={workflowDemoFilm.src}
-              poster={workflowDemoFilm.poster}
+              src={film.src}
+              poster={film.poster}
               controls
               playsInline
               preload="none"
-              width={workflowDemoFilm.width}
-              height={workflowDemoFilm.height}
+              width={film.width}
+              height={film.height}
             />
             <p className={styles.filmCredit}>
               {workflowDemoMusic.credit} Licensed under{" "}
@@ -747,7 +750,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
               .
             </p>
             <p className={styles.filmCredit}>
-              <a href={workflowDemoPath}>{fieldFilm.page}</a>
+              <a href={workflowFilmPath(film)}>{fieldFilm.page}</a>
             </p>
           </div>
         </div>
@@ -805,11 +808,15 @@ function StillView({ id }: { id?: string }) {
               <p className={styles.stillHint}>{drawingDetail}</p>
             </>
           )}
-          {f.id === fieldFilm.field && (
-            <a href={workflowDemoPath} className={styles.stillFilm}>
-              {fieldFilm.line}
-            </a>
-          )}
+          {(() => {
+            const own = fieldFilmOf(f.id);
+            const ownFilm = own ? workflowFilmBySlug(own.film) : undefined;
+            return own && ownFilm ? (
+              <a href={workflowFilmPath(ownFilm)} className={styles.stillFilm}>
+                {own.line}
+              </a>
+            ) : null;
+          })()}
           {examplesOf(k).map((i) => {
             const s = scenes[i];
             return (

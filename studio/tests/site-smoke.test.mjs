@@ -542,11 +542,15 @@ await test("the demo files are served and may be framed by our own page only", a
   await page.arrayBuffer();
 });
 
+// Names the page no longer uses: a film has one too close to each.
+const retiredNames = ["Ines Varga", "Marlowby Bakery", "MBY"];
 await test("the in-action page is noindex, unlinked, and has its presses", async () => {
   const response = await request("/in-action");
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<meta name="robots" content="noindex/, "noindex until it is accepted");
+  // names retired because a film uses one too close to them (Noel Varga, Marlow Bake Shops)
+  for (const old of retiredNames) assert.ok(!html.includes(old), `no ${old} on the page`);
   // the menu: a navbar of real buttons, the fields in Meow's order, no Start
   const nav = html.match(/<nav[^>]*aria-label="Fields"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
   const names = [...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1]);
@@ -600,7 +604,7 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
 const madeUp = "Sample data: every name, business, address, number, message and drawing here is made up.";
 const inActionStage = 'section[aria-labelledby="in-action-line"]';
 // Every made-up person and business the scenes name in words (lib/in-action/*.ts).
-const madeUpNames = ["Nina Castell", "Corvell Builders", "Fernhill & Co", "Lantern Row", "Marlowby Bakery", "Dana Whitlock", "Ines Varga", "Daniel", "Kelvin Rise", "Pellbrook Design", "Penmoor Street"];
+const madeUpNames = ["Nina Castell", "Corvell Builders", "Fernhill & Co", "Lantern Row", "Harrowmead Bakery", "Dana Whitlock", "Ines Halloran", "Daniel", "Kelvin Rise", "Pellbrook Design", "Penmoor Street"];
 // In the page: is `el` shown, whole, and not cut by any box that clips it? "ok" or the reason. (No
 // scrollIntoView here: it scrolls a clipping box itself and so hides the cut.)
 const wholeJs = `(el) => {
@@ -774,7 +778,35 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await press(navJs("Architectural"));
     await at("field", 0);
     assert.equal(await page.evaluate(`${navJs("Architectural")}.getAttribute("aria-current")`), "true", "Architectural is current");
-    assert.equal(await page.evaluate(count('[role="group"] button')), 0, "a drawing field with no scene has no example press");
+    // Architectural has no scene, only its film: one press, its own film, loaded only on the press
+    assert.deepEqual(
+      await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"] button`)})].map((b) => b.textContent.trim())`),
+      ["Watch one job, start to finish (3 min)"],
+      "Architectural's one press is its film",
+    );
+    {
+      const fetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo")).length`;
+      assert.equal(await page.evaluate(fetched), 0, "nothing of Architectural's film loads before its press");
+      const dialog = `document.querySelector('[role="dialog"][aria-labelledby="in-action-film"]')`;
+      await press(byText('[role="group"] button', "Watch one job, start to finish (3 min)"));
+      await page.waitFor(`!!${dialog}`, 10000);
+      const video = `${dialog}.querySelector("video")`;
+      assert.equal(await page.evaluate(`${video}.getAttribute("src")`), "/showcase/workflow-demo-architectural.mp4", "Architectural's film");
+      assert.equal(await page.evaluate(`${video}.getAttribute("poster")`), "/showcase/workflow-demo-architectural-poster.webp", "its poster");
+      assert.equal(await page.evaluate(`${video}.getAttribute("preload")`), "none", "it loads only when played");
+      assert.equal(await page.evaluate(`${video}.autoplay || !${video}.paused`), false, "it never plays by itself");
+      assert.ok(
+        (await page.evaluate(`${dialog}.textContent.replace(/\\s+/g, " ")`)).includes(
+          'Music: "Dreamer" by Kevin MacLeod (incompetech.com). Licensed under Creative Commons Attribution 4.0.',
+        ),
+        "the music credit under the player",
+      );
+      assert.ok(await page.evaluate(`!!${dialog}.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]')`), "the licence linked");
+      assert.ok(await page.evaluate(`!!${dialog}.querySelector('a[href="/workflow/architectural"]')`), "a link to its film's page");
+      await press(`${dialog}.querySelector('button[aria-label="Close the film"]')`);
+      await page.waitFor(`!${dialog}`, 5000);
+      await settle();
+    }
     await press(navJs("Acoustic"));
     await at("field", 3);
     assert.equal(await page.evaluate(`${navButtons}.filter((b) => b.getAttribute("aria-current")).length`), 1, "one field is current");
@@ -974,51 +1006,82 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
   });
 });
 
-// The film's page is at /workflow/fire; /workflow shows the same page for now. Both are noindex, out of
-// the sitemap, linked from nowhere, and give the film's address as canonical.
-const workflowFilm = "/showcase/workflow-demo-fire.mp4";
-const workflowPoster = "/showcase/workflow-demo-fire-poster.webp";
-const workflowSocial = "/showcase/workflow-demo-fire-og.jpg";
-for (const path of ["/workflow/fire", "/workflow"]) {
-  await test(`${path} is noindex, out of the sitemap, and plays the film on request`, async () => {
+// The workflow films (lib/workflow-demo.ts): each film's page at /workflow/<slug>, and /workflow, the list
+// that links to them. All are noindex, out of the sitemap and linked from nowhere else; each gives its own
+// address as canonical. Each film page plays its own film on request and no other.
+const workflowFilms = ["fire", "architectural"].map((slug) => ({
+  path: `/workflow/${slug}`,
+  film: `/showcase/workflow-demo-${slug}.mp4`,
+  poster: `/showcase/workflow-demo-${slug}-poster.webp`,
+  social: `/showcase/workflow-demo-${slug}-og.jpg`,
+}));
+const workflowSitemap = async () => {
+  const response = await request("/sitemap.xml");
+  assert.equal(response.status, 200);
+  return response.text();
+};
+for (const { path, film, poster, social } of workflowFilms) {
+  await test(`${path} is noindex, out of the sitemap, and plays its own film on request`, async () => {
     const response = await request(path);
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
-    const video = html.match(/<video[^>]*>/)?.[0] ?? "";
+    const videos = html.match(/<video[^>]*>/g) ?? [];
+    assert.equal(videos.length, 1, "one video");
+    const video = videos[0];
     assert.ok(video.includes('preload="metadata"'), "preload metadata");
     assert.ok(video.includes("controls"), "controls");
     assert.ok(!/autoplay/i.test(video), "no autoplay");
-    assert.ok(video.includes(`poster="${workflowPoster}"`), "poster");
-    assert.ok(html.includes(`src="${workflowFilm}"`), "the film");
+    assert.ok(video.includes(`poster="${poster}"`), "poster");
+    assert.ok(html.includes(`src="${film}"`), "its own film");
+    for (const other of workflowFilms.filter((entry) => entry.film !== film)) {
+      assert.ok(!html.includes(other.film), `not ${other.film}`);
+    }
     assert.ok(!html.includes("/showcase/workflow-demo.mp4"), "not the stand-in film");
     assert.ok(html.includes('href="/contact"'), "links the enquiry form");
     assert.ok(html.includes('href="https://creativecommons.org/licenses/by/4.0/"'), "music licence linked");
     const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
-    assert.equal(canonical, `${canonicalOrigin}/workflow/fire`, "canonical");
+    assert.equal(canonical, `${canonicalOrigin}${path}`, "canonical");
     const ogImage = html.match(/<meta property="og:image" content="([^"]*)"/)?.[1];
-    assert.equal(ogImage, `${canonicalOrigin}${workflowSocial}`);
+    assert.equal(ogImage, `${canonicalOrigin}${social}`);
     const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)"/)?.[1];
-    assert.equal(twitterImage, `${canonicalOrigin}${workflowSocial}`);
-    const sitemap = await (await request("/sitemap.xml")).text();
-    assert.ok(!sitemap.includes("/workflow"), "not in the sitemap");
+    assert.equal(twitterImage, `${canonicalOrigin}${social}`);
+    assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
   });
 }
 
-await test("the workflow film files are served, and the home page links to neither address", async () => {
-  const film = await request(workflowFilm, { method: "HEAD" });
-  assert.equal(film.status, 200, workflowFilm);
-  assert.match(film.headers.get("content-type") ?? "", /^video\/mp4/);
-  const range = await request(workflowFilm, { headers: { Range: "bytes=0-1023" } });
-  assert.equal(range.status, 206, "byte ranges");
-  await range.arrayBuffer();
-  for (const path of [workflowPoster, workflowSocial]) {
-    const file = await request(path, { method: "HEAD" });
-    assert.equal(file.status, 200, path);
+await test("/workflow lists the films, links to each page, plays nothing, and is noindex", async () => {
+  const response = await request("/workflow");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
+  assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
+  assert.ok(!/<video/i.test(html), "no video");
+  assert.ok(!/\.mp4/.test(html), "no film");
+  for (const { path } of workflowFilms) {
+    assert.ok(html.includes(`href="${path}"`), `links ${path}`);
+  }
+  const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+  assert.equal(canonical, `${canonicalOrigin}/workflow`, "canonical");
+  assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
+});
+
+await test("the workflow film files are served, and the home page links to none of the addresses", async () => {
+  for (const { film, poster, social } of workflowFilms) {
+    const head = await request(film, { method: "HEAD" });
+    assert.equal(head.status, 200, film);
+    assert.match(head.headers.get("content-type") ?? "", /^video\/mp4/, film);
+    const range = await request(film, { headers: { Range: "bytes=0-1023" } });
+    assert.equal(range.status, 206, `${film} byte ranges`);
+    await range.arrayBuffer();
+    for (const path of [poster, social]) {
+      const file = await request(path, { method: "HEAD" });
+      assert.equal(file.status, 200, path);
+    }
   }
   const home = await (await request("/")).text();
-  assert.ok(!/href="[^"]*\/workflow/.test(home), "home page links to neither");
+  assert.ok(!/href="[^"]*\/workflow/.test(home), "home page links to none");
 });
 
 await test("missing routes are real noindex 404s", async () => {
