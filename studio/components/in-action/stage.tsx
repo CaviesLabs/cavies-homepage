@@ -7,7 +7,6 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 // The upright serif for the stage's lines (the site loads only the italic).
 import "@fontsource/dm-serif-display/latin-400.css";
 import {
-  drawingDetail,
   endCard,
   examplesOf,
   fieldFilmOf,
@@ -805,7 +804,7 @@ function StillView({ id }: { id?: string }) {
           {f.things && (
             <>
               <p className={styles.stillHint}>{`Read off the made-up plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.`}</p>
-              <p className={styles.stillHint}>{drawingDetail}</p>
+              <p className={styles.stillHint}>{f.detail}</p>
             </>
           )}
           {(() => {

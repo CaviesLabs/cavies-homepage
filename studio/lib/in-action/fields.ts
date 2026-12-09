@@ -34,11 +34,16 @@ const drawing = (id: string, name: string, things: Thing[]): Field => ({
 });
 
 export const fields: Field[] = [
-  drawing("architectural", "Architectural", [
-    { label: "Room name", value: "Open office" },
-    { label: "Area", value: "30.2 m²" },
-    { label: "Ceiling height", value: "2700 mm" },
-  ]),
+  {
+    ...drawing("architectural", "Architectural", [
+      { label: "Room name", value: "Open office" },
+      { label: "Area", value: "30.2 m²" },
+      { label: "Ceiling height", value: "2700 mm" },
+    ]),
+    // Architectural has its own film, so its line names that film, not the fire openings recording
+    detail:
+      "Examples on sample data of what the same steps can read. Its film is one room and area schedule job, on sample data.",
+  },
   drawing("access", "Access", [
     { label: "Door D04, clear opening width", value: "850 mm" },
     { label: "Door D04, latch-side clearance", value: "530 mm" },

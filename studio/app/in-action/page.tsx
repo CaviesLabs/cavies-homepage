@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { Footer } from "@/components/footer";
 import { InActionStage } from "@/components/in-action/stage";
-import { drawingDetail, examplesOf, inActionPath, madeUpNote, menu, navFields, scenes, type Recording, type RecordingStep } from "@/lib/in-action";
+import { examplesOf, inActionPath, madeUpNote, menu, navFields, scenes, type Recording, type RecordingStep } from "@/lib/in-action";
 import { pageMetadata } from "@/lib/seo";
 import styles from "./page.module.css";
 
@@ -64,7 +64,7 @@ export default function InActionPage() {
                       </div>
                     ))}
                   </dl>
-                  <p className={styles.tool}>{drawingDetail}</p>
+                  <p className={styles.tool}>{field.detail}</p>
                 </>
               )}
               {examplesOf(k).map((n) => {

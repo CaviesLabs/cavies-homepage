@@ -784,6 +784,15 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
       ["Watch one job, start to finish (3 min)"],
       "Architectural's one press is its film",
     );
+    // its small line names its own film, not the fire openings recording
+    {
+      // what shows on the stage (innerText), and the text view's Architectural part
+      const stageText = await page.evaluate(
+        `document.querySelector(${JSON.stringify(inActionStage)}).innerText + " " + (document.querySelector('section[aria-label="Architectural"]')?.textContent ?? "")`,
+      );
+      assert.ok(!stageText.includes("fire openings one"), "Architectural's line does not point at Fire's recording");
+      assert.ok(stageText.includes("Its film is one room and area schedule job"), "Architectural's line names its own film");
+    }
     {
       const fetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo-architectural")).length`;
       assert.equal(await page.evaluate(fetched), 0, "nothing of Architectural's film loads before its press");
