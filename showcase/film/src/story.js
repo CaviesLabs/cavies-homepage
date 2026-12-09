@@ -587,7 +587,9 @@ export function makeStory({ scene, office }) {
     next: [
       { y: DH, path: [ow(-3.9, 1.55), ow(2.25, 1.5), ow(2.3, 0.0)], t0: 1.75, t1: 2.85, f0: -0.75, f: -2.2, pop: [1.45, 3.2], popH: 0.5 },
       { y: DH, path: [ow(-3.45, -0.1), ow(-2.4, 1.25), ow(1.0, 1.55), ow(3.1, 1.55)], t0: 2.2, t1: 3.2, f0: -0.6, f: -1.57, pop: [1.5, 3.35], popH: 0.5 },
-      { y: DH, path: [ow(-2.35, 1.25), ow(2.6, 1.3), ow(3.9, 0.0)], t0: 1.55, t1: 2.6, f0: -0.9, f: -0.65, pop: [1.55, 3.05], popH: 0.5 },
+      // (r9 fur: in fur lavender's cheek reached the button's left end where it waited, and its hop at the press covered a
+      // quarter of the cap. It waits 0.3 nearer, facing us (was (-2.35, 1.25), f0 -0.9), and does not hop at the press)
+      { y: DH, path: [ow(-2.35, 1.55), ow(2.6, 1.3), ow(3.9, 0.0)], t0: 1.55, t1: 2.6, f0: -1.57, f: -0.65, pop: [3.05], popH: 0.5 },
     ],
     // overnight: all three right of the card, turned to it; a hop each at the press, then off to the first job
     // (pass 4: further apart, a loose slant, not a tight row)
