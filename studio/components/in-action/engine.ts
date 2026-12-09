@@ -317,8 +317,9 @@ export function createEngine(
       const side = Math.max(FLAT_GAP, width * 0.03) / width;
       x0 = side;
       x1 = 1 - side;
-      top = 0.01;
-      y1 = Math.max(0.3, flatFloor - FLAT_GAP / height);
+      // 16 px clear of the chrome's tags
+      top = (ceiling ?? (tall ? 0.12 : 0.08)) + 16 / height;
+      y1 = Math.max(0.3, flatFloor - (FLAT_GAP + (s.below ?? 0)) / height);
     }
     // the navbar (and, on a phone, the step and the tag under it) take a band at the top: a subject
     // that would reach into it is fitted below it

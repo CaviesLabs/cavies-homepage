@@ -150,7 +150,7 @@ function sheetWith(ctx: Ctx, w: number, h: number) {
   ctx.font = font(600, 22);
   ctx.fillStyle = pal.muted;
   ctx.textAlign = "center";
-  for (let i = 0; i < 8; i++) ctx.fillText(String(i + 1), 140 + i * 250, 50);
+  for (let i = 0; i < 8; i++) ctx.fillText(String(i + 1), 140 + i * 250, 32);
   // facade
   const fx = 220;
   const fw = 1240;
@@ -181,8 +181,7 @@ function sheetWith(ctx: Ctx, w: number, h: number) {
   ctx.lineTo(fx + fw + 80, 790);
   ctx.stroke();
   ctx.setLineDash([]);
-  txt(ctx, "LEVEL 1", fx + fw + 30, 780, font(700, 24), pal.muted);
-  txt(ctx, "GROUND", fx + fw + 30, ground - 10, font(700, 24), pal.muted);
+  // (no level names: at the size the whole sheet shows, they would be too small to read)
   // ground line
   ctx.lineWidth = 8;
   ctx.beginPath();

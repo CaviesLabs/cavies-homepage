@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { checks, found, missing } from "@/lib/in-action/report";
 import { glowPaperMaterial } from "../../fx";
 import { rrPlane, tw } from "../../kit";
-import type { Rect, Shared, Shot, SoundCue, World } from "../../types";
+import type { Rect, Shared, Shot, SoundCue, Subject, World } from "../../types";
 import type { PressApi } from "../one-press";
 import { AMBER, E, LIME, P, WINE, apply, ending, flyPose, floor, glassPane, glow, lerp, lightPane, mix, onPane, seal, seg, thread, type Pose } from "../common";
 import {
@@ -99,8 +99,10 @@ function layout(tall: boolean) {
     const book = P(12.75, 2.45, -0.45, -0.08);
     const checks = P(16.2, 2.55, -0.8, 0);
     const note = P(19.9, 2.5, -0.4, -0.03);
-    const paper = P(23.1, 2.45, -0.8, 0.1);
-    const reply = P(24.95, 2.15, -0.8, -0.1);
+    // Out: the signed report square on, in the middle, its reply beside it in the same plane
+    const paper = P(23.1, 2.45, -0.8, 0);
+    const reply = P(24.95, 2.15, -0.8, 0);
+    const out = span(paper, RW, RH, reply, YW, YH);
     return {
       em,
       job,
@@ -120,7 +122,7 @@ function layout(tall: boolean) {
         shot(draft, DW, DH, book, BW, BH, [0.3, 0.05, 0.97, 0.62], { arc: 0.5 }),
         shot(checks, XW, XH, null, 0, 0, [0.5, 0.05, 0.93, 0.76], { arc: 0.5 }),
         shot(note, HW, HH, null, 0, 0, [0.52, 0.05, 0.92, 0.72], { arc: 0.4, ap: 0.07 }),
-        shot(paper, RW, RH, reply, YW, YH, W, { arc: 0.5 }),
+        { ...out, at: [paper.x, out.at[1], paper.z], fit: [2 * (reply.x + YW / 2 - paper.x), out.fit[1]], yaw: 0, pitch: 0, rect: W, ap: 0.06, dim: 1, flat: true },
         { at: [23.6, 2.5, -2.4], yaw: -0.12, pitch: 0.26, fit: [8, 4.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
     };
@@ -157,7 +159,7 @@ function layout(tall: boolean) {
       shot(draft, DW, DH, null, 0, 0, T, { arc: 0.5 }),
       shot(checks, XW, XH, null, 0, 0, T, { arc: 0.5 }),
       shot(note, HW, HH, null, 0, 0, T, { arc: 0.4, ap: 0.07 }),
-      shot(paper, RW, RH, reply, YW, YH, T, { arc: 0.5 }),
+      shot(paper, RW, RH, reply, YW, YH, T, { pitch: 0, flat: true }),
       { at: [21.6, 2.6, -1.8], yaw: -0.16, pitch: 0.28, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
   };
@@ -351,6 +353,8 @@ export function createWorld(s: Shared): World<ReportApi> {
     duration: DURATION,
     flight: FLIGHT,
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
+    // the drawing in focus, for the layout check: the signed report at Out
+    subject: (stop): Subject | null => (stop === STEPS ? { o: paper, x: 0, y: 0, w: RW, h: RH } : null),
     resize: () => {
       L = layout(s.view.tall);
     },

@@ -36,6 +36,8 @@ export type Shot = {
    * and flies in straight (no swoop, no arc). The rectangle is the stage's own: in the middle, from the
    * chrome to 24 px above the words (`rect` is not used). */
   flat?: boolean;
+  /** A drawing in focus with a press hanging below it: this much more room (px) under it. */
+  below?: number;
 };
 
 /** A scene's drawing in focus at a stop: a rectangle (centre x, y and size w, h) in the plane z = 0 of

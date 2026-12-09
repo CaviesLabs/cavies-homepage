@@ -119,11 +119,11 @@ const COLUMN = new THREE.Vector3(0.9, 0, -2.9);
  * ground and its size (wide, tall). */
 const IN_AT: [number, number, number][] = [
   [SX, 0, 0],
-  [markAt[0].x - 0.42, 0, markAt[0].z - 0.22],
+  [markAt[0].x - 0.3, 0, markAt[0].z - 0.22],
 ];
 const IN_FIT: [number, number][] = [
   [SW, SH],
-  [3.0, 1.5],
+  [3.3, 1.5],
 ];
 
 /** The panes hang in a line going away from the camera: line(0) is the nearest. At Read EL-001 is
@@ -162,7 +162,7 @@ function layout(tall: boolean) {
         { at: IN_AT[0], yaw: 0, pitch: Math.PI / 2, fit: IN_FIT[0], rect: [0, 0, 1, 1], ap: 0.032, dim: 1, flat: true },
         { at: [N.x, N.y, N.z], yaw: line(0).ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.06, dim: 1, flat: true },
         { at: [flag.x, flag.y, flag.z], yaw: flag.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
-        { at: [front.x, front.y, front.z], yaw: front.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
+        { at: [front.x, front.y, front.z], yaw: front.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true, below: 36 },
         { at: [(cover.x + table.x) / 2, 2.95, (cover.z + table.z) / 2], yaw: -0.04, pitch: 0.06, fit: [4.15, 2.7], rect: [0.42, 0.06, 0.96, 0.7], ap: 0.028, dim: 1, arc: 0.8 },
         { at: [COLUMN.x, 2.2, COLUMN.z + 0.5], yaw: -0.35, pitch: 0.42, fit: [15, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
       ] as Shot[],
@@ -194,7 +194,7 @@ function layout(tall: boolean) {
       { at: IN_AT[1], yaw: 0, pitch: Math.PI / 2, fit: IN_FIT[1], rect: [0, 0, 1, 1], ap: 0.028, dim: 1, flat: true },
       { at: [N.x, N.y, N.z], yaw: line(0).ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.06, dim: 0.88, flat: true },
       { at: [flag.x, flag.y, flag.z], yaw: flag.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
-      { at: [front.x, front.y, front.z], yaw: front.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
+      { at: [front.x, front.y, front.z], yaw: front.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true, below: 36 },
       { at: [(cover.x + table.x) / 2, (cover.y + table.y) / 2, (cover.z + table.z) / 2], yaw: -0.05, pitch: 0.06, fit: [3.05, 3.4], rect: [0.03, 0.27, 0.97, 0.72], ap: 0.028, dim: 1, arc: 0.8 },
       { at: [COLUMN.x, 2.6, COLUMN.z + 0.4], yaw: -0.3, pitch: 0.4, fit: [8, 12], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
     ] as Shot[],
@@ -638,9 +638,9 @@ export function createWorld(s: Shared): World<DrawingApi> {
       tu.to.value = kLift;
       const tc = tu.color.value as THREE.Color;
       tc.setRGB(1.0, 0.72, 0.4).lerp(WINE_THREAD, failed);
-      // only the subject's thread is bright; from the visitor's step on, each pane shows its own crop and
-      // the threads are a trace, so none lies bright across the page's words
-      const tie = lerp(0.1, 1, clamp((face[i] - QUIET) / (1 - QUIET))) * lerp(1, 0.1, tw(p, 2.7, 3.0));
+      // only the subject's thread is bright, and only while its pane lifts: once the pane is square on in
+      // the middle, the threads are a trace, so none lies bright across the page's words
+      const tie = lerp(0.1, 1, clamp((face[i] - QUIET) / (1 - QUIET))) * lerp(1, 0.1, tw(p, 1.6, 1.95));
       tu.intensity.value = kLift * (1 - fly) * Math.min(1, gain + 0.15) * lerp(1, 0.7, kQ) * alpha * end * tie;
       tu.pulse.value = failed > 0.5 ? 0 : 1;
       th.mesh.visible = tu.intensity.value > 0.002;

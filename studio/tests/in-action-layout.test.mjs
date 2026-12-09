@@ -1130,7 +1130,7 @@ for (const size of SIZES) {
       { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice", large: [] },
       { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai", large: [] },
       // group 3: on the large sizes, each scene's own step and its Out
-      { field: "Office work", line: "A report comes back checked.", id: "report", large: [5, 6] },
+      { field: "Office work", line: "A report comes back checked.", id: "report", large: [5, 6], flat: [6] },
       { field: "Playable ads", line: "A game becomes an ad you can play.", id: "playable", large: [3, 4], own: ownGame(3) },
       { field: "Websites", line: "And the website it all sits behind.", id: "website", large: [4, 5] },
     ];

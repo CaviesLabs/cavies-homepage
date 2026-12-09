@@ -397,7 +397,7 @@ export function createWorld(s: Shared): World<LabApi> {
     if (!l.mesh.visible) return;
     l.mesh.quaternion.copy(s.camera.quaternion);
     // larger on a phone, so its words stay 12 px or more
-    const k2 = s.view.tall ? 1.45 : 1;
+    const k2 = s.view.tall ? 1.7 : 1;
     l.mesh.scale.setScalar(k2);
     const w = l.w * PX * k2;
     const h = LABEL_H * PX * k2;
