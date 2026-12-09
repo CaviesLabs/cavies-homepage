@@ -67,7 +67,12 @@ export function canvasTex(w: number, h: number, draw: Draw, maxAniso = 8, later 
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const ctx = c.getContext("2d")!;
+  // A canvas drawn ahead (later) is read once so the browser draws it in its job's budget. Kept in
+  // memory, that read costs the drawing only; on the GPU it waited for the GPU (50 to 120 ms a frame).
+  // Drawn again during a scene, it moves to the GPU, where its upload is a copy (from memory it took
+  // about 50 ms).
+  let ctx = c.getContext("2d", later ? { willReadFrequently: true } : undefined)!;
+  let onGpu = !later;
   if (!later) draw(ctx, w, h);
   const tex = new THREE.CanvasTexture(c) as CanvasTexture;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -76,6 +81,15 @@ export function canvasTex(w: number, h: number, draw: Draw, maxAniso = 8, later 
   tex.drawn = !later;
   tex.last = draw;
   tex.redraw = (fn) => {
+    if (tex.drawn && !onGpu) {
+      const g = document.createElement("canvas");
+      g.width = w;
+      g.height = h;
+      ctx = g.getContext("2d")!;
+      tex.canvas = g;
+      tex.image = g;
+      onGpu = true;
+    }
     ctx.clearRect(0, 0, w, h);
     tex.last = fn || draw;
     tex.last(ctx, w, h);
