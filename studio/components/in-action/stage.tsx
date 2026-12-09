@@ -9,7 +9,7 @@ import "@fontsource/dm-serif-display/latin-400.css";
 import {
   endCard,
   examplesOf,
-  fieldFilmOf,
+  fieldFilmsOf,
   madeUpNote,
   menu,
   navFields,
@@ -78,6 +78,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const [close, setClose] = useState(false);
   // the player: the scene's recording of the real tool, or the field's film
   const [player, setPlayer] = useState<"rec" | "film" | null>(null);
+  // the film the player shows (a field may have more than one), by its slug
+  const [filmSlug, setFilmSlug] = useState<string | null>(null);
   const watching = player !== null;
   const [recLabel, setRecLabel] = useState("");
   const [wordsSlot, setWordsSlot] = useState<HTMLElement | null>(null);
@@ -229,7 +231,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   }, [onNavScroll, field]);
 
   // A field's list of examples shows that it scrolls, where a short screen cannot hold it: a fade at the
-  // end that has more beyond it (data-more, data-above). A phone of 390 x 844 holds Fire's five whole.
+  // end that has more beyond it (data-more, data-above). On a phone Fire's six scroll in their box.
   const examplesRef = useRef<HTMLDivElement | null>(null);
   const onListScroll = useCallback(() => {
     const list = examplesRef.current;
@@ -501,8 +503,9 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const stepInfo = scene && stop >= 1 && stop <= n ? scene.steps[stop - 1] : null;
   const recording = scene?.recording && recordings[scene.id] ? scene.recording : null;
   const recSteps = scene ? recordings[scene.id] : null;
-  const openPlayer = (kind: "rec" | "film", from: HTMLElement) => {
+  const openPlayer = (kind: "rec" | "film", from: HTMLElement, slug: string | null = null) => {
     openerRef.current = from;
+    setFilmSlug(slug);
     pausedRef.current = true;
     // the player's own sound is the visitor's; the page plays nothing while it is open
     soundRef.current?.block(true);
@@ -547,9 +550,13 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
 
   // The words at the menu: before a pick, or the field picked.
   const f = field !== null ? navFields[field] : null;
-  // the open field's film, if it has one
-  const fieldFilm = fieldFilmOf(f?.id);
-  const film = fieldFilm ? workflowFilmBySlug(fieldFilm.film) : undefined;
+  // the open field's films, if it has any, and the one in the player
+  const ownFilms = fieldFilmsOf(f?.id).flatMap((e) => {
+    const w = workflowFilmBySlug(e.film);
+    return w ? [{ ...e, w }] : [];
+  });
+  const playing = ownFilms.find((e) => e.film === filmSlug);
+  const film = playing?.w;
   const examples = field !== null ? examplesOf(field) : [];
   const words = stepInfo ? stepInfo : example === null ? (f ?? menu) : null;
   const reading = f?.things ? `${f.name}, read off the plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.` : "";
@@ -725,7 +732,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
             {message}
           </p>
           {/* the field's examples: a press for each, before Back and Next */}
-          {example === null && (examples.length > 0 || fieldFilm) && (
+          {example === null && (examples.length > 0 || ownFilms.length > 0) && (
             <div key={`e${field}`} ref={examplesRef} onScroll={onListScroll} className={styles.examples} role="group" aria-label={`${f!.name}: ${menu.examples}`}>
               {examples.map((i, k) => (
                 <button
@@ -742,12 +749,12 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
                   {scenes[i].line} <ArrowRight size={18} aria-hidden="true" />
                 </button>
               ))}
-              {/* the field's film: it opens in the player below; nothing of it loads before this press */}
-              {fieldFilm && film && (
-                <button type="button" className={`${styles.example} ${styles.filmPress}`} onClick={(e) => openPlayer("film", e.currentTarget)}>
-                  <Play size={16} aria-hidden="true" /> {fieldFilm.line}
+              {/* the field's films: each opens in the player below; nothing of one loads before its press */}
+              {ownFilms.map((e) => (
+                <button key={e.film} type="button" className={`${styles.example} ${styles.filmPress}`} onClick={(ev) => openPlayer("film", ev.currentTarget, e.film)}>
+                  <Play size={16} aria-hidden="true" /> {e.line}
                 </button>
-              )}
+              ))}
             </div>
           )}
           {/* a step's own presses (a row of choices) go here, before Back and Next */}
@@ -787,11 +794,11 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         )}
       </div>
 
-      {player === "film" && fieldFilm && film && (
+      {player === "film" && playing && film && (
         <div ref={dialogRef} className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-film">
           <div className={styles.recPanel}>
             <div className={styles.recHead}>
-              <p id="in-action-film">{fieldFilm.mark}</p>
+              <p id="in-action-film">{playing.mark}</p>
               <button ref={closeRef} type="button" className={styles.nav} onClick={closeRecording} aria-label="Close the film">
                 <X size={20} aria-hidden="true" />
               </button>
@@ -816,7 +823,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
               .
             </p>
             <p className={styles.filmCredit}>
-              <a href={workflowFilmPath(film)}>{fieldFilm.page}</a>
+              <a href={workflowFilmPath(film)}>{playing.page}</a>
             </p>
           </div>
         </div>
@@ -874,15 +881,14 @@ function StillView({ id }: { id?: string }) {
               <p className={styles.stillHint}>{f.detail}</p>
             </>
           )}
-          {(() => {
-            const own = fieldFilmOf(f.id);
-            const ownFilm = own ? workflowFilmBySlug(own.film) : undefined;
-            return own && ownFilm ? (
-              <a href={workflowFilmPath(ownFilm)} className={styles.stillFilm}>
+          {fieldFilmsOf(f.id).map((own) => {
+            const ownFilm = workflowFilmBySlug(own.film);
+            return ownFilm ? (
+              <a key={own.film} href={workflowFilmPath(ownFilm)} className={styles.stillFilm}>
                 {own.line}
               </a>
             ) : null;
-          })()}
+          })}
           {examplesOf(k).map((i) => {
             const s = scenes[i];
             return (

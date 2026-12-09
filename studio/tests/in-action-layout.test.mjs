@@ -756,22 +756,43 @@ for (const size of SIZES) {
           if (x.mesh === "field-pane" && size.name === "phone" && x.light >= 0.3 && x.fontPx < PANE_PX) f.push({ state, rule: "e", what: `the field pane's ${q(x.s)} is ${x.fontPx.toFixed(1)} px (under ${PANE_PX})`, box: r0(x.box) });
         }
       }
-      // (f) a field's list of examples: every press whole on the screen, none cut by the list's box or under
-      // its fade (a visitor learns how many there are), and on a laptop or larger one width for them all
+      // (f) a field's list of examples. At a laptop or larger: every press whole on the screen, none cut by
+      // the list's box, and one width for them all. On a phone a list too long for its box scrolls in it: the
+      // first press whole at the top, the next one cut by the box's edge under its fade (a visitor sees there
+      // is more), and every press whole, clear of the fades, when the list is scrolled to it.
       if (!opts.pressFrame && /^field /.test(name)) {
-        const list = await page.evaluate(`(() => {
-          const g = document.querySelector(${JSON.stringify(`${stageSel} [role="group"]`)});
-          if (!g) return null;
+        const measure = `((g) => {
           const r = g.getBoundingClientRect();
-          const cs = getComputedStyle(g);
-          const masked = (cs.maskImage || cs.webkitMaskImage || "none") !== "none";
-          return { box: [r.left, r.top, r.right, r.bottom], masked, presses: [...g.querySelectorAll("button")].map((b) => { const q = b.getBoundingClientRect(); return { s: b.textContent.trim(), box: [q.left, q.top, q.right, q.bottom] }; }) };
-        })()`);
+          return { box: [r.left, r.top, r.right, r.bottom], scrolls: g.scrollHeight > g.clientHeight + 1,
+            above: g.dataset.above === "true", more: g.dataset.more === "true",
+            presses: [...g.querySelectorAll("button")].map((b) => { const q = b.getBoundingClientRect(); return { s: b.textContent.trim(), box: [q.left, q.top, q.right, q.bottom] }; }) };
+        })`;
+        const groupSel = JSON.stringify(`${stageSel} [role="group"]`);
+        const list = await page.evaluate(`(() => { const g = document.querySelector(${groupSel}); return g ? (${measure})(g) : null; })()`);
         if (list) {
-          const fade = list.masked ? 34 : 0;
-          for (const b of list.presses) {
-            const whole = b.box[1] >= Math.max(0, list.box[1]) - 1 && b.box[3] <= Math.min(size.height, list.box[3] - fade) + 1;
-            if (!whole) f.push({ state, rule: "f", what: `the press ${q(b.s)} is not whole (cut by the list or under its fade)`, box: r0(b.box) });
+          const whole = (b, l) => b.box[1] >= Math.max(0, l.box[1] + (l.above ? 34 : 0)) - 1 && b.box[3] <= Math.min(size.height, l.box[3] - (l.more ? 34 : 0)) + 1;
+          if (!list.scrolls) {
+            for (const b of list.presses) if (!whole(b, list)) f.push({ state, rule: "f", what: `the press ${q(b.s)} is not whole (cut by the list or under its fade)`, box: r0(b.box) });
+          } else if (size.width > 700) {
+            f.push({ state, rule: "f", what: `the list scrolls (${list.presses.length} presses); at this size all show whole`, box: r0(list.box) });
+          } else {
+            const first = list.presses[0];
+            if (!first || !whole(first, list)) f.push({ state, rule: "f", what: `the first press ${q(first?.s ?? "")} is not whole at the top of the list`, box: r0(first?.box ?? list.box) });
+            const cut = list.presses.some((b) => b.box[1] < list.box[3] - 4 && b.box[3] > list.box[3] + 1);
+            if (!cut || !list.more) f.push({ state, rule: "f", what: `the list scrolls but shows no press cut by its edge under a fade`, box: r0(list.box) });
+            // each press in turn: the list scrolled to bring it to the middle of its box
+            for (let i = 0; i < list.presses.length; i++) {
+              const at = await page.evaluate(`(async () => {
+                const g = document.querySelector(${groupSel});
+                const b = g.querySelectorAll("button")[${i}];
+                g.scrollTop += b.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - b.offsetHeight) / 2;
+                await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go)));
+                return (${measure})(g);
+              })()`);
+              const b = at.presses[i];
+              if (!whole(b, at)) f.push({ state: `${state} scrolled`, rule: "f", what: `the press ${q(b.s)} is not whole when the list is scrolled to it`, box: r0(b.box) });
+            }
+            await page.evaluate(`(async () => { const g = document.querySelector(${groupSel}); g.scrollTop = 0; await new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))); })()`);
           }
           const widths = list.presses.map((b) => b.box[2] - b.box[0]);
           if (size.width > 700 && Math.max(...widths) - Math.min(...widths) > 1) f.push({ state, rule: "f", what: `the presses are not one width (${widths.map((x) => Math.round(x)).join(", ")} px)`, box: r0(list.box) });
@@ -903,12 +924,21 @@ for (const size of SIZES) {
       await settle();
       await check(`field ${name}`);
     }
-    // each field's film in the player: Architectural's (its field's one press) and Fire's
+    // each field's film in the player: Architectural's, Access's, Fire's two and Office work's
     if (!parts || parts.includes("menu") || parts.includes("player")) {
-      for (const [name, label] of [["Architectural", "architectural film player"], ["Fire", "film player"]]) {
+      for (const [name, press, label] of [
+        ["Architectural", "Watch one job", "architectural film player"],
+        ["Access", "Watch one job", "access film player"],
+        ["Fire", "Watch one job", "film player"],
+        ["Fire", "Watch one fire services job", "fire services film player"],
+        ["Office work", "Watch one job", "office film player"],
+      ]) {
         await click(nav(name));
         await settle();
-        await click(example("Watch one job"));
+        // the press brought into view inside its list (scrollIntoView would scroll the page too)
+        await page.evaluate(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(`${stageSel} [role="group"] button`)})].find((x) => x.textContent.trim().startsWith(${JSON.stringify(press)})); if (b) { const g = b.closest('[role="group"]'); g.scrollTop += b.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - b.offsetHeight) / 2; } })()`);
+        await wait(300);
+        await click(example(press));
         await checkPlayer(label);
         await closePlayer();
       }

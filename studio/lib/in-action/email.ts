@@ -1,5 +1,5 @@
 // Scene "An email becomes a job": its words and its made-up data. Every name, business, address and
-// number here is made up (Fernhill & Co, Nina Castell, Corvell Builders, 14 Lantern Row, Ashby Vale).
+// number here is made up (Fernhill & Co, Nina Castell, Corvell Builders, 14 Lantern Row, Hollin Vale).
 // The steps: an email comes in, the system reads it and proposes the job, a person confirms, then the
 // folders, the saved email, the row in the list and the templates are made.
 import type { SceneInfo, Stop } from "./index";
@@ -11,10 +11,10 @@ export const email = {
   from: "Nina Castell",
   business: "Corvell Builders",
   to: firm,
-  subject: "Fee proposal: 14 Lantern Row, Ashby Vale",
+  subject: "Fee proposal: 14 Lantern Row, Hollin Vale",
   body: [
     "Hi Fernhill team,",
-    "Could you send us a fee proposal for the new building at 14 Lantern Row, Ashby Vale?",
+    "Could you send us a fee proposal for the new building at 14 Lantern Row, Hollin Vale?",
     "The site plan and the existing floor plans are attached.",
   ],
   sign: ["Thanks,", "Nina Castell", "Corvell Builders"],
@@ -25,16 +25,16 @@ export const email = {
 /** What the system proposes, each value with where it was read from. */
 export const proposed = {
   number: "FP-2026-041",
-  address: "14 Lantern Row, Ashby Vale",
+  address: "14 Lantern Row, Hollin Vale",
   client: "Corvell Builders",
 };
 /** The jobs already in the list, and the row the new job will take. */
 export const listRows = [
-  { number: "FP-2026-038", address: "8 Weir Close, Ashby Vale", client: "R. Patel", stage: "Proposal" },
-  { number: "FP-2026-039", address: "22 Orchard Way, Ashby Vale", client: "T. Okafor", stage: "Design" },
-  { number: "FP-2026-040", address: "5 Kestrel Road, Ashby Vale", client: "E. Thornquist", stage: "Proposal" },
+  { number: "FP-2026-038", address: "8 Weir Close, Hollin Vale", client: "R. Patel", stage: "Proposal" },
+  { number: "FP-2026-039", address: "22 Orchard Way, Hollin Vale", client: "T. Okafor", stage: "Design" },
+  { number: "FP-2026-040", address: "5 Kestrel Road, Hollin Vale", client: "E. Thornquist", stage: "Proposal" },
 ];
-export const newRow = { number: proposed.number, address: "14 Lantern Row, Ashby Vale", client: proposed.client, stage: "Proposal" };
+export const newRow = { number: proposed.number, address: "14 Lantern Row, Hollin Vale", client: proposed.client, stage: "Proposal" };
 
 /** The job's folders, numbered; the email and its files go in the first. */
 export const jobFolder = `${proposed.number} 14 Lantern Row`;
@@ -48,7 +48,7 @@ export const sceneSteps: Stop[] = [
   {
     id: "in",
     name: "In: an email",
-    text: "An email lands: Nina Castell of Corvell Builders asks Fernhill & Co for a fee proposal for a new building at 14 Lantern Row, Ashby Vale, with two attachments.",
+    text: "An email lands: Nina Castell of Corvell Builders asks Fernhill & Co for a fee proposal for a new building at 14 Lantern Row, Hollin Vale, with two attachments.",
     say: ["An ", "email", " comes in."],
     detail: "A builder asks for a fee proposal for a new building, with two plans attached.",
   },

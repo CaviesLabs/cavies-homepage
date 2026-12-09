@@ -168,7 +168,8 @@
 .fieldItem {
   position: relative;
   min-height: 44px;
-  padding: 0 10px;
+  /* 8 px a side: with the sound's switch beside it, the row still ends clear of a long scene tag at 1440 */
+  padding: 0 8px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -1246,9 +1247,10 @@
   .examples {
     margin-top: 12px;
     gap: 6px;
-    /* Fire has five presses, all whole at 390 x 844 (the field's pane above gets smaller to make room).
-       A shorter screen scrolls the list, with a fade at the end that has more (data-more, data-above). */
-    max-height: min(252px, 34vh);
+    /* Fire has six presses: at 390 x 844 four show whole and the fifth is cut by the edge under a fade
+       (a taller list made the field's pane above too small to read).
+       The list scrolls in its own box, with a fade at the end that has more (data-more, data-above). */
+    max-height: min(232px, 34vh);
     overflow-y: auto;
     overscroll-behavior: contain;
   }

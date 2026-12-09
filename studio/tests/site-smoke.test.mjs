@@ -543,14 +543,24 @@ await test("the demo files are served and may be framed by our own page only", a
 });
 
 // Names the page no longer uses: a film has one too close to each.
-const retiredNames = ["Ines Varga", "Marlowby Bakery", "MBY"];
+const retiredNames = ["Ines Varga", "Marlowby Bakery", "MBY", "Ashby Vale"];
+// the films' own made-up names: the page keeps clear of them (Nina Castell, Corvell Builders, Lantern Row
+// and 18 Kelvin Rise are the page's own, in the same roles, and stay)
+const filmNames = [
+  "Wrenfield", "W-0412", "P-0412", "Saltmarsh Row", "AC-101", "Imogen Darrow", "Callum Ashby", "Maren Ostby",
+  "Rhea Oduya", "Theo Kerrigan", "Mina Sorensen", "Gareth Lund", "Calder & Finch", "Calder &amp; Finch", "CF-2611",
+  "P-2611", "Wickerby Mews", "Bryn Hatherley", "Kiran Aldous", "Lena Whitcombe", "FS-101", "FS-102",
+  "Brackenwood", "Marlow Bake Shops", "Tomas Beckwith", "Rowan Hale", "Isla Fenwick", "Cedar Row", "E-0231",
+  "Q-0231", "A-0231",
+];
 await test("the in-action page is noindex, unlinked, and has its presses", async () => {
   const response = await request("/in-action");
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<meta name="robots" content="noindex/, "noindex until it is accepted");
-  // names retired because a film uses one too close to them (Noel Varga, Marlow Bake Shops)
+  // names retired because a film uses one too close to them (Noel Varga, Marlow Bake Shops, Callum Ashby)
   for (const old of retiredNames) assert.ok(!html.includes(old), `no ${old} on the page`);
+  for (const name of filmNames) assert.ok(!html.includes(name), `no ${name}, a film's name, on the page`);
   // the menu: a navbar of real buttons, the fields in Meow's order, no Start
   const nav = html.match(/<nav[^>]*aria-label="Fields"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
   const names = [...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map((m) => m[1]);
@@ -786,6 +796,36 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     assert.equal(await page.evaluate(`!!${nextJs} || !!${byText("button", "Start")}`), false, "no Start and no Next on the menu");
     assert.equal(await page.evaluate(`${navButtons}.filter((b) => b.getAttribute("aria-current")).length`), 0, "no field is current before a pick");
 
+    // a field's film press: nothing of its film loads before the press; the stage's player shows that film,
+    // loads it only when played, never plays by itself, credits the music with its licence linked and links
+    // the film's page; the close press shuts it
+    const checkFilm = async (slug, line) => {
+      const fetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo-${slug}.") || e.name.includes("/showcase/workflow-demo-${slug}-")).length`;
+      assert.equal(await page.evaluate(fetched), 0, `nothing of the ${slug} film loads before its press`);
+      const dialog = `document.querySelector('[role="dialog"][aria-labelledby="in-action-film"]')`;
+      // brought into view inside its list (scrollIntoView would scroll the page too)
+      await page.evaluate(`(() => { const b = ${byText('[role="group"] button', line)}; if (b) { const g = b.closest('[role="group"]'); g.scrollTop += b.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - b.offsetHeight) / 2; } })()`);
+      await press(byText('[role="group"] button', line));
+      await page.waitFor(`!!${dialog}`, 10000);
+      const video = `${dialog}.querySelector("video")`;
+      assert.equal(await page.evaluate(`${video}.getAttribute("src")`), `/showcase/workflow-demo-${slug}.mp4`, `the ${slug} film`);
+      assert.equal(await page.evaluate(`${video}.getAttribute("poster")`), `/showcase/workflow-demo-${slug}-poster.webp`, "its poster");
+      assert.equal(await page.evaluate(`${video}.getAttribute("preload")`), "none", "it loads only when played");
+      assert.equal(await page.evaluate(`${video}.autoplay || !${video}.paused`), false, "it never plays by itself");
+      assert.ok(
+        (await page.evaluate(`${dialog}.textContent.replace(/\\s+/g, " ")`)).includes(
+          'Music: "Dreamer" by Kevin MacLeod (incompetech.com). Licensed under Creative Commons Attribution 4.0.',
+        ),
+        "the music credit under the player",
+      );
+      assert.ok(await page.evaluate(`!!${dialog}.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]')`), "the licence linked");
+      assert.ok(await page.evaluate(`!!${dialog}.querySelector('a[href="/workflow/${slug}"]')`), "a link to its film's page");
+      await press(`${dialog}.querySelector('button[aria-label="Close the film"]')`);
+      await page.waitFor(`!${dialog}`, 5000);
+      await settle();
+    };
+    const pressLines = () => page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"] button`)})].map((b) => b.textContent.trim())`);
+
     // Two drawing fields: the current one is marked for a screen reader; neither has a scene yet.
     await press(navJs("Architectural"));
     await at("field", 0);
@@ -828,6 +868,17 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
       await page.waitFor(`!${dialog}`, 5000);
       await settle();
     }
+    // Access: one press, its own film; its small line names that film
+    await press(navJs("Access"));
+    await at("field", 1);
+    assert.deepEqual(await pressLines(), ["Watch one job, start to finish (3 min)"], "Access's one press is its film");
+    {
+      const stageText = await page.evaluate(
+        `document.querySelector(${JSON.stringify(inActionStage)}).innerText + " " + (document.querySelector('section[aria-label="Access"]')?.textContent ?? "")`,
+      );
+      assert.ok(stageText.includes("Its film is one door and ramp schedule job"), "Access's line names its own film");
+    }
+    await checkFilm("access", "Watch one job, start to finish (3 min)");
     await press(navJs("Acoustic"));
     await at("field", 3);
     assert.equal(await page.evaluate(`${navButtons}.filter((b) => b.getAttribute("aria-current")).length`), 1, "one field is current");
@@ -836,11 +887,18 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     // Fire: its example's press. Opened by keyboard, focus goes to Next; Back returns to the field.
     await press(navJs("Fire"));
     await at("field", 2);
-    await page.waitFor(`${count('[role="group"] button')} === 5`, 10000).catch(() => {});
+    await page.waitFor(`${count('[role="group"] button')} === 6`, 10000).catch(() => {});
     assert.deepEqual(
-      await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"] button`)})].map((b) => b.textContent.trim())`),
-      ["A marked-up drawing becomes a report.", "A plan becomes a services layout.", "Every number shows its working.", "Draw a floor. Watch the fire run.", "Watch one job, start to finish (3 min)"],
-      "Fire's presses: the drawing, then layout, calc and lab, the film last",
+      await pressLines(),
+      [
+        "A marked-up drawing becomes a report.",
+        "A plan becomes a services layout.",
+        "Every number shows its working.",
+        "Draw a floor. Watch the fire run.",
+        "Watch one job, start to finish (3 min)",
+        "Watch one fire services job, start to finish (3 min)",
+      ],
+      "Fire's presses: the drawing, then layout, calc and lab, then its two films",
     );
     assert.ok(await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"] button`)})].every((b) => b.getBoundingClientRect().height >= 44)`), "each 44 px or more");
     await new Promise((r) => setTimeout(r, 1500));
@@ -886,6 +944,8 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.waitFor(`!${filmDialog}`, 5000);
     await settle();
     assert.equal(await page.evaluate(active), filmLine, "the close press returns focus to the film's press");
+    // Fire's second film, the fire services job
+    await checkFilm("fire-services", "Watch one fire services job, start to finish (3 min)");
     await press(exampleJs("A marked-up drawing becomes a report."));
     await at("stop", 1);
     await page.waitFor(`document.activeElement === ${nextJs}`, 10000).catch(() => {});
@@ -993,12 +1053,17 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
       await page.waitFor(`performance.getEntriesByType("resource").some((e) => e.name.includes("/in-action/lab-FS"))`, 30000);
     });
 
-    // Office work: its two examples; one opened; a one-press step; then a jump by the navbar.
+    // Office work: its two examples and its film; one opened; a one-press step; then a jump by the navbar.
     await press(navJs("Office work"));
     await at("field", 8);
-    assert.equal(await page.evaluate(count('[role="group"] button')), 2, "Office work shows its two examples");
+    assert.deepEqual(
+      await pressLines(),
+      ["An email becomes a job.", "The invoice is ready when it is due.", "Watch one job, start to finish (1.5 min)"],
+      "Office work shows its two examples and its film",
+    );
     await new Promise((r) => setTimeout(r, 1500));
     assert.ok(!(await loaded()).some((i) => i === "0" || i === "1"), `opening a field fetches none of its examples (loaded: ${await loaded()})`);
+    await checkFilm("office", "Watch one job, start to finish (1.5 min)");
     await focusOn(exampleJs("The invoice is ready when it is due."));
     await focusOn(exampleJs("An email becomes a job."));
     await page.waitFor(`["0", "1"].every((i) => (${q("")}.dataset.loaded || "").split(",").includes(i))`, 60000);

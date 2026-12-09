@@ -44,11 +44,15 @@ export const fields: Field[] = [
     detail:
       "Examples on sample data of what the same steps can read. Its film is one room and area schedule job, on sample data.",
   },
-  drawing("access", "Access", [
-    { label: "Door D04, clear opening width", value: "850 mm" },
-    { label: "Door D04, latch-side clearance", value: "530 mm" },
-    { label: "Corridor, clear width", value: "1200 mm" },
-  ]),
+  {
+    ...drawing("access", "Access", [
+      { label: "Door D04, clear opening width", value: "850 mm" },
+      { label: "Door D04, latch-side clearance", value: "530 mm" },
+      { label: "Corridor, clear width", value: "1200 mm" },
+    ]),
+    // Access has its own film too: its line names that film
+    detail: "Examples on sample data of what the same steps can read. Its film is one door and ramp schedule job, on sample data.",
+  },
   drawing("fire", "Fire", [
     { label: "Opening EL-001, width", value: "1800 mm" },
     { label: "Opening EL-001, height", value: "1200 mm" },

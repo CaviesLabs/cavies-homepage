@@ -12,6 +12,7 @@ import { calcScene } from "./calc";
 import { labScene } from "./lab";
 import { layoutScene } from "./layout";
 import { reaiScene } from "./reai";
+import { workflowFilmBySlug } from "../workflow-demo";
 
 export { drawingDetail, drawingFields, fields, type Field, type Thing } from "./fields";
 
@@ -94,16 +95,27 @@ export const endCard = {
 
 export const madeUpNote = "Sample data: every name, business, address, number, message and drawing here is made up.";
 
-/** A field's film: a press after its examples that opens a film in the stage's player. One entry per
- * field that has one; `film` is the film's slug in lib/workflow-demo.ts, where the film itself, its
- * poster, its music credit and its page are. */
+/** A film's length on its press, to the nearest half minute ("3 min", "1.5 min"), from its own entry. */
+const filmMinutes = (seconds: number) => `${Math.max(1, Math.round(seconds / 30)) / 2} min`;
+
+/** A field's films: a press for each after its examples, each opening its film in the stage's player.
+ * A field may have more than one, in this order; `film` is the film's slug in lib/workflow-demo.ts,
+ * where the film itself, its poster, its length, its music credit and its page are. `job` says which job
+ * it is when a field has more than one. */
 export const fieldFilms = [
   { field: "architectural", film: "architectural" },
+  { field: "access", film: "access" },
   { field: "fire", film: "fire" },
-].map((e) => ({
-  ...e,
-  line: "Watch one job, start to finish (3 min)",
-  mark: "A short film, sample data with made-up names and values",
-  page: "Open the film's page",
-}));
-export const fieldFilmOf = (field: string | undefined) => fieldFilms.find((e) => e.field === field);
+  { field: "fire", film: "fire-services", job: "one fire services job" },
+  { field: "office", film: "office" },
+].map(({ job, ...e }) => {
+  const seconds = workflowFilmBySlug(e.film)?.seconds ?? 0;
+  return {
+    ...e,
+    line: `Watch ${job ?? "one job"}, start to finish (${filmMinutes(seconds)})`,
+    mark: "A short film, sample data with made-up names and values",
+    page: "Open the film's page",
+  };
+});
+export type FieldFilm = (typeof fieldFilms)[number];
+export const fieldFilmsOf = (field: string | undefined) => fieldFilms.filter((e) => e.field === field);
