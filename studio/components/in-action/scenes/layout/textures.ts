@@ -169,8 +169,9 @@ function drawRoom(ctx: Ctx, pal: Pal, scale = 1) {
   ctx.strokeStyle = pal.faint;
   ctx.lineWidth = 2;
   for (let i = 0; i < 4; i++) ctx.strokeRect(X(0.6 + i * 2.0), Y(1.5), 1.6 * K, 0.8 * K);
-  // in the middle of a desk's outline, clear of its lines
-  txt(ctx, "OPEN OFFICE", X(3.4), Y(1.9) + 14, font(800, 40 * scale), pal.text, "center");
+  // inside the third desk's outline, between the two rows' check values and clear of every dimension line
+  // (tests/in-action-plan.test.mjs holds every word clear of every line)
+  txt(ctx, "OPEN OFFICE", X(5.4), Y(1.7) + 14, font(800, 40 * scale), pal.text, "center");
 }
 
 /** The title block and the scale bar, bottom right and bottom left. */
@@ -339,13 +340,13 @@ export function drawSheet(st: SheetState, ink = false) {
       drawHead(ctx, heads[i].id, p.x, p.y, color, k, pal, 40, room.w - p.x < p.x);
     }
     if (st.answer === "keep") {
-      // the note for the engineer, on the drawing, by the head
-      const p = at(followed, s6x);
-      const lines = wrap(ctx, question.note, font(700, 40), 640);
-      const bx = X(p.x) - 690;
-      const by = Y(room.d) + 70;
+      // the note for the engineer, on the drawing: under the room, between the door's swing and the title
+      // block, clear of the corridor's name
+      const lines = wrap(ctx, question.note, font(700, 40), 500);
+      const bx = X(2.4);
+      const by = Y(room.d + INT + 0.6) + 30;
       ctx.fillStyle = pal.label;
-      rr(ctx, bx, by, 680, 44 + lines.length * 44, 10);
+      rr(ctx, bx, by, 540, 44 + lines.length * 44, 10);
       ctx.fill();
       ctx.strokeStyle = pal.note;
       ctx.lineWidth = 3;
