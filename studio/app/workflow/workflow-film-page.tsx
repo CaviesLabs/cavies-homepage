@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
 import { contactHref } from "@/lib/contact";
@@ -9,6 +9,7 @@ import {
   type WorkflowFilm,
   workflowDemoMusic,
   workflowFilmPath,
+  workflowIndexPath,
 } from "@/lib/workflow-demo";
 import styles from "./page.module.css";
 
@@ -41,6 +42,9 @@ export function WorkflowFilmPage({ film }: { film: WorkflowFilm }) {
           className={`${styles.hero} section-shell`}
           aria-labelledby="workflow-title"
         >
+          <Link href={workflowIndexPath} className={styles.back}>
+            <ArrowLeft size={16} aria-hidden="true" /> All films
+          </Link>
           <span className="eyebrow">A SHORT FILM</span>
           <h1 id="workflow-title">
             One job, <em>start to finish.</em>
