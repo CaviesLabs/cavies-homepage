@@ -25,8 +25,10 @@ export const fireAt = Object.fromEntries(
   floorData.fires.map((f) => [f.id, { x: X((f.rect[0] + f.rect[2]) / 2), y: Y((f.rect[1] + f.rect[3]) / 2) }]),
 ) as Record<FireId, { x: number; y: number }>;
 
-/** The floor: marks shows the two fire places (picked: the one placed, lit). */
-export function drawFloor(marks: boolean, picked: FireId | null) {
+/** The floor: marks shows the two fire places (picked: the one placed, lit). In the run (run true) the floor
+ * carries no words and no measuring points: the smoke lies over it, so its words go above the smoke
+ * (drawLabel) and only the ones that matter stay. */
+export function drawFloor(marks: boolean, picked: FireId | null, run = false) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
@@ -62,6 +64,7 @@ export function drawFloor(marks: boolean, picked: FireId | null) {
       if (horiz) ctx.fillRect(X(r[0]), Y((r[1] + r[3]) / 2) - 3, (r[2] - r[0]) * K, 6);
       else ctx.fillRect(X((r[0] + r[2]) / 2) - 3, Y(r[3]), 6, (r[3] - r[1]) * K);
     }
+    if (run) return;
     // exit labels, beside their doors, inside the floor
     for (const d of floorData.doors.filter((x) => x.exit)) {
       const r = d.rect;
@@ -158,9 +161,12 @@ export function drawFile(id: FireId) {
   };
 }
 
-// ---------- the run's clock ----------
-export const CLOCK_PX = { w: 900, h: 300 };
-export function drawClock(id: FireId, t: number, out: number, total: number) {
+// ---------- the run's clock, and the key to the smoke's colours ----------
+export const CLOCK_PX = { w: 900, h: 470 };
+/** The slice's colours, as the smoke shader draws them (world.ts): clear, amber as visibility falls, wine
+ * under the limit. */
+export const RAMP = { amber: "#ffa040", wine: "#f0285a" };
+export function drawClock(id: FireId, t: number, out: number, total: number, scale: { max: number; limit: number }) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
@@ -168,6 +174,54 @@ export function drawClock(id: FireId, t: number, out: number, total: number) {
     txt(ctx, "FDS time", w - 48, 80, font(700, 52), L.text, "right");
     txt(ctx, `${Math.floor(t)} s`, 48, 214, font(800, 110), L.amber);
     txt(ctx, `${out} of ${total} out`, w - 48, 212, font(800, 54), out === total ? L.lime : L.text, "right");
+    // the key: what the colour on the floor is, from the stored run, and the lab's own limit on it
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(40, 254, w - 80, 2);
+    txt(ctx, "Visibility at 2 m", 48, 320, font(800, 50), L.text);
+    const x0 = 48;
+    const x1 = w - 48;
+    const y = 352;
+    const X = (v: number) => x0 + (1 - v / scale.max) * (x1 - x0);
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    const lim = 1 - scale.limit / scale.max;
+    g.addColorStop(0, "rgba(255,160,64,0.06)");
+    g.addColorStop(Math.max(0, lim - 0.01), RAMP.amber);
+    g.addColorStop(Math.min(1, lim + 0.01), RAMP.wine);
+    g.addColorStop(1, RAMP.wine);
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, y, x1 - x0, 26);
+    ctx.strokeStyle = "rgba(243,230,210,0.5)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x0, y, x1 - x0, 26);
+    // the limit's mark, a tick down from the bar
+    ctx.fillStyle = L.text;
+    ctx.fillRect(X(scale.limit) - 2, y - 6, 4, 46);
+    txt(ctx, `${scale.max} m`, x0, y + 92, font(700, 50), L.text);
+    txt(ctx, `${scale.limit} m limit`, X(scale.limit), y + 92, font(800, 50), L.text, "center");
+    txt(ctx, "0 m", x1, y + 92, font(700, 50), L.text, "right");
+  };
+}
+
+// ---------- words above the smoke: an exit, the point that sets the time available ----------
+/** A word on a dark plate of its own, so it reads over any colour of the smoke. */
+export const LABEL_H = 96;
+export function labelWidth(s: string) {
+  // the plate as wide as its word at 50 px, and a margin (measured once, by a canvas, at build time)
+  const c = document.createElement("canvas").getContext("2d")!;
+  c.font = font(800, 50);
+  return Math.ceil(c.measureText(s).width + 48);
+}
+export function drawLabel(s: string, tone: string) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(8,6,8,0.92)";
+    ctx.beginPath();
+    ctx.roundRect(2, 2, w - 4, h - 4, 18);
+    ctx.fill();
+    ctx.strokeStyle = tone;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    txt(ctx, s, w / 2, h / 2 + 18, font(800, 50), tone, "center");
   };
 }
 

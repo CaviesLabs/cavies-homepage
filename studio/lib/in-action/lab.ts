@@ -45,9 +45,9 @@ export const sceneSteps: Stop[] = [
   {
     id: "run",
     name: "The run: smoke and people",
-    text: "The room rises in 3D. Smoke fills it from the stored run of the fire you placed, at 2 m above the floor, with the run's own clock, played fast. People leave by the lab's evacuation model. It is a real FDS run of a made-up office, made on the studio's PC and played back.",
+    text: `The room rises in 3D. A slice 2 m above the floor is coloured by the visibility in the stored run of the fire you placed, cell by cell, with the run's own clock, played fast: clear where the air is clear, amber as the smoke thickens, wine under the lab's example limit of ${figures.FS1.asetAt.limit} m. The fire's place glows. People leave by the lab's evacuation model. The point that sets the time available is marked when its visibility crosses the limit: for FS1, ${figures.FS1.asetAt.point} at ${figures.FS1.aset} s. It is a real FDS run of a made-up office, made on the studio's PC and played back.`,
     say: ["Watch the fire ", "run", "."],
-    detail: "A real FDS run of a made-up office, made on the studio's PC, played back. The people are the lab's evacuation model.",
+    detail: `The colour is visibility at 2 m in a real FDS run of a made-up office: wine under the lab's example limit, ${figures.FS1.asetAt.limit} m. The people are the lab's evacuation model.`,
   },
   {
     id: "out",

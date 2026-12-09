@@ -5,17 +5,21 @@
 // The world: the model lab's sample floor lies in the dark as a pane of light on its grid. The visitor
 // places the fire on one of its two marked places, which fetches that fire's stored run. The eight checks
 // light one by one on a pane, then the input file forms beside them. The run: the walls and desks rise in
-// 3D; the smoke at 2 m is the stored FDS run's own visibility, frame by frame, with its clock; the people
-// are the lab's evacuation model, walking out from when the lab's example has them start (detection plus
-// pre-movement). Out: the lab's line of time available against time needed, for the fire placed.
+// 3D; a slice at 2 m is coloured cell by cell by the stored FDS run's own visibility, frame by frame: clear
+// where the air is clear, amber as it thickens, wine under the lab's own limit (10 m), with its clock and
+// the key. The fire's place glows. The people are the lab's evacuation model, bright dots above the slice,
+// walking out from when the lab's example has them start (detection plus pre-movement). The floor's words
+// go: above the smoke stay the exits and the point that sets the time available, marked with the time its
+// value crosses the limit. Out: the lab's line of time available against time needed, for the fire placed.
 //
 // The run plays as p goes through its step (the step is long and its flight short), so nothing here
 // keeps a clock of its own.
 import * as THREE from "three";
 import { figures, type FireId } from "@/lib/in-action/lab";
+import { FOG, glowMaterial } from "../../fx";
 import { tw } from "../../kit";
 import type { Shared, Shot, World } from "../../types";
-import { AMBER, E, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
+import { AMBER, E, L as TONE, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
 import sample from "./sample.json";
 import {
   CHECKS_PX,
@@ -23,14 +27,18 @@ import {
   FILE_PX,
   FLOOR_M,
   FLOOR_PX,
+  LABEL_H,
   OUT_PX,
   OUT_TALL_PX,
+  RAMP,
   drawChecks,
   drawClock,
   drawFile,
   drawFloor,
+  drawLabel,
   drawOut,
   floorData,
+  labelWidth,
 } from "./textures";
 
 const STEPS = 5; // in, your step, checked, the run, out
@@ -86,8 +94,8 @@ function layout(tall: boolean) {
   if (!tall) {
     const checks = P(-1.0, 1.55, -0.2, 0.06);
     const file = P(1.0, 1.55, -0.2, -0.06);
-    // the run's clock above the room's far west corner, turned to the camera
-    const clock = P(-2.6, 1.05, -1.0, 0.45, 1.6);
+    // the run's clock and its key left of the room, turned to the camera, clear of the room on the screen
+    const clock = P(-4.6, 1.15, 0.2, 0.45, 1.6);
     const out = P(0, 1.55, 1.1, 0);
     return {
       checks,
@@ -103,7 +111,8 @@ function layout(tall: boolean) {
         // Checked: the checks and the file, side by side
         { at: [0, 1.55, -0.2], yaw: 0, pitch: 0.05, fit: [CW * 2 + 0.4, Math.max(CH, LH)], rect: [0.44, 0.05, 0.98, 0.86], ap: 0.05, dim: 1, arc: 0.4 },
         // The run: the room in 3D, at an angle
-        { at: [0.2, 0.25, -0.1], yaw: 0.45, pitch: 0.62, fit: [FW * 1.05, FH * 0.95], rect: [0.38, 0.12, 0.98, 0.74], ap: 0.02, dim: 1, arc: 0.3 },
+        // (the lens nearly flat: the labels at the room's near corner are as sharp as the rest)
+        { at: [0.2, 0.25, -0.1], yaw: 0.45, pitch: 0.62, fit: [FW * 1.05, FH * 0.95], rect: [0.4, 0.12, 0.97, 0.74], ap: 0.005, dim: 1, arc: 0.3 },
         on(out, OW, OH, [0.1, 0.15, 0.95, 0.67], { ap: 0.05, arc: 0.4 }),
         { at: [0, 0.8, 0.3], yaw: -0.2, pitch: 0.35, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
@@ -111,7 +120,8 @@ function layout(tall: boolean) {
   }
   const checks = P(0, 2.6, -0.2, 0);
   const file = P(0, 2.6 - (CH + LH) / 2 - 0.12, -0.2, 0);
-  const clock = P(-0.3, 1.2, -0.6, 0.3, 2.1);
+  // the clock and its key above the room's far side: on the screen, above the room
+  const clock = P(-0.35, 1.7, -3.0, 0.35, 2.45);
   const out = P(0, 1.55, 1.1, 0);
   return {
     checks,
@@ -124,7 +134,7 @@ function layout(tall: boolean) {
       { at: [toX(16.4), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.012, dim: 1 },
       { at: [toX(16.4), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.13, 0.97, 0.58], ap: 0.012, dim: 1 },
       { at: [0, 2.6 - (LH + 0.12) / 2, -0.2], yaw: 0, pitch: 0.05, fit: [CW, CH + LH + 0.12], rect: [0.04, 0.12, 0.96, 0.66], ap: 0.05, dim: 1, arc: 0.4 },
-      { at: [toX(15), 0.25, toZ(7.5)], yaw: 0.35, pitch: 0.75, fit: [18 * S, FH * 0.9], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.02, dim: 1, arc: 0.3 },
+      { at: [toX(15), 0.25, toZ(7.5)], yaw: 0.35, pitch: 0.75, fit: [18 * S, FH * 0.9], rect: [0.03, 0.39, 0.97, 0.75], ap: 0.005, dim: 1, arc: 0.3 },
       on(out, OTW, OTH, [0.03, 0.12, 0.97, 0.64], { ap: 0.05, arc: 0.4 }),
       { at: [0, 0.8, 0.3], yaw: -0.2, pitch: 0.35, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
@@ -185,7 +195,7 @@ export function createWorld(s: Shared): World<LabApi> {
   const fileTex = tex(FILE_PX.w, FILE_PX.h, drawFile("FS1"));
   const file = glassPane(s, fileTex, LW, LH, 0.05);
   let clockKey = "";
-  const clockTex = tex(CLOCK_PX.w, CLOCK_PX.h, drawClock("FS1", 0, 0, 70));
+  const clockTex = tex(CLOCK_PX.w, CLOCK_PX.h, drawClock("FS1", 0, 0, 70, { max: sample.smoke.scale.max, limit: figures.FS1.asetAt.limit }));
   const clock = glassPane(s, clockTex, KW, KH, 0.05);
   let outFor = "";
   const outTex = tex(OUT_PX.w, OUT_PX.h, drawOut("FS1", figures.FS1, false));
@@ -214,7 +224,10 @@ export function createWorld(s: Shared): World<LabApi> {
   for (const r of wallPieces()) boxOf(r, floorData.ceiling, wallMat);
   for (const b of floorData.blocks) boxOf(b.rect, b.height, deskMat);
 
-  // ---------- the smoke: the run's visibility at 2 m, as a layer ----------
+  // ---------- the smoke: the run's visibility at 2 m, a slice coloured cell by cell ----------
+  // The texture holds the stored code (0 to 254 for 0 to 30 m) in red; a solid cell (inside a wall) has
+  // no alpha. The shader colours it: nothing at 30 m, amber as it falls, wine under the lab's limit, and a
+  // thin wine line where it crosses the limit.
   const sm = sample.smoke;
   const cells = sm.rows * sm.cols;
   const smokeData = new Uint8Array(cells * 4);
@@ -222,22 +235,162 @@ export function createWorld(s: Shared): World<LabApi> {
   smokeTex.magFilter = THREE.LinearFilter;
   smokeTex.minFilter = THREE.LinearFilter;
   smokeTex.needsUpdate = true;
-  const smokeMat = new THREE.MeshBasicMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 });
+  const smokeMat = new THREE.ShaderMaterial({
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying float vDist;
+      void main() {
+        vUv = uv;
+        vec4 mv = viewMatrix * modelMatrix * vec4(position, 1.0);
+        vDist = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      uniform sampler2D vis;
+      uniform float vmax;
+      uniform float limit;
+      uniform float opacity;
+      uniform vec3 amber;
+      uniform vec3 wine;
+      uniform vec3 fogColor;
+      uniform float fogDensity;
+      varying vec2 vUv;
+      varying float vDist;
+      void main() {
+        vec4 c = texture2D(vis, vUv);
+        if (c.a < 0.5) discard;
+        float v = c.r * 255.0 / 254.0 * vmax;
+        vec3 col;
+        float a;
+        if (v >= limit) {
+          // clear to amber: the floor, its walls and desks read through it
+          float k = 1.0 - smoothstep(limit, vmax * 0.9, v);
+          col = amber * (0.55 + 0.45 * k);
+          a = 0.5 * pow(k, 1.3);
+        } else {
+          // under the limit: wine, deeper as visibility falls to 0
+          float k = 1.0 - v / limit;
+          col = wine * (0.5 + 0.2 * k);
+          a = 0.4 + 0.24 * k;
+        }
+        // the limit itself, a thin line
+        float edge = 1.0 - smoothstep(0.0, fwidth(v) * 1.4 + 0.05, abs(v - limit));
+        col = mix(col, wine * 1.5, edge * 0.8);
+        a = max(a, edge * 0.85);
+        float fog = 1.0 - exp(-fogDensity * fogDensity * vDist * vDist);
+        gl_FragColor = vec4(col * (1.0 - fog), a * opacity);
+      }`,
+    uniforms: {
+      vis: { value: smokeTex },
+      vmax: { value: sm.scale.max },
+      limit: { value: figures.FS1.asetAt.limit },
+      opacity: { value: 0 },
+      amber: { value: new THREE.Color(RAMP.amber) },
+      wine: { value: new THREE.Color(RAMP.wine) },
+      fogColor: FOG.color,
+      fogDensity: FOG.density,
+    },
+    transparent: true,
+    depthWrite: false,
+  });
   const smoke = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), smokeMat);
   smoke.rotation.x = -Math.PI / 2;
   smoke.position.y = sm.z * S;
   smoke.renderOrder = 6;
   room.add(smoke);
 
-  // ---------- the people ----------
+  // ---------- the fire's place glows, where the run's fire is (no flames: the run has none to show) ----------
+  const fireGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMaterial("#ff7a2e"));
+  fireGlow.rotation.x = -Math.PI / 2;
+  fireGlow.renderOrder = 7;
+  s.root.add(fireGlow);
+
+  // ---------- the people: bright dots above the slice ----------
   const N = (sample.out as Record<string, { people: { count: number } }>).FS1.people.count;
   const ppl = new THREE.BufferGeometry();
   const pos = new Float32Array(N * 3);
   ppl.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const pplMat = new THREE.PointsMaterial({ color: new THREE.Color(0.86, 0.96, 0.6), size: s.view.tall ? 5 : 7, sizeAttenuation: false, transparent: true, opacity: 0 });
+  // a round dot with a dark ring, so it stands out on amber and on wine alike
+  const dotCanvas = document.createElement("canvas");
+  dotCanvas.width = dotCanvas.height = 64;
+  const dc = dotCanvas.getContext("2d")!;
+  dc.fillStyle = "rgba(6,5,7,0.9)";
+  dc.beginPath();
+  dc.arc(32, 32, 30, 0, 7);
+  dc.fill();
+  dc.fillStyle = "#f6ffd8";
+  dc.beginPath();
+  dc.arc(32, 32, 20, 0, 7);
+  dc.fill();
+  const dotTex = new THREE.CanvasTexture(dotCanvas);
+  dotTex.colorSpace = THREE.SRGBColorSpace;
+  const dotSize = () => (s.view.tall ? 10 : 13);
+  const pplMat = new THREE.PointsMaterial({ map: dotTex, size: dotSize(), sizeAttenuation: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
   const people = new THREE.Points(ppl, pplMat);
-  people.renderOrder = 7;
+  people.renderOrder = 8;
   room.add(people);
+
+  // ---------- words above the smoke: the exits, and the point that sets the time available ----------
+  // Each is a plate of its own that faces the camera, held above its place on the floor; nothing else of
+  // the floor's words shows in the run.
+  const PX = 0.0027; // a canvas px in the world: 50 px words read at about 14 px on a laptop
+  type Label = { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; w: number; at: THREE.Vector3; side: number; up: number };
+  const label = (text: string, tone: string, at: THREE.Vector3, side: number, up = 1): Label => {
+    const w = labelWidth(text);
+    const t = tex(w, LABEL_H, drawLabel(text, tone));
+    const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w * PX, LABEL_H * PX), mat);
+    mesh.renderOrder = 9;
+    mesh.visible = false;
+    s.root.add(mesh);
+    return { mesh, mat, w, at, side, up };
+  };
+  const above = sm.z * S + 0.12;
+  const exitLabels = floorData.doors
+    .filter((d) => d.exit)
+    .map((d) => {
+      const cx = (d.rect[0] + d.rect[2]) / 2;
+      const cy = (d.rect[1] + d.rect[3]) / 2;
+      // over its door (the point that sets the time available sits to the side of it, its label ending there);
+      // a closed door's longer label hangs under it, ending there, clear of that point's label and the frame
+      const at = new THREE.Vector3(toX(cx), above, toZ(cy));
+      return { id: d.label, open: label("EXIT", TONE.lime, at, 0), closed: label("EXIT CLOSED", TONE.wine, at, -1, -1) };
+    });
+  const pointLabels = Object.fromEntries(
+    (["FS1", "FS2"] as FireId[]).map((id) => {
+      const f = figures[id];
+      const g = floorData.points.find((q) => q.id === f.asetAt.point)!;
+      const at = new THREE.Vector3(toX(g.x), above, toZ(g.y));
+      return [id, { at, short: label(g.id, TONE.amber, at, -1), long: label(`${g.id}: ${f.asetAt.quantity} limit at ${f.aset} s`, TONE.wine, at, -1) }];
+    }),
+  ) as Record<FireId, { at: THREE.Vector3; short: Label; long: Label }>;
+  const allLabels = [...exitLabels.flatMap((e) => [e.open, e.closed]), ...Object.values(pointLabels).flatMap((p) => [p.short, p.long])];
+  // the point itself, on the slice: a ring that turns wine when its value crosses the limit
+  const ringMat = glowMaterial("#ffc57e", 0.62);
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.renderOrder = 8;
+  s.root.add(ring);
+  const camRight = new THREE.Vector3();
+  const camUp = new THREE.Vector3();
+  /** Hold a label at its place, facing the camera: side -1 ends at the place, +1 starts at it, 0 is centred;
+   *  up 1 sits above it, -1 below. */
+  const showLabel = (l: Label, k: number) => {
+    l.mesh.visible = k > 0.01;
+    l.mat.opacity = k;
+    if (!l.mesh.visible) return;
+    l.mesh.quaternion.copy(s.camera.quaternion);
+    // larger on a phone, so its words stay 12 px or more
+    const k2 = s.view.tall ? 1.45 : 1;
+    l.mesh.scale.setScalar(k2);
+    const w = l.w * PX * k2;
+    const h = LABEL_H * PX * k2;
+    l.mesh.position
+      .copy(l.at)
+      .addScaledVector(camRight, l.side * (w / 2 + 0.08))
+      .addScaledVector(camUp, l.up * (h / 2 + 0.05));
+  };
 
   // ---------- the run's data: fetched for the fire placed ----------
   type Run = { smoke: Uint8Array; people: Uint16Array; frames: number; times: number[] };
@@ -280,18 +433,14 @@ export function createWorld(s: Shared): World<LabApi> {
         const cb = b[r * sm.cols + c];
         const o = (tr * sm.cols + c) * 4;
         if (ca === sm.solid || cb === sm.solid) {
+          // inside a wall: clear, and no alpha (the shader draws nothing there)
+          smokeData[o] = sm.codes;
           smokeData[o + 3] = 0;
           continue;
         }
-        const code = ca + (cb - ca) * k;
-        const vis = sm.scale.min + (code / sm.codes) * (sm.scale.max - sm.scale.min);
-        // thick where visibility is low: none at 30 m, most at 0 m
-        const thick = Math.pow(1 - Math.min(1, vis / sm.scale.max), 1.4);
-        // a warm grey haze, never opaque: the floor's lines and the people show through it
-        smokeData[o] = 112;
-        smokeData[o + 1] = 104;
-        smokeData[o + 2] = 98;
-        smokeData[o + 3] = Math.round(165 * thick);
+        // the stored code itself, 0 to 254 for 0 to 30 m of visibility: the shader colours it
+        smokeData[o] = Math.round(ca + (cb - ca) * k);
+        smokeData[o + 3] = 255;
       }
     }
     smokeTex.needsUpdate = true;
@@ -317,7 +466,8 @@ export function createWorld(s: Shared): World<LabApi> {
       const x = bx === 65535 ? ax : ax + (bx - ax) * k;
       const y = by === 65535 ? ay : ay + (by - ay) * k;
       pos[q * 3] = toX(x / 100);
-      pos[q * 3 + 1] = 0.9 * S;
+      // above the slice, so a dot is never under the smoke's colour
+      pos[q * 3 + 1] = (sm.z + 0.12) * S;
       pos[q * 3 + 2] = toZ(y / 100);
     }
     peopleOut = out;
@@ -333,10 +483,12 @@ export function createWorld(s: Shared): World<LabApi> {
 
     // ---------- the floor ----------
     const marks = p > 1.3;
-    const key = `${marks}|${picked}`;
+    // from the run on, the floor carries no words: the smoke lies over it
+    const bare = p > 3.1;
+    const key = `${marks}|${picked}|${bare}`;
     if (key !== floorKey) {
       floorKey = key;
-      floorTex.redraw(drawFloor(marks, picked));
+      floorTex.redraw(drawFloor(marks, picked, bare));
     }
     const floorFace = p < 2.3 ? 1 : p < 3.2 ? 0.2 : p < 4.3 ? 0.55 : 0.12;
     const kPlaced = Math.exp(-(now - placedAt) * 2.5);
@@ -378,14 +530,38 @@ export function createWorld(s: Shared): World<LabApi> {
       showSmoke(run, t);
       showPeople(run, t, startWalk);
     }
-    smokeMat.opacity = run ? kRoom * roomFace * end : 0;
-    pplMat.opacity = run ? kRoom * roomFace * end : 0;
+    const kRun = run ? kRoom * roomFace * end : 0;
+    smokeMat.uniforms.opacity.value = kRun;
+    smokeMat.uniforms.limit.value = fig.asetAt.limit;
+    pplMat.opacity = kRun;
+    // the fire's place: a glow on the slice where the run's fire is, growing over the run's first minute
+    const fr = floorData.fires.find((x) => x.id === fireId)!;
+    fireGlow.position.set(toX((fr.rect[0] + fr.rect[2]) / 2), sm.z * S + 0.02, toZ((fr.rect[1] + fr.rect[3]) / 2));
+    fireGlow.scale.setScalar(1.4);
+    (fireGlow.material as THREE.ShaderMaterial).uniforms.intensity.value = kRun * (0.35 + 0.65 * Math.min(1, t / 60)) * 1.4;
+    fireGlow.visible = kRun > 0.01;
+    // the words above the smoke, and the point that sets the time available
+    const kWords = run ? tw(p, 3.25, 3.4) * (1 - tw(p, 4.1, 4.3)) * end : 0;
+    camRight.setFromMatrixColumn(s.camera.matrixWorld, 0);
+    camUp.setFromMatrixColumn(s.camera.matrixWorld, 1);
+    const crossed = t >= fig.aset;
+    for (const l of allLabels) l.mesh.visible = false;
+    for (const e of exitLabels) {
+      const shut = (fig.closed as string[]).includes(e.id);
+      showLabel(shut ? e.closed : e.open, kWords);
+    }
+    const pl = pointLabels[fireId];
+    showLabel(crossed ? pl.long : pl.short, kWords);
+    ring.position.set(pl.at.x, sm.z * S + 0.03, pl.at.z);
+    ring.visible = kWords > 0.01;
+    ringMat.uniforms.intensity.value = kWords * (crossed ? 1.6 : 0.9);
+    (ringMat.uniforms.color.value as THREE.Color).set(crossed ? RAMP.wine : "#ffc57e");
     const kClock = tw(p, 3.2, 3.35) * (1 - tw(p, 4.1, 4.4));
     apply(clock.g, L.clock);
     const ck = `${fireId}|${Math.floor(t)}|${peopleOut}`;
     if (ck !== clockKey && kClock > 0) {
       clockKey = ck;
-      clockTex.redraw(drawClock(fireId, t, peopleOut, N));
+      clockTex.redraw(drawClock(fireId, t, peopleOut, N, { max: sm.scale.max, limit: fig.asetAt.limit }));
     }
     lightPane(clock, { fade: end, gain: end, opacity: kClock, rim: t >= fig.aset ? WINE : AMBER, rimK: 0.5, now, seed: 4 });
 
@@ -414,12 +590,13 @@ export function createWorld(s: Shared): World<LabApi> {
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize: () => {
       L = layout(s.view.tall);
-      pplMat.size = s.view.tall ? 5 : 7;
+      pplMat.size = dotSize();
     },
     place,
     dispose: () => {
       // the stage frees meshes and points; the edges and the smoke's data are this scene's own
       smokeTex.dispose();
+      dotTex.dispose();
       edgeMat.dispose();
       edgeGeos.forEach((g) => g.dispose());
     },
