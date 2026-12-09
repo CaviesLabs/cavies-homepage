@@ -111,7 +111,7 @@ function layout(tall: boolean) {
   }
   const checks = P(0, 2.6, -0.2, 0);
   const file = P(0, 2.6 - (CH + LH) / 2 - 0.12, -0.2, 0);
-  const clock = P(-0.4, 1.5, -1.1, 0.35, 1.5);
+  const clock = P(-0.3, 1.2, -0.6, 0.3, 2.1);
   const out = P(0, 1.55, 1.1, 0);
   return {
     checks,
@@ -121,9 +121,9 @@ function layout(tall: boolean) {
     shots: [
       { at: [0, 0.3, 0], yaw: 0.25, pitch: 0.4, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
       // In and Your step: the floor's east part, with both fire places and the east exit
-      { at: [toX(16), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.012, dim: 1 },
-      { at: [toX(16), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.13, 0.97, 0.58], ap: 0.012, dim: 1 },
-      { at: [0, 2.6 - (LH + 0.12) / 2, -0.2], yaw: 0, pitch: 0.05, fit: [CW, CH + LH + 0.12], rect: [0.04, 0.12, 0.96, 0.64], ap: 0.05, dim: 1, arc: 0.4 },
+      { at: [toX(16.4), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.012, dim: 1 },
+      { at: [toX(16.4), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.13, 0.97, 0.58], ap: 0.012, dim: 1 },
+      { at: [0, 2.6 - (LH + 0.12) / 2, -0.2], yaw: 0, pitch: 0.05, fit: [CW, CH + LH + 0.12], rect: [0.04, 0.12, 0.96, 0.66], ap: 0.05, dim: 1, arc: 0.4 },
       { at: [toX(15), 0.25, toZ(7.5)], yaw: 0.35, pitch: 0.75, fit: [18 * S, FH * 0.9], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.02, dim: 1, arc: 0.3 },
       on(out, OTW, OTH, [0.03, 0.12, 0.97, 0.64], { ap: 0.05, arc: 0.4 }),
       { at: [0, 0.8, 0.3], yaw: -0.2, pitch: 0.35, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },

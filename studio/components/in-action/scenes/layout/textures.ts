@@ -164,13 +164,13 @@ function drawRoom(ctx: Ctx, pal: Pal, scale = 1) {
   ctx.lineTo(X(4.4), by);
   ctx.lineTo(X(W + EXT + 0.3), by);
   ctx.stroke();
-  txt(ctx, "CORRIDOR", X(5.6), Y(D + INT + 0.42), font(800, 34 * scale), pal.text, "center");
+  txt(ctx, "CORRIDOR", X(5.6), Y(D + INT + 0.42), font(800, 46 * scale), pal.text, "center");
   // desks, faint
   ctx.strokeStyle = pal.faint;
   ctx.lineWidth = 2;
   for (let i = 0; i < 4; i++) ctx.strokeRect(X(0.6 + i * 2.0), Y(1.5), 1.6 * K, 0.8 * K);
   // in the middle of a desk's outline, clear of its lines
-  txt(ctx, "OPEN OFFICE", X(3.4), Y(1.9) + 14, font(800, 36 * scale), pal.plan, "center");
+  txt(ctx, "OPEN OFFICE", X(3.4), Y(1.9) + 14, font(800, 40 * scale), pal.text, "center");
 }
 
 /** The title block and the scale bar, bottom right and bottom left. */

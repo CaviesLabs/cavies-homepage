@@ -68,7 +68,7 @@ export function drawFloor(marks: boolean, picked: FireId | null) {
       const cx = X((r[0] + r[2]) / 2);
       const cy = Y((r[1] + r[3]) / 2);
       const inside = cx > w / 2 ? -1 : 1;
-      txt(ctx, "EXIT", cx + (r[2] - r[0] > r[3] - r[1] ? 0 : inside * 70), cy + (r[2] - r[0] > r[3] - r[1] ? 46 : 12), font(800, 30), L.lime, "center");
+      txt(ctx, "EXIT", cx + (r[2] - r[0] > r[3] - r[1] ? 0 : inside * 70), cy + (r[2] - r[0] > r[3] - r[1] ? 46 : 12), font(800, 50), L.lime, "center");
     }
     // measuring points
     for (const p of floorData.points) {
@@ -78,7 +78,7 @@ export function drawFloor(marks: boolean, picked: FireId | null) {
       ctx.fill();
       // a point near an exit has its name under its dot, clear of the exit's label
       const nearExit = floorData.doors.some((d) => d.exit && Math.hypot((d.rect[0] + d.rect[2]) / 2 - p.x, (d.rect[1] + d.rect[3]) / 2 - p.y) < 1.8);
-      txt(ctx, p.id, X(p.x) + 16, Y(p.y) + (nearExit ? 44 : -14), font(800, 32), L.amber);
+      txt(ctx, p.id, X(p.x) + 16, Y(p.y) + (nearExit ? 60 : -16), font(800, 54), L.amber);
     }
     // the two fire places
     if (marks) {
@@ -100,55 +100,60 @@ export function drawFloor(marks: boolean, picked: FireId | null) {
         // the tag clear of the desks and the walls: FS1 in the aisle east of its desk pod, FS2 above its place
         // (under it is the east exit's label)
         const tone = on ? "#ff9a5a" : "rgba(255,154,90,0.9)";
-        if (id === "FS1") tagPill(ctx, id, X(r[2] + 1.0), c.y - 31, tone, 34, "left");
-        else tagPill(ctx, id, X(r[0]), Y(r[3]) - 14 - 34 * 1.85, tone, 34, "left");
+        if (id === "FS1") tagPill(ctx, id, X(r[2] + 1.0), c.y - 44, tone, 48, "left");
+        else tagPill(ctx, id, X(r[0]), Y(r[3]) - 14 - 48 * 1.85, tone, 48, "left");
       }
     }
   };
 }
 
 // ---------- the checks: check.py's eight, by its names ----------
-export const CHECKS_PX = { w: 1000, h: 1040 };
+// short rows, so the checks and the file stand large one above the other on a phone
+export const CHECKS_PX = { w: 1000, h: 760 };
 export function drawChecks(shown: number) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     txt(ctx, "Checks", 52, 96, font(800, 60), L.text);
-    txt(ctx, "Run on the floor", w - 52, 92, font(700, 40), L.text, "right");
+    txt(ctx, "Run on the floor", w - 52, 92, font(700, 48), L.text, "right");
     ctx.fillStyle = L.faint;
     ctx.fillRect(44, 128, w - 88, 2);
     sample.checks.forEach((c, i) => {
-      const y = 214 + i * 104;
+      const y = 196 + i * 72;
       const on = i < shown;
-      txt(ctx, c.title, 52, y, font(800, 50), on ? L.text : "rgba(243,230,210,0.3)");
+      txt(ctx, c.title, 52, y, font(800, 46), on ? L.text : "rgba(243,230,210,0.3)");
       if (on) {
-        tick(ctx, w - 190, y - 16, 18, L.lime, 6);
-        txt(ctx, c.status, w - 52, y, font(800, 42), L.lime, "right");
+        tick(ctx, w - 190, y - 15, 17, L.lime, 6);
+        txt(ctx, c.status, w - 52, y, font(800, 44), L.lime, "right");
       }
     });
   };
 }
 
 // ---------- the input file: a few of its real lines ----------
-export const FILE_PX = { w: 1240, h: 900 };
+// as dense as the checks: one line of the file each, cut short
+export const FILE_PX = { w: 1000, h: 700 };
 export function drawFile(id: FireId) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, `${id}_Sample_office_floor.fds`, 52, 92, font(800, 50), L.text);
-    txt(ctx, "For FDS", w - 52, 88, font(700, 40), L.muted, "right");
+    txt(ctx, `${id}_Sample_office_floor.fds`, 52, 92, font(800, 46), L.text);
+    txt(ctx, "For FDS", w - 52, 88, font(700, 44), L.muted, "right");
     ctx.fillStyle = L.faint;
     ctx.fillRect(44, 124, w - 88, 2);
     const lines = (sample.fds as Record<string, string[]>)[id] ?? [];
-    let y = 196;
-    const mono = '700 34px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+    let y = 194;
+    const mono = '700 44px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+    ctx.font = mono;
     for (const l of lines) {
-      for (const part of wrap(ctx, l.replace(/, /g, ", ").replace(/ /g, " "), mono, w - 110).slice(0, 2)) {
-        txt(ctx, part, 52, y, mono, part.startsWith("&") ? L.amber : L.muted);
-        y += 46;
+      let line = l.replace(/\s+/g, " ").trim();
+      if (ctx.measureText(line).width > w - 104) {
+        while (line.length > 4 && ctx.measureText(`${line}…`).width > w - 104) line = line.slice(0, -1);
+        line = `${line.trimEnd()}…`;
       }
-      y += 12;
-      if (y > h - 40) break;
+      txt(ctx, line, 52, y, mono, line.startsWith("&") ? L.amber : L.muted);
+      y += 62;
+      if (y > h - 30) break;
     }
   };
 }
@@ -159,10 +164,10 @@ export function drawClock(id: FireId, t: number, out: number, total: number) {
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
-    txt(ctx, `Run ${id}`, 48, 84, font(800, 48), L.text);
-    txt(ctx, "FDS time", w - 48, 80, font(700, 38), L.muted, "right");
+    txt(ctx, `Run ${id}`, 48, 84, font(800, 54), L.text);
+    txt(ctx, "FDS time", w - 48, 80, font(700, 52), L.text, "right");
     txt(ctx, `${Math.floor(t)} s`, 48, 214, font(800, 110), L.amber);
-    txt(ctx, `${out} of ${total} out`, w - 48, 212, font(800, 48), out === total ? L.lime : L.text, "right");
+    txt(ctx, `${out} of ${total} out`, w - 48, 212, font(800, 54), out === total ? L.lime : L.text, "right");
   };
 }
 

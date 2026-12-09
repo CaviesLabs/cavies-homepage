@@ -116,7 +116,7 @@ function layout(tall: boolean) {
     shots: [
       { at: [0, 1.6, 0], yaw: 0.25, pitch: 0.2, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
       // In: the title block and the east end of the room
-      onSheet([1180, 0, 2170, 1310], [0.03, 0.15, 0.97, 0.62], { ap: 0.02 }),
+      onSheet([1180, 0, 2170, 1310], [0.03, 0.14, 0.97, 0.65], { ap: 0.02 }),
       onSheet([1060, 0, 2040, 1340], [0.03, 0.14, 0.97, 0.725], { arc: 0.3 }),
       onSheet([1040, 60, 2040, 1010], [0.03, 0.14, 0.97, 0.6], { arc: 0.2 }),
       // the question's card is tall on a phone: the sheet stays above it

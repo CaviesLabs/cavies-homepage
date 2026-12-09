@@ -52,21 +52,22 @@ export function drawInputs(c: number) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, INPUT_PX.h);
     txt(ctx, "Inputs", 48, 96, font(800, 58), L.text);
-    txt(ctx, `Opening ${s2.ref}`, w - 48, 92, font(700, 40), L.text, "right");
+    txt(ctx, `Opening ${s2.ref}`, w - 48, 92, font(700, 48), L.text, "right");
     ctx.fillStyle = L.faint;
     ctx.fillRect(40, 128, w - 80, 2);
     inputRows.forEach((r, i) => {
       const y = inputY(i);
-      txt(ctx, r.label, 48, y, font(700, 40), L.muted);
-      txt(ctx, r.value(c), 48, y + 72, font(800, 62), L.amber);
+      // 54 px: 14 px or more where the pane stands aside on a laptop
+      txt(ctx, r.label, 48, y, font(700, 54), L.muted);
+      txt(ctx, r.value(c), 48, y + 80, font(800, 62), L.amber);
     });
   };
 }
 
 // ---------- the working: the tool's nine lines, in its order ----------
 export const WORK_PX = { w: 1160, h: 1560 };
-const LABEL_F = font(700, 40);
-const EXPR_F = font(700, 40);
+const LABEL_F = font(700, 42);
+const EXPR_F = font(700, 42);
 const VALUE_F = font(800, 46);
 /** Which inputs each line of the working uses (a thread ties them). */
 export const uses: InputKey[][] = [["T"], ["eps"], ["a", "c"], ["b", "c"], [], [], [], ["crit"], ["crit"]];
@@ -83,7 +84,7 @@ export function drawWorking(r: ParallelResult, shown: number, title = "Working")
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     txt(ctx, title, 52, 96, font(800, 58), L.text);
-    txt(ctx, `for ${s2.ref}`, w - 52, 92, font(700, 40), L.muted, "right");
+    txt(ctx, `for ${s2.ref}`, w - 52, 92, font(700, 42), L.muted, "right");
     ctx.fillStyle = L.faint;
     ctx.fillRect(44, 128, w - 88, 2);
     let y = 200;
@@ -92,8 +93,13 @@ export function drawWorking(r: ParallelResult, shown: number, title = "Working")
       const lines = wrap(ctx, s.expression, EXPR_F, w - 104);
       const check = i === 7;
       const ok = r.meets;
+      // a long label goes onto two lines rather than under its value
+      ctx.font = VALUE_F;
+      const room = w - 104 - (check ? 200 : ctx.measureText(valueOf(s.value, s.unit)).width) - 28;
+      const heads = wrap(ctx, s.label, LABEL_F, room);
+      y += (heads.length - 1) * 48;
       if (i < shown) {
-        txt(ctx, s.label, 52, y, LABEL_F, L.muted);
+        heads.forEach((head, k) => txt(ctx, head, 52, y - (heads.length - 1 - k) * 48, LABEL_F, L.muted));
         if (check) tagPill(ctx, ok ? "meets" : "exceeds", w - 52, y - 50, ok ? L.lime : "#ff8aa0", 46);
         else txt(ctx, valueOf(s.value, s.unit), w - 52, y, VALUE_F, i === 6 ? (ok ? L.lime : L.wine) : L.amber, "right");
         lines.forEach((line, k) => txt(ctx, line, 52, y + 56 + k * 52, EXPR_F, check ? (ok ? L.lime : L.wine) : L.text));
@@ -110,12 +116,12 @@ export function drawCheck(r: ParallelResult, c: number) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     txt(ctx, "Your wall", 48, 92, font(800, 56), L.text);
-    txt(ctx, `Opening ${s2.ref}`, w - 48, 88, font(700, 40), L.text, "right");
+    txt(ctx, `Opening ${s2.ref}`, w - 48, 88, font(700, 48), L.text, "right");
     ctx.fillStyle = L.faint;
     ctx.fillRect(40, 124, w - 80, 2);
-    txt(ctx, "Separation, c", 48, 200, font(700, 40), L.muted);
+    txt(ctx, "Separation, c", 48, 200, font(700, 48), L.muted);
     txt(ctx, `${c.toFixed(2)} m`, 48, 280, font(800, 72), L.amber);
-    txt(ctx, "Received flux, q", 520, 200, font(700, 40), L.muted);
+    txt(ctx, "Received flux, q", 520, 200, font(700, 48), L.muted);
     const ok = r.meets;
     txt(ctx, `${r.flux.toFixed(1)} kW/m²`, 520, 280, font(800, 72), ok ? L.lime : L.wine);
     ctx.fillStyle = L.faint;
@@ -124,7 +130,7 @@ export function drawCheck(r: ParallelResult, c: number) {
     txt(ctx, line, 48, 430, font(800, 56), ok ? L.lime : L.wine);
     // inside the pane, off its rim's glow
     tagPill(ctx, ok ? "meets" : "exceeds", w - 90, 372, ok ? L.lime : "#ff8aa0", 46);
-    txt(ctx, `Meets from ${(r.separationForCriterionRounded ?? 0).toFixed(2)} m`, 48, 540, font(700, 42), L.muted);
+    txt(ctx, `Meets from ${(r.separationForCriterionRounded ?? 0).toFixed(2)} m`, 48, 540, font(700, 48), L.muted);
   };
 }
 

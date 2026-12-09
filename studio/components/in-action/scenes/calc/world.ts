@@ -119,13 +119,15 @@ function layout(tall: boolean) {
       ] as Shot[],
     };
   }
-  const inputsIn = P(0, 2.55, 0.6, 0, 0.9);
+  // high above the walls on a phone, so the walls stay out of the frame under the words
+  const inputsIn = P(0, 4.2, 0.6, 0, 0.9);
   // on a phone the inputs leave the frame while the working is read
   const inputsWork = P(-0.2, 8.5, 0.9, 0);
   const work = P(0, 2.4, 1.3, 0);
   const workAside = P(-1.2, 3.6, -1.2, 0.2, 0.8);
   const workOut = P(0.3, 4.6, 0.3, 0, 0.8);
-  const check = P(0, 2.35, 1.4, 0);
+  // large on a phone, above the walls: its words 14 px or more there
+  const check = P(0, OWH + 0.15 + (CH * 1.7) / 2, 1.4, 0, 1.7);
   const paper = P(0, 2.2, 2.2, 0);
   return {
     inputsIn,
@@ -137,9 +139,10 @@ function layout(tall: boolean) {
     paper,
     shots: [
       { at: [0, 1.2, 0], yaw: 0.3, pitch: 0.2, fit: [5, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-      { at: [0, 1.55, mid + 0.3], yaw: 0.3, pitch: 0.18, fit: [3.6, 3.4], rect: [0.03, 0.12, 0.97, 0.66], ap: 0.025, dim: 1 },
+      // In: the inputs, large (the walls show from Read on)
+      on(inputsIn, IW, IH, [0.03, 0.12, 0.97, 0.64], { ap: 0.025 }),
       on(work, WW, WH, [0.03, 0.12, 0.97, 0.7], { ap: 0.05, arc: 0.4 }),
-      { at: [0, 1.55, mid + 0.6], yaw: 0.3, pitch: 0.2, fit: [3.7, 3.3], rect: [0.03, 0.12, 0.97, 0.64], ap: 0.025, dim: 1, arc: 0.3 },
+      { at: [0, (OWH + 0.15 + CH * 1.7) / 2, mid + 0.6], yaw: 0.3, pitch: 0.2, fit: [3.7, OWH + 0.25 + CH * 1.7], rect: [0.03, 0.12, 0.97, 0.64], ap: 0.025, dim: 1, arc: 0.3 },
       on(paper, PW, PH, [0.03, 0.12, 0.97, 0.68], { ap: 0.05, arc: 0.4 }),
       { at: [0, 1.6, 0.5], yaw: -0.2, pitch: 0.3, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
