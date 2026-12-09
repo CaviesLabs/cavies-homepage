@@ -830,7 +830,8 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(6, 5, 7, 0.92);
+  /* opaque: no page text may read behind the player's own (the layout check's rule p) */
+  background: #060507;
   animation: fadeIn 250ms ease both;
 }
 .recPanel {

@@ -56,6 +56,7 @@ const FH = FW * (FIELD_PX.h / FIELD_PX.w);
 const EW = 2.4; // an example's pane in a kind of work's frame
 const EH = EW * (EXAMPLE_PX.h / EXAMPLE_PX.w);
 const ROW_GAP = 0.5;
+const TALL_S = 1.35; // a drawing field's pane on a phone, its scale
 const COL_GAP = 0.32;
 const onPlan = (px: number, py: number) => new THREE.Vector3((px / PLAN_PX.w - 0.5) * PLW, 0, (py / PLAN_PX.h - 0.5) * PLH);
 const fieldSpot = fieldAnchor.map((a) => onPlan(a.x, a.y));
@@ -90,7 +91,7 @@ function layout(tall: boolean, width: number) {
   // its markups on the laptop and under them on the phone; the shot frames the two together.
   const yaw = tall ? 0.04 : 0.1;
   const pitch = tall ? 0.85 : 0.74;
-  const mark: [number, number] = tall ? [1.1, 0.9] : [1.4, 1.0];
+  const mark: [number, number] = tall ? [1.1, 0.7] : [1.4, 1.0];
   const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).multiplyScalar(-1).normalize();
   const up = new THREE.Vector3().crossVectors(dir, right).normalize();
@@ -98,7 +99,15 @@ function layout(tall: boolean, width: number) {
     const sp = fieldSpot[Math.max(0, d)];
     // on a wide screen the pane stands beside its markups, a little nearer, so the two read as one
     // subject in the middle of the frame (a pane far in front of them made the pair tall and the pane small)
-    return tall ? P(clamp(sp.x + 0.2, -3.4, 1.0), 1.1, 5.7, yaw, 1, -pitch) : P(sp.x + 3.3, 1.4, Math.min(5.9, sp.z + 4.2), yaw, 1.3, -pitch);
+    // on a phone the pane stands just under its markups on the screen, large: most of the frame's width,
+    // so its smallest words are 12 px or more (a pane at the plan's south edge left them as small as
+    // 5.5 px). It is placed in the screen's terms: its top a gap under the markups, then brought toward the
+    // camera until its foot is clear of the floor.
+    if (tall) {
+      const c = sp.clone().addScaledVector(up, -(FH * TALL_S) / 2 - mark[1] - 0.45).addScaledVector(dir, 3.1);
+      return P(clamp(c.x, -3.4, 1.0), c.y, c.z, yaw, TALL_S, -pitch);
+    }
+    return P(sp.x + 3.3, 1.4, Math.min(5.9, sp.z + 4.2), yaw, 1.3, -pitch);
   };
   const fieldShot = (d: number): Shot => {
     const pane = paneFor(d);
@@ -173,6 +182,7 @@ export function createMenu(s: Shared): MenuWorld {
   const planTex = tex(PLAN_PX.w, PLAN_PX.h, planScale === 1 ? drawPlanLight : planDrawer(true, planScale));
   const planMat = sheetMaterial(planTex);
   const plan = new THREE.Mesh(new THREE.PlaneGeometry(PLW, PLH), planMat);
+  plan.name = "plan"; // the layout check reads it
   plan.rotation.x = -Math.PI / 2;
   root.add(plan);
   // two layers of markups, so one field's fade out while the next one's light
@@ -200,6 +210,7 @@ export function createMenu(s: Shared): MenuWorld {
   const fieldMat = glassMaterial(fieldTex, FW, FH);
   const fieldPane = new THREE.Group();
   const fieldFace = new THREE.Mesh(rrPlane(FW, FH, 0.07), fieldMat);
+  fieldFace.name = "field-pane"; // the layout check reads it
   fieldFace.renderOrder = 4.5;
   fieldPane.add(fieldFace);
   root.add(fieldPane);
@@ -250,12 +261,16 @@ export function createMenu(s: Shared): MenuWorld {
     root.worldToLocal(look);
     planMat.uniforms.time.value = now;
     // in world coordinates, as the shader reads it
-    planMat.uniforms.pool.value.set(look.x, 0, look.z).add(root.position);
-    planMat.uniforms.poolR.value = 5.5;
-    // a little brighter on the first frame, where the plan is the subject
-    planMat.uniforms.gain.value = field === null ? (s.view.tall ? 1.35 : 1.2) : 1.05;
-
     const d = drawingOf(field);
+    // on a phone with a drawing field picked, the pane stands over the plan: the plan is lit round the
+    // field's markups only, so it is dark under the page's words
+    const near = s.view.tall && d >= 0;
+    if (near) planMat.uniforms.pool.value.copy(fieldSpot[d]).add(root.position);
+    else planMat.uniforms.pool.value.set(look.x, 0, look.z).add(root.position);
+    planMat.uniforms.poolR.value = near ? 2.0 : 5.5;
+    // a little brighter on the first frame, where the plan is the subject
+    planMat.uniforms.gain.value = field === null ? (s.view.tall ? 1.35 : 1.2) : near ? 0.7 : 1.05;
+
     // before a pick, the plan lights one field's markups at a time (the stage says which)
     const lit = d >= 0 ? d : field === null ? drawingOf(preview) : -1;
     // a new drawing field: the next layer takes it and lights; the other fades
@@ -277,7 +292,8 @@ export function createMenu(s: Shared): MenuWorld {
     const kL = 1 - Math.exp(-dt * 7);
     fieldLayers.forEach((layer, n) => {
       layer.k = lerp(layer.k, lit >= 0 && n === layerOn ? 1 : 0, kL);
-      const g = 2.5 * layer.k;
+      // on a phone, with the pane up, a little less: their small values stay clear of the bloom
+      const g = (s.view.tall && d >= 0 ? 1.8 : 2.5) * layer.k;
       (layer.m.material as THREE.MeshBasicMaterial).color.setRGB(g, g * 0.92, g * 0.82);
       layer.m.visible = g > 0.01;
     });
@@ -293,7 +309,9 @@ export function createMenu(s: Shared): MenuWorld {
     fieldPool.position.set(anchor.x, 0.007, anchor.z);
     fieldPool.scale.setScalar(4.5);
     const kLit = Math.max(...fieldLayers.map((x) => x.k));
-    (fieldPool.material as THREE.ShaderMaterial).uniforms.intensity.value = Math.max(0.22 * kPane, 0.14 * kLit);
+    // on a phone with the pane up, the plan is already lit round the markups: the pool under them is low,
+    // so their small values keep a dark ground
+    (fieldPool.material as THREE.ShaderMaterial).uniforms.intensity.value = Math.max((s.view.tall ? 0.06 : 0.22) * kPane, 0.14 * kLit * (s.view.tall && d >= 0 ? 0.4 : 1));
     const since = now - swapAt;
     const kNew = clamp(since / 0.55);
     const born = P(anchor.x, 0.03, anchor.z, 0, 0.3, -Math.PI / 2);
@@ -325,7 +343,9 @@ export function createMenu(s: Shared): MenuWorld {
     (tu.p2.value as THREE.Vector3).copy(paneFoot).add(tall ? tmpV.set(0, 0.5, -0.3) : tmpV.set(-0.6, 0.2, 0));
     (tu.p3.value as THREE.Vector3).copy(paneFoot);
     tu.to.value = kPane * E.out(kNew);
-    tu.intensity.value = kPane;
+    // on a phone the pane stands right under its markups and no thread is drawn: a thread that short
+    // could only cross the markups' own words
+    tu.intensity.value = tall ? 0 : kPane;
     fieldThread.mesh.visible = tu.intensity.value > 0.002;
 
     // the frames: a field's panes stand up off the floor, one after another, when it is picked

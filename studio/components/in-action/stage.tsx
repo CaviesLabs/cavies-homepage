@@ -617,7 +617,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
 
         {/* the recording's button; it steps aside while a paper is close */}
         {recording && stop === recording.at && !watching && !close && (
-          <button ref={watchRef} type="button" className={styles.watch} onClick={(e) => openPlayer("rec", e.currentTarget)}>
+          <button ref={watchRef} type="button" className={styles.watch} data-watch onClick={(e) => openPlayer("rec", e.currentTarget)}>
             <Play size={14} aria-hidden="true" /> Watch the real tool
           </button>
         )}

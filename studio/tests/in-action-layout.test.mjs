@@ -19,7 +19,8 @@
 //   LAYOUT_OUT=<folder>   also write each state's screenshot and the list of failures (JSON) there
 //   LAYOUT_ONLY=<regex>   only the states whose name matches (the walk still goes through the rest)
 //   LAYOUT_SIZES=laptop,phone,wide,owner
-//   LAYOUT_PARTS=menu,drawing,email,invoice,reai   walk only these parts
+//   LAYOUT_CYCLE=1        the menu also with each of the eight drawing fields' markups lit by its cycle
+//   LAYOUT_PARTS=menu,player,drawing,email,invoice,reai   walk only these parts
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -50,6 +51,8 @@ const OVERLAP = 2; // px both ways before two boxes count as touching
 const CHROME_CALM = 1.3; // behind the chrome's words the scene shows nothing (stricter than CALM)
 const CHROME_GAP = 12; // px between the chrome's words and the subject
 const RIM_SHARP = 3; // px of blur or less: a pane's rim is in focus
+const PLAYER_CALM = 1.05; // behind the player's words the page shows nothing at all
+const PANE_PX = 12; // px, the least size of a word on a drawing field's pane at 390 x 844
 
 // ---------- in the page, before anything loads: watch the canvases' text ----------
 const WATCH = `(() => {
@@ -197,7 +200,7 @@ function probeScene(RIM_SHARP) {
       }
       const mid = toWorld(m, ...local((l + r) / 2, (tp + b) / 2));
       const quad = pts.map((q) => [q[0], q[1]]);
-      texts.push({ pane: pane.id, s: e.s, box, quad, cbox: e.box, z: (pts[0][2] + pts[2][2]) / 2, light, fontPx: px * scale, color: e.color, mid });
+      texts.push({ pane: pane.id, mesh: m.name || "", s: e.s, box, quad, cbox: e.box, z: (pts[0][2] + pts[2][2]) / 2, light, fontPx: px * scale, color: e.color, mid, cut: box[0] < 0 || box[1] < 0 || box[2] > W || box[3] > H });
     }
     pane.canvas = c;
     pane.tex = t;
@@ -411,6 +414,40 @@ function probeDom(stageSel) {
     c.owners = controls.filter((o) => o !== c && [...stage.querySelectorAll("*")].find((x) => x.__lid === o.el)?.contains(ce)).map((o) => o.el);
   });
   return { texts, controls };
+}
+
+// ---------- in the page: the player (the film or a recording) and the page's text behind it ----------
+function probePlayer(stageSel) {
+  const stage = document.querySelector(stageSel);
+  const dialog = stage.querySelector('[role="dialog"]');
+  if (!dialog) return null;
+  const W = innerWidth, H = innerHeight;
+  const seen = (el) => {
+    let k = 1;
+    for (let e = el; e && e !== stage.parentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.display === "none" || cs.visibility === "hidden" || e.classList.contains("visually-hidden")) return 0;
+      k *= Number(cs.opacity);
+    }
+    return k;
+  };
+  const player = [];
+  const behind = [];
+  const walker = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    const el = n.parentElement;
+    if (el.closest("noscript")) continue;
+    if (seen(el) < 0.2) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) {
+      const box = [Math.max(0, r.left), Math.max(0, r.top), Math.min(W, r.right), Math.min(H, r.bottom)];
+      if (box[2] - box[0] < 4 || box[3] - box[1] < 4) continue;
+      (dialog.contains(el) ? player : behind).push({ s: n.textContent.trim().slice(0, 60), box });
+    }
+  }
+  return { player, behind };
 }
 
 // ---------- the screenshot ----------
@@ -683,6 +720,14 @@ for (const size of SIZES) {
       const calm = decodePng(calmBuf);
       const state = `${size.name} ${name}`;
       const f = judge(state, scene, dom, full, calm, opts);
+      // (e) the menu: a word of the plan is whole inside the frame or wholly out of it, never cut by its
+      // edge; on the phone every word on a drawing field's pane is 12 px or more
+      if (!opts.pressFrame && /^(menu|field )/.test(name)) {
+        for (const x of scene.texts) {
+          if (x.mesh === "plan" && x.legible && x.cut) f.push({ state, rule: "e", what: `the plan's ${q(x.s)} is cut by the frame's edge`, box: r0(x.box) });
+          if (x.mesh === "field-pane" && size.name === "phone" && x.light >= 0.3 && x.fontPx < PANE_PX) f.push({ state, rule: "e", what: `the field pane's ${q(x.s)} is ${x.fontPx.toFixed(1)} px (under ${PANE_PX})`, box: r0(x.box) });
+        }
+      }
       failures.push(...f);
       const subject = scene.texts.filter((x) => x.subject && x.legible);
       const smallest = subject.length ? Math.min(...subject.map((x) => x.fontPx)) : null;
@@ -693,6 +738,43 @@ for (const size of SIZES) {
         writeFileSync(path.join(dir, `${file}.png`), fullBuf);
         writeFileSync(path.join(dir, `${file}.json`), JSON.stringify({ scene, dom, fails: f }, null, 1));
       }
+    };
+    // the player (the film's or a recording's): its backdrop hides the page, so no page text can be read
+    // behind the player's own words. The player's words are hidden for a second picture; where a page text
+    // box lies behind one of them, that picture must show nothing there.
+    const checkPlayer = async (name) => {
+      if (only && !only.test(name)) return;
+      await page.waitFor(`!!${S(' [role="dialog"]')}`, 15000);
+      await wait(900);
+      const got = await page.evaluate(`(${probePlayer.toString()})(${JSON.stringify(stageSel)})`);
+      const fullBuf = await shot(page);
+      await page.evaluate(`(() => { const s = document.createElement("style"); s.id = "__clear"; s.textContent = ${JSON.stringify(`${stageSel} [role="dialog"] *{color:transparent!important;text-shadow:none!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important}`)}; document.head.append(s); })()`);
+      await page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+      const calmBuf = await shot(page);
+      await page.evaluate(`document.getElementById("__clear")?.remove()`);
+      const full = decodePng(fullBuf);
+      const calm = decodePng(calmBuf);
+      const state = `${size.name} ${name}`;
+      const f = [];
+      for (const t of got.player) {
+        const g = [t.box[0] - 6, t.box[1] - 6, t.box[2] + 6, t.box[3] + 6];
+        const under = got.behind.filter((b) => meet(g, b.box, 0));
+        const k = contrast(calm, g, 0.98, 0.05);
+        if (under.length && k !== null && k >= PLAYER_CALM) f.push({ state, rule: "p", what: `the page's ${q(under[0].s)} shows through behind the player's ${q(t.s)} (${k.toFixed(2)}:1)`, box: r0(t.box) });
+        const r = contrast(full, t.box);
+        if (r !== null && r < READ) f.push({ state, rule: "p", what: `the player's ${q(t.s)} reads at ${r.toFixed(1)}:1`, box: r0(t.box) });
+      }
+      failures.push(...f);
+      measures.push({ state, smallestPx: null, smallestText: "", subjectHeight: 0, fails: f.length });
+      if (dir) {
+        const file = name.replace(/[^a-z0-9-]+/gi, "_");
+        writeFileSync(path.join(dir, `${file}.png`), fullBuf);
+        writeFileSync(path.join(dir, `${file}.json`), JSON.stringify({ got, fails: f }, null, 1));
+      }
+    };
+    const closePlayer = async () => {
+      await page.evaluate(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+      await page.waitFor(`!${S(' [role="dialog"]')}`, 15000);
     };
     const click = async (js) => {
       await page.waitFor(`!!(${js})`, 60000);
@@ -705,51 +787,97 @@ for (const size of SIZES) {
     const fieldNames = await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${stageSel} nav[aria-label="Fields"] button`)})].map((b) => b.textContent.trim())`);
 
     await settle(false);
-    if (!parts || parts.includes("menu")) await check("menu");
+    // The menu lights one drawing field's markups at a time, a new one every 3.6 s; a check caught half-way
+    // through a fade read low. Focus rests on the first press (Architectural), as after a Tab: that field
+    // shows and the cycle stops, so the check sees one settled state. (Not the pointer: the menu's camera
+    // follows it.)
+    const focusOn = async (js) => {
+      await page.evaluate(`(${js}).focus({ preventScroll: true })`);
+    };
+    const glowing = `[...document.querySelectorAll(${JSON.stringify(`${stageSel} nav[aria-label="Fields"] button`)})].findIndex((b) => b.dataset.glow)`;
+    const swapped = async () => {
+      const was = await page.evaluate(glowing);
+      await page.waitFor(`(${glowing}) !== ${was}`, 8000).catch(() => {});
+      await wait(1000);
+    };
+    if (!parts || parts.includes("menu")) {
+      // LAYOUT_CYCLE=1: first the menu with each drawing field's markups lit in turn, by the cycle
+      if (process.env.LAYOUT_CYCLE)
+        for (let n = 0; n < 7; n++) {
+          await swapped();
+          await check(`menu lit ${await page.evaluate(glowing)}`);
+        }
+      await focusOn(nav(fieldNames[0]));
+      await wait(1500);
+      await check("menu");
+    }
     for (const name of !parts || parts.includes("menu") ? fieldNames : []) {
       await click(nav(name));
       await settle();
       await check(`field ${name}`);
     }
+    // the film's player, opened from Fire
+    if (!parts || parts.includes("menu") || parts.includes("player")) {
+      await click(nav("Fire"));
+      await settle();
+      await click(example("Watch one job"));
+      await checkPlayer("film player");
+      await closePlayer();
+    }
+    // Each example, step by step. On the two large sizes only the steps in `large` are checked (a new
+    // scene's own step and its Out), and a recording's player wherever there is one.
     const walks = [
-      { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing" },
-      { field: "Office work", line: "An email becomes a job.", id: "email" },
-      { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice" },
-      { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai" },
+      { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing", large: [], rec: 5 },
+      { field: "Office work", line: "An email becomes a job.", id: "email", large: [] },
+      { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice", large: [] },
+      { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai", large: [] },
     ];
-    for (const w of size.menuOnly ? [] : walks) {
+    for (const w of walks) {
       if (parts && !parts.includes(w.id)) continue;
+      const large = !!size.menuOnly;
+      if (large && !w.large.length && !w.rec) continue;
+      const look = (k) => !large || w.large.includes(k);
       await click(nav(w.field));
       await settle();
       await click(example(w.line));
-      for (let k = 1; k <= 6; k++) {
+      const n = await page.evaluate(`${S(" nav[aria-label=\"Example steps\"] ol")}.children.length`);
+      for (let k = 1; k <= n + 1; k++) {
         await page.waitFor(`${S("")}.dataset.stop === "${k}"`, 30000);
         await settle();
-        const label = k === 6 ? "end" : String(k);
-        await check(`${w.id} ${label}`);
-        if (k === 6) break;
+        const label = k === n + 1 ? "end" : String(k);
+        if (look(k)) await check(`${w.id} ${label}`);
+        if (k === n + 1) break;
+        // the real tool's recording, where the scene has one
+        if (w.rec === k && (await page.evaluate(`!!${S(" button[data-watch]")}`))) {
+          await page.evaluate(`${S(" button[data-watch]")}.click()`);
+          await checkPlayer(`${w.id} recording`);
+          await closePlayer();
+          await wait(400);
+        }
         // the visitor's own presses
         const onePress = `[...document.querySelectorAll(${JSON.stringify(`${stageSel} button[data-front]:not([data-i])`)})].find((b) => !b.hidden)`;
         const cards = `document.querySelectorAll(${JSON.stringify(`${stageSel} button[data-i]:not([hidden])`)}).length`;
-        if (await page.evaluate(`!!(${onePress})`)) {
+        if (w.own) {
+          await w.own({ page, k, label: `${w.id} ${label}`, look, check, settle, S, wait });
+        } else if (await page.evaluate(`!!(${onePress})`)) {
           await page.evaluate(`(${onePress}).click()`);
           await wait(90);
-          await check(`${w.id} ${label} press lands`, { pressFrame: true });
+          if (look(k)) await check(`${w.id} ${label} press lands`, { pressFrame: true });
           await wait(1700);
-          await check(`${w.id} ${label} pressed`);
+          if (look(k)) await check(`${w.id} ${label} pressed`);
         } else if (w.id === "drawing" && (await page.evaluate(cards)) >= 4) {
           for (let done = 1; done <= 3; done++) {
             await page.waitFor(`!!${S(" button[data-i][data-front]:not([hidden])")}`, 30000);
             await wait(700);
             await page.evaluate(`${S(" button[data-i][data-front]")}.click()`);
-            if (done === 1) {
+            if (done === 1 && look(k)) {
               await wait(90);
               await check(`${w.id} ${label} press lands`, { pressFrame: true });
             }
             await page.waitFor(`document.querySelectorAll(${JSON.stringify(`${stageSel} button[data-kind="approved"]`)}).length === ${done}`, 30000);
           }
           await wait(1800);
-          await check(`${w.id} ${label} approved`);
+          if (look(k)) await check(`${w.id} ${label} approved`);
         }
         await click(next);
       }

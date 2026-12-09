@@ -77,7 +77,8 @@ export const planDrawer = (names: boolean, scale = 1) => (ctx: Ctx, w: number, h
   ctx.font = font(600, 22);
   ctx.fillStyle = P.muted;
   ctx.textAlign = "center";
-  for (let i = 0; i < 8; i++) ctx.fillText(String(i + 1), 140 + i * 250, 50);
+  // the grid numbers outside the border's two lines, so none sits on a line
+  for (let i = 0; i < 8; i++) ctx.fillText(String(i + 1), 140 + i * 250, 32);
   ctx.textAlign = "left";
 
   // the site boundary, north of the building, and the north arrow
@@ -234,8 +235,10 @@ export const planDrawer = (names: boolean, scale = 1) => (ctx: Ctx, w: number, h
   ctx.lineTo(X(W + EXT), dy);
   ctx.stroke();
   txt(ctx, `${W + 2 * EXT}`, X(W / 2), dy + 36, font(700, 24), P.muted, "center");
-  // label and title block
-  const tx = w - 470;
+  // label and title block: far enough left that at every size the camera takes it whole into the
+  // frame (at 1902 by 1425 it was cut by the frame's right edge)
+  // (on a phone, drawn larger, it stays wholly out of the frame where it was)
+  const tx = scale === 1 ? w - 680 : w - 470;
   txt(ctx, "LEVEL 1 PLAN", tx, h - 380, font(800, 40), P.ink);
   txt(ctx, "1:100", tx + 300, h - 380, font(600, 32), P.muted);
   const ty = h - 330; // the block stays inside the sheet's border
@@ -299,6 +302,9 @@ function tag(ctx: Ctx, s: string, x: number, y: number) {
   ctx.strokeStyle = MARK;
   ctx.lineWidth = 3;
   rr(ctx, x - tw / 2, y - 26, tw, 52, 26);
+  // opaque, as a value's box: the glow under a lit field's markups does not show through
+  ctx.fillStyle = "#000";
+  ctx.fill();
   ctx.stroke();
   txt(ctx, s, x, y + 11, font(800, 30), MARK, "center");
 }
@@ -528,19 +534,21 @@ export function drawFieldPane(i: number) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     const f = fields[i];
-    txt(ctx, f.name, 44, 98, font(800, 70), L.text);
-    txt(ctx, "Read off the plan", w - 44, 92, font(700, 32), L.muted, "right");
+    // the smallest words are 40 px of the pane: 12 px or more on a phone, where the pane is shown
+    // most of the frame's width
+    txt(ctx, f.name, 44, 92, font(800, 70), L.text);
+    txt(ctx, "Read off the plan", 44, 150, font(700, 40), L.muted);
     ctx.fillStyle = L.faint;
-    ctx.fillRect(44, 132, w - 88, 2);
-    let y = 196;
+    ctx.fillRect(44, 180, w - 88, 2);
+    let y = 244;
     (f.things ?? []).forEach((t) => {
       txt(ctx, t.label, 44, y, font(700, 44), L.muted);
-      txt(ctx, t.value, 44, y + 92, font(800, 84), L.amber);
-      y += 172;
+      txt(ctx, t.value, 44, y + 90, font(800, 84), L.amber);
+      y += 160;
     });
     ctx.fillStyle = L.faint;
     ctx.fillRect(44, h - 84, w - 88, 2);
-    txt(ctx, "Example on sample data", 44, h - 34, font(700, 32), L.muted);
+    txt(ctx, "Example on sample data", 44, h - 30, font(700, 40), L.muted);
   };
 }
 
