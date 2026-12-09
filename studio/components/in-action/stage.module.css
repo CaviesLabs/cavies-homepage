@@ -193,6 +193,11 @@
 .fieldItem:focus-visible {
   outline-offset: -3px;
 }
+/* in the row (it clips what overflows it) the focus ring sits inside the item, whole; the stage's rule for
+   every other control puts it 4 px outside, where the row cut it to an arc */
+.stage:not([data-menu]) .fieldRow .fieldItem:focus-visible {
+  outline-offset: -3px;
+}
 .fieldBreak {
   display: none;
 }
@@ -1257,6 +1262,16 @@
     /* the one column as wide as the widest press, but never wider than the list: a line too long for the
        phone (Fire's second film) wraps inside its press, so no press is wider than the screen */
     grid-template-columns: minmax(0, max-content);
+    /* no scroll thumb: it was drawn over the presses' round ends; the fades say the list scrolls */
+    scrollbar-width: none;
+  }
+  .examples::-webkit-scrollbar {
+    display: none;
+  }
+  /* a field picked: the plan's lines dim behind the words (a faint line read 2.4 to 1 behind "plan.") */
+  .stage[data-pick] .words[data-shown]::before {
+    top: -14px;
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.86) 28px, rgba(6, 5, 7, 0.9) 100%);
   }
   .examples[data-more="true"] {
     padding-bottom: 22px;
