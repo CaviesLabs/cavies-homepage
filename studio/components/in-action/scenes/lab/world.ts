@@ -101,7 +101,7 @@ function layout(tall: boolean) {
         // Your step: the two fire places
         { at: [0.15, 0, 0.05], yaw: 0.08, pitch: 1.05, fit: [FW * 1.02, FH * 0.92], rect: [0.42, 0.06, 0.98, 0.7], ap: 0.015, dim: 1 },
         // Checked: the checks and the file, side by side
-        { at: [0, 1.55, -0.2], yaw: 0, pitch: 0.05, fit: [CW * 2 + 0.4, Math.max(CH, LH)], rect: [0.36, 0.05, 0.98, 0.9], ap: 0.05, dim: 1, arc: 0.4 },
+        { at: [0, 1.55, -0.2], yaw: 0, pitch: 0.05, fit: [CW * 2 + 0.4, Math.max(CH, LH)], rect: [0.44, 0.05, 0.98, 0.86], ap: 0.05, dim: 1, arc: 0.4 },
         // The run: the room in 3D, at an angle
         { at: [0.2, 0.25, -0.1], yaw: 0.45, pitch: 0.62, fit: [FW * 1.05, FH * 0.95], rect: [0.38, 0.12, 0.98, 0.74], ap: 0.02, dim: 1, arc: 0.3 },
         on(out, OW, OH, [0.1, 0.15, 0.95, 0.67], { ap: 0.05, arc: 0.4 }),
@@ -340,7 +340,9 @@ export function createWorld(s: Shared): World<LabApi> {
     }
     const floorFace = p < 2.3 ? 1 : p < 3.2 ? 0.2 : p < 4.3 ? 0.55 : 0.12;
     const kPlaced = Math.exp(-(now - placedAt) * 2.5);
-    lightPane(floorPane, { fade: end, gain: floorFace * end, opacity: seg(p, 0.05, 0.4), rim: picked ? LIME : AMBER, rimK: 0.3 + kPlaced * 0.8, now, seed: 1 });
+    // while the checks and the file are up, the floor steps back, rim and all, so it sits behind no words
+    const floorBack = 1 - 0.75 * tw(p, 2.3, 2.6) * (1 - tw(p, 3.05, 3.3));
+    lightPane(floorPane, { fade: end, gain: floorFace * end, opacity: seg(p, 0.05, 0.4) * floorBack, rim: picked ? LIME : AMBER, rimK: (0.3 + kPlaced * 0.8) * floorBack, now, seed: 1 });
 
     // ---------- Checked: the eight checks, then the file ----------
     const kChecks = tw(p, 2.05, 2.4);

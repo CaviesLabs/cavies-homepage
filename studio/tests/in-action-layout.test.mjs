@@ -420,9 +420,18 @@ function probeDom(stageSel) {
   if (active && stage.contains(active) && active.matches(":focus-visible")) {
     const cs = getComputedStyle(active);
     if (cs.outlineStyle !== "none") {
+      // the ring's stroke only, as four bands round the element (a ring round a pane's press leaves the
+      // pane's words inside it measured as they are)
       const r = active.getBoundingClientRect();
-      const g = (parseFloat(cs.outlineWidth) || 0) + Math.max(0, parseFloat(cs.outlineOffset) || 0) + 1;
-      rings.push([r.left - g, r.top - g, r.right + g, r.bottom + g]);
+      const o = parseFloat(cs.outlineOffset) || 0;
+      const i = o - 1;
+      const g = o + (parseFloat(cs.outlineWidth) || 0) + 1;
+      rings.push(
+        [r.left - g, r.top - g, r.right + g, r.top - i],
+        [r.left - g, r.bottom + i, r.right + g, r.bottom + g],
+        [r.left - g, r.top - g, r.left - i, r.bottom + g],
+        [r.right + i, r.top - g, r.right + g, r.bottom + g],
+      );
     }
   }
   return { texts, controls, rings };
@@ -830,13 +839,15 @@ for (const size of SIZES) {
       await settle();
       await check(`field ${name}`);
     }
-    // the film's player, opened from Fire
+    // each field's film in the player: Architectural's (its field's one press) and Fire's
     if (!parts || parts.includes("menu") || parts.includes("player")) {
-      await click(nav("Fire"));
-      await settle();
-      await click(example("Watch one job"));
-      await checkPlayer("film player");
-      await closePlayer();
+      for (const [name, label] of [["Architectural", "architectural film player"], ["Fire", "film player"]]) {
+        await click(nav(name));
+        await settle();
+        await click(example("Watch one job"));
+        await checkPlayer(label);
+        await closePlayer();
+      }
     }
     // Each example, step by step. On the two large sizes only the steps in `large` are checked (a new
     // scene's own step and its Out), and a recording's player wherever there is one.

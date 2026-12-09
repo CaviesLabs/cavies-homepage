@@ -164,7 +164,7 @@ function drawRoom(ctx: Ctx, pal: Pal, scale = 1) {
   ctx.lineTo(X(4.4), by);
   ctx.lineTo(X(W + EXT + 0.3), by);
   ctx.stroke();
-  txt(ctx, "CORRIDOR", X(5.6), Y(D + INT + 0.42), font(800, 34 * scale), pal.plan, "center");
+  txt(ctx, "CORRIDOR", X(5.6), Y(D + INT + 0.42), font(800, 34 * scale), pal.text, "center");
   // desks, faint
   ctx.strokeStyle = pal.faint;
   ctx.lineWidth = 2;
