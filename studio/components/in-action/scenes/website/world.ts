@@ -192,7 +192,8 @@ export function createWorld(s: Shared): World<WebsiteApi> {
       gain: 1,
       opacity: seg(kSite, 0.1, 0.5),
       rim: rimOf,
-      rimK: 0.5 + landed * 0.9 + (tall ? pulse : 0),
+      // no flare on a phone: the address sits close under the top rim
+      rimK: 0.5 + landed * 0.9,
       now,
       seed: 2,
     });

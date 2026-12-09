@@ -159,7 +159,7 @@ export function drawPhone(st: SiteState) {
   return (ctx: Ctx, w: number, h: number) => {
     black(ctx, w, h);
     // the address stays light: lime on the live pane's lime glow reads too low; the Live pill says it
-    txt(ctx, address, w / 2, 58, font(800, 34), L.text, "center");
+    txt(ctx, address, w / 2, 64, font(800, 34), L.text, "center");
     PH.forEach((s, i) => {
       if (i >= st.built) {
         dashed(ctx, 22, s.y, w - 44, s.h, 16);
