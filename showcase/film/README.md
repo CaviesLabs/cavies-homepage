@@ -125,6 +125,68 @@ What the fur pass needs, if Meow accepts the look:
 - A guess of card time, at r8's rate of about 20 s a frame: 30 minutes for yes, 40 for next, plus the joins and passes:
   1.5 to 2 hours.
 
+## Clips, round 3 (9 Dec 2026)
+
+A fourth clip, "Room for more", from the r9 film's two new shots (`one-press-story-fur-r9.mp4`, accepted 9 Dec).
+`clips.py --clip room-for-more` makes it from the r9 frames (`out/final-r9`, read through `assemble.py --cut story --r9
+--sources`) and the r9 mix (`out/story/one-press-story-fur-r9.wav`, so the music's repeat of beats 65 to 77 is the film's
+own). The three old clips still build from r8, as before: 30 frames (five a clip) built with round 2's `clips.py` and with
+this one are identical. The six accepted files are the same bytes (sha256 in `out/clips-r3-report.md`). Out, in
+`Cavies Studio/output/showcase-2026-12/clips/`: `room-for-more-{square,upright}-r3.mp4` and `clips-r3-sheet.jpg`.
+
+| clip | cut in beats | film frames (r9) | frames | seconds | sound |
+|---|---|---|---|---|---|
+| 4, Room for more | 70 to 89, then 109 to 116 | 1204 to 1529, then 1873 to 1992 | 446 | 14.87 | -16.4 LUFS, -1.6 dBTP |
+
+**The cut.** It starts on `send-one`'s first frame (beat 70): the helpers sit alone, the laptop shut. Then `send-one`,
+`yes` and `next` whole (to beat 89), then the end card from beat 109 to the film's end at 116.
+- The join, 89 to 109. The music runs in four-beat bars from beat 0, and r9 keeps that phase (it adds 12 beats, three
+  bars). 89 and 109 are both beat 1 of a bar, so the join keeps the bar (the other beats that keep it are 105 and 113).
+- Why 109. The end card's beat 0 is at beat 106 (film frame 1822). 105 is still the photo, so it is not a card. At 109,
+  card beat 3, the lockup and "We build the systems." are in, "You make the calls." lands on the cut and the call to
+  action lands on beat 111, so the card builds in front of the viewer and is whole from beat 111.9 for the last 2.3 s.
+  113 would show the whole card at once, with nothing landing (clip 1's reason for 96, not 100).
+- Why start at 70, not 72 (the bar line). A start has no join to keep. Beat 70 is the shot's own first frame, so the
+  Send card is seen coming in, the paw presses, and the card turns to Sent. 72 would lose the helpers' opening frame.
+
+**Windows** (left edge of the 1080 px window in the 1920 frame; eased between points, seconds into the shot). The
+Sent and reply cards (80 to 947) and the two helpers (987 to 1920) are 1820 px apart, so no one window holds both; two
+shots glide. The brief allowed a slide only in `next`: this is a deviation, and the reason is the numbers.
+- send-one: 840 to 0, from 0.1 to 1.5 s (film frames 1207 to 1249, at most 30 px a frame). The clip opens on the helpers
+  whole (ginger 987 to 1453, teal and lavender 1413 to 1920). The window glides left as the paw comes in (frame 1256) and
+  holds on the card: "Send P-0412 to Dana?" and the Send button at 1249, "Sent" from 1268, held to the cut (1.8 s).
+- yes: 0 until 1.4 s, then 0 to 700 by 2.85 s (frames 1366 to 1409, at most 24 px a frame). The reply (Dana Whitlock,
+  Accepted., When can you start?) lands at 1337 to 1349 and is whole in the window to about 1374 (1 s). The glide then
+  goes to the helpers: the second hop (1378 to 1388) is seen with ginger's face and part of teal; the last frames show
+  both helpers (at 700 teal's purple back, 1780 to 1920, is cut).
+- next: 335 to 390 over the shot (0.4 px a frame, not seen). The owner's face (737 to 1118), the envelope on the lid
+  (855 to 1055), the button (697 to 790), the photo frame (1158 to 1368) and the three helpers, from where they start
+  (355) to where they stop (1410), all fit in the 1080 px; no real slide is needed. The helpers are small (about 150 px
+  each).
+
+**Captions.** The film's two lines and times, on the film's dark pill with cream type, 68 px, top left (the film's
+panel caption for `next`; for `yes` the film's line is on the scrim at the bottom, but there the cards fill the bottom and
+the helpers cross it in the glide, so it is on the pill too). "Reply the same day." fades in at 0.05 s into `yes`,
+"Room for more clients." at 0.75 s into `next`. `send-one` has the film's own line ("Everything is one click.") in the
+film; it is left out here: the brief names two captions, and the Sent card says the rest. Upright: in the paper band, 84 px
+(the largest that fits "Room for more clients." in the band), with the small mark fading out before the end card.
+
+**Sound.** The film's mix for the same frames, one 10 ms equal power crossfade at the join, a 12 ms fade in (the music is
+steady at the cut: rms 0.083 in the first 50 ms against 0.091 after), the film's own fade over the last four beats. The mix
+over these frames is -17.8 LUFS with a hit of -3.0 dBTP. One gain to -16.0 would take that hit to -1.2 dBTP, over the
+brief's -1.5, so the gain is held to +1.45 dB: the file reads -16.4 LUFS (within 0.5), true peak -1.6 dBTP (`loudness.py`).
+The code does this only for the r9 clip. The join: the largest sample step within 20 ms of it is 0.21, the clip's 99.9th
+percentile is 0.18.
+
+```
+python ~/.cavies/job_slots.py --who "cavies-film clips" --units 4 -- python clips.py --clip room-for-more --name r3
+python clips.py --combine room-for-more --name r3                                         # the sheet, clips-r3-sheet.jpg
+python clips.py --clip room-for-more --frames 0,70,146,205,325 --png out/clips/look      # a few clip frames as PNGs
+python loudness.py "../../../output/showcase-2026-12/clips/room-for-more-square-r3.mp4"
+python assemble.py --cut story --check                                                    # 0 faults
+python assemble.py --cut story --r9 --check                                               # 0 faults
+```
+
 ## Clips, round 2 (8 Dec 2026)
 
 Meow accepted clip 2, "One button", as the pattern on 8 Dec. Round 2 cut the other two clips on it and made every

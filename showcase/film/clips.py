@@ -17,7 +17,7 @@ import argparse, json, math, os, subprocess, sys, time, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
-ap.add_argument('--clip', default='one-button'); ap.add_argument('--name', default='r1')
+ap.add_argument('--clip', default='one-button', help='one-button, the-late-night, the-evening-back (r8 frames) or room-for-more (r9 frames)'); ap.add_argument('--name', default='r1')
 ap.add_argument('--out', default=os.path.normpath(os.path.join(HERE, '../../../output/showcase-2026-12/clips')))
 ap.add_argument('--frames', default=None, help='clip frame numbers (0 = the clip\'s first frame), with --png')
 ap.add_argument('--png', default=None)
@@ -38,7 +38,8 @@ if A.combine:                                                                  #
     p = f'{A.out}/clips-{A.name}-sheet.jpg'; sh.save(p, quality=88); print('wrote', p, sh.size); sys.exit(0)
 
 FPS, BEAT = 30, 0.57147
-MIX = 'out/story/one-press-story-fur-r8.wav'                                  # the accepted film's mix, before its AAC
+R9 = A.clip in ('room-for-more',)                                              # round 3: cut from the r9 film (19 shots, 116 beats), not r8
+MIX = 'out/story/one-press-story-fur-r9.wav' if R9 else 'out/story/one-press-story-fur-r8.wav'   # the accepted film's mix, before its AAC
 WORK = 'out/clips'
 os.makedirs(WORK, exist_ok=True)
 
@@ -46,9 +47,9 @@ os.makedirs(WORK, exist_ok=True)
 js = ("import('./src/shots.js').then(m => console.log(JSON.stringify(m.ORDER.map(s => [s.name, s.a, s.b, "
       "s.mid === undefined ? null : s.mid]))))")
 SH = {n: dict(a=a, b=b, fa=round(a * FPS), fb=round(b * FPS) - 1, mid=mid)
-      for n, a, b, mid in json.loads(subprocess.run(['node', '-e', js, '--', '--cut', 'story'], capture_output=True, text=True, check=True).stdout)}
-SRC_JSON = f'{WORK}/sources.json'
-subprocess.run([sys.executable, 'assemble.py', '--cut', 'story', '--sources', SRC_JSON], check=True)
+      for n, a, b, mid in json.loads(subprocess.run(['node', '-e', js, '--', '--cut', 'story'] + (['--r9'] if R9 else []), capture_output=True, text=True, check=True).stdout)}
+SRC_JSON = f'{WORK}/sources-r9.json' if R9 else f'{WORK}/sources.json'
+subprocess.run([sys.executable, 'assemble.py', '--cut', 'story'] + (['--r9'] if R9 else []) + ['--sources', SRC_JSON], check=True)
 SRC = {int(k): v for k, v in json.load(open(SRC_JSON)).items()}
 def shot_of(n): return next(k for k, s in SH.items() if s['fa'] <= n <= s['fb'])
 
@@ -62,7 +63,12 @@ def shot_of(n): return next(k for k, s in SH.items() if s['fa'] <= n <= s['fb'])
 # on 99, as in the film, and the card is whole for the last 2.4 s. 32 beats, 553 frames, 18.43 s.
 # the-evening-back (round 2): done, dinner, the photo and the whole end card (beats 77 to 104), the film's own ending, run
 # on as in the film with no join. 27 beats, 463 frames, 15.43 s.
+# room-for-more (round 3, from the r9 film): send-one from its first frame (beat 70, frame 1204), yes and next whole (to beat 89,
+# frame 1529), then the end card from beat 109 (frame 1873) to the film's end (frame 1992, beat 116). 89 and 109 are the same place
+# in the four-beat bar (both 1 in 4), so the join keeps the bar; the card is in from its beat 0 (106) and 109 is its beat 3, where
+# "You make the calls." lands; the call to action lands on 111 and the card is whole for the last 2.3 s. 446 frames, 14.87 s.
 CLIPS = {'one-button': [(690, 1203), (1684, 1786)],
+         'room-for-more': [(1204, 1529), (1873, 1992)],
          'the-late-night': [(0, 415), (1650, 1786)],
          'the-evening-back': [(1324, 1786)]}
 PARTS = CLIPS[A.clip]
@@ -101,6 +107,19 @@ WINDOWS_BY = {'one-button': {
     'dinner': [(0, 410)],                                                    # the three faces 420 to 1490, the puppy 1165 to 1265
     'photo-end': [(0, 0)],                                                   # the photo frame 30 to 750
 }}
+WINDOWS_BY['room-for-more'] = {
+    # the Sent card (80 to 947) and the two helpers (987 to about 1900) are 1820 px apart: one 1080 px window cannot hold both.
+    # The clip opens on the helpers (840 to 1920), and the window glides left to the card as the paw comes in (1.7 s) and
+    # the card turns to "Sent" (2.1 s); then it holds on the card to the cut.
+    'send-one': [(0, 840), (0.1, 840), (1.5, 0)],
+    # yes: the card and the reply (Dana Whitlock, Accepted., When can you start?) are in 135 to 940, the cheer is at 1000 to 1920.
+    # Hold on the reply while it lands and is read (1.4 s), then glide right to the helpers.
+    'yes': [(0, 0), (1.4, 0), (2.85, 700)],
+    # next: owner (737 to 1118), envelope (855 to 1055), button (697 to 790), photo frame (1158 to 1368) and the three
+    # helpers from where they start (355) to where they stop (1410) all fit in 1080 px: no slide.
+    # A slow drift of 55 px over the shot (0.4 px a frame) keeps the first and the last frame's helpers inside (355 and 1410).
+    'next': [(0, 335), (3.9, 390)],
+}
 WINDOWS = WINDOWS_BY[A.clip]
 def window(n):
     if is_end(n): return END_X
@@ -147,6 +166,9 @@ CAPS = {'one-button': [
     dict(shots=['done'], lines=[words('No more late nights.', 0.75)]),
     dict(shots=['dinner'], lines=[words('No more', 0.35), words('skipped dinners.', 0.55)]),
     dict(shots=['photo-end'], view='photo', lines=[words('No more', 0.7), words('missed moments.', 0.92)], pill=True, top=True, right=True),
+], 'room-for-more': [                                                          # round 3: the film's two new lines; send-one's own line is left out
+    dict(shots=['yes'], lines=[words('Reply the same day.', 0.05)], pill=True, top=True),     # (the cards fill the bottom, and the helpers the right)
+    dict(shots=['next'], lines=[words('Room for more clients.', 0.75)], pill=True, top=True),   # the film's panel caption, top left
 ]}[A.clip]
 def cap_at(n):
     s = shot_of(n)
@@ -390,10 +412,13 @@ def ebu(p):
     t = r[r.rfind('Summary:'):]; import re
     return float(re.search(r'I:\s*(-?[\d.]+) LUFS', t).group(1)), float(re.search(r'Peak:\s*(-?[\d.]+|-inf) dBFS', t).group(1))
 I0, TP0 = ebu(raw); gain = -16.0 - I0
+if TP0 + gain > -1.55 and R9:                                                  # round 3: the loudest hit would reach -1.2 dBTP at -16.0 LUFS; stay 0.05 under the brief's -1.5
+    gain = -1.55 - TP0; print(f'gain held to {gain:+.2f} dB so that the true peak stays under -1.5 dBTP (-16.0 LUFS would need more)')
 wav = f'{WORK}/{A.clip}-{A.name}.wav'; write_wav(wav, outa * 10 ** (gain / 20))
 I1, TP1 = ebu(wav)
 print(f'sound: the film\'s mix over these frames {I0} LUFS, {TP0} dBTP; gain {gain:+.2f} dB; now {I1} LUFS, {TP1} dBTP')
 if TP1 > -1.5: sys.exit(f'true peak {TP1} over -1.5 dBTP: not written')
+if abs(I1 + 16.0) > 0.5: sys.exit(f'loudness {I1} LUFS is more than 0.5 from -16: not written')
 os.remove(raw)
 
 # ---- the picture: both shapes in one pass ----
@@ -448,6 +473,11 @@ if A.clip == 'one-button':
     fr = [719, 724, 728, 734]
     rows.append(('The fade, round 2: "You press one button." across its fade in (0.3 to 0.99 s into press-one), the square\'s bottom 360 px at full size',
                  [(f'clip {at_film(n)}, film {n}, {(n - SH["press-one"]["fa"]) / FPS:.2f} s into the shot', frame(at_film(n))[0].crop((0, 720, 1080, 1080))) for n in fr], 1080, 360))
+if A.clip == 'room-for-more':
+    for title, ns in (('send-one: the window opens on the helpers (840), glides left to the card as the paw comes in (0.1 to 1.5 s into the shot), then holds', (1204, 1229, 1249, 1274)),
+                      ('yes: the window holds on the reply (0 to 1.4 s), then glides right to the helpers (1.4 to 2.85 s, 0 to 700)', (1350, 1370, 1382, 1409)),
+                      ('next: the window drifts 55 px (335 to 390) over the shot; the owner, the envelope, the button and the three helpers all stay in', (1410, 1440, 1480, 1529))):
+        rows.append((title, [(f'clip {at_film(n)}, film {n}, window {window(n)}', frame(at_film(n))[0]) for n in ns], 540, 540))
 LAB, GAP = 40, 16
 W = max(len(r[1]) * (r[2] + GAP) for r in rows) + GAP
 H = 70 + sum(2 * LAB + r[3] + GAP for r in rows)
