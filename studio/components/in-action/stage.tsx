@@ -116,13 +116,29 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const back = useCallback(() => step(-1), [step]);
   const more = useCallback(() => goTo({ field: routeRef.current.field, scene: null, stop: 0 }), [goTo]);
 
-  // The engine follows the route; it fetches the field's examples and the open one.
+  // The engine follows the route. A scene's 3D is fetched when the visitor points at its press, focuses
+  // it or presses it, and kept while its field is open; opening a field fetches none of its examples.
+  const [near, setNear] = useState<number[]>([]);
+  const nearRef = useRef(near);
+  useEffect(() => {
+    nearRef.current = near;
+  });
+  const wantNow = (r: Route, n: number[]) => {
+    const own = r.field === null ? [] : examplesOf(r.field);
+    return [...n.filter((i) => own.includes(i)), ...(r.scene === null ? [] : [r.scene])];
+  };
+  const approach = (i: number) => setNear((n) => (n.includes(i) ? n : [...n, i]));
+  const [nearField, setNearField] = useState(route.field);
+  if (route.field !== nearField) {
+    setNearField(route.field);
+    setNear([]);
+  }
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
     engine.go(route);
-    engine.want([...(route.field === null ? [] : examplesOf(route.field)), ...(route.scene === null ? [] : [route.scene])]);
-  }, [route]);
+    engine.want(wantNow(route, near));
+  }, [route, near]);
 
   // What the shell lends each scene's overlay (stable, so their effects run once).
   const [lend] = useState(() =>
@@ -325,7 +341,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         engineRef.current = engine;
         const r = routeRef.current;
         engine.go(r);
-        engine.want([...(r.field === null ? [] : examplesOf(r.field)), ...(r.scene === null ? [] : [r.scene])]);
+        engine.want(wantNow(r, nearRef.current));
         start();
       } catch {
         fail();
@@ -414,7 +430,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   // A swipe across the stage steps inside an example; an up or down swipe still scrolls the page.
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button, a, video, nav")) return;
+    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button, a, video, nav, input, [data-drag]")) return;
     swipe.current = { x: e.clientX, y: e.clientY };
   };
   const onPointerUp = (e: React.PointerEvent) => {
@@ -650,6 +666,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
                   }}
                   type="button"
                   className={styles.example}
+                  onPointerEnter={() => approach(i)}
+                  onFocus={() => approach(i)}
                   onClick={() => openExample(i)}
                 >
                   {scenes[i].line} <ArrowRight size={18} aria-hidden="true" />

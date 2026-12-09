@@ -20,7 +20,7 @@
 //   LAYOUT_ONLY=<regex>   only the states whose name matches (the walk still goes through the rest)
 //   LAYOUT_SIZES=laptop,phone,wide,owner
 //   LAYOUT_CYCLE=1        the menu also with each of the eight drawing fields' markups lit by its cycle
-//   LAYOUT_PARTS=menu,player,drawing,email,invoice,reai   walk only these parts
+//   LAYOUT_PARTS=menu,player,drawing,layout,calc,lab,email,invoice,reai   walk only these parts
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -413,7 +413,19 @@ function probeDom(stageSel) {
     const ce = [...stage.querySelectorAll("*")].find((x) => x.__lid === c.el);
     c.owners = controls.filter((o) => o !== c && [...stage.querySelectorAll("*")].find((x) => x.__lid === o.el)?.contains(ce)).map((o) => o.el);
   });
-  return { texts, controls };
+  // a focus ring: its lime pixels are the ring's, never a scene word's ink, so a scene word's contrast
+  // is measured outside it (it is not a control: it covers nothing)
+  const rings = [];
+  const active = document.activeElement;
+  if (active && stage.contains(active) && active.matches(":focus-visible")) {
+    const cs = getComputedStyle(active);
+    if (cs.outlineStyle !== "none") {
+      const r = active.getBoundingClientRect();
+      const g = (parseFloat(cs.outlineWidth) || 0) + Math.max(0, parseFloat(cs.outlineOffset) || 0) + 1;
+      rings.push([r.left - g, r.top - g, r.right + g, r.bottom + g]);
+    }
+  }
+  return { texts, controls, rings };
 }
 
 // ---------- in the page: the player (the film or a recording) and the page's text behind it ----------
@@ -504,7 +516,7 @@ const LIN = new Float32Array(256).map((_, i) => {
 });
 /** Contrast of a box: the lightest against the darkest of what is in it, in chunks along a line of
  * text (so a glow at one end does not lend its contrast to the other); the worst chunk. */
-function contrast(img, box, hiP = 0.95, loP = 0.08, mask = []) {
+function contrast(img, box, hiP = 0.95, loP = 0.08, mask = [], rings = []) {
   // a one-letter word ("I", "a") is nearly all ink: give it the width of a square, so its own
   // background is in the sample
   const grow = Math.max(0, (box[3] - box[1] - (box[2] - box[0])) / 2);
@@ -529,6 +541,8 @@ function contrast(img, box, hiP = 0.95, loP = 0.08, mask = []) {
     for (let y = y0; y < y1; y++)
       for (let x = a; x < b; x++) {
         if (masked && hidden(x, y)) continue;
+        // a focus ring's pixels are never the word's
+        if (rings.some((m) => x >= m[0] && x < m[2] && y >= m[1] && y < m[3])) continue;
         const i = (y * img.w + x) * 3;
         L.push(0.2126 * LIN[img.px[i]] + 0.7152 * LIN[img.px[i + 1]] + 0.0722 * LIN[img.px[i + 2]]);
       }
@@ -593,7 +607,7 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
   for (const t of scene.texts) {
     // measured outside the page's controls: a button's fill over a dark word is not the word's
     // contrast (a word wholly under a control is measured as it shows through it)
-    t.contrast = contrast(pressFrame ? full : calm, t.box, 0.95, 0.08, dom.controls.map((c) => c.box)) ?? 0;
+    t.contrast = contrast(pressFrame ? full : calm, t.box, 0.95, 0.08, dom.controls.map((c) => c.box), dom.rings ?? []) ?? 0;
     // a word blurred by more than half its height is a smudge of light, not a word (its height: the
     // font's on the screen, as a slanted word's box is taller than its letters); and a word on a face
     // lit under 5 % is not there at all (what lights its box is something else)
@@ -826,8 +840,33 @@ for (const size of SIZES) {
     }
     // Each example, step by step. On the two large sizes only the steps in `large` are checked (a new
     // scene's own step and its Out), and a recording's player wherever there is one.
+    // a scene's own step: press its n-th choice, or move its slider, then check what it shows
+    const ownPress = (at, n) => async ({ page, k, label, look, check, wait, S }) => {
+      if (k !== at) return;
+      await page.waitFor(`!!${S(" button[data-own]")}`, 30000);
+      await page.evaluate(`${S("")}.querySelectorAll("button[data-own]")[${n}].click()`);
+      await wait(90);
+      if (look(k)) await check(`${label} press lands`, { pressFrame: true });
+      await wait(2600);
+      if (look(k)) await check(`${label} pressed`);
+    };
+    const ownSlide = (at, v) => async ({ page, k, label, look, check, wait, S }) => {
+      if (k !== at) return;
+      await page.waitFor(`!!${S(" input[type=range]")}`, 30000);
+      await page.evaluate(`(() => {
+        const r = ${S(" input[type=range]")};
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(r, ${JSON.stringify(String(v))});
+        r.dispatchEvent(new Event("input", { bubbles: true }));
+      })()`);
+      await wait(1800);
+      if (look(k)) await check(`${label} moved`);
+    };
     const walks = [
       { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing", large: [], rec: 5 },
+      // the three Fire scenes of group 2, each with its own step: a choice, a slider, a choice
+      { field: "Fire", line: "A plan becomes a services layout.", id: "layout", large: [4, 5], own: ownPress(4, 0) },
+      { field: "Fire", line: "Every number shows its working.", id: "calc", large: [3, 4], rec: 4, own: ownSlide(3, 1.5) },
+      { field: "Fire", line: "Draw a floor. Watch the fire run.", id: "lab", large: [2, 5], rec: 5, own: ownPress(2, 0) },
       { field: "Office work", line: "An email becomes a job.", id: "email", large: [] },
       { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice", large: [] },
       { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai", large: [] },

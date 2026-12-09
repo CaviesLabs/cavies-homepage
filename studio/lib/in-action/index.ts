@@ -8,6 +8,9 @@ import { drawingScene } from "./drawing";
 import { emailScene } from "./email";
 import { fields, type Field } from "./fields";
 import { invoiceScene } from "./invoice";
+import { calcScene } from "./calc";
+import { labScene } from "./lab";
+import { layoutScene } from "./layout";
 import { reaiScene } from "./reai";
 
 export { drawingDetail, drawingFields, fields, type Field, type Thing } from "./fields";
@@ -61,7 +64,7 @@ export type SceneInfo = {
 };
 
 /** Every scene. Their order inside a field is their order here. */
-export const scenes: SceneInfo[] = [emailScene, invoiceScene, drawingScene, reaiScene];
+export const scenes: SceneInfo[] = [emailScene, invoiceScene, drawingScene, layoutScene, calcScene, labScene, reaiScene];
 
 /** The navbar: the fields with something to show, in the order of fields.ts. */
 export const navFields: Field[] = fields.filter((f) => f.things?.length || scenes.some((s) => s.field === f.id));

@@ -534,10 +534,10 @@ export function drawFieldPane(i: number) {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);
     const f = fields[i];
-    // the smallest words are 40 px of the pane: 12 px or more on a phone, where the pane is shown
+    // the smallest words are 44 px of the pane: 12 px or more on a phone, where the pane is shown
     // most of the frame's width
     txt(ctx, f.name, 44, 92, font(800, 70), L.text);
-    txt(ctx, "Read off the plan", 44, 150, font(700, 40), L.muted);
+    txt(ctx, "Read off the plan", 44, 150, font(700, 44), L.muted);
     ctx.fillStyle = L.faint;
     ctx.fillRect(44, 180, w - 88, 2);
     let y = 244;
@@ -548,7 +548,7 @@ export function drawFieldPane(i: number) {
     });
     ctx.fillStyle = L.faint;
     ctx.fillRect(44, h - 84, w - 88, 2);
-    txt(ctx, "Example on sample data", 44, h - 30, font(700, 40), L.muted);
+    txt(ctx, "Example on sample data", 44, h - 30, font(700, 44), L.muted);
   };
 }
 

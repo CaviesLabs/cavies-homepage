@@ -404,6 +404,112 @@
   color: #ff9fb0;
 }
 
+/* a scene's own control under its words: a slider (calc) or a row of choices (layout, lab) */
+.rangeRow,
+.question {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  max-width: 560px;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 600ms ease 300ms;
+}
+.stage[data-settled="true"] .rangeRow,
+.stage[data-settled="true"] .question {
+  opacity: 1;
+}
+.rangeLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--stage-text);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+.rangeLabel b {
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+.range {
+  width: min(100%, 420px);
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+.qTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--stage-text);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+.qBody {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--stage-muted);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+.qRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  pointer-events: auto;
+}
+.question .qRow {
+  margin-top: 4px;
+}
+.qButton {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 8px 20px;
+  border-radius: 24px;
+  border: 1px solid rgba(220, 245, 155, 0.55);
+  background: rgba(6, 5, 7, 0.6);
+  color: var(--stage-text);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: left;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+.qButton span {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--stage-muted);
+}
+.qButton:hover,
+.qButton[aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+.qButton:hover span,
+.qButton[aria-pressed="true"] span {
+  color: var(--ink);
+}
+/* the 3D's own drag surface (calc): it rides on your wall, as a press rides on its pane */
+.drag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 12px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ew-resize;
+  will-change: transform;
+}
+.drag[hidden] {
+  display: none;
+}
+.drag:hover {
+  outline: 2px solid rgba(220, 245, 155, 0.45);
+  outline-offset: 2px;
+}
+
 /* the opening and end cards: full screen, the scene behind, big serif */
 .card {
   position: absolute;
@@ -741,11 +847,10 @@
   font-size: 11px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+  /* it shows at full strength at once and slides in: a half-faded label read poorly over a lit scene */
   opacity: 0;
   transform: translateX(6px);
-  transition:
-    opacity 400ms ease,
-    transform 400ms ease;
+  transition: transform 400ms ease;
 }
 .nextRound {
   display: inline-grid;
@@ -1096,9 +1201,17 @@
   }
   .examples {
     margin-top: 12px;
+    /* Fire has five presses: a scrolling box of about three, the rest under a fade */
+    max-height: 136px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 22px;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
   }
   .example {
     font-size: 14px;
+    min-height: 44px;
   }
   /* on a phone, top right on two short lines, clear of the step's name and of the papers below */
   .watch {

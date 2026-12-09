@@ -576,8 +576,18 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
   assert.equal(piece.status, 206, "the recording answers byte ranges");
   assert.match(piece.headers.get("cache-control") ?? "", /max-age=86400/, "the recording is cached for a day");
   await piece.arrayBuffer();
-  const stills = ["email", "invoice", "reai"].flatMap((id) => [`${id}-still-wide.webp`, `${id}-still-tall.webp`]);
-  for (const file of ["pilot-how-it-works-poster.webp", "still-wide.webp", "still-tall.webp", ...stills]) {
+  for (const id of ["calc", "lab"]) {
+    const rec = await request(`/in-action/${id}-how-it-works.mp4`, { headers: { range: "bytes=0-1" } });
+    assert.equal(rec.status, 206, `the ${id} recording answers byte ranges`);
+    await rec.arrayBuffer();
+  }
+  // the lab's two stored runs, fetched only when a fire is placed
+  for (const run of ["lab-FS1.bin", "lab-FS2.bin"]) {
+    const bin = await request(`/in-action/${run}`, { method: "HEAD" });
+    assert.equal(bin.status, 200, run);
+  }
+  const stills = ["email", "invoice", "layout", "calc", "lab", "reai"].flatMap((id) => [`${id}-still-wide.webp`, `${id}-still-tall.webp`]);
+  for (const file of ["pilot-how-it-works-poster.webp", "calc-how-it-works-poster.webp", "lab-how-it-works-poster.webp", "still-wide.webp", "still-tall.webp", ...stills]) {
     const still = await request(`/in-action/${file}`);
     assert.equal(still.status, 200, file);
     assert.match(still.headers.get("cache-control") ?? "", /max-age=86400/, `${file} is cached for a day`);
@@ -590,7 +600,7 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
 const madeUp = "Sample data: every name, business, address, number, message and drawing here is made up.";
 const inActionStage = 'section[aria-labelledby="in-action-line"]';
 // Every made-up person and business the scenes name in words (lib/in-action/*.ts).
-const madeUpNames = ["Nina Castell", "Corvell Builders", "Fernhill & Co", "Lantern Row", "Marlowby Bakery", "Dana Whitlock", "Ines Varga", "Daniel", "Kelvin Rise"];
+const madeUpNames = ["Nina Castell", "Corvell Builders", "Fernhill & Co", "Lantern Row", "Marlowby Bakery", "Dana Whitlock", "Ines Varga", "Daniel", "Kelvin Rise", "Pellbrook Design", "Penmoor Street"];
 // In the page: is `el` shown, whole, and not cut by any box that clips it? "ok" or the reason. (No
 // scrollIntoView here: it scrolls a clipping box itself and so hides the cut.)
 const wholeJs = `(el) => {
@@ -773,6 +783,15 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     // Fire: its example's press. Opened by keyboard, focus goes to Next; Back returns to the field.
     await press(navJs("Fire"));
     await at("field", 2);
+    await page.waitFor(`${count('[role="group"] button')} === 5`, 10000).catch(() => {});
+    assert.deepEqual(
+      await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"] button`)})].map((b) => b.textContent.trim())`),
+      ["A marked-up drawing becomes a report.", "A plan becomes a services layout.", "Every number shows its working.", "Draw a floor. Watch the fire run.", "Watch one job, start to finish (3 min)"],
+      "Fire's presses: the drawing, then layout, calc and lab, the film last",
+    );
+    assert.ok(await page.evaluate(`[...document.querySelectorAll(${JSON.stringify(`${inActionStage} [role="group"] button`)})].every((b) => b.getBoundingClientRect().height >= 44)`), "each 44 px or more");
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.deepEqual(await loaded(), [], "opening Fire fetches none of its examples' 3D");
     // Fire's film, the second press: nothing of it loads before the press; it opens in the stage's
     // player, never plays by itself, credits its music and links its page; Escape and the close press
     // each return focus to the press that opened it.
@@ -876,10 +895,59 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await settle();
     assert.equal(await page.evaluate(active), "A marked-up drawing becomes a report.", "and focus is on the example's press");
 
+    // Fire's three other scenes, by keyboard: each holds Next until its own step is done, and a keyboard
+    // Next into that step puts focus on the step's control.
+    const walkOwn = async (line, ownAt, steps, doOwn) => {
+      await focusOn(exampleJs(line));
+      await press(exampleJs(line));
+      await at("stop", 1);
+      for (let k = 2; k <= ownAt; k++) await next(k);
+      await doOwn();
+      for (let k = ownAt + 1; k <= steps + 1; k++) await next(k);
+      await settle();
+      assert.equal(await page.evaluate(`document.activeElement === (${enquiryJs})`), true, `${line}: at the end, focus is on the enquiry link`);
+      await press(byText("button", "More examples"));
+      await at("example", "");
+      await settle();
+    };
+    const ownPress = (what) => async () => {
+      const own = q(" button[data-own]");
+      await page.waitFor(`!!${own}`, 60000);
+      // Next is held until the step is done
+      await page.waitFor(`${nextJs}?.getAttribute("aria-disabled") === "true"`, 10000).catch(() => {});
+      assert.equal(await page.evaluate(`${nextJs}.getAttribute("aria-disabled")`), "true", `${what}: Next is held`);
+      await page.waitFor(`document.activeElement?.hasAttribute("data-own")`, 10000).catch(() => {});
+      assert.ok(await page.evaluate(`document.activeElement?.hasAttribute("data-own")`), `${what}: focus is on the step's first choice (it is on ${await page.evaluate(active)})`);
+      await page.press("Enter");
+      await page.waitFor(`document.activeElement?.getAttribute("aria-pressed") === "true"`, 10000);
+    };
+    await walkOwn("A plan becomes a services layout.", 4, 5, ownPress("layout"));
+    await walkOwn("Every number shows its working.", 3, 4, async () => {
+      const slider = q(" input[type=range]");
+      await page.waitFor(`document.activeElement === ${slider}`, 10000).catch(() => {});
+      assert.equal(await page.evaluate(`document.activeElement === ${slider}`), true, `calc: focus is on the slider (it is on ${await page.evaluate(active)})`);
+      const was = await page.evaluate(`${slider}.value`);
+      for (let i = 0; i < 6; i++) {
+        const key = { key: "ArrowLeft", code: "ArrowLeft", windowsVirtualKeyCode: 37 };
+        await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key });
+        await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+      }
+      assert.ok(Number(await page.evaluate(`${slider}.value`)) < Number(was), "the arrow keys move the separation");
+      assert.equal(await page.evaluate(`${q("")}.dataset.stop`), "3", "and do not step the example");
+    });
+    await walkOwn("Draw a floor. Watch the fire run.", 2, 5, async () => {
+      await ownPress("lab")();
+      await page.waitFor(`performance.getEntriesByType("resource").some((e) => e.name.includes("/in-action/lab-FS"))`, 30000);
+    });
+
     // Office work: its two examples; one opened; a one-press step; then a jump by the navbar.
     await press(navJs("Office work"));
     await at("field", 8);
     assert.equal(await page.evaluate(count('[role="group"] button')), 2, "Office work shows its two examples");
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.ok(!(await loaded()).some((i) => i === "0" || i === "1"), `opening a field fetches none of its examples (loaded: ${await loaded()})`);
+    await focusOn(exampleJs("The invoice is ready when it is due."));
+    await focusOn(exampleJs("An email becomes a job."));
     await page.waitFor(`["0", "1"].every((i) => (${q("")}.dataset.loaded || "").split(",").includes(i))`, 60000);
     await page.waitFor(`!(${q("")}.dataset.loaded || "").split(",").includes("2")`, 20000).catch(() => {});
     assert.ok(!(await loaded()).includes("2"), `the drawing scene is freed once its field is left (loaded: ${await loaded()})`);
@@ -898,8 +966,8 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await at("field", 9);
     assert.equal(await page.evaluate(`${q("")}.dataset.example`), "", "a field picked from inside an example leaves it");
     assert.equal(await page.evaluate(`!!${nextJs}`), false, "no Next at a field");
-    await page.waitFor(`${q("")}.dataset.loaded === "3"`, 30000).catch(() => {});
-    assert.deepEqual(await loaded(), ["3"], "only the field's own example's 3D is kept");
+    await page.waitFor(`${q("")}.dataset.loaded === ""`, 30000).catch(() => {});
+    assert.deepEqual(await loaded(), [], "the left field's 3D is freed; nothing of Assistants loads before a point or a press");
     await press(exampleJs("Customers get an answer at midnight."));
     await at("stop", 1);
     await page.close();

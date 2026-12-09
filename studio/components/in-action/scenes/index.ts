@@ -3,9 +3,12 @@
 // when the visitor nears the scene (engine.ts calls load).
 import type { ComponentType } from "react";
 import type { OverlayProps, WorldModule } from "../types";
+import { CalcOverlay } from "./calc/overlay";
 import { DrawingOverlay } from "./drawing/overlay";
 import { EmailOverlay } from "./email/overlay";
 import { InvoiceOverlay } from "./invoice/overlay";
+import { LabOverlay } from "./lab/overlay";
+import { LayoutOverlay } from "./layout/overlay";
 import { ReaiOverlay } from "./reai/overlay";
 
 export type SceneParts = {
@@ -19,5 +22,8 @@ export const sceneParts: Record<string, SceneParts> = {
   email: { load: () => import("./email/world") as Promise<WorldModule>, Overlay: EmailOverlay },
   invoice: { load: () => import("./invoice/world") as Promise<WorldModule>, Overlay: InvoiceOverlay },
   drawing: { load: () => import("./drawing/world") as Promise<WorldModule>, Overlay: DrawingOverlay },
+  layout: { load: () => import("./layout/world") as Promise<WorldModule>, Overlay: LayoutOverlay },
+  calc: { load: () => import("./calc/world") as Promise<WorldModule>, Overlay: CalcOverlay },
+  lab: { load: () => import("./lab/world") as Promise<WorldModule>, Overlay: LabOverlay },
   reai: { load: () => import("./reai/world") as Promise<WorldModule>, Overlay: ReaiOverlay },
 };
