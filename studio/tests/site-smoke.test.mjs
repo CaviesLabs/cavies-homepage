@@ -541,51 +541,82 @@ await test("the demo files are served and may be framed by our own page only", a
   await page.arrayBuffer();
 });
 
-// The film's page is at /workflow/fire; /workflow shows the same page for now. Both are noindex, out of
-// the sitemap, linked from nowhere, and give the film's address as canonical.
-const workflowFilm = "/showcase/workflow-demo-fire.mp4";
-const workflowPoster = "/showcase/workflow-demo-fire-poster.webp";
-const workflowSocial = "/showcase/workflow-demo-fire-og.jpg";
-for (const path of ["/workflow/fire", "/workflow"]) {
-  await test(`${path} is noindex, out of the sitemap, and plays the film on request`, async () => {
+// The workflow films (lib/workflow-demo.ts): each film's page at /workflow/<slug>, and /workflow, the list
+// that links to them. All are noindex, out of the sitemap and linked from nowhere else; each gives its own
+// address as canonical. Each film page plays its own film on request and no other.
+const workflowFilms = ["fire", "architectural"].map((slug) => ({
+  path: `/workflow/${slug}`,
+  film: `/showcase/workflow-demo-${slug}.mp4`,
+  poster: `/showcase/workflow-demo-${slug}-poster.webp`,
+  social: `/showcase/workflow-demo-${slug}-og.jpg`,
+}));
+const workflowSitemap = async () => {
+  const response = await request("/sitemap.xml");
+  assert.equal(response.status, 200);
+  return response.text();
+};
+for (const { path, film, poster, social } of workflowFilms) {
+  await test(`${path} is noindex, out of the sitemap, and plays its own film on request`, async () => {
     const response = await request(path);
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
-    const video = html.match(/<video[^>]*>/)?.[0] ?? "";
+    const videos = html.match(/<video[^>]*>/g) ?? [];
+    assert.equal(videos.length, 1, "one video");
+    const video = videos[0];
     assert.ok(video.includes('preload="metadata"'), "preload metadata");
     assert.ok(video.includes("controls"), "controls");
     assert.ok(!/autoplay/i.test(video), "no autoplay");
-    assert.ok(video.includes(`poster="${workflowPoster}"`), "poster");
-    assert.ok(html.includes(`src="${workflowFilm}"`), "the film");
+    assert.ok(video.includes(`poster="${poster}"`), "poster");
+    assert.ok(html.includes(`src="${film}"`), "its own film");
+    for (const other of workflowFilms.filter((entry) => entry.film !== film)) {
+      assert.ok(!html.includes(other.film), `not ${other.film}`);
+    }
     assert.ok(!html.includes("/showcase/workflow-demo.mp4"), "not the stand-in film");
     assert.ok(html.includes('href="/contact"'), "links the enquiry form");
     assert.ok(html.includes('href="https://creativecommons.org/licenses/by/4.0/"'), "music licence linked");
     const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
-    assert.equal(canonical, `${canonicalOrigin}/workflow/fire`, "canonical");
+    assert.equal(canonical, `${canonicalOrigin}${path}`, "canonical");
     const ogImage = html.match(/<meta property="og:image" content="([^"]*)"/)?.[1];
-    assert.equal(ogImage, `${canonicalOrigin}${workflowSocial}`);
+    assert.equal(ogImage, `${canonicalOrigin}${social}`);
     const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)"/)?.[1];
-    assert.equal(twitterImage, `${canonicalOrigin}${workflowSocial}`);
-    const sitemap = await (await request("/sitemap.xml")).text();
-    assert.ok(!sitemap.includes("/workflow"), "not in the sitemap");
+    assert.equal(twitterImage, `${canonicalOrigin}${social}`);
+    assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
   });
 }
 
-await test("the workflow film files are served, and the home page links to neither address", async () => {
-  const film = await request(workflowFilm, { method: "HEAD" });
-  assert.equal(film.status, 200, workflowFilm);
-  assert.match(film.headers.get("content-type") ?? "", /^video\/mp4/);
-  const range = await request(workflowFilm, { headers: { Range: "bytes=0-1023" } });
-  assert.equal(range.status, 206, "byte ranges");
-  await range.arrayBuffer();
-  for (const path of [workflowPoster, workflowSocial]) {
-    const file = await request(path, { method: "HEAD" });
-    assert.equal(file.status, 200, path);
+await test("/workflow lists the films, links to each page, plays nothing, and is noindex", async () => {
+  const response = await request("/workflow");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
+  assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
+  assert.ok(!/<video/i.test(html), "no video");
+  assert.ok(!/\.mp4/.test(html), "no film");
+  for (const { path } of workflowFilms) {
+    assert.ok(html.includes(`href="${path}"`), `links ${path}`);
+  }
+  const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+  assert.equal(canonical, `${canonicalOrigin}/workflow`, "canonical");
+  assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
+});
+
+await test("the workflow film files are served, and the home page links to none of the addresses", async () => {
+  for (const { film, poster, social } of workflowFilms) {
+    const head = await request(film, { method: "HEAD" });
+    assert.equal(head.status, 200, film);
+    assert.match(head.headers.get("content-type") ?? "", /^video\/mp4/, film);
+    const range = await request(film, { headers: { Range: "bytes=0-1023" } });
+    assert.equal(range.status, 206, `${film} byte ranges`);
+    await range.arrayBuffer();
+    for (const path of [poster, social]) {
+      const file = await request(path, { method: "HEAD" });
+      assert.equal(file.status, 200, path);
+    }
   }
   const home = await (await request("/")).text();
-  assert.ok(!/href="[^"]*\/workflow/.test(home), "home page links to neither");
+  assert.ok(!/href="[^"]*\/workflow/.test(home), "home page links to none");
 });
 
 await test("missing routes are real noindex 404s", async () => {
