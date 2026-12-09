@@ -1,0 +1,255 @@
+// Scene "A plan becomes a services layout": its 3D. A scene module (see docs/in-action.md). Its own p runs
+// from 0 (before its first step) to 6 (after its last); steps 1 to 5. The visitor's state is their answer
+// to the question (move the head, or keep it with a note).
+//
+// The world: one sheet, a large pane of dark glass, on which the open office of the menu's plan is redrawn
+// in grey at 1:50 in a title block. Placed, the heads are drawn on it one after another, each with its tag
+// and two setting-out dimensions, and the camera comes close on S-06. Checked, every distance is drawn as a
+// dimension with a lime tick, and S-06's distance to the east wall turns wine. Your step, the camera stays
+// close on S-06 while the visitor answers. Out, the set forms as paper: the layout in front, large; the
+// legend and details, the notes and the measured source plan behind it.
+import * as THREE from "three";
+import { followed, heads, movedTo } from "@/lib/in-action/layout";
+import { glowPaperMaterial } from "../../fx";
+import { rrPlane, tw } from "../../kit";
+import type { Shared, Shot, World } from "../../types";
+import { AMBER, E, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
+import {
+  INSET_PX,
+  PAPER_PX,
+  SHEET_PX,
+  drawInset,
+  drawLayoutPaper,
+  drawLegendPaper,
+  drawMeasuredPaper,
+  drawNotesPaper,
+  drawSheet,
+  sheetKey,
+  type SheetState,
+} from "./textures";
+
+const STEPS = 5; // in, placed, checked, your step, out
+const DURATION = [0, 2.6, 4.0, 3.6, 2.6, 2.8, 2.4];
+const FLIGHT: [number, number][] = [
+  [0, 1],
+  [0, 0.8],
+  [0, 0.45],
+  [0, 0.5],
+  [0, 0.6],
+  [0, 0.6],
+  [0, 0.9],
+];
+export const ASK = 4;
+
+export type LayoutApi = {
+  /** The visitor's answer: move the head, or keep it with a note. */
+  answer: (a: SheetState["answer"]) => void;
+};
+
+/** The sheet: 2200 px across, 5.5 m in the world. */
+const SW = 5.5;
+const SH = SW * (SHEET_PX.h / SHEET_PX.w);
+const PPM = SHEET_PX.w / SW; // canvas px a metre of the world
+const PW = 3.0;
+const PH = PW * (PAPER_PX.h / PAPER_PX.w);
+const SHEET = P(0, SH / 2 + 0.25, 0);
+/** On a phone, at Your step: S-06 and its checks as a pane of their own, in front of the sheet (a crop of
+ * the whole sheet left its title block under the question). */
+const IW = 2.4;
+const IH = IW * (INSET_PX.h / INSET_PX.w);
+const INSET_AT = P(0, 2.1, 1.0, 0);
+
+/** A shot on a part of the sheet, given in canvas px: [x0, y0, x1, y1]. */
+function onSheet(part: [number, number, number, number], rect: Shot["rect"], o: Partial<Shot> = {}): Shot {
+  const [x0, y0, x1, y1] = part;
+  const cx = ((x0 + x1) / 2 / SHEET_PX.w - 0.5) * SW;
+  const cy = (0.5 - (y0 + y1) / 2 / SHEET_PX.h) * SH;
+  return {
+    at: [SHEET.x + cx, SHEET.y + cy, SHEET.z],
+    yaw: 0.1,
+    pitch: 0.06,
+    fit: [(x1 - x0) / PPM, (y1 - y0) / PPM],
+    rect,
+    ap: 0.03,
+    dim: 1,
+    ...o,
+  };
+}
+const on = (p: Pose, w: number, h: number, rect: Shot["rect"], o: Partial<Shot> = {}): Shot => ({
+  at: [p.x, p.y, p.z],
+  yaw: p.ry,
+  pitch: 0.05,
+  fit: [w * p.s, h * p.s],
+  rect,
+  ap: 0.04,
+  dim: 1,
+  ...o,
+});
+
+function layout(tall: boolean) {
+  // the set at Out: the layout in front, the other three behind it, fanned
+  if (!tall) {
+    const front = P(0.6, 1.9, 1.6, -0.05);
+    const back = [P(-1.9, 2.1, 0.2, 0.3, 0.8), P(-0.2, 2.5, -0.3, 0.05, 0.8), P(2.6, 2.2, 0.0, -0.3, 0.8)];
+    return {
+      front,
+      back,
+      shots: [
+        { at: [0, 1.6, 0], yaw: 0.35, pitch: 0.2, fit: [9, 5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
+        // In: the whole sheet, right of the words
+        onSheet([40, 40, 2160, 1300], [0.38, 0.08, 0.98, 0.66], { ap: 0.02 }),
+        // Placed, Checked and Your step: the whole sheet, right of the words and above them (a crop left the
+        // rest of the sheet under the words); the sheet's smallest type is 40 px, 16 px here
+        onSheet([40, 40, 2160, 1300], [0.38, 0.08, 0.98, 0.66], { arc: 0.3 }),
+        onSheet([40, 40, 2160, 1300], [0.38, 0.08, 0.98, 0.66], { arc: 0.2 }),
+        onSheet([40, 40, 2160, 1300], [0.43, 0.08, 0.98, 0.64], { arc: 0.2 }),
+        on(front, PW, PH, [0.4, 0.06, 0.97, 0.84], { ap: 0.05, arc: 0.4 }),
+        { at: [0.3, 1.8, 0.4], yaw: -0.2, pitch: 0.28, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
+      ] as Shot[],
+    };
+  }
+  const front = P(0, 2.0, 1.6, 0);
+  const back = [P(-1.0, 3.1, 0.1, 0.25, 0.7), P(0.2, 3.5, -0.4, 0, 0.7), P(1.2, 3.0, 0.0, -0.25, 0.7)];
+  return {
+    front,
+    back,
+    shots: [
+      { at: [0, 1.6, 0], yaw: 0.25, pitch: 0.2, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
+      // In: the title block and the east end of the room
+      onSheet([1180, 0, 2170, 1310], [0.03, 0.15, 0.97, 0.62], { ap: 0.02 }),
+      onSheet([1060, 0, 2040, 1340], [0.03, 0.14, 0.97, 0.725], { arc: 0.3 }),
+      onSheet([1040, 60, 2040, 1010], [0.03, 0.14, 0.97, 0.6], { arc: 0.2 }),
+      // the question's card is tall on a phone: the sheet stays above it
+      on(INSET_AT, IW, IH, [0.03, 0.17, 0.97, 0.43], { ap: 0.02, arc: 0.2 }),
+      on(front, PW, PH, [0.03, 0.12, 0.97, 0.64], { ap: 0.05, arc: 0.4 }),
+      { at: [0, 1.8, 0.4], yaw: -0.2, pitch: 0.28, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
+    ] as Shot[],
+  };
+}
+type Layout = ReturnType<typeof layout>;
+
+export function createWorld(s: Shared): World<LayoutApi> {
+  const ground = floor(s);
+  const tex = s.tex;
+  let L: Layout = layout(s.view.tall);
+
+  let answer: SheetState["answer"] = "none";
+  let s6x = heads[followed].x;
+  let answered = 0; // seconds since the answer
+
+  // ---------- the sheet ----------
+  const st: SheetState = { placed: 0, setOut: true, checked: 0, answer, s6x };
+  let drawnKey = sheetKey(st);
+  const sheetTex = tex(SHEET_PX.w, SHEET_PX.h, drawSheet({ ...st }));
+  const sheet = glassPane(s, sheetTex, SW, SH, 0.04);
+  const insetTex = tex(INSET_PX.w, INSET_PX.h, drawInset({ ...st }));
+  const insetPane = glassPane(s, insetTex, IW, IH, 0.05);
+
+  // ---------- Out: the set as paper ----------
+  const paper = (draw: Parameters<Shared["tex"]>[2]) => {
+    const t = tex(PAPER_PX.w, PAPER_PX.h, draw);
+    const m = glowPaperMaterial(t, PW, PH);
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(rrPlane(PW, PH, 0.03), m));
+    s.root.add(g);
+    return { g, m, t };
+  };
+  const layoutPaper = paper(drawLayoutPaper(s6x, answer));
+  const backPapers = [paper(drawLegendPaper), paper(drawNotesPaper(answer)), paper(drawMeasuredPaper)];
+  let papersFor = "none";
+
+  const place = (p: number, dt: number) => {
+    const now = s.view.now;
+    answered += dt;
+    const end = ending(p, STEPS);
+    ground.place(lerp(0.5, 0.9, tw(p, 0, 0.8)) * lerp(1, 0.5, 1 - end));
+
+    // S-06 slides when moved, a beat after the press so the press reads first
+    const target = answer === "move" ? movedTo : heads[followed].x;
+    if (answered > 0.25) s6x = Math.abs(target - s6x) < 0.005 ? target : lerp(s6x, target, 1 - Math.exp(-dt * 6));
+
+    // ---------- the sheet's state for this p ----------
+    st.placed = p < 1.15 ? 0 : Math.min(heads.length, Math.floor(((p - 1.15) / 0.6) * heads.length * 2) / 2);
+    st.setOut = p < 2.1;
+    st.checked = p < 2.15 ? 0 : Math.round(seg(p, 2.15, 2.8) * 30) / 30;
+    st.answer = answer;
+    st.s6x = Number(s6x.toFixed(2));
+    const key = sheetKey(st);
+    if (key !== drawnKey) {
+      drawnKey = key;
+      sheetTex.redraw(drawSheet({ ...st }));
+      if (s.view.tall) insetTex.redraw(drawInset({ ...st }));
+    }
+
+    // ---------- the sheet: In to Your step ----------
+    const kIn = tw(p, 0.1, 0.7, E.out);
+    apply(sheet.g, mix({ ...SHEET, y: SHEET.y - 0.6, z: SHEET.z - 1.2, s: 0.9 }, SHEET, kIn));
+    const failing = answer === "none" && p > 2.75 && p < 4.2;
+    // on a phone the inset takes the sheet's place at Your step
+    const kInset = s.view.tall ? tw(p, 3.45, 3.85) * (1 - tw(p, 4.15, 4.45)) : 0;
+    apply(insetPane.g, mix({ ...INSET_AT, z: INSET_AT.z - 0.8, s: 0.85 }, INSET_AT, kInset));
+    lightPane(insetPane, {
+      fade: end,
+      gain: end,
+      opacity: kInset,
+      rim: failing ? WINE : answer === "move" ? LIME : AMBER,
+      rimK: 0.4 + (failing ? 0.3 : 0) + Math.exp(-answered * 3) * 0.8,
+      now,
+      seed: 2,
+    });
+    lightPane(sheet, {
+      fade: end,
+      gain: (p < 4.3 ? 1 : 0.18) * end,
+      opacity: seg(p, 0.05, 0.35) * (1 - kInset),
+      rim: failing ? WINE : p > 2.8 && answer === "move" ? LIME : AMBER,
+      rimK: 0.4 + (failing ? 0.3 : 0) + Math.exp(-answered * 3) * 0.8,
+      now,
+      seed: 1,
+    });
+
+    // ---------- Out: the papers ----------
+    const want = `${answer}|${(answer === "move" ? movedTo : heads[followed].x).toFixed(2)}`;
+    if (p > 3.9 && want !== papersFor) {
+      papersFor = want;
+      layoutPaper.t.redraw(drawLayoutPaper(answer === "move" ? movedTo : heads[followed].x, answer));
+      backPapers[1].t.redraw(drawNotesPaper(answer));
+    }
+    const kOut = tw(p, 4.2, 4.8);
+    apply(layoutPaper.g, mix({ ...L.front, y: L.front.y - 0.5, z: L.front.z - 1.0, s: 0.85 }, L.front, kOut));
+    layoutPaper.g.visible = kOut > 0.001;
+    layoutPaper.m.uniforms.reveal.value = kOut;
+    // a little under full: the bloom off white paper greys its small type
+    layoutPaper.m.uniforms.gain.value = 0.8 * end;
+    layoutPaper.m.uniforms.rimK.value = 0.18 + (1 - kOut) * 1.4;
+    backPapers.forEach((bp, i) => {
+      const k = tw(p, 4.3 + i * 0.08, 4.9 + i * 0.08);
+      const to = L.back[i];
+      apply(bp.g, mix({ ...to, y: to.y - 0.4, z: to.z - 0.8, s: to.s * 0.85 }, to, k));
+      bp.g.visible = k > 0.001;
+      bp.m.uniforms.reveal.value = k;
+      // behind the layout: lit low, so the layout is the one subject
+      bp.m.uniforms.gain.value = 0.42 * end;
+      bp.m.uniforms.rimK.value = 0.12 + (1 - k) * 1.2;
+    });
+  };
+
+  return {
+    steps: STEPS,
+    duration: DURATION,
+    flight: FLIGHT,
+    shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
+    resize: () => {
+      L = layout(s.view.tall);
+    },
+    place,
+    dispose: () => {},
+    api: {
+      answer: (a) => {
+        if (a !== answer) {
+          answer = a;
+          answered = 0;
+        }
+      },
+    },
+  };
+}
