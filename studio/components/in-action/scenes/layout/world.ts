@@ -111,7 +111,8 @@ function layout(tall: boolean) {
         onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { arc: 0.3 }),
         onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { arc: 0.2 }),
         onSheet([40, 40, 2160, 1300], [0.43, 0.08, 0.98, 0.64], { arc: 0.2 }),
-        on(front, PW, PH, [0.4, 0.06, 0.97, 0.84], { ap: 0.05, arc: 0.4 }),
+        // Out: the back sheets wholly out of focus (the lens's most blur), so no word on them is half read
+        on(front, PW, PH, [0.4, 0.06, 0.97, 0.84], { ap: 0.1, arc: 0.4 }),
         { at: [0.3, 1.8, 0.4], yaw: -0.2, pitch: 0.28, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
     };
@@ -129,7 +130,7 @@ function layout(tall: boolean) {
       onSheet(CROP, [0.03, 0.14, 0.97, 0.66], { arc: 0.2 }),
       // the question's card is tall on a phone: the sheet stays above it
       on(INSET_AT, IW, IH, [0.03, 0.17, 0.97, 0.43], { ap: 0.02, arc: 0.2 }),
-      on(front, PW, PH, [0.03, 0.12, 0.97, 0.64], { ap: 0.05, arc: 0.4 }),
+      on(front, PW, PH, [0.03, 0.12, 0.97, 0.64], { ap: 0.1, arc: 0.4 }),
       { at: [0, 1.8, 0.4], yaw: -0.2, pitch: 0.28, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
   };
