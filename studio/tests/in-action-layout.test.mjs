@@ -779,7 +779,7 @@ for (const size of SIZES) {
       if (!opts.pressFrame && /^field /.test(name)) {
         const measure = `((g) => {
           const r = g.getBoundingClientRect();
-          return { box: [r.left, r.top, r.right, r.bottom], scrolls: g.scrollHeight > g.clientHeight + 1,
+          return { box: [r.left, r.top, r.right, r.bottom], scrolls: g.scrollHeight > g.clientHeight + 1, sideways: g.scrollWidth > g.clientWidth + 1,
             above: g.dataset.above === "true", more: g.dataset.more === "true",
             presses: [...g.querySelectorAll("button")].map((b) => { const q = b.getBoundingClientRect(); return { s: b.textContent.trim(), box: [q.left, q.top, q.right, q.bottom] }; }) };
         })`;
@@ -788,6 +788,10 @@ for (const size of SIZES) {
         if (list) {
           // (the fade is 24 px, stage.module.css)
           const whole = (b, l) => b.box[1] >= Math.max(0, l.box[1] + (l.above ? 24 : 0)) - 1 && b.box[3] <= Math.min(size.height, l.box[3] - (l.more ? 24 : 0)) + 1;
+          // and side to side: no press wider than its list or the screen (a long line once cut every press's end)
+          if (list.sideways) f.push({ state, rule: "f", what: "the list scrolls sideways: a press is wider than it", box: r0(list.box) });
+          for (const b of list.presses)
+            if (b.box[0] < Math.max(0, list.box[0]) - 1 || b.box[2] > Math.min(size.width, list.box[2]) + 1) f.push({ state, rule: "f", what: `the press ${q(b.s)} is cut at the side`, box: r0(b.box) });
           if (!list.scrolls) {
             for (const b of list.presses) if (!whole(b, list)) f.push({ state, rule: "f", what: `the press ${q(b.s)} is not whole (cut by the list or under its fade)`, box: r0(b.box) });
           } else if (size.width > 700) {
