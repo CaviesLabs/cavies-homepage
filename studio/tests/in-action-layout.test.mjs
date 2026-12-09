@@ -1,5 +1,6 @@
 // The /in-action page's layout check: at every step of every example and at the menu, at rest, at
-// 1440 x 900 and 390 x 844, nothing sits on text, no thread of light crosses words, and text reads.
+// 1440 x 900 and 390 x 844 (and the menu's states at 1920 x 1080 and 1902 x 1425), nothing sits on
+// text, no thread of light crosses words, and text reads.
 //   (a) the boxes of every text, pill and button on screen: two must not intersect. The scenes draw
 //       their text into canvases: each canvas records where its text went (fillText is watched from the
 //       first script), and each box is carried to the screen through its pane. A text box must also be
@@ -9,12 +10,15 @@
 //       cross a text box.
 //   (c) from the screenshot: each text that is meant to be read has a contrast of 4.5 to 1 or more
 //       against what is right behind it, at rest and just as a press lands; the words, the navbar and
-//       the tags sit on calm dark (what the scene shows behind them holds no lines or text).
+//       the tags sit on calm dark (what the scene shows behind them holds no lines or text); behind the
+//       chrome (the mark's tag and the menu row) nothing of the scene shows at all.
+//   (d) the big line never touches the rim of a pane in focus, and the subject keeps 12 px or more
+//       clear of the chrome's words.
 // Run it beside the smoke test, against a running build:
 //   SITE_TEST_URL=http://127.0.0.1:3217 node --test tests/in-action-layout.test.mjs
 //   LAYOUT_OUT=<folder>   also write each state's screenshot and the list of failures (JSON) there
 //   LAYOUT_ONLY=<regex>   only the states whose name matches (the walk still goes through the rest)
-//   LAYOUT_SIZES=laptop|phone
+//   LAYOUT_SIZES=laptop,phone,wide,owner
 //   LAYOUT_PARTS=menu,drawing,email,invoice,reai   walk only these parts
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -29,6 +33,9 @@ const only = process.env.LAYOUT_ONLY ? new RegExp(process.env.LAYOUT_ONLY) : nul
 const SIZES = [
   { name: "laptop", width: 1440, height: 900 },
   { name: "phone", width: 390, height: 844 },
+  // the menu's states on large screens (1902 x 1425 is Meow's own window)
+  { name: "wide", width: 1920, height: 1080, menuOnly: true },
+  { name: "owner", width: 1902, height: 1425, menuOnly: true },
 ].filter((s) => !process.env.LAYOUT_SIZES || process.env.LAYOUT_SIZES.split(",").includes(s.name));
 const parts = process.env.LAYOUT_PARTS ? process.env.LAYOUT_PARTS.split(",") : null;
 const stageSel = 'section[aria-labelledby="in-action-line"]';
@@ -40,6 +47,9 @@ const LEGIBLE = 2.0; // a scene text at or over this contrast can be read, so no
 const CALM = 2.2; // what the scene shows behind the page's words stays under this
 const SUBJECT = 0.75; // a pane's light (gain x opacity) at or over this: its text is meant to be read
 const OVERLAP = 2; // px both ways before two boxes count as touching
+const CHROME_CALM = 1.3; // behind the chrome's words the scene shows nothing (stricter than CALM)
+const CHROME_GAP = 12; // px between the chrome's words and the subject
+const RIM_SHARP = 3; // px of blur or less: a pane's rim is in focus
 
 // ---------- in the page, before anything loads: watch the canvases' text ----------
 const WATCH = `(() => {
@@ -85,7 +95,7 @@ const WATCH = `(() => {
 })();`;
 
 // ---------- in the page: where each text and thread lands on the screen ----------
-function probeScene() {
+function probeScene(RIM_SHARP) {
   const P = window.__IN_ACTION_PROBE__;
   if (!P || P === true) return null;
   const { scene, camera } = P;
@@ -277,6 +287,26 @@ function probeScene() {
     t.sharp = t.blurPx <= Math.max(1.2, 0.22 * (t.box[3] - t.box[1]));
     delete t.mid;
   }
+  // the rims of the panes in focus: glass and paper, which have a rim (a drawing and its markups lying on
+  // the floor are covered by the calm rule). The big line must not touch them; the subject keeps clear
+  // of the chrome
+  const rims = panes
+    .filter((p) => p.opacity > 0.5 && p.m.material.uniforms?.rim && p.light >= 0.3)
+    .map((p) => {
+      const bb = p.bb;
+      const zc = (bb.min.z + bb.max.z) / 2;
+      const pts = [[bb.min.x, bb.min.y], [bb.max.x, bb.min.y], [bb.max.x, bb.max.y], [bb.min.x, bb.max.y]].map(([x, y]) => screen(toWorld(p.m, x, y, zc)));
+      if (pts.some((q) => !q)) return null;
+      const mid = toWorld(p.m, (bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, zc);
+      const dist = Math.hypot(mid[0] - camPos[0], mid[1] - camPos[1], mid[2] - camPos[2]);
+      const blur = lens ? (Math.abs(dist - lens.focus) / dist) * lens.aperture * H : 0;
+      const quad = pts.map((q) => [q[0], q[1]]);
+      const xs = quad.map((q) => q[0]), ys = quad.map((q) => q[1]);
+      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      if (box[2] < 0 || box[0] > W || box[3] < 0 || box[1] > H) return null;
+      return { quad, box, blur, light: p.light };
+    })
+    .filter((r) => r && r.blur <= RIM_SHARP);
   // each lit pane's height on the screen (the subject's size)
   const lit = panes
     .filter((p) => p.light >= 0.75 && p.opacity > 0.5)
@@ -289,7 +319,7 @@ function probeScene() {
       return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     })
     .filter(Boolean);
-  return { W, H, texts: texts.filter((t) => !t.hidden).map(({ cbox, ...t }) => t), lines, lit };
+  return { W, H, texts: texts.filter((t) => !t.hidden).map(({ cbox, ...t }) => t), lines, lit, rims };
 }
 
 // ---------- in the page: the page's own words, presses and buttons ----------
@@ -342,7 +372,7 @@ function probeDom(stageSel) {
       if (!b || b[2] - b[0] < 6) continue;
       // near the edge of a row that scrolls, where it fades out on purpose
       const edge = l.clip[2] - l.clip[0] < W - 1 && (b[0] < l.clip[0] + 28 || b[2] > l.clip[2] - 28);
-      texts.push({ s: n.textContent.trim().slice(0, 60), box: b, fill: l.fill, el: elId(el), para: elId(el.closest("p, li, button, a, h2, h3, div") || el), edge, fontPx: parseFloat(cs.fontSize) });
+      texts.push({ s: n.textContent.trim().slice(0, 60), box: b, fill: l.fill, el: elId(el), para: elId(el.closest("p, li, button, a, h2, h3, div") || el), edge, fontPx: parseFloat(cs.fontSize), big: !!el.closest("[data-big]"), chrome: !!el.closest("[data-chrome]") });
     }
   }
   // controls: anything with a visible background or border that is not a page-sized layer
@@ -585,6 +615,16 @@ function judge(state, scene, dom, full, calm, { pressFrame = false } = {}) {
       if (t.fill) continue;
       const k = contrast(calm, t.box, 0.9, 0.05);
       if (k !== null && k >= CALM) add("c", `behind ${q(t.s)} the scene shows lines or light (${k.toFixed(1)}:1)`, t.box);
+      else if (t.chrome && !t.edge && k !== null && k >= CHROME_CALM) add("c", `behind the chrome's ${q(t.s)} the scene shows through (${k.toFixed(2)}:1)`, t.box);
+    }
+    // (d) the big line and the rims of the panes in focus; the chrome's words and the subject
+    for (const t of dom.texts) {
+      if (t.big) for (const r of scene.rims) if (shapesMeet(t, r, 0)) add("d", `the big line's ${q(t.s)} touches a pane's rim`, t.box);
+      if (t.chrome) {
+        const g = CHROME_GAP;
+        const grown = { box: [t.box[0] - g, t.box[1] - g, t.box[2] + g, t.box[3] + g] };
+        for (const r of scene.rims) if (r.light >= SUBJECT && shapesMeet(grown, r, 0)) add("d", `the subject sits within ${g} px of the chrome's ${q(t.s)}`, t.box);
+      }
     }
   }
   // (c) contrast of what is meant to be read
@@ -629,7 +669,7 @@ for (const size of SIZES) {
     };
     const check = async (name, opts = {}) => {
       if (only && !only.test(name)) return;
-      const scene = await page.evaluate(`(${probeScene.toString()})()`);
+      const scene = await page.evaluate(`(${probeScene.toString()})(${RIM_SHARP})`);
       const dom = await page.evaluate(`(${probeDom.toString()})(${JSON.stringify(stageSel)})`);
       const fullBuf = await shot(page);
       let calmBuf = fullBuf;
@@ -677,7 +717,7 @@ for (const size of SIZES) {
       { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice" },
       { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai" },
     ];
-    for (const w of walks) {
+    for (const w of size.menuOnly ? [] : walks) {
       if (parts && !parts.includes(w.id)) continue;
       await click(nav(w.field));
       await settle();
