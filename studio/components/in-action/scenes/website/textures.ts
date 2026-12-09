@@ -158,7 +158,7 @@ export const phoneStops: Pt[] = [
 export function drawPhone(st: SiteState) {
   return (ctx: Ctx, w: number, h: number) => {
     black(ctx, w, h);
-    txt(ctx, address, w / 2, 58, font(700, 34), st.live ? L.lime : L.muted, "center");
+    txt(ctx, address, w / 2, 58, font(800, 34), st.live ? L.lime : L.text, "center");
     PH.forEach((s, i) => {
       if (i >= st.built) {
         dashed(ctx, 22, s.y, w - 44, s.h, 16);
