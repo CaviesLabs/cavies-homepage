@@ -751,6 +751,12 @@ for (const size of SIZES) {
           if (x.mesh === "field-pane" && size.name === "phone" && x.light >= 0.3 && x.fontPx < PANE_PX) f.push({ state, rule: "e", what: `the field pane's ${q(x.s)} is ${x.fontPx.toFixed(1)} px (under ${PANE_PX})`, box: r0(x.box) });
         }
       }
+      // (e) in an example: a word on a lit pane is whole inside the frame or wholly out of it, never cut by its
+      // edge (until 9 Dec this rule looked only at the menu's plan, so the services plan's words cut by a
+      // phone's edge passed)
+      if (!opts.pressFrame && !/^(menu|field )/.test(name))
+        for (const x of scene.texts)
+          if (x.legible && x.cut && x.light >= 0.3) f.push({ state, rule: "e", what: `${q(x.s)} is cut by the frame's edge`, box: r0(x.box) });
       failures.push(...f);
       const subject = scene.texts.filter((x) => x.subject && x.legible);
       const smallest = subject.length ? Math.min(...subject.map((x) => x.fontPx)) : null;
