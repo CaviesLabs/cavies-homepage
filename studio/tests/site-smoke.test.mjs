@@ -773,6 +773,47 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     // Fire: its example's press. Opened by keyboard, focus goes to Next; Back returns to the field.
     await press(navJs("Fire"));
     await at("field", 2);
+    // Fire's film, the second press: nothing of it loads before the press; it opens in the stage's
+    // player, never plays by itself, credits its music and links its page; Escape and the close press
+    // each return focus to the press that opened it.
+    const filmLine = "Watch one job, start to finish (3 min)";
+    const filmJs = byText('[role="group"] button', filmLine);
+    const filmFetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/showcase/workflow-demo")).length`;
+    assert.equal(await page.evaluate(filmFetched), 0, "nothing of the film loads before its press");
+    const filmDialog = `document.querySelector('[role="dialog"][aria-labelledby="in-action-film"]')`;
+    const escape = async () => {
+      const key = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 };
+      await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key });
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+    };
+    await press(filmJs);
+    await page.waitFor(`!!${filmDialog}`, 10000);
+    const film = `${filmDialog}.querySelector("video")`;
+    assert.equal(await page.evaluate(`${film}.getAttribute("src")`), "/showcase/workflow-demo-fire.mp4", "the film");
+    assert.equal(await page.evaluate(`${film}.getAttribute("poster")`), "/showcase/workflow-demo-fire-poster.webp", "its poster");
+    assert.equal(await page.evaluate(`${film}.getAttribute("preload")`), "none", "it loads only when played");
+    assert.equal(await page.evaluate(`${film}.autoplay || !${film}.paused`), false, "it never plays by itself");
+    assert.equal(await page.evaluate(`${film}.controls`), true, "with the player's controls");
+    assert.ok(
+      (await page.evaluate(`${filmDialog}.textContent.replace(/\\s+/g, " ")`)).includes(
+        'Music: "Dreamer" by Kevin MacLeod (incompetech.com). Licensed under Creative Commons Attribution 4.0.',
+      ),
+      "the music credit under the player",
+    );
+    assert.ok(await page.evaluate(`!!${filmDialog}.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]')`), "the licence linked");
+    assert.ok(await page.evaluate(`!!${filmDialog}.querySelector('a[href="/workflow/fire"]')`), "a link to the film's page");
+    await page.waitFor(`document.activeElement?.getAttribute("aria-label") === "Close the film"`, 5000).catch(() => {});
+    assert.equal(await page.evaluate(active), "Close the film", "the player takes focus");
+    await escape();
+    await page.waitFor(`!${filmDialog}`, 5000);
+    await settle();
+    assert.equal(await page.evaluate(active), filmLine, "Escape returns focus to the film's press");
+    await press(filmJs);
+    await page.waitFor(`!!${filmDialog}`, 10000);
+    await press(`${filmDialog}.querySelector('button[aria-label="Close the film"]')`);
+    await page.waitFor(`!${filmDialog}`, 5000);
+    await settle();
+    assert.equal(await page.evaluate(active), filmLine, "the close press returns focus to the film's press");
     await press(exampleJs("A marked-up drawing becomes a report."));
     await at("stop", 1);
     await page.waitFor(`document.activeElement === ${nextJs}`, 10000).catch(() => {});
