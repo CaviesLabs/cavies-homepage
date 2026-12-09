@@ -1,0 +1,8 @@
+[
+  {"t": 0.0, "label": "Sample office floor opened in the drawing tool"},
+  {"t": 5.8, "label": "Eight checks run on the floor: all pass"},
+  {"t": 9.5, "label": "3D view of the same floor, turned by hand"},
+  {"t": 17.4, "label": "Stored FDS run played over the floor: smoke spreads"},
+  {"t": 24.5, "label": "Evacuation model: 70 people walk to the exits"},
+  {"t": 34.0, "label": "Time to leave set against time to a limit"}
+]

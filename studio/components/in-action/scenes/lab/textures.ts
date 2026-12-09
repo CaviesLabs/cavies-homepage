@@ -1,0 +1,294 @@
+// Scene "Draw a floor. Watch the fire run": everything drawn on a canvas. The floor is the model lab's own
+// sample (sample.json, made by scripts/lab-sample.mjs from Emberline's sample_office.json), in lines of
+// light on a 1 m grid; the checks are check.py's eight, by its names; the input file's lines are the lab's
+// own writer's; the Out line is the lab's ASET against RSET, for the fire placed.
+import type { FireId, Figures } from "@/lib/in-action/lab";
+import { tick, type Ctx } from "../../kit";
+import { L, font, tagPill, txt, wrap } from "../common";
+import sample from "./sample.json";
+
+export const floorData = sample.floor;
+export const FLOOR_M = { w: floorData.size[0], h: floorData.size[1] };
+
+// ---------- the floor: 75 px a metre ----------
+export const FLOOR_PX = { w: 1800, h: 1200 };
+const K = FLOOR_PX.w / FLOOR_M.w;
+// y runs north in the model; the canvas runs down: north at the top
+const X = (m: number) => m * K;
+const Y = (m: number) => FLOOR_PX.h - m * K;
+type Rect = number[];
+const box = (ctx: Ctx, r: Rect) => ctx.fillRect(X(r[0]), Y(r[3]), (r[2] - r[0]) * K, (r[3] - r[1]) * K);
+const outline = (ctx: Ctx, r: Rect) => ctx.strokeRect(X(r[0]), Y(r[3]), (r[2] - r[0]) * K, (r[3] - r[1]) * K);
+
+/** Where a fire is marked, in canvas px (its centre). */
+export const fireAt = Object.fromEntries(
+  floorData.fires.map((f) => [f.id, { x: X((f.rect[0] + f.rect[2]) / 2), y: Y((f.rect[1] + f.rect[3]) / 2) }]),
+) as Record<FireId, { x: number; y: number }>;
+
+/** The floor: marks shows the two fire places (picked: the one placed, lit). */
+export function drawFloor(marks: boolean, picked: FireId | null) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    // the grid, every metre
+    ctx.strokeStyle = "rgba(243,230,210,0.1)";
+    ctx.lineWidth = 1.5;
+    for (let x = 1; x < FLOOR_M.w; x++) {
+      ctx.beginPath();
+      ctx.moveTo(X(x), 0);
+      ctx.lineTo(X(x), h);
+      ctx.stroke();
+    }
+    for (let y = 1; y < FLOOR_M.h; y++) {
+      ctx.beginPath();
+      ctx.moveTo(0, Y(y));
+      ctx.lineTo(w, Y(y));
+      ctx.stroke();
+    }
+    // desks and furniture, outlined
+    ctx.strokeStyle = "rgba(243,230,210,0.55)";
+    ctx.lineWidth = 3;
+    for (const b of floorData.blocks) outline(ctx, b.rect);
+    // walls, solid light
+    ctx.fillStyle = "rgba(246,232,212,0.92)";
+    for (const wl of floorData.walls) box(ctx, wl.rect);
+    // doors: a gap, marked lime where it is an exit
+    for (const d of floorData.doors) {
+      ctx.fillStyle = "#000";
+      box(ctx, d.rect);
+      ctx.fillStyle = d.exit ? L.lime : "rgba(255,197,126,0.8)";
+      const r = d.rect;
+      const horiz = r[2] - r[0] > r[3] - r[1];
+      if (horiz) ctx.fillRect(X(r[0]), Y((r[1] + r[3]) / 2) - 3, (r[2] - r[0]) * K, 6);
+      else ctx.fillRect(X((r[0] + r[2]) / 2) - 3, Y(r[3]), 6, (r[3] - r[1]) * K);
+    }
+    // exit labels, beside their doors, inside the floor
+    for (const d of floorData.doors.filter((x) => x.exit)) {
+      const r = d.rect;
+      const cx = X((r[0] + r[2]) / 2);
+      const cy = Y((r[1] + r[3]) / 2);
+      const inside = cx > w / 2 ? -1 : 1;
+      txt(ctx, "EXIT", cx + (r[2] - r[0] > r[3] - r[1] ? 0 : inside * 70), cy + (r[2] - r[0] > r[3] - r[1] ? 46 : 12), font(800, 30), L.lime, "center");
+    }
+    // measuring points
+    for (const p of floorData.points) {
+      ctx.fillStyle = L.amber;
+      ctx.beginPath();
+      ctx.arc(X(p.x), Y(p.y), 9, 0, 7);
+      ctx.fill();
+      // a point near an exit has its name under its dot, clear of the exit's label
+      const nearExit = floorData.doors.some((d) => d.exit && Math.hypot((d.rect[0] + d.rect[2]) / 2 - p.x, (d.rect[1] + d.rect[3]) / 2 - p.y) < 1.8);
+      txt(ctx, p.id, X(p.x) + 16, Y(p.y) + (nearExit ? 44 : -14), font(800, 32), L.amber);
+    }
+    // the two fire places
+    if (marks) {
+      for (const f of floorData.fires) {
+        const id = f.id as FireId;
+        const on = picked === id;
+        const r = f.rect;
+        ctx.save();
+        if (!on) ctx.setLineDash([12, 9]);
+        ctx.strokeStyle = on ? "#ff7a3a" : "rgba(255,122,58,0.85)";
+        ctx.lineWidth = on ? 6 : 4;
+        outline(ctx, r);
+        ctx.restore();
+        if (on) {
+          ctx.fillStyle = "rgba(255,90,40,0.55)";
+          box(ctx, r);
+        }
+        const c = fireAt[id];
+        // the tag clear of the desks and the walls: FS1 in the aisle east of its desk pod, FS2 above its place
+        // (under it is the east exit's label)
+        const tone = on ? "#ff9a5a" : "rgba(255,154,90,0.9)";
+        if (id === "FS1") tagPill(ctx, id, X(r[2] + 1.0), c.y - 31, tone, 34, "left");
+        else tagPill(ctx, id, X(r[0]), Y(r[3]) - 14 - 34 * 1.85, tone, 34, "left");
+      }
+    }
+  };
+}
+
+// ---------- the checks: check.py's eight, by its names ----------
+export const CHECKS_PX = { w: 1000, h: 1040 };
+export function drawChecks(shown: number) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    txt(ctx, "Checks", 52, 96, font(800, 60), L.text);
+    txt(ctx, "Run on the floor", w - 52, 92, font(700, 40), L.text, "right");
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(44, 128, w - 88, 2);
+    sample.checks.forEach((c, i) => {
+      const y = 214 + i * 104;
+      const on = i < shown;
+      txt(ctx, c.title, 52, y, font(800, 50), on ? L.text : "rgba(243,230,210,0.3)");
+      if (on) {
+        tick(ctx, w - 190, y - 16, 18, L.lime, 6);
+        txt(ctx, c.status, w - 52, y, font(800, 42), L.lime, "right");
+      }
+    });
+  };
+}
+
+// ---------- the input file: a few of its real lines ----------
+export const FILE_PX = { w: 1240, h: 900 };
+export function drawFile(id: FireId) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    txt(ctx, `${id}_Sample_office_floor.fds`, 52, 92, font(800, 50), L.text);
+    txt(ctx, "For FDS", w - 52, 88, font(700, 40), L.muted, "right");
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(44, 124, w - 88, 2);
+    const lines = (sample.fds as Record<string, string[]>)[id] ?? [];
+    let y = 196;
+    const mono = '700 34px "JetBrains Mono", "Cascadia Mono", Consolas, monospace';
+    for (const l of lines) {
+      for (const part of wrap(ctx, l.replace(/, /g, ", ").replace(/ /g, " "), mono, w - 110).slice(0, 2)) {
+        txt(ctx, part, 52, y, mono, part.startsWith("&") ? L.amber : L.muted);
+        y += 46;
+      }
+      y += 12;
+      if (y > h - 40) break;
+    }
+  };
+}
+
+// ---------- the run's clock ----------
+export const CLOCK_PX = { w: 900, h: 300 };
+export function drawClock(id: FireId, t: number, out: number, total: number) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    txt(ctx, `Run ${id}`, 48, 84, font(800, 48), L.text);
+    txt(ctx, "FDS time", w - 48, 80, font(700, 38), L.muted, "right");
+    txt(ctx, `${Math.floor(t)} s`, 48, 214, font(800, 110), L.amber);
+    txt(ctx, `${out} of ${total} out`, w - 48, 212, font(800, 48), out === total ? L.lime : L.text, "right");
+  };
+}
+
+// ---------- Out: the time available against the time needed, as the lab draws it ----------
+export const OUT_PX = { w: 1800, h: 820 };
+export const OUT_TALL_PX = { w: 1000, h: 1180 };
+export function drawOut(id: FireId, f: Figures, tall: boolean) {
+  return tall ? drawOutTall(id, f) : drawOutWide(id, f);
+}
+/** On a phone: the same line, narrower, its parts named under it. */
+function drawOutTall(id: FireId, f: Figures) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    txt(ctx, id, 52, 100, font(800, 64), L.text);
+    const case_ = f.sensitivity ? `${f.closed.join(", ")} closed` : "Every exit open";
+    txt(ctx, case_, w - 52, 96, font(700, 40), L.muted, "right");
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(44, 132, w - 88, 2);
+    const x0 = 52;
+    const x1 = w - 52;
+    const T = 250;
+    const X = (t: number) => x0 + (t / T) * (x1 - x0);
+    const y = 300;
+    const bh = 80;
+    let t = 0;
+    const parts: [string, number, boolean][] = [
+      ["Detection", f.detection, false],
+      ["Pre-movement", f.premovement, false],
+      ["Travel", f.travel, true],
+    ];
+    for (const [, d, travel] of parts) {
+      const a = X(t);
+      const b = X(t + d);
+      ctx.fillStyle = travel ? "rgba(255,197,126,0.85)" : "rgba(243,230,210,0.22)";
+      ctx.fillRect(a, y, b - a, bh);
+      ctx.strokeStyle = travel ? L.amber : "rgba(243,230,210,0.85)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(a, y, b - a, bh);
+      t += d;
+    }
+    const ax = X(f.aset);
+    ctx.strokeStyle = L.wine;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(ax, 200);
+    ctx.lineTo(ax, y + bh + 30);
+    ctx.stroke();
+    txt(ctx, `ASET ${f.aset} s`, Math.min(ax + 12, w - 300), 236, font(800, 44), L.wine);
+    ctx.fillStyle = "rgba(255,95,126,0.3)";
+    ctx.fillRect(ax, y + bh + 14, X(f.rset) - ax, 22);
+    // the parts, named under the line
+    let yy = y + bh + 110;
+    for (const [name, d] of parts) {
+      txt(ctx, name, 52, yy, font(800, 46), L.text);
+      txt(ctx, `${Math.round(d)} s`, w - 52, yy, font(800, 46), L.text, "right");
+      yy += 66;
+    }
+    txt(ctx, "RSET, time needed", 52, yy, font(800, 46), L.text);
+    txt(ctx, `${f.rset} s`, w - 52, yy, font(800, 46), L.text, "right");
+    yy += 66;
+    txt(ctx, `ASET, ${f.asetAt.quantity} at ${f.asetAt.point}`, 52, yy, font(800, 46), L.wine);
+    txt(ctx, `${f.aset} s`, w - 52, yy, font(800, 46), L.wine, "right");
+    yy += 92;
+    wrap(ctx, `RSET is ${-f.gap} s after ASET.`, font(800, 54), w - 104).forEach((l, k) => txt(ctx, l, 52, yy + k * 66, font(800, 54), L.wine));
+  };
+}
+function drawOutWide(id: FireId, f: Figures) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    const case_ = f.sensitivity ? `${f.closed.join(", ")} closed` : "every exit open";
+    txt(ctx, `${id}, ${case_}`, 60, 96, font(800, 56), L.text);
+    if (f.sensitivity) tagPill(ctx, "sensitivity case", w - 60, 46, L.amber, 34);
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(52, 130, w - 104, 2);
+    // the scale: 0 to 250 s
+    const x0 = 60;
+    const x1 = w - 60;
+    const T = 250;
+    const X = (t: number) => x0 + (t / T) * (x1 - x0);
+    const y = 330;
+    const bh = 84;
+    const parts: [string, number, string, boolean][] = [
+      ["Detection", f.detection, "rgba(243,230,210,0.85)", true],
+      ["Pre-movement", f.premovement, "rgba(243,230,210,0.85)", false],
+      ["Travel", f.travel, L.amber, true],
+    ];
+    let t = 0;
+    for (const [name, d, color, filled] of parts) {
+      const a = X(t);
+      const b = X(t + d);
+      if (filled) {
+        ctx.fillStyle = color === L.amber ? "rgba(255,197,126,0.85)" : "rgba(243,230,210,0.22)";
+        ctx.fillRect(a, y, b - a, bh);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(a, y, b - a, bh);
+      txt(ctx, name, a + 14, y - 22, font(800, 38), L.text);
+      txt(ctx, `${Math.round(d)} s`, a + 14, y + 58, font(800, 40), color === L.amber ? "#000" : L.text);
+      t += d;
+    }
+    // RSET at the bar's end; ASET, a wine line; the stretch where the time needed runs past it, wine
+    const rx = X(f.rset);
+    const ax = X(f.aset);
+    ctx.fillStyle = "rgba(255,95,126,0.22)";
+    ctx.fillRect(ax, y + bh + 26, rx - ax, 26);
+    ctx.strokeStyle = L.wine;
+    ctx.lineWidth = 4;
+    // the line breaks round the row of the parts' names, so it crosses none of them
+    ctx.beginPath();
+    ctx.moveTo(ax, 170);
+    ctx.lineTo(ax, y - 64);
+    ctx.moveTo(ax, y - 6);
+    ctx.lineTo(ax, y + bh + 70);
+    ctx.stroke();
+    txt(ctx, `ASET ${f.aset} s`, ax + 14, 208, font(800, 42), L.wine);
+    txt(ctx, `RSET ${f.rset} s`, rx + 16, y + 58, font(800, 42), L.text);
+    // the axis
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(x0, y + bh + 96, x1 - x0, 2);
+    for (let s = 0; s <= T; s += 50) txt(ctx, `${s}`, X(s), y + bh + 140, font(700, 34), L.muted, "center");
+    txt(ctx, "seconds from ignition", x1, y + bh + 190, font(700, 34), L.muted, "right");
+    // the lab's own sentence, in wine: the time needed runs past the time available
+    const words = `RSET (${f.rset} s) is ${-f.gap} s after ASET (${f.aset} s, visibility at ${f.asetAt.point}).`;
+    txt(ctx, words, 60, h - 60, font(800, 46), L.wine);
+  };
+}

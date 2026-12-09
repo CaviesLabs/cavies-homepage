@@ -1,0 +1,699 @@
+{
+ "made": "node scripts/lab-sample.mjs <emberline clone> (run from studio/). Every figure is Emberline's own.",
+ "floor": {
+  "name": "Sample office floor",
+  "size": [
+   24,
+   16
+  ],
+  "cell": 0.2,
+  "ceiling": 2.8,
+  "walls": [
+   {
+    "id": "w1",
+    "rect": [
+     0,
+     0,
+     24,
+     0.2
+    ]
+   },
+   {
+    "id": "w2",
+    "rect": [
+     0,
+     15.8,
+     24,
+     16
+    ]
+   },
+   {
+    "id": "w3",
+    "rect": [
+     0,
+     0.2,
+     0.2,
+     15.8
+    ]
+   },
+   {
+    "id": "w4",
+    "rect": [
+     23.8,
+     0.2,
+     24,
+     15.8
+    ]
+   },
+   {
+    "id": "w5",
+    "rect": [
+     9,
+     12,
+     15,
+     12.2
+    ]
+   },
+   {
+    "id": "w6",
+    "rect": [
+     9,
+     12.2,
+     9.2,
+     15.8
+    ]
+   },
+   {
+    "id": "w7",
+    "rect": [
+     14.8,
+     12.2,
+     15,
+     15.8
+    ]
+   },
+   {
+    "id": "w8",
+    "rect": [
+     12,
+     12.2,
+     12.2,
+     15.8
+    ]
+   },
+   {
+    "id": "w9",
+    "rect": [
+     13.4,
+     12.2,
+     13.6,
+     15.8
+    ]
+   },
+   {
+    "id": "w10",
+    "rect": [
+     5,
+     4,
+     5.2,
+     15.8
+    ]
+   },
+   {
+    "id": "w11",
+    "rect": [
+     0.2,
+     9.8,
+     5,
+     10
+    ]
+   },
+   {
+    "id": "w12",
+    "rect": [
+     0.2,
+     3.8,
+     5.2,
+     4
+    ]
+   },
+   {
+    "id": "w13",
+    "rect": [
+     18,
+     11,
+     18.2,
+     15.8
+    ]
+   },
+   {
+    "id": "w14",
+    "rect": [
+     18,
+     10.8,
+     23.8,
+     11
+    ]
+   }
+  ],
+  "doors": [
+   {
+    "id": "d1",
+    "rect": [
+     10,
+     12,
+     11,
+     12.2
+    ],
+    "label": "Stair door (exit 1)",
+    "exit": true,
+    "open": true
+   },
+   {
+    "id": "d2",
+    "rect": [
+     23.8,
+     1.6,
+     24,
+     2.6
+    ],
+    "label": "East door (exit 2)",
+    "exit": true,
+    "open": true
+   },
+   {
+    "id": "d3",
+    "rect": [
+     5,
+     11.6,
+     5.2,
+     12.4
+    ],
+    "label": "Meeting room 1",
+    "exit": false,
+    "open": true
+   },
+   {
+    "id": "d4",
+    "rect": [
+     5,
+     6,
+     5.2,
+     6.8
+    ],
+    "label": "Meeting room 2",
+    "exit": false,
+    "open": true
+   },
+   {
+    "id": "d5",
+    "rect": [
+     19,
+     10.8,
+     19.8,
+     11
+    ],
+    "label": "Kitchen",
+    "exit": false,
+    "open": true
+   },
+   {
+    "id": "d6",
+    "rect": [
+     12.4,
+     12,
+     13.2,
+     12.2
+    ],
+    "label": "Toilet 1",
+    "exit": false,
+    "open": true
+   },
+   {
+    "id": "d7",
+    "rect": [
+     13.8,
+     12,
+     14.6,
+     12.2
+    ],
+    "label": "Toilet 2",
+    "exit": false,
+    "open": true
+   }
+  ],
+  "vents": [
+   {
+    "id": "v1",
+    "rect": [
+     1.6,
+     0,
+     3.6,
+     0.2
+    ],
+    "label": "Open window, south (assumed open)"
+   },
+   {
+    "id": "v2",
+    "rect": [
+     10,
+     0,
+     12,
+     0.2
+    ],
+    "label": "Open window, south (assumed open)"
+   },
+   {
+    "id": "v3",
+    "rect": [
+     15.6,
+     15.8,
+     17.4,
+     16
+    ],
+    "label": "Open window, north (assumed open)"
+   }
+  ],
+  "blocks": [
+   {
+    "id": "b1",
+    "rect": [
+     7,
+     2,
+     10.2,
+     3.6
+    ],
+    "label": "Desk pod 1",
+    "height": 1.4
+   },
+   {
+    "id": "b2",
+    "rect": [
+     12,
+     2,
+     15.2,
+     3.6
+    ],
+    "label": "Desk pod 2",
+    "height": 1.4
+   },
+   {
+    "id": "b3",
+    "rect": [
+     17,
+     2,
+     20.2,
+     3.6
+    ],
+    "label": "Desk pod 3",
+    "height": 1.4
+   },
+   {
+    "id": "b4",
+    "rect": [
+     7,
+     6,
+     10.2,
+     7.6
+    ],
+    "label": "Desk pod 4",
+    "height": 1.4
+   },
+   {
+    "id": "b5",
+    "rect": [
+     12,
+     6,
+     15.2,
+     7.6
+    ],
+    "label": "Desk pod 5",
+    "height": 1.4
+   },
+   {
+    "id": "b6",
+    "rect": [
+     17,
+     6,
+     20.2,
+     7.6
+    ],
+    "label": "Desk pod 6",
+    "height": 1.4
+   },
+   {
+    "id": "s1",
+    "rect": [
+     5.6,
+     0.2,
+     7.2,
+     0.8
+    ],
+    "label": "Storage unit 1",
+    "height": 1.8
+   },
+   {
+    "id": "s2",
+    "rect": [
+     15.8,
+     0.2,
+     17.4,
+     0.8
+    ],
+    "label": "Storage unit 2",
+    "height": 1.8
+   },
+   {
+    "id": "s3",
+    "rect": [
+     20.6,
+     10.2,
+     22.2,
+     10.8
+    ],
+    "label": "Storage unit 3",
+    "height": 1.8
+   }
+  ],
+  "points": [
+   {
+    "id": "P1",
+    "x": 10.5,
+    "y": 11.1,
+    "label": "Outside the stair door"
+   },
+   {
+    "id": "P2",
+    "x": 22.5,
+    "y": 1.1,
+    "label": "Inside the east door"
+   },
+   {
+    "id": "P3",
+    "x": 11.1,
+    "y": 4.9,
+    "label": "Aisle west of FS1"
+   },
+   {
+    "id": "P4",
+    "x": 16.1,
+    "y": 4.9,
+    "label": "Aisle east of FS1"
+   },
+   {
+    "id": "P5",
+    "x": 6.1,
+    "y": 8.9,
+    "label": "Outside the meeting rooms"
+   },
+   {
+    "id": "P6",
+    "x": 19.5,
+    "y": 9.1,
+    "label": "Outside the kitchen"
+   },
+   {
+    "id": "P7",
+    "x": 2.5,
+    "y": 2.1,
+    "label": "South-west corner"
+   },
+   {
+    "id": "P8",
+    "x": 16.5,
+    "y": 13.9,
+    "label": "North, by the window"
+   }
+  ],
+  "fires": [
+   {
+    "id": "FS1",
+    "rect": [
+     12.8,
+     6,
+     14.4,
+     7.6
+    ],
+    "label": "Desk pod in the open office",
+    "peak_kw": 2500,
+    "growth": "medium"
+   },
+   {
+    "id": "FS2",
+    "rect": [
+     21.6,
+     2.8,
+     23.2,
+     4.4
+    ],
+    "label": "Beside exit 2",
+    "peak_kw": 2500,
+    "growth": "medium"
+   }
+  ]
+ },
+ "checks": [
+  {
+   "id": "grid",
+   "title": "Grid",
+   "status": "pass",
+   "detail": "Every coordinate is on the 0.2 m grid and inside the 24 × 16 m floor; ids are unique."
+  },
+  {
+   "id": "openings",
+   "title": "Doors and vents",
+   "status": "pass",
+   "detail": "7 doors and 3 vents, each right through a wall with air on both sides or the outside on one."
+  },
+  {
+   "id": "fire",
+   "title": "Fire",
+   "status": "pass",
+   "detail": "2 fires, each with air above it; heat release per area and D* within the usual ranges."
+  },
+  {
+   "id": "points",
+   "title": "Measuring points",
+   "status": "pass",
+   "detail": "8 points in clear air at 2 m, at least one cell from any wall and none above a burner."
+  },
+  {
+   "id": "air",
+   "title": "Air path",
+   "status": "pass",
+   "detail": "From each fire, the air reaches every measuring point, every opening to the outside and both sides of every open door; no area is sealed off."
+  },
+  {
+   "id": "outside",
+   "title": "Openings to outside",
+   "status": "pass",
+   "detail": "Open to the outside through 1 door and 3 vents."
+  },
+  {
+   "id": "meshes",
+   "title": "Meshes",
+   "status": "pass",
+   "detail": "144,000 cells in 4 meshes; no cut through a burner, a wall face or an opening."
+  },
+  {
+   "id": "assumptions",
+   "title": "Assumptions",
+   "status": "pass",
+   "detail": "Stated below; they hold for every scenario in this file."
+  }
+ ],
+ "fds": {
+  "FS1": [
+   "&HEAD CHID='FS1_Sample_office_floor', TITLE='Sample offic...",
+   "&MESH ID='M1', IJK=30,80,15, XB=0,6,0,16,-0.2,2.8 /",
+   "&TIME T_END=900 /",
+   "&SURF ID='Fire', HRRPUA=976.5625, RAMP_Q='Fire_RAMP', COL...",
+   "&OBST ID='FS1_burner', XB=12.8,14.4,6,7.6,1.4,1.6, SURF_I...",
+   "&DEVC ID='P2_T', QUANTITY='TEMPERATURE', XYZ=22.5,1.1,2 /",
+   "&TAIL /"
+  ],
+  "FS2": [
+   "&HEAD CHID='FS2_Sample_office_floor', TITLE='Sample offic...",
+   "&MESH ID='M1', IJK=30,80,15, XB=0,6,0,16,-0.2,2.8 /",
+   "&TIME T_END=900 /",
+   "&SURF ID='Fire', HRRPUA=976.5625, RAMP_Q='Fire_RAMP', COL...",
+   "&OBST ID='FS2_burner', XB=21.6,23.2,2.8,4.4,0,0.2, SURF_I...",
+   "&DEVC ID='P2_T', QUANTITY='TEMPERATURE', XYZ=22.5,1.1,2 /",
+   "&TAIL /"
+  ]
+ },
+ "smoke": {
+  "rows": 40,
+  "cols": 60,
+  "cell": 0.4,
+  "rowOrder": "top_first",
+  "codes": 254,
+  "solid": 255,
+  "scale": {
+   "min": 0,
+   "max": 30,
+   "unit": "m"
+  },
+  "z": 2
+ },
+ "out": {
+  "FS1": {
+   "label": "Desk pod in the open office",
+   "closed": [],
+   "sensitivity": false,
+   "detection": 54.580239527848114,
+   "premovement": 60,
+   "alarm": 0,
+   "travel": 56.34999999999736,
+   "rset": 171,
+   "aset": 84,
+   "asetAt": {
+    "point": "P2",
+    "quantity": "visibility",
+    "limit": 10
+   },
+   "gap": -87,
+   "margin": 30,
+   "statement": "RSET (171 s) is 87 s after ASET (84 s, visibility at P2). The margin is −87 s; the margin entered is 30 s.",
+   "people": {
+    "count": 70,
+    "frames": 113,
+    "dt": 0.5,
+    "complete": true
+   },
+   "sources": {
+    "detection": "src/emberline/calc/detection.py detection_time, with aset-core.js EXAMPLE.detector (smoke, 10 m spacing)",
+    "premovement": "web/site/assets/model/aset-core.js EXAMPLE.premovement",
+    "travel": "web/site/assets/evac/engine.js, sample_office.json people (70, seed 1)",
+    "aset": "web/site/assets/model/sample/FS1.json crossings, limits_example"
+   },
+   "smoke": {
+    "times": [
+     0,
+     5.1622,
+     10.14,
+     15.118,
+     20.096,
+     25.074,
+     30.052,
+     35.096,
+     40.028,
+     45.028,
+     50,
+     55.114,
+     60.096,
+     65.051,
+     70.002,
+     75.017,
+     80.01,
+     85.056,
+     90.049,
+     95.03,
+     100,
+     105.06,
+     110.04,
+     115.03,
+     120.03,
+     125.03,
+     130.04,
+     135.01,
+     140.03,
+     145.02,
+     150.01,
+     155.04,
+     160.04,
+     165.02,
+     170.05,
+     175.05,
+     180.04,
+     185.02,
+     190.03,
+     195.03,
+     200.03,
+     205,
+     210.04,
+     215.01,
+     220.04,
+     225.03,
+     230.04,
+     235.02,
+     240.03
+    ],
+    "bytes": 117600,
+    "fds": "FDS-6.10.1-0-g12efa16-release",
+    "wallClock": 4279.733,
+    "note": "Run on the sample floor (a made-up office) with FDS 6.10.1 on the studio's PC."
+   }
+  },
+  "FS2": {
+   "label": "Beside exit 2",
+   "closed": [
+    "East door (exit 2)"
+   ],
+   "sensitivity": true,
+   "detection": 97.47191839037747,
+   "premovement": 60,
+   "alarm": 0,
+   "travel": 77.06000000000252,
+   "rset": 235,
+   "aset": 47,
+   "asetAt": {
+    "point": "P2",
+    "quantity": "visibility",
+    "limit": 10
+   },
+   "gap": -188,
+   "margin": 30,
+   "statement": "RSET (235 s) is 188 s after ASET (47 s, visibility at P2). The margin is −188 s; the margin entered is 30 s.",
+   "people": {
+    "count": 70,
+    "frames": 155,
+    "dt": 0.5,
+    "complete": true
+   },
+   "sources": {
+    "detection": "src/emberline/calc/detection.py detection_time, with aset-core.js EXAMPLE.detector (smoke, 10 m spacing)",
+    "premovement": "web/site/assets/model/aset-core.js EXAMPLE.premovement",
+    "travel": "web/site/assets/evac/engine.js, sample_office.json people (70, seed 1)",
+    "aset": "web/site/assets/model/sample/FS2.json crossings, limits_example"
+   },
+   "smoke": {
+    "times": [
+     0,
+     5.1622,
+     10.14,
+     15.118,
+     20.13,
+     25.012,
+     30.092,
+     35.004,
+     40.032,
+     45.019,
+     50.012,
+     55.073,
+     60.006,
+     65.032,
+     70.026,
+     75.035,
+     80.003,
+     85.044,
+     90.05,
+     95.05,
+     100.04,
+     105.04,
+     110.04,
+     115.04,
+     120,
+     125.03,
+     130.01,
+     135.02,
+     140.01,
+     145.04,
+     150.03,
+     155,
+     160,
+     165,
+     170.02,
+     175,
+     180.01,
+     185.01,
+     190.01,
+     195.03,
+     200.01,
+     205.01,
+     210.01,
+     215.02,
+     220.01,
+     225.02,
+     230.01,
+     235.02,
+     240.01
+    ],
+    "bytes": 117600,
+    "fds": "FDS-6.10.1-0-g12efa16-release",
+    "wallClock": 6007.642,
+    "note": "Run on the sample floor (a made-up office) with FDS 6.10.1 on the studio's PC."
+   }
+  }
+ }
+}

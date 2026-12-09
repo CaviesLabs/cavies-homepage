@@ -1,0 +1,67 @@
+{
+ "made": "node scripts/lab-sample.mjs <emberline clone> (run from studio/). Every figure is Emberline's own.",
+ "checks": [
+  "Grid",
+  "Doors and vents",
+  "Fire",
+  "Measuring points",
+  "Air path",
+  "Openings to outside",
+  "Meshes",
+  "Assumptions"
+ ],
+ "figures": {
+  "FS1": {
+   "label": "Desk pod in the open office",
+   "closed": [],
+   "sensitivity": false,
+   "detection": 54.580239527848114,
+   "alarm": 0,
+   "premovement": 60,
+   "travel": 56.34999999999736,
+   "rset": 171,
+   "aset": 84,
+   "asetAt": {
+    "point": "P2",
+    "quantity": "visibility",
+    "limit": 10
+   },
+   "gap": -87,
+   "margin": 30,
+   "statement": "RSET (171 s) is 87 s after ASET (84 s, visibility at P2). The margin is −87 s; the margin entered is 30 s.",
+   "sources": {
+    "detection": "src/emberline/calc/detection.py detection_time, with aset-core.js EXAMPLE.detector (smoke, 10 m spacing)",
+    "premovement": "web/site/assets/model/aset-core.js EXAMPLE.premovement",
+    "travel": "web/site/assets/evac/engine.js, sample_office.json people (70, seed 1)",
+    "aset": "web/site/assets/model/sample/FS1.json crossings, limits_example"
+   }
+  },
+  "FS2": {
+   "label": "Beside exit 2",
+   "closed": [
+    "East door (exit 2)"
+   ],
+   "sensitivity": true,
+   "detection": 97.47191839037747,
+   "alarm": 0,
+   "premovement": 60,
+   "travel": 77.06000000000252,
+   "rset": 235,
+   "aset": 47,
+   "asetAt": {
+    "point": "P2",
+    "quantity": "visibility",
+    "limit": 10
+   },
+   "gap": -188,
+   "margin": 30,
+   "statement": "RSET (235 s) is 188 s after ASET (47 s, visibility at P2). The margin is −188 s; the margin entered is 30 s.",
+   "sources": {
+    "detection": "src/emberline/calc/detection.py detection_time, with aset-core.js EXAMPLE.detector (smoke, 10 m spacing)",
+    "premovement": "web/site/assets/model/aset-core.js EXAMPLE.premovement",
+    "travel": "web/site/assets/evac/engine.js, sample_office.json people (70, seed 1)",
+    "aset": "web/site/assets/model/sample/FS2.json crossings, limits_example"
+   }
+  }
+ }
+}
