@@ -434,7 +434,25 @@ export function makeStory({ scene, office }) {
   // ---- r9: the reply under the Sent card ('yes', the view 'reply') ----
   const replyCard = card(3.0, 1.08, { d: 0.05, r: 0.12, tex: T.replyTex() }); replyCard.name = 'reply-card'; S.add(replyCard); replyCard.visible = false;
   // ---- r9: in 'next' the button stands at the owner's right paw, left of the laptop, where a seated paw reaches it ----
-  const BTN_N = L(-1.6, DH, -0.35), NEXT_UP = 0.6;
+  const BTN_N = L(-1.6, DH, -0.35);
+  // r9 fur (must 1): in 'next' the envelope comes to rest on the desk, its bottom edge on the desk top and its back
+  // leaning on the back of the laptop's lid, so its label faces the camera. The pile's place has nothing to lean on,
+  // and lying flat there, seen from this low camera, its label could not be read; leaning anywhere near it, it stood
+  // in front of the photo frame. NEXT_X: its middle (office x), on the lid's right part, clear of the button and the
+  // frame. NEXT_LEAN: the envelope's angle up from the desk. nextRest(lean) turns it about its bottom edge.
+  const NEXT_X = 0.5, NEXT_LEAN = 1.22, NEXT_H = 2.0 * 0.6;
+  let nextB = null;
+  const nextRest = (lean) => {
+    const u = V(0, Math.sin(lean), -Math.cos(lean));
+    if (!nextB) {
+      const hg = lapO.userData.hinge; lapO.updateMatrixWorld(true);
+      const p0 = hg.localToWorld(V(0, 0, 0.03)), n = hg.localToWorld(V(0, 0, 1.03)).sub(p0).normalize();
+      const uR = V(0, Math.sin(NEXT_LEAN), -Math.cos(NEXT_LEAN));
+      // the bottom back edge B on the desk; its top back edge B + H u on the lid's back: (B + H u - p0) . n = 0
+      nextB = L(NEXT_X, DH, 0); nextB.z = p0.z + (-(nextB.x - p0.x) * n.x - (nextB.y - p0.y) * n.y - NEXT_H * uR.dot(n)) / n.z;
+    }
+    return nextB.clone().addScaledVector(u, NEXT_H / 2);
+  };
 
   // ---- round 3: the overnight card over the laptop ----
   const ovTex = overnightTex();
@@ -562,10 +580,14 @@ export function makeStory({ scene, office }) {
     // is off the desk here); a hop at the press, then they run to the envelope at the pile's place, one after another
     // (lavender, teal, ginger last round the button's front), and stand in a row in front of it and cheer. Body centres
     // 1.53 or more apart all the way (the bare bodies touch at about 1.48), 1.6 or more from the button's
+    // (r9 fur, must 1: the envelope now leans on the laptop's lid, so the three gather at its right, where the pile
+    // stood: teal beside it, lavender further right, ginger, the last, in front between them. Teal turns to the
+    // envelope and lavender to the right, so ginger covers only their backs. The animatic's ends: teal (2.35, 1.45),
+    // ginger (0.8, 1.5), lavender (3.9, 1.55), a row in front of the floating envelope)
     next: [
-      { y: DH, path: [ow(-3.9, 1.55), ow(2.35, 1.45)], t0: 1.75, t1: 2.85, f0: -0.75, f: -1.57, pop: [1.45, 3.2], popH: 0.5 },
-      { y: DH, path: [ow(-3.45, -0.1), ow(-2.4, 1.25), ow(0.8, 1.5)], t0: 2.2, t1: 3.2, f0: -0.6, f: -1.2, pop: [1.5, 3.35], popH: 0.5 },
-      { y: DH, path: [ow(-2.35, 1.25), ow(3.9, 1.55)], t0: 1.55, t1: 2.6, f0: -0.9, f: -1.95, pop: [1.55, 3.05], popH: 0.5 },
+      { y: DH, path: [ow(-3.9, 1.55), ow(2.25, 1.5), ow(2.3, 0.0)], t0: 1.75, t1: 2.85, f0: -0.75, f: -2.4, pop: [1.45, 3.2], popH: 0.5 },
+      { y: DH, path: [ow(-3.45, -0.1), ow(-2.4, 1.25), ow(1.0, 1.55), ow(3.1, 1.55)], t0: 2.2, t1: 3.2, f0: -0.6, f: -1.57, pop: [1.5, 3.35], popH: 0.5 },
+      { y: DH, path: [ow(-2.35, 1.25), ow(2.6, 1.3), ow(3.9, 0.0)], t0: 1.55, t1: 2.6, f0: -0.9, f: -0.8, pop: [1.55, 3.05], popH: 0.5 },
     ],
     // overnight: all three right of the card, turned to it; a hop each at the press, then off to the first job
     // (pass 4: further apart, a loose slant, not a tight row)
@@ -731,12 +753,13 @@ export function makeStory({ scene, office }) {
       const top = enqLie(); enq.position.set(top.x + wob * 0.09, lerp(top.y + 3.2, top.y, k) + bump(lt, 0.7, 0.92) * 0.18, top.z);
       enq.rotation.set(-HALF + ENQ_TILT * k + (1 - k) * 0.5 + bump(lt, 0.7, 0.92) * 0.12, ENQ_YAW - (1 - k) * 0.6, -wob * 0.05, 'YXZ'); enq.scale.setScalar(ENQ_S);
     } else if (view === 'next') {
-      // r9: the mirror. The same drop to the same place at the same times, but the pile is gone: it comes to rest where
-      // the pile's top was and hangs there, as the film's cards do, with a slow bob. NEXT_UP higher than the pile's top,
-      // so the helpers' cheering hops in front of it stay under it
+      // r9: the mirror. The same drop at the same times, but the pile is gone. (r9 fur, must 1: in the animatic it stopped
+      // in the air at the pile's height, in front of the photo.) It falls nearly upright, its face to the camera, lands
+      // on its bottom edge at 0.7 s, tips back onto the laptop's lid with a small rock, and rests there.
       const k = tw(lt, 0.25, 0.7, E.in); enq.visible = lt > 0.2;
-      const top = enqLie().add(V(0, NEXT_UP, 0)); enq.position.set(top.x, lerp(top.y + 3.2, top.y, k) + bump(lt, 0.7, 0.92) * 0.18 + Math.sin((lt - 1.0) * 1.7) * 0.03 * seg(lt, 0.92, 1.4), top.z);
-      enq.rotation.set(-HALF + ENQ_TILT * k + (1 - k) * 0.5 + bump(lt, 0.7, 0.92) * 0.12, ENQ_YAW - (1 - k) * 0.6, 0, 'YXZ'); enq.scale.setScalar(ENQ_S);
+      const lean = lt < 0.7 ? 1.45 : lerp(1.45, NEXT_LEAN, E.out(seg(lt, 0.7, 0.9))) + bump(lt, 0.9, 1.08) * 0.05;
+      const mid = nextRest(lean); enq.position.set(mid.x, mid.y + (1 - k) * 3.2, mid.z);
+      enq.rotation.set(-HALF + lean + (1 - k) * 0.3, -(1 - k) * (1 - k) * 0.6, 0, 'YXZ'); enq.scale.setScalar(ENQ_S);
     } else if (enqOn) { enq.visible = true; enq.position.copy(enqLie()); enq.rotation.set(-HALF + ENQ_TILT, ENQ_YAW, 0, 'YXZ'); enq.scale.setScalar(ENQ_S); }
     // the list: the shot's helper eats from the top of the pile (the enquiry first, in the first list shot), then the
     // finished thing comes out
@@ -831,7 +854,7 @@ export function makeStory({ scene, office }) {
       const keyL = keysAt(owner, 1, typing ? t : 0.13), keyR = keysAt(owner, -1, typing ? t : 0.13);
       const offL = tw(lt, 0.6, 0.9) * (1 - tw(lt, NH + 0.6, NH + 0.95));
       const hands = [REST(-1).map((r, j) => lerp(keyL[j], r, offL)), keyR.map((k0, j) => lerp(k0, pb.getComponent(j), reach) + uB.getComponent(j) * 0.5 * Math.sin(Math.PI * reach))]   // over the cap's rim on the way in and out;
-      const look = scr().lerp(pileTop.clone().add(V(0, NEXT_UP, 0)), look1 * (1 - lookB) * (1 - tw(lt, NH + 1.2, NH + 1.7))).lerp(capW, lookB);
+      const look = scr().lerp(nextRest(NEXT_LEAN), look1 * (1 - lookB) * (1 - tw(lt, NH + 1.2, NH + 1.7))).lerp(capW, lookB);
       poseFigure(owner, { at: OWNER_O, heading, lean, hop, hands, holds: [null, null], look, face: lt > 0.6 ? 'happy' : 'flat', blink: blinkAt(t, 1), eyesFollow: true });
     }
 
