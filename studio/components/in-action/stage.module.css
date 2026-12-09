@@ -1247,25 +1247,26 @@
   .examples {
     margin-top: 12px;
     gap: 6px;
-    /* Fire has six presses: at 390 x 844 four show whole and the fifth is cut by the edge under a fade
-       (a taller list made the field's pane above too small to read).
-       The list scrolls in its own box, with a fade at the end that has more (data-more, data-above). */
-    max-height: min(232px, 34vh);
+    /* Fire has six presses: at 390 x 844 four show whole, clear of the fade, and only the top edge of the
+       fifth shows under it (its words stay below the box's edge: a taller list made the field's pane above
+       too small to read, and a fade over a press's words read under 4.5 to 1). The list scrolls in its own
+       box, with a fade at the end that has more (data-more, data-above). */
+    max-height: min(209px, 34vh);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   .examples[data-more="true"] {
     padding-bottom: 22px;
-    mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent);
   }
   .examples[data-above="true"] {
-    mask-image: linear-gradient(180deg, transparent, #000 34px);
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px);
+    mask-image: linear-gradient(180deg, transparent, #000 24px);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px);
   }
   .examples[data-above="true"][data-more="true"] {
-    mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
-    -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
   }
   .example {
     font-size: 14px;

@@ -786,7 +786,8 @@ for (const size of SIZES) {
         const groupSel = JSON.stringify(`${stageSel} [role="group"]`);
         const list = await page.evaluate(`(() => { const g = document.querySelector(${groupSel}); return g ? (${measure})(g) : null; })()`);
         if (list) {
-          const whole = (b, l) => b.box[1] >= Math.max(0, l.box[1] + (l.above ? 34 : 0)) - 1 && b.box[3] <= Math.min(size.height, l.box[3] - (l.more ? 34 : 0)) + 1;
+          // (the fade is 24 px, stage.module.css)
+          const whole = (b, l) => b.box[1] >= Math.max(0, l.box[1] + (l.above ? 24 : 0)) - 1 && b.box[3] <= Math.min(size.height, l.box[3] - (l.more ? 24 : 0)) + 1;
           if (!list.scrolls) {
             for (const b of list.presses) if (!whole(b, list)) f.push({ state, rule: "f", what: `the press ${q(b.s)} is not whole (cut by the list or under its fade)`, box: r0(b.box) });
           } else if (size.width > 700) {
