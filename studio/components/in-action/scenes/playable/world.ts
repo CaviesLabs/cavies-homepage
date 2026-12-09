@@ -15,6 +15,7 @@ import type { Rect, Shared, Shot, SoundCue, World } from "../../types";
 import { AMBER, E, LIME, P, apply, ending, floor, glassPane, glow, lerp, lightPane, mix, onPane, seal, seg, thread, type Pose } from "../common";
 import {
   LINK_PX,
+  drawLinkTall,
   PHONE_PX,
   SCREEN,
   SHEET_PX,
@@ -91,7 +92,7 @@ function layout(tall: boolean) {
       shots: [
         { at: [0.5, 2.5, -1], yaw: 0.12, pitch: 0.12, fit: [8, 4.5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
         { at: [0.65, 2.55, 0], yaw: -0.04, pitch: 0.04, fit: [4.0, 2.5], rect: [0.44, 0.06, 0.97, 0.84], ap: 0.05, dim: 1 },
-        { at: [1.25, 2.5, 0], yaw: -0.08, pitch: 0.04, fit: [3.6, PH], rect: [0.46, 0.04, 0.97, 0.8], ap: 0.05, dim: 1, arc: 0.3 },
+        { at: [1.25, 2.5, 0], yaw: -0.08, pitch: 0.04, fit: [3.6, PH], rect: [0.46, 0.04, 0.97, 0.72], ap: 0.05, dim: 1, arc: 0.3 },
         on(phone, PW, PH, [0.56, 0.05, 0.9, 0.92], { ap: 0.07 }),
         { at: [sheetsAt.x, sheetsAt.y, sheetsAt.z], yaw: sheetsAt.ry, pitch: 0.04, fit: [KW, 2.52], rect: [0.48, 0.06, 0.94, 0.86], ap: 0.05, dim: 1, arc: 0.5 },
         { at: [0.6, 2.5, -1.6], yaw: -0.14, pitch: 0.28, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
@@ -100,8 +101,9 @@ function layout(tall: boolean) {
   }
   const phone = P(0, 2.55, 0, 0);
   const piece = [P(-0.55, 3.15, 0.1, 0.12), P(0.55, 3.25, -0.3, -0.08), P(0, 1.7, 0.3, 0)];
-  const linkIn = P(0, 4.45, -0.3, 0, 0.9);
-  const linkBuilt = P(0, 4.3, -0.15, 0, 0.62);
+  const linkIn = P(0, 4.55, -0.3, 0, 1.2);
+  // at Built the card steps back behind the phone, out of the way: the phone is the subject
+  const linkBuilt = P(0, 3.9, -1.6, 0, 0.62);
   const sheet = (k: number) => P(0, 3.55 - k * 0.52, -0.3 - Math.abs(k - 2) * 0.04, 0);
   return {
     phone,
@@ -113,7 +115,7 @@ function layout(tall: boolean) {
     shots: [
       { at: [0, 2.6, -1], yaw: 0.1, pitch: 0.12, fit: [4.5, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
       { at: [0, 3.15, 0], yaw: 0, pitch: 0.04, fit: [2.4, 3.6], rect: [0.04, 0.13, 0.96, 0.62], ap: 0.05, dim: 1 },
-      { at: [0, 3.0, 0], yaw: 0, pitch: 0.04, fit: [1.9, 3.3], rect: [0.04, 0.13, 0.96, 0.63], ap: 0.05, dim: 1, arc: 0.3 },
+      on(phone, PW, PH, [0.06, 0.12, 0.94, 0.64], { arc: 0.3 }),
       on(phone, PW, PH, [0.1, 0.12, 0.9, 0.64], { ap: 0.07 }),
       { at: [0, 2.51, -0.34], yaw: 0, pitch: 0.04, fit: [KW, 2.52], rect: [0.03, 0.12, 0.97, 0.63], ap: 0.05, dim: 1, arc: 0.5 },
       { at: [0, 2.6, -1.8], yaw: -0.18, pitch: 0.28, fit: [5.5, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
@@ -141,7 +143,8 @@ export function createWorld(s: Shared): World<PlayableApi> {
   img.src = "/in-action/playable-game.webp";
 
   const parts = pieces.map((_, k) => glassPane(s, pieceTex[k], pieceSize[k][0], pieceSize[k][1], 0.05));
-  const link = glassPane(s, tex(LINK_PX.w, LINK_PX.h, drawLink), LW, LH, 0.06);
+  const linkTex = tex(LINK_PX.w, LINK_PX.h, s.view.tall ? drawLinkTall : drawLink);
+  const link = glassPane(s, linkTex, LW, LH, 0.06);
   const phone = glassPane(s, phoneTex, PW, PH, 0.16);
   const ripple = seal(phone.g);
   // the screen's centre on the phone, for the frame that rides on it
@@ -189,7 +192,7 @@ export function createWorld(s: Shared): World<PlayableApi> {
     // the link: beside the art, then beside the phone; quiet at Your step and after
     const linkPose = mix(mix({ ...L.linkIn, y: L.linkIn.y + 1.5, z: L.linkIn.z - 3, s: 0.6 }, L.linkIn, tw(p, 0.35, 1.0, E.out)), L.linkBuilt, tw(p, 1.15, 1.7));
     apply(link.g, mix(linkPose, { ...L.linkBuilt, z: L.linkBuilt.z - 1.2, y: L.linkBuilt.y + 0.3 }, tw(p, 2.05, 2.5)));
-    const linkFace = p < 2.05 ? 1 : lerp(1, 0.12, tw(p, 2.05, 2.5));
+    const linkFace = (p < 2.05 ? 1 : lerp(1, 0.12, tw(p, 2.05, 2.5))) * (s.view.tall ? lerp(1, 0.6, tw(p, 1.15, 1.7)) : 1);
     lightPane(link, { fade: end, gain: linkFace, opacity: seg(p, 0.35, 0.6) * (1 - tw(p, 3.0, 3.3)), rimK: 0.5, now, seed: 5 });
 
     // ---------- the phone forms round the game, then steps back at Out ----------
@@ -243,6 +246,7 @@ export function createWorld(s: Shared): World<PlayableApi> {
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize: () => {
       L = layout(s.view.tall);
+      linkTex.redraw(s.view.tall ? drawLinkTall : drawLink);
     },
     place,
     sounds: [

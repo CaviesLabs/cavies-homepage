@@ -291,12 +291,12 @@ export function drawPaper(ctx: Ctx, w: number, h: number) {
   ctx.fillStyle = C.line;
   ctx.fillRect(50, 140, w - 100, 3);
   txt(ctx, "Review report", 56, 240, font(900, 72), C.inkDeep);
-  txt(ctx, "Penmoor Street offices", 56, 312, font(800, 46), C.inkDeep);
-  txt(ctx, "Level 1 fit-out", 56, 370, font(800, 46), C.inkDeep);
-  txt(ctx, `${job.number}, revision A`, 56, 456, font(800, 44), C.inkDeep);
+  txt(ctx, "Penmoor Street offices", 56, 312, font(900, 46), C.inkDeep);
+  txt(ctx, "Level 1 fit-out", 56, 370, font(900, 46), C.inkDeep);
+  txt(ctx, `${job.number}, revision A`, 56, 456, font(900, 44), C.inkDeep);
   ctx.fillStyle = C.line;
   ctx.fillRect(50, 500, w - 100, 3);
-  txt(ctx, `Approved: ${engineer}`, 56, 568, font(800, 44), C.inkDeep);
+  txt(ctx, `Approved: ${engineer}`, 56, 568, font(900, 44), C.inkDeep);
   // the signature, in ink
   ctx.strokeStyle = C.inkDeep;
   ctx.lineWidth = 5;
@@ -309,9 +309,9 @@ export function drawPaper(ctx: Ctx, w: number, h: number) {
   ctx.stroke();
   ctx.fillStyle = C.line;
   ctx.fillRect(56, 780, 520, 3);
-  txt(ctx, `Signed, ${engineer}`, 56, 840, font(800, 44), C.inkDeep);
-  txt(ctx, "Sample report,", 56, h - 110, font(800, 44), C.inkDeep);
-  txt(ctx, "made-up job", 56, h - 52, font(800, 44), C.inkDeep);
+  txt(ctx, `Signed, ${engineer}`, 56, 840, font(900, 44), C.inkDeep);
+  txt(ctx, "Sample report,", 56, h - 110, font(900, 44), C.inkDeep);
+  txt(ctx, "made-up job", 56, h - 52, font(900, 44), C.inkDeep);
 }
 
 /** The reply, drafted in the sender's own thread: compact, so it reads beside the report on a phone. */

@@ -37,6 +37,14 @@ export function drawLink(ctx: Ctx, w: number, h: number) {
   txt(ctx, demo.storeLink, 48, 196, font(800, 58), L.amber);
   txt(ctx, "Where its last button goes", 48, 262, font(700, 36), L.muted);
 }
+/** The same card on a phone, where it is small: no pill, and the words larger. */
+export function drawLinkTall(ctx: Ctx, w: number, h: number) {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, w, h);
+  txt(ctx, "Store link", 48, 82, font(800, 50), L.text);
+  txt(ctx, demo.storeLink, 48, 180, font(800, 58), L.amber);
+  txt(ctx, "Where its last button goes", 48, 262, font(700, 50), L.muted);
+}
 
 // ---------- the phone ----------
 export const PHONE_PX = { w: 600, h: 1300 };

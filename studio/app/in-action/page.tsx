@@ -9,7 +9,7 @@ import styles from "./page.module.css";
 
 const title = "In action";
 const description =
-  "The studio's tools at work, drawn live on made-up data. Pick a field and open its examples: a drawing becomes a report, an email becomes a job, an invoice goes out, and customers get an answer. A person keeps the step that matters.";
+  "The studio's work, drawn live on made-up data and our own demo game. Pick a field and open its examples: a drawing becomes a report, an email becomes a job, an invoice goes out, customers get an answer, a website goes live and a game becomes an ad you can play. A person keeps the step that matters.";
 
 // Not public yet: noindex, not in the sitemap, linked from no other page (Meow's call once it is accepted).
 export const metadata: Metadata = {

@@ -98,7 +98,7 @@ function layout(tall: boolean) {
     const checks = P(16.2, 2.55, -0.8, 0);
     const note = P(19.9, 2.5, -0.4, -0.03);
     const paper = P(23.1, 2.45, -0.8, 0.1);
-    const reply = P(24.95, 2.15, -0.55, -0.1);
+    const reply = P(24.95, 2.15, -0.8, -0.1);
     return {
       em,
       job,
