@@ -3,19 +3,21 @@
 import { ArrowLeft, ArrowRight, Play, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 // The upright serif for the stage's lines (the site loads only the italic).
 import "@fontsource/dm-serif-display/latin-400.css";
 import {
   drawingDetail,
   endCard,
   examplesOf,
+  fieldFilm,
   madeUpNote,
   menu,
   navFields,
   scenes,
   type RecordingStep,
 } from "@/lib/in-action";
+import { workflowDemoFilm, workflowDemoMusic, workflowDemoPath } from "@/lib/workflow-demo";
 // Types only: a value from ./engine would put three.js in the first scripts, also for the fallback.
 import type { EngineHandle, Route } from "./engine";
 import { sceneParts } from "./scenes";
@@ -33,12 +35,17 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const pausedRef = useRef(false);
   const startRef = useRef<() => void>(() => {});
   const watchRef = useRef<HTMLButtonElement>(null);
+  // the press that opened the player: focus goes back to it when the player closes
+  const openerRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const endLinkRef = useRef<HTMLAnchorElement>(null);
   const navRowRef = useRef<HTMLUListElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const chromeRef = useRef<HTMLDivElement>(null);
+  const wordsRef = useRef<HTMLDivElement>(null);
   const exampleRefs = useRef<(HTMLButtonElement | null)[]>([]);
   // Whether focus was on one of the stage's controls when the step changed, and whether the last
   // input was a key (a mouse or a touch gets no focus moved for it, so nothing new shows).
@@ -59,9 +66,15 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const [holds, setHolds] = useState<(string | null)[]>(() => scenes.map(() => null));
   const holdMessage = example !== null ? holds[example] : null;
   const [close, setClose] = useState(false);
-  const [watching, setWatching] = useState(false);
+  // the player: the scene's recording of the real tool, or the field's film
+  const [player, setPlayer] = useState<"rec" | "film" | null>(null);
+  const watching = player !== null;
   const [recLabel, setRecLabel] = useState("");
   const [wordsSlot, setWordsSlot] = useState<HTMLElement | null>(null);
+  // Before a pick the plan lights one drawing field's markups at a time, and its press glows with it.
+  // Pointing at or focusing a press shows its field at once and ends the cycle.
+  const [tick, setTick] = useState(0);
+  const [chosen, setChosen] = useState<number | null>(null);
 
   const routeRef = useRef(route);
   // what each scene holds, as it says it: Next reads this, not the last render, so a press followed at
@@ -184,6 +197,56 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     const left = button.offsetLeft - (row.clientWidth - button.offsetWidth) / 2;
     row.scrollTo({ left: Math.max(0, left), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [field]);
+
+  // The menu's shots end above the words, so the plan and a field's pane never sit on them; at the menu
+  // the words sit on the presses, whose height the styles read from --nav-h.
+  const atMenu = field === null && example === null;
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const wordsEl = wordsRef.current;
+    const navEl = navRef.current;
+    if (!stage || !wordsEl || !navEl || mode !== "live") return;
+    const measure = () => {
+      const b = stage.getBoundingClientRect();
+      if (atMenu) stage.style.setProperty("--nav-h", `${Math.round(navEl.getBoundingClientRect().height)}px`);
+      // where the words' dark fall-off starts (at the menu, and at a field on a wide screen)
+      const fall = -parseFloat(getComputedStyle(wordsEl, "::before").top);
+      const centred = atMenu || (field !== null && example === null && b.width / b.height >= 0.9);
+      const top = wordsEl.getBoundingClientRect().top - b.top - (centred && fall > 0 ? fall : 0);
+      if (b.height > 0) engineRef.current?.setFloor(top / b.height);
+      // the chrome's foot: the tag, and the menu row once a field is picked; a subject keeps 12 px
+      // or more below it, with room for a pane's glow (the tag's words, not its box: measure its text)
+      const tag = chromeRef.current?.querySelector("p");
+      let foot = tag ? tag.getBoundingClientRect().bottom : 0;
+      if (!atMenu) foot = Math.max(foot, navEl.getBoundingClientRect().bottom);
+      if (b.height > 0 && foot > 0) engineRef.current?.setCeiling((foot - b.top + 22) / b.height);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+    ro.observe(wordsEl);
+    ro.observe(navEl);
+    if (chromeRef.current) ro.observe(chromeRef.current);
+    return () => ro.disconnect();
+  }, [atMenu, field, example, mode, ready]);
+
+  // The cycle: the eight drawing fields in the navbar's order, a few seconds each, until the visitor
+  // points at a press. None with reduced motion (the page shows its still then; were the stage up, the
+  // plan would hold Architectural's).
+  const drawingIdx = navFields.flatMap((x, k) => (x.things ? [k] : []));
+  const preview = chosen ?? drawingIdx[tick % drawingIdx.length];
+  useEffect(() => {
+    if (!atMenu || mode !== "live" || chosen !== null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setTick((t) => t + 1), 3600);
+    return () => window.clearInterval(id);
+  }, [atMenu, mode, chosen]);
+  useEffect(() => {
+    engineRef.current?.setPreview(atMenu ? preview : null);
+  }, [preview, atMenu, ready]);
+  const showField = (k: number) => {
+    if (atMenu) setChosen(k);
+  };
 
   // Load the stage: only with motion allowed and WebGL 2 present, and only on this page. The menu's
   // 3D comes first; a scene's 3D is fetched when the visitor opens its field.
@@ -373,17 +436,18 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const stepInfo = scene && stop >= 1 && stop <= n ? scene.steps[stop - 1] : null;
   const recording = scene?.recording && recordings[scene.id] ? scene.recording : null;
   const recSteps = scene ? recordings[scene.id] : null;
-  const openRecording = () => {
+  const openPlayer = (kind: "rec" | "film", from: HTMLElement) => {
+    openerRef.current = from;
     pausedRef.current = true;
-    setWatching(true);
+    setPlayer(kind);
   };
   const closeRecording = useCallback(() => {
     videoRef.current?.pause();
     pausedRef.current = false;
-    setWatching(false);
+    setPlayer(null);
     setRecLabel("");
     startRef.current();
-    requestAnimationFrame(() => watchRef.current?.focus());
+    requestAnimationFrame(() => (openerRef.current ?? watchRef.current)?.focus());
   }, []);
 
   useEffect(() => {
@@ -454,7 +518,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       data-stop={stop}
       data-settled="false"
       data-close={close || undefined}
-      data-menu={field === null && example === null ? true : undefined}
+      data-menu={atMenu ? true : undefined}
+      data-pick={field !== null && example === null ? true : undefined}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => (swipe.current = null)}
@@ -478,7 +543,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
           {status}
         </p>
 
-        <div className={styles.chrome}>
+        <div ref={chromeRef} className={styles.chrome} data-chrome>
           <Link href="/" className={styles.mark} aria-label="Cavies Studio home">
             <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" priority style={{ height: "auto" }} />
           </Link>
@@ -491,7 +556,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         {/* the navbar: every field with something to show, first in keyboard order after the mark. On the
             first frame it is the thing to do: every field a press in the frame, the drawing fields and then
             the other kinds of work, wrapped in rows. Once a field is picked it is a quiet row at the top. */}
-        <nav className={styles.fieldNav} aria-label="Fields">
+        <nav ref={navRef} className={styles.fieldNav} aria-label="Fields" data-chrome={atMenu ? undefined : true}>
           <ul ref={navRowRef} className={styles.fieldRow} onScroll={onNavScroll}>
             {navFields.map((x, k) => (
               <Fragment key={x.id}>
@@ -501,7 +566,10 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
                     type="button"
                     className={styles.fieldItem}
                     aria-current={k === field ? "true" : undefined}
+                    data-glow={atMenu && k === preview ? true : undefined}
                     onClick={() => pickField(k)}
+                    onPointerEnter={() => showField(k)}
+                    onFocus={() => showField(k)}
                   >
                     {x.name}
                   </button>
@@ -549,14 +617,14 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
 
         {/* the recording's button; it steps aside while a paper is close */}
         {recording && stop === recording.at && !watching && !close && (
-          <button ref={watchRef} type="button" className={styles.watch} onClick={openRecording}>
+          <button ref={watchRef} type="button" className={styles.watch} onClick={(e) => openPlayer("rec", e.currentTarget)}>
             <Play size={14} aria-hidden="true" /> Watch the real tool
           </button>
         )}
 
-        <div className={styles.words} data-shown={words ? true : undefined}>
+        <div ref={wordsRef} className={styles.words} data-shown={words ? true : undefined}>
           {words && (
-            <p key={`b${field}.${example}.${stop}`} className={styles.big} aria-hidden="true">
+            <p key={`b${field}.${example}.${stop}`} className={styles.big} aria-hidden="true" data-big>
               {words.say[0]}
               <em>{words.say[1]}</em>
               {words.say[2]}
@@ -587,6 +655,12 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
                   {scenes[i].line} <ArrowRight size={18} aria-hidden="true" />
                 </button>
               ))}
+              {/* the field's film: it opens in the player below; nothing of it loads before this press */}
+              {f?.id === fieldFilm.field && (
+                <button type="button" className={`${styles.example} ${styles.filmPress}`} onClick={(e) => openPlayer("film", e.currentTarget)}>
+                  <Play size={16} aria-hidden="true" /> {fieldFilm.line}
+                </button>
+              )}
             </div>
           )}
           {/* a step's own presses (a row of choices) go here, before Back and Next */}
@@ -626,7 +700,41 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         )}
       </div>
 
-      {watching && recording && (
+      {player === "film" && (
+        <div ref={dialogRef} className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-film">
+          <div className={styles.recPanel}>
+            <div className={styles.recHead}>
+              <p id="in-action-film">{fieldFilm.mark}</p>
+              <button ref={closeRef} type="button" className={styles.nav} onClick={closeRecording} aria-label="Close the film">
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            {/* never plays by itself: it starts on the visitor's press, with sound, by the player's controls */}
+            <video
+              ref={videoRef}
+              className={styles.video}
+              src={workflowDemoFilm.src}
+              poster={workflowDemoFilm.poster}
+              controls
+              playsInline
+              preload="none"
+              width={workflowDemoFilm.width}
+              height={workflowDemoFilm.height}
+            />
+            <p className={styles.filmCredit}>
+              {workflowDemoMusic.credit} Licensed under{" "}
+              <a href={workflowDemoMusic.licenceUrl} target="_blank" rel="license noopener noreferrer">
+                {workflowDemoMusic.licence}
+              </a>
+              .
+            </p>
+            <p className={styles.filmCredit}>
+              <a href={workflowDemoPath}>{fieldFilm.page}</a>
+            </p>
+          </div>
+        </div>
+      )}
+      {player === "rec" && recording && (
         <div ref={dialogRef} className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-rec">
           <div className={styles.recPanel}>
             <div className={styles.recHead}>
@@ -678,6 +786,11 @@ function StillView({ id }: { id?: string }) {
               <p className={styles.stillHint}>{`Read off the made-up plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.`}</p>
               <p className={styles.stillHint}>{drawingDetail}</p>
             </>
+          )}
+          {f.id === fieldFilm.field && (
+            <a href={workflowDemoPath} className={styles.stillFilm}>
+              {fieldFilm.line}
+            </a>
           )}
           {examplesOf(k).map((i) => {
             const s = scenes[i];

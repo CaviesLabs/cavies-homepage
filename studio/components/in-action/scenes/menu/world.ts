@@ -31,6 +31,8 @@ import {
 export type MenuApi = {
   /** The navbar's field (an index in navFields), or null before one is picked. */
   setField: (f: number | null) => void;
+  /** Before a pick: the field whose markups light on the plan (an index in navFields), or null. */
+  setPreview: (f: number | null) => void;
 };
 
 export type MenuWorld = {
@@ -65,7 +67,13 @@ const drawingOf = (f: number | null) => (f === null ? -1 : drawingFields.indexOf
 
 /** The plan's shot is on the building (about 5 by 5 m of the sheet, left of its title block), close
  * enough that the haze does not swallow it on a phone. */
-function layout(tall: boolean) {
+function layout(tall: boolean, width: number) {
+  // a rectangle across the middle of the frame, no wider than `most` px, from top to bottom (the stage
+  // pulls its bottom up above the words: engine.ts setFloor)
+  const mid = (share: number, most: number, top: number, bottom: number): Shot["rect"] => {
+    const half = Math.min(share, most / Math.max(1, width)) / 2;
+    return [0.5 - half, top, 0.5 + half, bottom];
+  };
   // where each example's pane rests in its frame, in the frame's coordinates: a row on the laptop, a
   // column on the phone (a row of two is too small to read there)
   // on the phone the column's middle is high enough that its lowest pane stands clear of the floor
@@ -88,7 +96,9 @@ function layout(tall: boolean) {
   const up = new THREE.Vector3().crossVectors(dir, right).normalize();
   const paneFor = (d: number): Pose => {
     const sp = fieldSpot[Math.max(0, d)];
-    return tall ? P(clamp(sp.x + 0.2, -3.4, 1.0), 1.1, 5.7, yaw, 1, -pitch) : P(sp.x + 3.1, 1.2, 5.9, yaw, 1, -pitch);
+    // on a wide screen the pane stands beside its markups, a little nearer, so the two read as one
+    // subject in the middle of the frame (a pane far in front of them made the pair tall and the pane small)
+    return tall ? P(clamp(sp.x + 0.2, -3.4, 1.0), 1.1, 5.7, yaw, 1, -pitch) : P(sp.x + 3.3, 1.4, Math.min(5.9, sp.z + 4.2), yaw, 1.3, -pitch);
   };
   const fieldShot = (d: number): Shot => {
     const pane = paneFor(d);
@@ -99,18 +109,20 @@ function layout(tall: boolean) {
     const k = 1 / (1 - along / 12); // a little perspective: far things look smaller
     const sx = rel.dot(right) * k;
     const sy = rel.dot(up) * k;
-    const x0 = Math.min(-FW / 2, sx - mark[0]);
-    const x1 = Math.max(FW / 2, sx + mark[0]);
-    const y0 = Math.min(-FH / 2, sy - mark[1]);
-    const y1 = Math.max(FH / 2, sy + mark[1]);
+    const fw = FW * pane.s;
+    const fh = FH * pane.s;
+    const x0 = Math.min(-fw / 2, sx - mark[0]);
+    const x1 = Math.max(fw / 2, sx + mark[0]);
+    const y0 = Math.min(-fh / 2, sy - mark[1]);
+    const y1 = Math.max(fh / 2, sy + mark[1]);
     const at = c.clone().addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
     return {
       at: [at.x, at.y, at.z],
       yaw,
       pitch,
       fit: [x1 - x0, y1 - y0],
-      rect: tall ? [0.04, 0.13, 0.96, 0.66] : [0.4, 0.12, 0.97, 0.84],
-      ap: 0.02,
+      rect: tall ? [0.04, 0.13, 0.96, 0.66] : mid(0.84, 1400, 0.12, 0.9),
+      ap: tall ? 0.02 : 0.03,
       dim: 1,
     };
   };
@@ -119,7 +131,9 @@ function layout(tall: boolean) {
       paneFor,
       fieldShot,
       rest,
-      plan: { at: [-0.9, 0, 0.8], yaw: 0.16, pitch: 0.95, fit: [8.5, 5.2], rect: [0.55, 0.1, 0.97, 0.6], ap: 0.016, dim: 1 } as Shot,
+      // the first frame: the building and every field's markups (EL-001's above its north wall), in the
+      // middle of the frame, large, above the words and the presses
+      plan: { at: [-1.45, 0, 0.5], yaw: 0.05, pitch: 1.0, fit: [6.0, 5.6], rect: mid(0.8, 1300, 0.1, 0.9), ap: 0.016, dim: 1 } as Shot,
       work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.12, pitch: 0.1, fit: span(n), rect: [0.48, 0.18, 0.9, 0.66], ap: 0.03, dim: 1 }),
     };
   }
@@ -127,7 +141,8 @@ function layout(tall: boolean) {
     paneFor,
     fieldShot,
     rest,
-    plan: { at: [-1.3, 0, 1.0], yaw: 0.04, pitch: 1.0, fit: [5.9, 4.6], rect: [0.03, 0.13, 0.97, 0.44], ap: 0.016, dim: 1 } as Shot,
+    // the building alone, so its rooms read at a phone's size
+    plan: { at: [-1.45, 0, 1.05], yaw: 0.03, pitch: 1.05, fit: [5.9, 4.5], rect: [0.03, 0.095, 0.97, 0.62], ap: 0.01, dim: 1, free: true } as Shot,
     work: (x: number, n: number): Shot => ({ at: [x, colY(n), 0], yaw: 0.06, pitch: 0.1, fit: span(n), rect: [0.08, 0.16, 0.92, 0.56], ap: 0.03, dim: 1 }),
   };
 }
@@ -152,7 +167,9 @@ export function createMenu(s: Shared): MenuWorld {
   root.add(ground);
 
   // ---------- the plan and the drawing fields ----------
-  const planTex = tex(PLAN_PX.w, PLAN_PX.h, drawPlanLight);
+  // on a phone the plan's words are drawn larger
+  let planScale = s.view.tall ? 1.25 : 1;
+  const planTex = tex(PLAN_PX.w, PLAN_PX.h, planScale === 1 ? drawPlanLight : planDrawer(true, planScale));
   const planMat = sheetMaterial(planTex);
   const plan = new THREE.Mesh(new THREE.PlaneGeometry(PLW, PLH), planMat);
   plan.rotation.x = -Math.PI / 2;
@@ -214,11 +231,13 @@ export function createMenu(s: Shared): MenuWorld {
 
   // ---------- state ----------
   let field: number | null = null;
+  let preview: number | null = null;
   let drawn = -1; // the drawing field on the pane
+  let litNow = -1; // the drawing field whose markups are lit
   let paneK = 0; // the pane lifted, 0 to 1
   let names = true; // the plan's own words, off while a field's pane is up
   let swapAt = -10;
-  let L: Layout = layout(s.view.tall);
+  let L: Layout = layout(s.view.tall, s.view.width);
   const look = new THREE.Vector3();
   const paneFoot = new THREE.Vector3();
   const tmpV = new THREE.Vector3();
@@ -232,26 +251,32 @@ export function createMenu(s: Shared): MenuWorld {
     // in world coordinates, as the shader reads it
     planMat.uniforms.pool.value.set(look.x, 0, look.z).add(root.position);
     planMat.uniforms.poolR.value = 5.5;
-    planMat.uniforms.gain.value = 1.05;
+    // a little brighter on the first frame, where the plan is the subject
+    planMat.uniforms.gain.value = field === null ? (s.view.tall ? 1.35 : 1.2) : 1.05;
 
     const d = drawingOf(field);
+    // before a pick, the plan lights one field's markups at a time (the stage says which)
+    const lit = d >= 0 ? d : field === null ? drawingOf(preview) : -1;
     // a new drawing field: the next layer takes it and lights; the other fades
+    if (lit >= 0 && lit !== litNow) {
+      litNow = lit;
+      layerOn = 1 - layerOn;
+      const on = fieldLayers[layerOn];
+      if (on.field !== lit) {
+        on.field = lit;
+        on.t.redraw(drawFieldMarks(lit));
+      }
+    }
     if (d >= 0 && d !== drawn) {
       const first = drawn < 0;
       drawn = d;
       swapAt = first ? -10 : now;
-      layerOn = 1 - layerOn;
-      const on = fieldLayers[layerOn];
-      if (on.field !== d) {
-        on.field = d;
-        on.t.redraw(drawFieldMarks(d));
-      }
       fieldTex.redraw(drawFieldPane(d));
     }
     const kL = 1 - Math.exp(-dt * 7);
     fieldLayers.forEach((layer, n) => {
-      layer.k = lerp(layer.k, d >= 0 && n === layerOn ? 1 : 0, kL);
-      const g = 1.8 * layer.k;
+      layer.k = lerp(layer.k, lit >= 0 && n === layerOn ? 1 : 0, kL);
+      const g = 2.5 * layer.k;
       (layer.m.material as THREE.MeshBasicMaterial).color.setRGB(g, g * 0.92, g * 0.82);
       layer.m.visible = g > 0.01;
     });
@@ -261,12 +286,13 @@ export function createMenu(s: Shared): MenuWorld {
     const kPane = E.io(paneK);
     if (paneK > 0.3 === names) {
       names = !names;
-      planTex.redraw(planDrawer(names));
+      planTex.redraw(planDrawer(names, planScale));
     }
-    const anchor = fieldSpot[Math.max(0, drawn)];
+    const anchor = fieldSpot[Math.max(0, d >= 0 ? drawn : litNow)];
     fieldPool.position.set(anchor.x, 0.007, anchor.z);
     fieldPool.scale.setScalar(4.5);
-    (fieldPool.material as THREE.ShaderMaterial).uniforms.intensity.value = 0.22 * kPane;
+    const kLit = Math.max(...fieldLayers.map((x) => x.k));
+    (fieldPool.material as THREE.ShaderMaterial).uniforms.intensity.value = Math.max(0.22 * kPane, 0.14 * kLit);
     const since = now - swapAt;
     const kNew = clamp(since / 0.55);
     const born = P(anchor.x, 0.03, anchor.z, 0, 0.3, -Math.PI / 2);
@@ -329,7 +355,7 @@ export function createMenu(s: Shared): MenuWorld {
   };
 
   const shot = (f: number | null, tall: boolean): Shot => {
-    const l = tall === s.view.tall ? L : layout(tall);
+    const l = tall === s.view.tall ? L : layout(tall, s.view.width);
     if (f === null) return l.plan;
     if (drawingOf(f) >= 0) return l.fieldShot(drawingOf(f));
     const fr = frames.find((x) => x.n === f);
@@ -341,12 +367,20 @@ export function createMenu(s: Shared): MenuWorld {
     origin: (f) => (f === null ? [0, 0, 0] : fieldOrigin(f)),
     place,
     resize: () => {
-      L = layout(s.view.tall);
+      L = layout(s.view.tall, s.view.width);
+      const scale = s.view.tall ? 1.25 : 1;
+      if (scale !== planScale) {
+        planScale = scale;
+        planTex.redraw(planDrawer(names, planScale));
+      }
     },
     dispose: () => textures.forEach((t) => t.dispose()),
     api: {
       setField: (f) => {
         field = f;
+      },
+      setPreview: (f) => {
+        preview = f;
       },
     },
   };

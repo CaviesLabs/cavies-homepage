@@ -165,17 +165,24 @@
 .fieldBreak {
   display: none;
 }
-/* the first frame: every field a press in the frame, under the words, in two groups */
+/* the first frame: one group on the centre line, under the plan: the words, then every field a
+   press, in two groups (the drawing fields, then the other kinds of work), whole inside the frame */
+.stage {
+  --menu-foot: clamp(20px, 3.6vh, 56px);
+}
 .stage[data-menu] .fieldNav {
   top: auto;
   right: auto;
-  left: var(--side);
-  bottom: clamp(28px, 5vh, 48px);
-  max-width: min(1000px, calc(100% - 2 * var(--side)));
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--menu-foot);
+  width: min(1180px, calc(100% - 2 * var(--side)));
+  max-width: none;
 }
 .stage[data-menu] .fieldRow {
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
   overflow: visible;
   padding: 0;
   border: 0;
@@ -190,28 +197,77 @@
   height: 4px;
 }
 .stage[data-menu] .fieldItem {
-  min-height: 46px;
-  padding: 0 20px;
-  border: 1px solid rgba(220, 245, 155, 0.55);
+  min-height: 54px;
+  padding: 0 24px;
+  border: 1.5px solid rgba(220, 245, 155, 0.8);
   border-radius: 999px;
-  background: rgba(6, 5, 7, 0.72);
+  background: rgba(6, 5, 7, 0.78);
   color: var(--stage-text);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
   text-shadow: none;
   transition:
-    background 200ms ease,
+    background 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease,
     color 200ms ease;
+}
+/* the field whose markups the plan shows now */
+.stage[data-menu] .fieldItem[data-glow] {
+  border-color: var(--lime);
+  background: rgba(30, 36, 14, 0.92);
+  color: var(--lime);
+  box-shadow:
+    0 0 0 1px rgba(220, 245, 155, 0.5),
+    0 0 26px rgba(220, 245, 155, 0.32);
 }
 .stage[data-menu] .fieldItem:hover {
   background: var(--lime);
   color: var(--ink);
 }
 .stage[data-menu] .words {
-  bottom: 186px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--menu-foot) + var(--nav-h, 128px) + 26px);
+  width: min(1100px, calc(100% - 2 * var(--side)));
+  text-align: center;
+}
+.stage[data-menu] .small,
+.stage[data-menu] .menuNote {
+  margin-left: auto;
+  margin-right: auto;
+}
+/* a dark fall-off from the words down to the foot, across the frame: nothing of the plan sits under
+   the words or the presses */
+.stage[data-menu] .words[data-shown]::before {
+  inset: -80px calc(50% - 50vw) calc(-1 * (var(--menu-foot) + var(--nav-h, 128px) + 40px));
+  background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.88) 72px, rgba(6, 5, 7, 0.94) 100%);
+}
+/* a field picked, on a wide screen: its markups and pane hold the middle, the words under them on the
+   same centre line */
+@media (min-aspect-ratio: 9/10) {
+  .stage[data-pick] .words {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: var(--menu-foot);
+    width: min(1000px, calc(100% - 2 * var(--side)));
+    text-align: center;
+  }
+  .stage[data-pick] .small,
+  .stage[data-pick] .message {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .stage[data-pick] .examples {
+    justify-items: center;
+  }
+  .stage[data-pick] .words[data-shown]::before {
+    inset: -56px calc(50% - 50vw) calc(-1 * var(--menu-foot) - 20px);
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.84) 52px, rgba(6, 5, 7, 0.9) 100%);
+  }
 }
 
 /* the words: one big serif line bottom left, one small line under it */
@@ -809,6 +865,34 @@
   font-weight: 600;
 }
 
+/* the field's film: its press beside the examples, and the credit and the page under the player */
+.filmPress {
+  border-color: rgba(220, 245, 155, 0.35);
+}
+.filmPress svg {
+  order: -1;
+}
+.filmCredit {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--stage-muted);
+}
+.filmCredit a {
+  color: var(--stage-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.filmCredit a:hover {
+  color: var(--lime);
+}
+.stillFilm {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* reduced motion, no WebGL, no JavaScript */
 .still {
   /* the made-up line is held at the foot of the screen while a still is in view (sticky needs this) */
@@ -956,8 +1040,11 @@
   .fieldItem {
     padding: 0 12px;
   }
+  /* solid behind the menu row and the step and tag under it: nothing of the scene shows behind
+     them; it fades out under the tag */
   .band {
-    height: 150px;
+    height: 160px;
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0.97) 0%, rgba(6, 5, 7, 0.97) 70%, rgba(6, 5, 7, 0) 100%);
   }
   /* the row scrolls: the next field is cut by the edge, under a fade, at either end that has more */
   .fieldRow {
@@ -973,18 +1060,38 @@
   .fieldRow[data-right="true"] {
     --fade-r: 56px;
   }
+  .stage {
+    --menu-foot: 18px;
+  }
   .stage[data-menu] .fieldNav {
-    bottom: 20px;
-    left: var(--side);
-    right: var(--side);
+    left: 50%;
+    right: auto;
+  }
+  .stage[data-menu] .fieldRow {
+    gap: 8px;
   }
   .stage[data-menu] .fieldItem {
-    min-height: 44px;
-    padding: 0 15px;
-    font-size: 15px;
+    min-height: 52px;
+    padding: 0 16px;
   }
   .stage[data-menu] .words {
-    bottom: 250px;
+    bottom: calc(var(--menu-foot) + var(--nav-h, 300px) + 18px);
+  }
+  .stage[data-menu] .big {
+    font-size: 30px;
+  }
+  /* the first frame: the tag beside the mark, so the plan has the room under them, and the band
+     only as deep as they are */
+  .stage[data-menu] .chrome {
+    flex-direction: row;
+    align-items: center;
+  }
+  .stage[data-menu] .band {
+    height: 96px;
+  }
+  .stage[data-menu] .words[data-shown]::before {
+    top: -36px;
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.88) 34px, rgba(6, 5, 7, 0.94) 100%);
   }
   .examples {
     margin-top: 12px;

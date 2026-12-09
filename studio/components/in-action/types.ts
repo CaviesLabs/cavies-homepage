@@ -20,6 +20,8 @@ export type Shot = {
   ap: number;
   /** 1 is full light; the cards dim the frame behind them. */
   dim: number;
+  /** No band at the top to keep clear of (the first frame: the navbar is under the words then). */
+  free?: boolean;
   /** A point the flight into this shot passes near (a swoop), and how high the path arcs. */
   via?: [number, number, number];
   arc?: number;

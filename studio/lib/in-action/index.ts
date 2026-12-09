@@ -90,3 +90,12 @@ export const endCard = {
 };
 
 export const madeUpNote = "Sample data: every name, business, address, number, message and drawing here is made up.";
+
+/** A field's film: a second press beside its examples that opens a film in the stage's player. The
+ * film itself, its poster, its music credit and its page are in lib/workflow-demo.ts. */
+export const fieldFilm = {
+  field: "fire",
+  line: "Watch one job, start to finish (3 min)",
+  mark: "A short film, sample data with made-up names and values",
+  page: "Open the film's page",
+};

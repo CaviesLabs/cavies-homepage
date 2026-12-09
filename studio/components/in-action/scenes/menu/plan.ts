@@ -61,9 +61,13 @@ function wallRect(ctx: Ctx, r: R) {
 /** The plan, its lines in light on a dark sheet. */
 /** The plan; with names false, its lines only: in a field's view the field's markups are the only
  * words on it, so the thread to the field's pane crosses none of the plan's. */
-export const planDrawer = (names: boolean) => (ctx: Ctx, w: number, h: number) => {
-  const txt: typeof write = names ? write : () => {};
+export const planDrawer = (names: boolean, scale = 1) => (ctx: Ctx, w: number, h: number) => {
   const P = LIGHT;
+  // the plan's words in full ink; on a phone, larger (scale), so they read at its size
+  const sized = (f: string) => (scale === 1 ? f : f.replace(/(\d+(?:\.\d+)?)px/, (_, n) => `${Math.round(Number(n) * scale)}px`));
+  const txt: typeof write = names
+    ? (c, s, x, y, f, color, align) => write(c, s, x, y, sized(f), scale !== 1 ? "#fff4e4" : color === P.muted ? P.ink : color, align)
+    : () => {};
   // borders and the title block, as on the elevation
   ctx.strokeStyle = P.ink;
   ctx.lineWidth = 3;
@@ -156,7 +160,8 @@ export const planDrawer = (names: boolean) => (ctx: Ctx, w: number, h: number) =
     ctx.stroke();
     ctx.setLineDash([]);
     // the door's name beside the tip of its swing, clear of the leaf, the arc and the wall
-    txt(ctx, d.id, X(d.b) + 8, y + 30, font(700, 20), P.muted);
+    // the door ids (and the stair's UP) are too small to read at a phone's size: drawn only at full size
+    if (scale === 1) txt(ctx, d.id, X(d.b) + 8, y + 30, font(700, 20), P.ink);
   }
   // the stair: treads and an arrow
   ctx.strokeStyle = P.muted;
@@ -172,7 +177,7 @@ export const planDrawer = (names: boolean) => (ctx: Ctx, w: number, h: number) =
     ctx.lineTo(x, Y(st.y + st.h));
     ctx.stroke();
   }
-  txt(ctx, "UP", X(st.x + st.w / 2), Y(st.y + st.h / 2) + 10, font(700, 22), P.muted, "center");
+  if (scale === 1) txt(ctx, "UP", X(st.x + st.w / 2), Y(st.y + st.h / 2) + 10, font(700, 22), P.ink, "center");
   // fixtures: the WC pan, the basin, the kitchen sink and bench
   ctx.strokeStyle = P.ink;
   ctx.lineWidth = 2.5;
@@ -203,9 +208,11 @@ export const planDrawer = (names: boolean) => (ctx: Ctx, w: number, h: number) =
   txt(ctx, ROOMS.office.name, X(1300), Y(884) + 11, font(800, 30), P.muted, "center");
   txt(ctx, ROOMS.corridor.name, X(5200), Y(4100) + 11, font(800, 30), P.muted, "center");
   txt(ctx, ROOMS.meeting.name, ...at(ROOMS.meeting, 0.88), font(800, 30), P.muted, "center");
-  txt(ctx, ROOMS.kitchen.name, ...at(ROOMS.kitchen, 0.42), font(800, 30), P.muted, "center");
-  txt(ctx, "ACCESSIBLE", X(7990), Y(6950), font(800, 24), P.muted, "center");
-  txt(ctx, "WC", X(7990), Y(7250), font(800, 24), P.muted, "center");
+  // larger on a phone: the kitchen's name lower, clear of its door, and the WC's further from its wall
+  txt(ctx, ROOMS.kitchen.name, ...at(ROOMS.kitchen, scale === 1 ? 0.42 : 0.52), font(800, 30), P.muted, "center");
+  const wcX = X(scale === 1 ? 7990 : 7700);
+  txt(ctx, "ACCESSIBLE", wcX, Y(6950), font(800, 24), P.muted, "center");
+  txt(ctx, "WC", wcX, Y(7250), font(800, 24), P.muted, "center");
   // grid lines A to C, 1 to 3
   ctx.setLineDash([22, 10, 4, 10]);
   ctx.strokeStyle = P.faint;

@@ -37,6 +37,14 @@ export type EngineHandle = {
   /** The menu's handle once it has loaded, else null. */
   menu: () => MenuApi | null;
   setPointer: (x: number, y: number) => void;
+  /** Before a pick: the field whose markups light on the plan (navbar index), or null. */
+  setPreview: (f: number | null) => void;
+  /** The top of the page's words at the menu, as a share of the stage's height: the menu's shots end
+   * above it, so the plan or a field's pane never sits on the words. */
+  setFloor: (share: number) => void;
+  /** The foot of the chrome (the mark's tag and the menu row) and a 12 px gap, as a share of the
+   * stage's height: a subject is fitted below it. */
+  setCeiling: (share: number) => void;
   frame: (dt: number, time: number) => void;
   resize: () => void;
   dispose: () => void;
@@ -90,6 +98,7 @@ export function createEngine(
 
   // ---------- where the visitor is ----------
   let field: number | null = null;
+  let preview: number | null = null;
   /** The open example (its track), or null at the menu. */
   let track: number | null = null;
   let p = 0;
@@ -297,7 +306,7 @@ export function createEngine(
     const [x0, top, x1, y1] = s.rect;
     // the navbar (and, on a phone, the step and the tag under it) take a band at the top: a subject
     // that would reach into it is fitted below it
-    const y0 = top > 0 ? Math.max(top, tall ? 0.12 : 0.08) : top;
+    const y0 = top > 0 && !s.free ? Math.max(top, ceiling ?? (tall ? 0.12 : 0.08)) : top;
     const H = Math.max(s.fit[1] / (y1 - y0), s.fit[0] / ((x1 - x0) * camera.aspect));
     const d = H / (2 * tanH());
     dir.set(Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch));
@@ -309,9 +318,18 @@ export function createEngine(
     out.pos.copy(out.look).addScaledVector(dir, d);
     out.focus = d;
   };
+  /** The top of the page's words at the menu (a share of the height), and a gap above it. */
+  let floor = 1;
+  /** The chrome's foot and a gap (a share of the height), once the stage has measured it. */
+  let ceiling: number | null = null;
+  const menuShot = (): Shot => {
+    const s = menuWorld!.shot(field, tall);
+    const bottom = Math.min(s.rect[3], floor - (tall ? 0.015 : 0.02));
+    return bottom >= s.rect[3] ? s : { ...s, rect: [s.rect[0], s.rect[1], s.rect[2], Math.max(s.rect[1] + 0.2, bottom)] };
+  };
   /** The shot for the track's stop k: 0 is the menu's, for the field picked. */
   const shotAt = (k: number): { shot: Shot; origin: THREE.Vector3 } | null => {
-    if (k <= 0 || track === null) return menuWorld ? { shot: menuWorld.shot(field, tall), origin: menuRoot.position } : null;
+    if (k <= 0 || track === null) return menuWorld ? { shot: menuShot(), origin: menuRoot.position } : null;
     const w = worlds[track];
     return w ? { shot: w.shots(tall)[clamp(k, 0, w.steps + 1)], origin: roots[track].position } : null;
   };
@@ -464,7 +482,10 @@ export function createEngine(
     // The menu shows while the camera is at a field or flying from it; an example's scene shows from
     // the moment the camera leaves for it. The rest are hidden and cost nothing.
     menuRoot.visible = p < 1 - 1e-6;
-    if (menuRoot.visible) menuWorld!.place(dt);
+    if (menuRoot.visible) {
+      menuWorld!.api.setPreview(preview);
+      menuWorld!.place(dt);
+    }
     worlds.forEach((w, i) => {
       const own = i === track && (p > 1e-6 || goal > 0);
       const left = ghost?.i === i && i !== track;
@@ -484,6 +505,9 @@ export function createEngine(
     motes.u.focus.value = focus;
     motes.u.aperture.value = ap;
     motes.u.pxScale.value = height * dpr;
+    // a scene, or a field's pane: no dust in front of what is in focus (the first frame's plan lies on
+    // the floor, and the dust may drift over it)
+    motes.u.clearFront.value = viewing >= 0 || field !== null ? 1 : 0;
     renderer.setRenderTarget(lens.target);
     renderer.clear();
     renderer.render(scene, camera);
@@ -573,6 +597,15 @@ export function createEngine(
     api: (i) => worlds[i]?.api ?? null,
     menu: () => (menuReady && menuWorld && !jobs.some((j) => j.root === menuRoot) ? menuWorld.api : null),
     setPointer: (x, y) => pointer.set(clamp(x, -1, 1), clamp(y, -1, 1)),
+    setPreview: (f) => {
+      preview = f;
+    },
+    setFloor: (share) => {
+      floor = clamp(share, 0.3, 1);
+    },
+    setCeiling: (share) => {
+      ceiling = clamp(share, 0.04, 0.3);
+    },
     frame,
     resize,
     dispose,
