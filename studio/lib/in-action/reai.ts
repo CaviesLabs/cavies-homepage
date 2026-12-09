@@ -1,6 +1,6 @@
 // Scene "Customers get an answer at midnight": its words and its made-up conversation. Reai is the
 // studio's own assistant for property agents, in a trial. Every name, address, price and message here
-// is made up (the agent Ines Varga, the customer Daniel, the listing at 18 Kelvin Rise). What the scene
+// is made up (the agent Ines Halloran, the customer Daniel, the listing at 18 Kelvin Rise). What the scene
 // says of how Reai works is only this: it waits for a burst of messages to end before it answers; it
 // answers from the agent's own listings; prices come only from the listing's own record; questions about
 // commission, discounts, negotiation and legal matters always go to the agent.
@@ -8,7 +8,7 @@ import type { SceneInfo, Stop } from "./index";
 
 export const sceneLine = "Customers get an answer at midnight.";
 
-export const agent = "Ines Varga";
+export const agent = "Ines Halloran";
 export const customer = "Daniel";
 export const clock = "11:47 pm";
 

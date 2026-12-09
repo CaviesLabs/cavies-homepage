@@ -1,5 +1,5 @@
 // Scene "The invoice is ready when it is due": its words and its made-up data. Every name, code,
-// number, amount and date here is made up (Fernhill & Co, its client Marlowby Bakery). The steps: a
+// number, amount and date here is made up (Fernhill & Co, its client Harrowmead Bakery). The steps: a
 // sheet of clients with one row due, the invoice number worked out part by part, the invoice made as a
 // PDF with a Draft row in the register and a draft email, a person's Send, then the register and the
 // sheet updated.
@@ -14,13 +14,13 @@ export const today = "9 Dec 2026";
 /** The sheet of clients: a code, how often, an amount, the next date. One row is due today. */
 export const sheetRows = [
   { code: "HRW", often: "Monthly", amount: "350.00", next: "15 Dec 2026" },
-  { code: "MBY", often: "Monthly", amount: "480.00", next: "9 Dec 2026" },
+  { code: "HMB", often: "Monthly", amount: "480.00", next: "9 Dec 2026" },
   { code: "PNT", often: "Fortnightly", amount: "220.00", next: "16 Dec 2026" },
   { code: "QSL", often: "Monthly", amount: "920.00", next: "2 Jan 2027" },
 ];
 export const due = 1;
 export const nextDate = "9 Jan 2027";
-export const client = { code: "MBY", name: "Marlowby Bakery" };
+export const client = { code: "HMB", name: "Harrowmead Bakery" };
 
 /** The register of invoices: what is already there. The new invoice takes the next number. */
 export const registerRows = [
@@ -30,7 +30,7 @@ export const registerRows = [
 /** The invoice number, part by part, and where each part comes from. */
 export const parts = [
   { text: "FHC", from: "the firm's prefix" },
-  { text: "MBY", from: "the client's code, from the row" },
+  { text: "HMB", from: "the client's code, from the row" },
   { text: "2026", from: "the year, from the date" },
   { text: "12", from: "the month, from the date" },
   { text: "007", from: "the next number in the register" },
@@ -48,14 +48,14 @@ export const sceneSteps: Stop[] = [
   {
     id: "in",
     name: "In: a sheet of clients",
-    text: `A sheet of clients, one row each: a code, how often they are invoiced, an amount and the next date. On ${today} the row for MBY is due, and it glows.`,
+    text: `A sheet of clients, one row each: a code, how often they are invoiced, an amount and the next date. On ${today} the row for HMB is due, and it glows.`,
     say: ["A sheet of ", "clients", ", one row due today."],
-    detail: `Each row: a code, how often, an amount and the next date. MBY is due on ${today}.`,
+    detail: `Each row: a code, how often, an amount and the next date. HMB is due on ${today}.`,
   },
   {
     id: "number",
     name: "Number: worked out part by part",
-    text: `The invoice number is worked out part by part: FHC for the firm, MBY from the row, 2026 and 12 from the date, and 007, the next number in the register. Together: ${invoiceNumber}.`,
+    text: `The invoice number is worked out part by part: FHC for the firm, HMB from the row, 2026 and 12 from the date, and 007, the next number in the register. Together: ${invoiceNumber}.`,
     say: ["Every part of the ", "number", " has a source."],
     detail: "The client's code from the row. The year and month from the date. The next number from the register.",
   },
