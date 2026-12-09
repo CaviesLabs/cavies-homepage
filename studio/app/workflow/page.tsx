@@ -7,11 +7,15 @@ import { Navigation } from "@/components/navigation";
 import { pageMetadata } from "@/lib/seo";
 import {
   workflowFilmLength,
+  workflowFilmSpokenLength,
   workflowFilmPath,
   workflowFilms,
   workflowIndexPath,
 } from "@/lib/workflow-demo";
 import styles from "./list.module.css";
+
+// The list's link preview shows the first card's film (office), not the site's default card.
+const previewFilm = workflowFilms[0];
 
 export const metadata = {
   ...pageMetadata({
@@ -19,6 +23,12 @@ export const metadata = {
     description:
       "Short films of sample jobs in different fields. Each goes from the first entry to a draft email that a person reviews, signs and sends.",
     path: workflowIndexPath,
+    image: {
+      url: previewFilm.socialImage,
+      width: previewFilm.width,
+      height: previewFilm.height,
+      alt: previewFilm.socialAlt,
+    },
   }),
   robots: { index: false, follow: true },
 };
@@ -59,7 +69,7 @@ export default function WorkflowListPage() {
                       alt=""
                       width={film.width}
                       height={film.height}
-                      sizes="(max-width: 700px) calc(100vw - 32px), 640px"
+                      sizes="(max-width: 700px) calc(100vw - 72px), (max-width: 1680px) calc(45.7vw - 60px), 710px"
                       className={styles.poster}
                     />
                   </div>
@@ -67,8 +77,10 @@ export default function WorkflowListPage() {
                     <div className={styles.meta}>
                       <h3 className={styles.field}>{film.field}</h3>
                       <span className={styles.length}>
-                        <span className="visually-hidden">Length </span>
-                        {workflowFilmLength(film)}
+                        <span className="visually-hidden">
+                          Length {workflowFilmSpokenLength(film)}
+                        </span>
+                        <span aria-hidden="true">{workflowFilmLength(film)}</span>
                       </span>
                     </div>
                     <p className={styles.summary}>{film.summary}</p>

@@ -15,6 +15,26 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The last /workflow review rows are closed: 9 December 2026
+
+- **What shipped:** PR #65 merged as `b810a0e` (squash, `land.py`) and deployed to production as version `3487b415-dee6-41c8-9545-a7d6a5ad589a` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `b810a0e` and `deploy-ok` yes. Previous version `7e8beab6-bdb8-40c0-91f2-2ffd8693967e` (the rollback target). `/workflow` now shows the office film's social picture; its card `sizes` match the layout and two columns start at 701 px; the smoke test fetches every card image size; new gate check "workflow film lengths" (`npm run test:workflow`) reads each mp4's length from its header against `seconds`. No words or page structure changed. Four #63 rows fixed in `docs/FEEDBACK.md`.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (28 of 28 on the second run after the deploy, with `NODE_OPTIONS="--no-network-family-autoselection --dns-result-order=ipv4first"`; the first run failed at its first test, the sitemap crawl, and every later test that reads its pages fell with it; its error was not kept). Before the deploy the new `og:image` check failed against production and passed on a local `wrangler dev` of the branch. By hand: the six `/workflow` addresses 200; the home page and `/contact` have the same head tags and links as before; `/contact` still shows "Send enquiry".
+- **Not verified:** which image size a real phone or laptop browser picks; a link preview of `/workflow` in a chat or email app; the 700 px layout in a browser (no picture taken).
+- **Open:** the site's default social card alt still has an em dash (new planned row in `docs/FEEDBACK.md`, site-wide). Open, with the showcase seat: where the `/workflow` pages are linked from. They are live, noindex and linked from nowhere else. Meow, 9 Dec 2026: he plans to revamp the whole site to match the new interactive and showcase direction, so the link is decided in that revamp, not before.
+- **Decisions (mine):** the length is read from the mp4's `mvhd` box in a gate-time unit test rather than with ffprobe, so the check runs anywhere node does (all five readings matched ffprobe). The list's preview picture is the first card's film (office), as the brief said. No reviewer read (no structure change). Models: Opus 5.5 built, gated, merged and deployed; no sub-agents.
+
+---
+
+## Three more workflow films are live, and /workflow lists five: 9 December 2026
+
+- **What shipped:** PR #64 merged as `75dc002` (squash, `land.py`) and deployed to production as version `7e8beab6-bdb8-40c0-91f2-2ffd8693967e` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `75dc002` and `deploy-ok` yes. Previous version `a2bad869-d1be-4f42-bad1-b6058f52b8a3` (the rollback target). Films accepted by Meow on 9 Dec 2026 (bed B): https://cavies.studio/workflow/office (96.5 s, 10,215,384 bytes), /workflow/fire-services (182.8 s, 20,066,767 bytes), /workflow/access (179.6 s, 18,246,989 bytes). `/workflow` lists five cards: Office work, Fire engineering, Fire services, Architectural, Access. Every film page has an "All films" link back to `/workflow`; `/workflow/fire` and `/workflow/architectural` are otherwise the same as before. All noindex, out of the sitemap, linked from nowhere else. Five #63 review rows fixed in `docs/FEEDBACK.md`.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (28 of 28 after the deploy, run with `NODE_OPTIONS="--no-network-family-autoselection --dns-result-order=ipv4first"`: this PC's connects to Cloudflare took about 3 s, and four plain runs each lost one test to a node connect timeout, a different test each time; a node probe lost 9 of 60 plain requests, the home page included). By hand: the six addresses 200; the three new films 200 `video/mp4`, 206 on a range, byte-identical to the masters; the home page and `/contact` the same text, links and head tags as before the deploy; `/contact` still shows "Send enquiry". Pictures: `output/showcase-2026-12/workflow-demo/page/workflow-list-{phone,laptop}.png`, `workflow-{office,access,fire-services}-phone.png`.
+- **Not verified:** any film played to its end on production; playback on an iPhone or in Safari; a screen reader on the cards or the back link.
+- **Open:** three #63 rows still planned in `docs/FEEDBACK.md` (card images not fetched by the smoke test, `/workflow` uses the default social card, `seconds` not checked against the file; card `sizes` breakpoints). The smoke test is flaky from this PC while its connects are slow (above); not changed.
+- **Decisions (mine):** card lengths round down as the player shows them (1:36, 3:02, 2:59). The office page says "in the tools a business already uses"; the other two keep "a practice". The smoke test bans per-field words on each page (office: no trade words; access: no "complies", "passes", "acceptable"; fire services: no "enough", "correct", "sufficient"). No reviewer read (entries on the #63 shape plus one link, as the brief said). Models: Opus 5.5 built, gated, merged and deployed; no sub-agents.
+
+---
+
 ## The architectural workflow film is live, and /workflow is the list: 9 December 2026
 
 - **What shipped:** PR #63 merged as `a4fb623` (squash, `land.py`) and deployed to production as version `a2bad869-d1be-4f42-bad1-b6058f52b8a3` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `a4fb623` and `deploy-ok` yes. Previous version `8a40b2e8-1cca-44a3-935d-75ea0fd584c9` (the rollback target). The architectural film (round 2, bed B, accepted by Meow on 9 Dec 2026; 184.6 s, 21,321,505 bytes) plays at https://cavies.studio/workflow/architectural. `/workflow` is now the list: one card per film (poster, field, one line, length), canonical `/workflow`, no film. Both film pages come from `lib/workflow-demo.ts` through `app/workflow/[film]`: the next film is an entry there. All three addresses are noindex, out of the sitemap and linked from nowhere else.
@@ -903,25 +923,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `cd studio && npm run build:cf`, `npx wrangler dev --port 3217`, `SITE_TEST_URL=http://127.0.0.1:3217 npm run test:smoke` (25 pass); phone and desktop screenshots of the five pages checked by eye.
 
 **Disk:** build output and `node_modules` removed from the worktree `cavies-homepage-wt-otters` before the handoff; the worktree stays until the PR is read.
-
-## Dependencies: Next.js 16.4.6, the audit's fixes, 21 GitHub alerts cleared: 26 November 2026
-
-**What shipped**
-- Meow asked (26 Nov) for the alerts GitHub reports to be looked at and fixed. PR #49 (`d872bc2`, merged as `16ff97f`): `next` 16.3.4 to 16.4.6 and `eslint-config-next` to match, plus `npm audit fix` (brace-expansion, minimatch, source-map-js, zod, the typescript-eslint chain; also ignore and semver). `npm audit`: 11 to 0. All 21 of GitHub's open alerts are at or above their first patched version (17 were Next.js).
-- How exposed the live site was: little. It is a static export plus one hand-written Worker, with no Next.js server, image optimisation API, server actions or `use cache`. A clean-up, not an incident.
-- Deployed: production `b7d1d9ee-7562-4444-a888-b5ea2043bf98` (after `gate.py run --full` on `16ff97f`). Previous version `f4554a91-1dda-4671-9151-44814ce359b9`.
-- Supervisor (Haiku) then reviewer (Opus 5.5): nothing blocking. The reviewer compared the new build with a 16.3.4 build: same 2,073 files, identical head tags, JSON-LD, image attributes, robots, sitemap, headers and redirects.
-
-**Decisions (mine)**
-- Took four releases under a week old (ignore, typescript-eslint, brace-expansion, source-map-js): build-time or dev-only, no install scripts, hashes match the registry.
-
-**Open**
-- A `wrangler dev --port 3100` started from the main checkout on 24 Nov at 20:38 is still running (root process 81444) and holds the port the smoke test uses by default. Not mine, so not stopped. Until it is, run the smoke test with `SITE_TEST_URL` on another port.
-- 16.4 writes the route prefetch files in a new format: a tab that was open across the deploy may do one full page load on its next in-app navigation.
-
-**How to verify**
-- `cd studio && npm audit` reads 0. GitHub's Dependabot page shows the alerts as fixed once it has rescanned main.
-- After the deploy: `/`, `/contact`, `/work`, `/playable-ads`, `/games/oddly-orderly`, `/privacy`, `/sitemap.xml`, `/robots.txt` answer 200; `/games` 302; `/work/` 308; an unknown path 404 with noindex; the four security headers are present; a `/_next/static` file is `immutable`; `GET /api/enquiry` 405. In a browser, Home to Work to Contact by the in-page links: 19 prefetch files fetched, no failed request, no console error. No enquiry was sent.
-
-**Disk:** removed the worktree `cavies-homepage-wt-deps` with its `node_modules`, `.next` and `out`. Left: nothing.
 

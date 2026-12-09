@@ -1,5 +1,8 @@
-/* /workflow: the list of films. Phone first: one card per row, two from 700px. The heading matches
-   the film pages (page.module.css). Each poster is shown whole at 16:9 on the same paper stage. */
+/* /workflow: the list of films. Phone first: one card per row, two from 701px, where globals.css
+   ends the phone padding (.section-shell is 24px a side up to 700px, 4.3vw after, 1680px at most).
+   The heading matches the film pages (page.module.css). Each poster is shown whole at 16:9 on the
+   same paper stage. The cards' image `sizes` in page.tsx follows these numbers: phone 100vw - 48px
+   of padding - 24px of stage; two columns (91.4vw - 40px gap) / 2 - 40px of stage. */
 
 .hero {
   padding-block: 52px 32px;
@@ -103,7 +106,7 @@
   outline-offset: 6px;
 }
 
-@media (min-width: 700px) {
+@media (min-width: 701px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 56px 40px;

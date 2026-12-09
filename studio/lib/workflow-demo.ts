@@ -42,7 +42,52 @@ export type WorkflowFilm = {
   chapters: { title: string; description: string }[];
 };
 
+// The list shows the films in this order.
 export const workflowFilms: WorkflowFilm[] = [
+  {
+    slug: "office",
+    field: "Office work",
+    summary:
+      "From one enquiry to a quote, a service agreement, a plan comparison and a drafted section.",
+    src: "/showcase/workflow-demo-office.mp4",
+    poster: "/showcase/workflow-demo-office-poster.webp",
+    socialImage: "/showcase/workflow-demo-office-og.jpg",
+    width: 1920,
+    height: 1080,
+    seconds: 96,
+    label: "One job, start to finish: the office workflow demo film",
+    socialAlt: "One job, start to finish: a still from the office workflow demo film",
+    title: "One office job, start to finish",
+    description:
+      "A short film of one sample enquiry going from a register entry to a quote, a service agreement, a plan comparison and a draft email. A person reviews, signs and sends.",
+    lead: "An enquiry goes from a single entry in a register to a quote, a service agreement, a plan comparison and a draft email, in the tools a business already uses. A person reviews, signs and sends. This example is a service business quoting a customer, on sample data, with made-up names and values.",
+    chapters: [
+      {
+        title: "The register",
+        description:
+          "An enquiry is entered once, as one row: twelve facts that every document repeats. It can live in the tools you already use, or in a system built for you.",
+      },
+      {
+        title: "The quote and the agreement",
+        description: "The quote fills from that row. So does the agreement.",
+      },
+      {
+        title: "The plan comparison",
+        description:
+          "Inputs in one place. Checks built in: a missing input stops the result. A table and a paragraph, ready for the agreement.",
+      },
+      {
+        title: "A drafted section",
+        description:
+          "An AI model drafts a section from the enquiry and lists what the account manager must decide. The model is your choice, or one you host.",
+      },
+      {
+        title: "The draft email",
+        description:
+          "It all lands as a draft email, files attached. A person reviews, signs and sends.",
+      },
+    ],
+  },
   {
     slug: "fire",
     field: "Fire engineering",
@@ -85,6 +130,57 @@ export const workflowFilms: WorkflowFilm[] = [
         title: "A drafted section",
         description:
           "An AI model drafts one section of the report from the brief and lists what the engineer must decide. The model is your choice, or one you host.",
+      },
+      {
+        title: "The draft email",
+        description:
+          "It all lands as a draft email, files attached. A person reviews, signs and sends.",
+      },
+    ],
+  },
+  {
+    slug: "fire-services",
+    field: "Fire services",
+    summary:
+      "Marked-up layouts become a device schedule, zone by zone, beside the fee proposal and the report.",
+    src: "/showcase/workflow-demo-fire-services.mp4",
+    poster: "/showcase/workflow-demo-fire-services-poster.webp",
+    socialImage: "/showcase/workflow-demo-fire-services-og.jpg",
+    width: 1920,
+    height: 1080,
+    seconds: 182,
+    label: "One job, start to finish: the fire services workflow demo film",
+    socialAlt:
+      "One job, start to finish: a still from the fire services workflow demo film",
+    title: "One fire services job, start to finish",
+    description:
+      "A short film of one sample job going from a drawing to a fee proposal, a report, a count sheet, a device schedule and a draft email. A person reviews, signs and sends.",
+    lead: "A drawing comes in. The job goes from a single entry in a register to a fee proposal, a report, a count sheet, a device schedule and a draft email, in the tools a practice already uses. A person reviews, signs and sends. This example is a device schedule counted off sample layouts, with made-up names and values. It counts, groups and compares with the designer's own list.",
+    chapters: [
+      {
+        title: "The register",
+        description:
+          "A drawing comes in. The job is entered once, as one row: twelve facts that every document repeats. It can live in the tools you already use, or in a system built for you.",
+      },
+      {
+        title: "The proposal and the report",
+        description:
+          "The fee proposal fills from that row. So does the report: title page, headers, numbers.",
+      },
+      {
+        title: "The count sheet",
+        description:
+          "Inputs in one place. Checks built in: a missing count stops the totals. A table and a paragraph, ready for the report.",
+      },
+      {
+        title: "The schedule",
+        description:
+          "The marked-up drawing becomes a schedule, zone by zone. Click a row to see it on the drawing. Type your own count, and it shows where they differ. An incomplete mark is stopped, never guessed.",
+      },
+      {
+        title: "A drafted section",
+        description:
+          "An AI model drafts one section from the brief and lists what the designer must decide. The model is your choice, or one you host.",
       },
       {
         title: "The draft email",
@@ -144,6 +240,57 @@ export const workflowFilms: WorkflowFilm[] = [
       },
     ],
   },
+  {
+    slug: "access",
+    field: "Access",
+    summary:
+      "A marked-up drawing becomes a schedule of doors and ramps, beside the fee proposal and the report.",
+    src: "/showcase/workflow-demo-access.mp4",
+    poster: "/showcase/workflow-demo-access-poster.webp",
+    socialImage: "/showcase/workflow-demo-access-og.jpg",
+    width: 1920,
+    height: 1080,
+    seconds: 179,
+    label: "One job, start to finish: the access workflow demo film",
+    socialAlt:
+      "One job, start to finish: a still from the access workflow demo film",
+    title: "One access job, start to finish",
+    description:
+      "A short film of one sample job going from a drawing to a fee proposal, a report, a calculation, a door and ramp schedule and a draft email. A person reviews, signs and sends.",
+    lead: "A drawing comes in. The job goes from a single entry in a register to a fee proposal, a report, a calculation, a door and ramp schedule and a draft email, in the tools a practice already uses. A person reviews, signs and sends. This example is a review of doors and ramps on a sample drawing, with made-up names and values. The limits are typed in by the consultant.",
+    chapters: [
+      {
+        title: "The register",
+        description:
+          "A drawing comes in. The job is entered once, as one row: twelve facts that every document repeats. It can live in the tools you already use, or in a system built for you.",
+      },
+      {
+        title: "The proposal and the report",
+        description:
+          "The fee proposal fills from that row. So does the report: title page, headers, numbers.",
+      },
+      {
+        title: "The calculation",
+        description:
+          "Inputs in one place. Checks built in: a missing input stops the result. A table and a paragraph, ready for the report.",
+      },
+      {
+        title: "The schedule",
+        description:
+          "The marked-up drawing becomes a schedule. You enter the limits. It does the sums. Click a row to see it on the drawing. An incomplete mark is stopped, never guessed.",
+      },
+      {
+        title: "A drafted section",
+        description:
+          "An AI model drafts one section from the brief and lists what the consultant must decide. The model is your choice, or one you host.",
+      },
+      {
+        title: "The draft email",
+        description:
+          "It all lands as a draft email, files attached. A person reviews, signs and sends.",
+      },
+    ],
+  },
 ];
 
 export const workflowFilmPath = (film: WorkflowFilm) =>
@@ -152,9 +299,16 @@ export const workflowFilmPath = (film: WorkflowFilm) =>
 export const workflowFilmBySlug = (slug: string) =>
   workflowFilms.find((film) => film.slug === slug);
 
-/** A film's length as the card shows it, such as "2:51". */
+/** A film's length as the card shows it, such as "2:50". */
 export const workflowFilmLength = (film: WorkflowFilm) =>
   `${Math.floor(film.seconds / 60)}:${String(film.seconds % 60).padStart(2, "0")}`;
+
+/** The same length in words, for screen readers, such as "2 minutes 50 seconds". */
+export const workflowFilmSpokenLength = (film: WorkflowFilm) => {
+  const minutes = Math.floor(film.seconds / 60);
+  const seconds = film.seconds % 60;
+  return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+};
 
 /** The music under every film, credited under the player as its CC BY 4.0 licence asks. */
 export const workflowDemoMusic = {

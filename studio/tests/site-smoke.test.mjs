@@ -1154,9 +1154,19 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
 
 // The workflow films (lib/workflow-demo.ts): each film's page at /workflow/<slug>, and /workflow, the list
 // that links to them. All are noindex, out of the sitemap and linked from nowhere else; each gives its own
-// address as canonical. Each film page plays its own film on request and no other.
-const workflowFilms = ["fire", "architectural"].map((slug) => ({
+// address as canonical. Each film page plays its own film on request and no other, and links back to the
+// list. Films are named here by hand, in the list's order; `/workflow` must link to these and no others.
+// No page names a product; `banned` holds the words each field's page must never use.
+const workflowProducts = /\b(Excel|Word|Outlook|Claude|GPT|Gemini|DeepSeek|PDF|Acrobat|Bluebeam|AutoCAD|Revit)\b|\u2014/;
+const workflowFilms = [
+  { slug: "office", banned: /fire|engineer|designer|drawing|report/i },
+  { slug: "fire", banned: null },
+  { slug: "fire-services", banned: /enough|correct|sufficient|adequate|complian|engineer|consultant/i },
+  { slug: "architectural", banned: /fire|engineer/i },
+  { slug: "access", banned: /compl(y|ies|iant|iance)|passes|acceptable|fire|engineer/i },
+].map(({ slug, banned }) => ({
   path: `/workflow/${slug}`,
+  banned,
   film: `/showcase/workflow-demo-${slug}.mp4`,
   poster: `/showcase/workflow-demo-${slug}-poster.webp`,
   social: `/showcase/workflow-demo-${slug}-og.jpg`,
@@ -1166,7 +1176,7 @@ const workflowSitemap = async () => {
   assert.equal(response.status, 200);
   return response.text();
 };
-for (const { path, film, poster, social } of workflowFilms) {
+for (const { path, banned, film, poster, social } of workflowFilms) {
   await test(`${path} is noindex, out of the sitemap, and plays its own film on request`, async () => {
     const response = await request(path);
     assert.equal(response.status, 200);
@@ -1186,7 +1196,12 @@ for (const { path, film, poster, social } of workflowFilms) {
     }
     assert.ok(!html.includes("/showcase/workflow-demo.mp4"), "not the stand-in film");
     assert.ok(html.includes('href="/contact"'), "links the enquiry form");
+    assert.ok(html.includes('href="/workflow"'), "links back to the list");
     assert.ok(html.includes('href="https://creativecommons.org/licenses/by/4.0/"'), "music licence linked");
+    const words = textOf(html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "");
+    assert.ok(words.length > 0, "page text");
+    assert.doesNotMatch(words, workflowProducts, "names no product, no em dash");
+    if (banned) assert.doesNotMatch(words, banned, "no word from another field");
     const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
     assert.equal(canonical, `${canonicalOrigin}${path}`, "canonical");
     const ogImage = html.match(/<meta property="og:image" content="([^"]*)"/)?.[1];
@@ -1208,8 +1223,32 @@ await test("/workflow lists the films, links to each page, plays nothing, and is
   for (const { path } of workflowFilms) {
     assert.ok(html.includes(`href="${path}"`), `links ${path}`);
   }
+  const linked = new Set([...html.matchAll(/href="(\/workflow\/[^"]*)"/g)].map((match) => match[1]));
+  assert.deepEqual([...linked].sort(), workflowFilms.map(({ path }) => path).sort(), "links these films and no others");
   const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
   assert.equal(canonical, `${canonicalOrigin}/workflow`, "canonical");
+  // The list's link preview is the first card's film picture (office), not the site's default card.
+  const listSocial = `${canonicalOrigin}${workflowFilms[0].social}`;
+  assert.equal(html.match(/<meta property="og:image" content="([^"]*)"/)?.[1], listSocial, "og:image");
+  assert.equal(html.match(/<meta name="twitter:image" content="([^"]*)"/)?.[1], listSocial, "twitter:image");
+  // Each card's poster, in every size the browser may pick from its srcset.
+  const images = html.match(/<img[^>]*>/g) ?? [];
+  for (const { poster } of workflowFilms) {
+    const name = poster.replace(/^\/showcase\//, "").replace(/\.[a-z]+$/, "");
+    const tag = images.find((image) => image.includes(`/_img/showcase/${name}-`));
+    assert.ok(tag, `a card shows ${poster}`);
+    const srcset = attribute(tag, "srcSet") || attribute(tag, "srcset") || "";
+    const urls = new Set([attribute(tag, "src"), ...srcset.split(",").map((entry) => entry.trim().split(/\s+/)[0])]);
+    urls.delete("");
+    urls.delete(undefined);
+    assert.ok(urls.size > 1, `${poster} has a srcset`);
+    for (const url of urls) {
+      const image = await request(url.replaceAll("&amp;", "&"));
+      assert.equal(image.status, 200, url);
+      assert.match(image.headers.get("content-type") ?? "", /^image\//, url);
+      await image.arrayBuffer();
+    }
+  }
   assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
 });
 
@@ -1231,9 +1270,11 @@ await test("the workflow film files are served, and the home page links to none 
 });
 
 await test("missing routes are real noindex 404s", async () => {
-  const response = await request("/this-page-does-not-exist");
-  assert.equal(response.status, 404);
-  assert.ok((await response.text()).includes('content="noindex"'));
+  for (const path of ["/this-page-does-not-exist", "/workflow/no-such-film"]) {
+    const response = await request(path);
+    assert.equal(response.status, 404, path);
+    assert.ok((await response.text()).includes('content="noindex"'), path);
+  }
 });
 
 await test("robots retains the canonical sitemap", async () => {
