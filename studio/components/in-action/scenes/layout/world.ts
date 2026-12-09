@@ -15,6 +15,8 @@ import { rrPlane, tw } from "../../kit";
 import type { Shared, Shot, World } from "../../types";
 import { AMBER, E, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
 import {
+  CROP,
+  CROP_PX,
   INSET_PX,
   PAPER_PX,
   SHEET_PX,
@@ -58,6 +60,11 @@ const SHEET = P(0, SH / 2 + 0.25, 0);
 const IW = 2.4;
 const IH = IW * (INSET_PX.h / INSET_PX.w);
 const INSET_AT = P(0, 2.1, 1.0, 0);
+/** On a phone, from In to Checked: the sheet's east end as a pane of its own, lying where that part of the
+ * sheet lies, so no word is cut by the phone's edge (the whole sheet is wider than the phone). */
+const CROPW = CROP_PX.w / PPM;
+const CROPH = CROP_PX.h / PPM;
+const CROP_AT = P(SHEET.x + ((CROP[0] + CROP[2]) / 2 / SHEET_PX.w - 0.5) * SW, SHEET.y + (0.5 - (CROP[1] + CROP[3]) / 2 / SHEET_PX.h) * SH, SHEET.z + 0.002, 0);
 
 /** A shot on a part of the sheet, given in canvas px: [x0, y0, x1, y1]. */
 function onSheet(part: [number, number, number, number], rect: Shot["rect"], o: Partial<Shot> = {}): Shot {
@@ -115,10 +122,10 @@ function layout(tall: boolean) {
     back,
     shots: [
       { at: [0, 1.6, 0], yaw: 0.25, pitch: 0.2, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-      // In: the title block and the east end of the room
-      onSheet([1180, 0, 2170, 1310], [0.03, 0.14, 0.97, 0.65], { ap: 0.02 }),
-      onSheet([1060, 0, 2040, 1340], [0.03, 0.14, 0.97, 0.725], { arc: 0.3 }),
-      onSheet([1040, 60, 2040, 1010], [0.03, 0.14, 0.97, 0.6], { arc: 0.2 }),
+      // In, Placed and Checked: the sheet's east end with the whole title block, as its own pane (CROP)
+      onSheet(CROP, [0.03, 0.14, 0.97, 0.66], { ap: 0.02 }),
+      onSheet(CROP, [0.03, 0.14, 0.97, 0.7], { arc: 0.3 }),
+      onSheet(CROP, [0.03, 0.14, 0.97, 0.66], { arc: 0.2 }),
       // the question's card is tall on a phone: the sheet stays above it
       on(INSET_AT, IW, IH, [0.03, 0.17, 0.97, 0.43], { ap: 0.02, arc: 0.2 }),
       on(front, PW, PH, [0.03, 0.12, 0.97, 0.64], { ap: 0.05, arc: 0.4 }),
@@ -144,6 +151,8 @@ export function createWorld(s: Shared): World<LayoutApi> {
   const sheet = glassPane(s, sheetTex, SW, SH, 0.04);
   const insetTex = tex(INSET_PX.w, INSET_PX.h, drawInset({ ...st }));
   const insetPane = glassPane(s, insetTex, IW, IH, 0.05);
+  const cropTex = tex(CROP_PX.w, CROP_PX.h, drawInset({ ...st }, CROP));
+  const cropPane = glassPane(s, cropTex, CROPW, CROPH, 0.04);
 
   // ---------- Out: the set as paper ----------
   const paper = (draw: Parameters<Shared["tex"]>[2]) => {
@@ -178,7 +187,10 @@ export function createWorld(s: Shared): World<LayoutApi> {
     if (key !== drawnKey) {
       drawnKey = key;
       sheetTex.redraw(drawSheet({ ...st }));
-      if (s.view.tall) insetTex.redraw(drawInset({ ...st }));
+      if (s.view.tall) {
+        insetTex.redraw(drawInset({ ...st }));
+        cropTex.redraw(drawInset({ ...st }, CROP));
+      }
     }
 
     // ---------- the sheet: In to Your step ----------
@@ -197,10 +209,22 @@ export function createWorld(s: Shared): World<LayoutApi> {
       now,
       seed: 2,
     });
+    // on a phone the crop stands in for the whole sheet until the inset takes over
+    const tall = s.view.tall;
+    apply(cropPane.g, mix({ ...CROP_AT, y: CROP_AT.y - 0.6, z: CROP_AT.z - 1.2, s: 0.9 }, CROP_AT, kIn));
+    lightPane(cropPane, {
+      fade: end,
+      gain: (p < 4.3 ? 1 : 0.18) * end,
+      opacity: tall ? seg(p, 0.05, 0.35) * (1 - kInset) : 0,
+      rim: failing ? WINE : p > 2.8 && answer === "move" ? LIME : AMBER,
+      rimK: 0.4 + (failing ? 0.3 : 0) + Math.exp(-answered * 3) * 0.8,
+      now,
+      seed: 3,
+    });
     lightPane(sheet, {
       fade: end,
       gain: (p < 4.3 ? 1 : 0.18) * end,
-      opacity: seg(p, 0.05, 0.35) * (1 - kInset),
+      opacity: tall ? 0 : seg(p, 0.05, 0.35) * (1 - kInset),
       rim: failing ? WINE : p > 2.8 && answer === "move" ? LIME : AMBER,
       rimK: 0.4 + (failing ? 0.3 : 0) + Math.exp(-answered * 3) * 0.8,
       now,
@@ -240,6 +264,8 @@ export function createWorld(s: Shared): World<LayoutApi> {
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize: () => {
       L = layout(s.view.tall);
+      // the phone's crop and inset are drawn only on a phone: draw them again on the next frame
+      drawnKey = "";
     },
     place,
     dispose: () => {},

@@ -77,10 +77,12 @@ const INK: Pal = {
   label: C.white,
 };
 
-/** A value on a gap in its line: an opaque box behind it, so no line runs through a word. */
+/** A value on a gap in its line: an opaque box behind it, so no line runs through a word. In a part of the
+ * sheet that leaves the value out, it draws nothing and returns 0 (its mark is left out too). */
 function value(ctx: Ctx, s: string, x: number, y: number, size: number, color: string, pal: Pal) {
   ctx.font = font(800, size);
   const w = ctx.measureText(s).width + 18;
+  if (inset && (x - w / 2 < inset[0] + 4 || x + w / 2 > inset[2] - 4 || y - size * 0.78 < inset[1] + 4 || y + size * 0.72 > inset[3] - 4)) return 0;
   ctx.fillStyle = pal.label;
   rr(ctx, x - w / 2, y - size * 0.78, w, size * 1.5, 8);
   ctx.fill();
@@ -109,6 +111,7 @@ function dim(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, s: string
   const mx = (x0 + x1) / 2;
   const my = (y0 + y1) / 2;
   const w = value(ctx, s, mx, my, size, mark === "bad" ? pal.bad : color, pal);
+  if (!w) return;
   if (mark === "ok") tick(ctx, mx + w / 2 + 20, my - 2, 14, pal.ok, 5);
   if (mark === "bad") {
     ctx.strokeStyle = pal.bad;
@@ -282,11 +285,16 @@ function checkLine(c: Check): [number, number, number, number] {
 /** The part of the sheet round S-06 a phone shows at Your step, as its own pane. */
 export const INSET: [number, number, number, number] = [1240, 560, 2140, 940];
 export const INSET_PX = { w: INSET[2] - INSET[0], h: INSET[3] - INSET[1] };
-export function drawInset(st: SheetState) {
+/** The part a phone shows from In to Checked: the room's east end and the whole title block, as its own
+ * pane, so no word is cut by the phone's edge (a word not wholly inside is left out; the rule is wrapped
+ * to fit, in a band of its own above the sheet, clear of the pane's lit rim). */
+export const CROP: [number, number, number, number] = [1000, -70, 2172, 1320];
+export const CROP_PX = { w: CROP[2] - CROP[0], h: CROP[3] - CROP[1] };
+export function drawInset(st: SheetState, part: [number, number, number, number] = INSET) {
   return (ctx: Ctx) => {
-    inset = INSET;
+    inset = part;
     ctx.save();
-    ctx.translate(-INSET[0], -INSET[1]);
+    ctx.translate(-part[0], -part[1]);
     try {
       drawSheet(st)(ctx, SHEET_PX.w, SHEET_PX.h);
     } finally {
@@ -301,13 +309,21 @@ export function drawSheet(st: SheetState, ink = false) {
     const pal = ink ? INK : LIGHT;
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = pal.faint;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(30, 30, w - 60, h - 60);
+    // the sheet's border (a part of the sheet on its own pane has the pane's rim instead)
+    if (!inset) {
+      ctx.strokeStyle = pal.faint;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(30, 30, w - 60, h - 60);
+    }
     drawRoom(ctx, pal);
     drawTitle(ctx, w, h, pal, `${project.plan} rev ${project.rev}`, project.sheet);
     // the sample rule, above the room, once the checks start
-    if (st.checked > 0) txt(ctx, ruleText, 64, 112, font(800, 40), pal.ok);
+    if (st.checked > 0) {
+      if (inset && inset[1] < 0)
+        // a part of the sheet that holds its top: the rule wrapped to the part's width, above the room
+        wrap(ctx, ruleText, font(800, 40), inset[2] - inset[0] - 48).forEach((l, k) => txt(ctx, l, inset![0] + 24, 30 + k * 46, font(800, 40), pal.ok));
+      else txt(ctx, ruleText, 64, 112, font(800, 40), pal.ok);
+    }
     const s6x = st.s6x;
     // the checks: lime ticks along the dimensions; one fails, in wine
     const list = checks(s6x);

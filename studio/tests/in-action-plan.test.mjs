@@ -2,14 +2,14 @@
 // word's box and every line on it are known. This draws the plan again at every state the scene can show, for
 // each answer (none yet, move the head, keep it with a note) and as the head slides, and holds it to one rule:
 // no word touches another word, no line or shape runs through a word, and nothing is drawn over a word.
-// The phone's inset of the plan is held to the same rule.
+// The phone's two parts of the plan (its crop and its inset) are held to the same rule.
 //   node --experimental-strip-types --test tests/in-action-plan.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import "./ts-hooks.mjs";
 import { Replay } from "./canvas-replay.mjs";
 
-const { drawSheet, drawInset, SHEET_PX, INSET_PX, sheetKey } = await import("../components/in-action/scenes/layout/textures.ts");
+const { drawSheet, drawInset, SHEET_PX, INSET_PX, CROP, CROP_PX, sheetKey } = await import("../components/in-action/scenes/layout/textures.ts");
 const { heads, followed, movedTo } = await import("../lib/in-action/layout.ts");
 
 /** Every sheet state the scene draws, as world.ts works it out from p, for one answer and one place of S-06. */
@@ -41,6 +41,7 @@ test("the plan's states are many", () => {
 for (const [name, draw, size] of [
   ["the plan", (st) => drawSheet(st), SHEET_PX],
   ["the phone's inset", (st) => drawInset(st), INSET_PX],
+  ["the phone's crop", (st) => drawInset(st, CROP), CROP_PX],
 ]) {
   test(`${name}: no word touches a word, a line or a shape, at every step and with either answer`, () => {
     const faults = [];
