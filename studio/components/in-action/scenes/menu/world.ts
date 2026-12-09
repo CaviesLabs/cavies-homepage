@@ -17,6 +17,7 @@ import { fieldOrigin } from "./places";
 import {
   EXAMPLE_PX,
   FIELD_PX,
+  FIELD_TALL_PX,
   MARKS_SCALE,
   PLAN_PX,
   drawExamplePane,
@@ -51,8 +52,12 @@ export type MenuModule = { createMenu: (s: Shared) => MenuWorld };
 // ---------- sizes, in metres of the world ----------
 const PLW = 12;
 const PLH = PLW * (PLAN_PX.h / PLAN_PX.w);
-const FW = 2.1; // a drawing field's pane
-const FH = FW * (FIELD_PX.h / FIELD_PX.w);
+const FW_WIDE = 2.1; // a drawing field's pane
+const FH_WIDE = FW_WIDE * (FIELD_PX.h / FIELD_PX.w);
+// on a phone the pane is wide and short (FIELD_TALL_PX), so the field's examples have room under it
+const FW_TALL = 2.5;
+const FH_TALL = FW_TALL * (FIELD_TALL_PX.h / FIELD_TALL_PX.w);
+const paneSize = (tall: boolean) => (tall ? [FW_TALL, FH_TALL] : [FW_WIDE, FH_WIDE]);
 const EW = 2.4; // an example's pane in a kind of work's frame
 const EH = EW * (EXAMPLE_PX.h / EXAMPLE_PX.w);
 const ROW_GAP = 0.5;
@@ -104,7 +109,7 @@ function layout(tall: boolean, width: number) {
     // 5.5 px). It is placed in the screen's terms: its top a gap under the markups, then brought toward the
     // camera until its foot is clear of the floor.
     if (tall) {
-      const c = sp.clone().addScaledVector(up, -(FH * TALL_S) / 2 - mark[1] - 0.45).addScaledVector(dir, 3.1);
+      const c = sp.clone().addScaledVector(up, -(paneSize(true)[1] * TALL_S) / 2 - mark[1] - 0.45).addScaledVector(dir, 3.1);
       return P(clamp(c.x, -3.4, 1.0), c.y, c.z, yaw, TALL_S, -pitch);
     }
     return P(sp.x + 3.3, 1.4, Math.min(5.9, sp.z + 4.2), yaw, 1.3, -pitch);
@@ -118,8 +123,8 @@ function layout(tall: boolean, width: number) {
     const k = 1 / (1 - along / 12); // a little perspective: far things look smaller
     const sx = rel.dot(right) * k;
     const sy = rel.dot(up) * k;
-    const fw = FW * pane.s;
-    const fh = FH * pane.s;
+    const fw = paneSize(tall)[0] * pane.s;
+    const fh = paneSize(tall)[1] * pane.s;
     const x0 = Math.min(-fw / 2, sx - mark[0]);
     const x1 = Math.max(fw / 2, sx + mark[0]);
     const y0 = Math.min(-fh / 2, sy - mark[1]);
@@ -207,12 +212,19 @@ export function createMenu(s: Shared): MenuWorld {
   fieldPool.renderOrder = 3;
   root.add(fieldPool);
   const fieldTex = tex(FIELD_PX.w, FIELD_PX.h, drawFieldPane(0));
-  const fieldMat = glassMaterial(fieldTex, FW, FH);
+  const fieldMat = glassMaterial(fieldTex, FW_WIDE, FH_WIDE);
   const fieldPane = new THREE.Group();
-  const fieldFace = new THREE.Mesh(rrPlane(FW, FH, 0.07), fieldMat);
+  const fieldFace = new THREE.Mesh(rrPlane(FW_WIDE, FH_WIDE, 0.07), fieldMat);
   fieldFace.name = "field-pane"; // the layout check reads it
   fieldFace.renderOrder = 4.5;
   fieldPane.add(fieldFace);
+  // the phone's pane: one of the two shows, by the screen's shape
+  const fieldTallTex = tex(FIELD_TALL_PX.w, FIELD_TALL_PX.h, drawFieldPane(0, true));
+  const fieldTallMat = glassMaterial(fieldTallTex, FW_TALL, FH_TALL);
+  const fieldTallFace = new THREE.Mesh(rrPlane(FW_TALL, FH_TALL, 0.07), fieldTallMat);
+  fieldTallFace.name = "field-pane";
+  fieldTallFace.renderOrder = 4.5;
+  fieldPane.add(fieldTallFace);
   root.add(fieldPane);
   const fieldThread = threadMesh();
   root.add(fieldThread.mesh);
@@ -288,12 +300,14 @@ export function createMenu(s: Shared): MenuWorld {
       drawn = d;
       swapAt = first ? -10 : now;
       fieldTex.redraw(drawFieldPane(d));
+      fieldTallTex.redraw(drawFieldPane(d, true));
     }
     const kL = 1 - Math.exp(-dt * 7);
     fieldLayers.forEach((layer, n) => {
       layer.k = lerp(layer.k, lit >= 0 && n === layerOn ? 1 : 0, kL);
-      // on a phone, with the pane up, a little less: their small values stay clear of the bloom
-      const g = (s.view.tall && d >= 0 ? 1.8 : 2.5) * layer.k;
+      // on a phone, with the pane up, less: their small values stay clear of the bloom (1.8 left Acoustic's
+      // 3380 at 4.5:1 once the short pane brought the plan nearer)
+      const g = (s.view.tall && d >= 0 ? 1.5 : 2.5) * layer.k;
       (layer.m.material as THREE.MeshBasicMaterial).color.setRGB(g, g * 0.92, g * 0.82);
       layer.m.visible = g > 0.01;
     });
@@ -322,15 +336,19 @@ export function createMenu(s: Shared): MenuWorld {
     pose.y -= (1 - E.out(kNew)) * 0.25;
     apply(fieldPane, pose);
     fieldPane.visible = kPane > 0.001;
-    const fu = fieldMat.uniforms;
-    fu.opacity.value = seg(kPane, 0, 0.3);
-    fu.gain.value = 1.25 * E.io(seg(since, 0.12, 0.5));
-    fu.rimK.value = 0.6 + (1 - kNew) * 0.8;
-    (fu.rim.value as THREE.Color).copy(AMBER);
-    fu.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + 0.7);
+    const tall = s.view.tall;
+    fieldFace.visible = !tall;
+    fieldTallFace.visible = tall;
+    for (const fu of [fieldMat.uniforms, fieldTallMat.uniforms]) {
+      fu.opacity.value = seg(kPane, 0, 0.3);
+      fu.gain.value = 1.25 * E.io(seg(since, 0.12, 0.5));
+      fu.rimK.value = 0.6 + (1 - kNew) * 0.8;
+      (fu.rim.value as THREE.Color).copy(AMBER);
+      fu.glint.value = 0.5 + 0.45 * Math.sin(now * 0.3 + 0.7);
+    }
     // its thread, from the field's markups to the pane's edge that faces them (its top on the phone,
     // its left on the laptop), never across the pane's face
-    const tall = s.view.tall;
+    const [FW, FH] = paneSize(tall);
     paneFoot
       .set(tall ? 0 : -FW / 2, tall ? FH / 2 : FH * 0.3, 0)
       .applyQuaternion(q.setFromEuler(fieldPane.rotation))

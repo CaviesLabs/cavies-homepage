@@ -528,8 +528,32 @@ const L = {
   faint: "rgba(243,230,210,0.22)",
   amber: "#ffc57e",
 };
+/** On a phone: the same pane, wide and short, each thing's label and figure on one row, so the pane takes
+ * less of the frame's height (the field's examples need it) and its words stay 12 px or more. */
+export const FIELD_TALL_PX = { w: 1120, h: 600 };
+function drawFieldPaneTall(i: number) {
+  return (ctx: Ctx, w: number, h: number) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    const f = fields[i];
+    txt(ctx, f.name, 44, 92, font(800, 70), L.text);
+    txt(ctx, "Read off the plan", w - 44, 88, font(700, 44), L.muted, "right");
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(44, 124, w - 88, 2);
+    let y = 222;
+    (f.things ?? []).forEach((t) => {
+      txt(ctx, t.label, 44, y, font(700, 44), L.muted);
+      txt(ctx, t.value, w - 44, y + 4, font(800, 72), L.amber, "right");
+      y += 104;
+    });
+    ctx.fillStyle = L.faint;
+    ctx.fillRect(44, h - 84, w - 88, 2);
+    txt(ctx, "Example on sample data", 44, h - 30, font(700, 44), L.muted);
+  };
+}
 /** A pane of glass for field i: its name, and three things read off its markups, as figures of light. */
-export function drawFieldPane(i: number) {
+export function drawFieldPane(i: number, tall = false) {
+  if (tall) return drawFieldPaneTall(i);
   return (ctx: Ctx, w: number, h: number) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, h);

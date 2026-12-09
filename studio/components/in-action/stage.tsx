@@ -204,6 +204,22 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     return () => window.removeEventListener("resize", onNavScroll);
   }, [onNavScroll, field]);
 
+  // A field's list of examples shows that it scrolls, where a short screen cannot hold it: a fade at the
+  // end that has more beyond it (data-more, data-above). A phone of 390 x 844 holds Fire's five whole.
+  const examplesRef = useRef<HTMLDivElement | null>(null);
+  const onListScroll = useCallback(() => {
+    const list = examplesRef.current;
+    if (!list) return;
+    const more = list.scrollHeight > list.clientHeight + 1;
+    list.dataset.above = more && list.scrollTop > 2 ? "true" : "false";
+    list.dataset.more = more && list.scrollTop + list.clientHeight < list.scrollHeight - 2 ? "true" : "false";
+  }, []);
+  useEffect(() => {
+    onListScroll();
+    window.addEventListener("resize", onListScroll);
+    return () => window.removeEventListener("resize", onListScroll);
+  }, [onListScroll, field, example]);
+
   // The current field stays in view in the navbar (it scrolls sideways on a phone).
   useEffect(() => {
     const row = navRowRef.current;
@@ -659,7 +675,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
           </p>
           {/* the field's examples: a press for each, before Back and Next */}
           {example === null && (examples.length > 0 || fieldFilm) && (
-            <div key={`e${field}`} className={styles.examples} role="group" aria-label={`${f!.name}: ${menu.examples}`}>
+            <div key={`e${field}`} ref={examplesRef} onScroll={onListScroll} className={styles.examples} role="group" aria-label={`${f!.name}: ${menu.examples}`}>
               {examples.map((i, k) => (
                 <button
                   key={scenes[i].id}

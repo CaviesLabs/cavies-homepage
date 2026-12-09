@@ -262,7 +262,7 @@
     margin-right: auto;
   }
   .stage[data-pick] .examples {
-    justify-items: center;
+    justify-content: center;
   }
   .stage[data-pick] .words[data-shown]::before {
     inset: -56px calc(50% - 50vw) calc(-1 * var(--menu-foot) - 20px);
@@ -349,9 +349,12 @@
   opacity: 1;
 }
 /* a field's examples: a press for each, with its line */
+/* one column as wide as the widest press, so the presses share one width and their arrows line up */
 .examples {
   display: grid;
-  justify-items: start;
+  grid-template-columns: max-content;
+  max-width: 100%;
+  justify-items: stretch;
   gap: 8px;
   margin-top: 18px;
   pointer-events: auto;
@@ -364,6 +367,7 @@
 .example {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   min-height: 48px;
   padding: 0 18px 0 22px;
@@ -973,6 +977,7 @@
 
 /* the field's film: its press beside the examples, and the credit and the page under the player */
 .filmPress {
+  justify-content: flex-start;
   border-color: rgba(220, 245, 155, 0.35);
 }
 .filmPress svg {
@@ -1099,6 +1104,11 @@
     right: var(--side);
     bottom: 86px;
   }
+  /* a field picked: no Back or Next under the words, so its examples sit near the foot and the field's
+     pane above has the room */
+  .stage[data-pick] .words {
+    bottom: 22px;
+  }
   .small,
   .message {
     margin-top: 10px;
@@ -1201,13 +1211,25 @@
   }
   .examples {
     margin-top: 12px;
-    /* Fire has five presses: a scrolling box of about three, the rest under a fade */
-    max-height: 136px;
+    gap: 6px;
+    /* Fire has five presses, all whole at 390 x 844 (the field's pane above gets smaller to make room).
+       A shorter screen scrolls the list, with a fade at the end that has more (data-more, data-above). */
+    max-height: min(252px, 34vh);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  .examples[data-more="true"] {
     padding-bottom: 22px;
-    mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+  }
+  .examples[data-above="true"] {
+    mask-image: linear-gradient(180deg, transparent, #000 34px);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px);
+  }
+  .examples[data-above="true"][data-more="true"] {
+    mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
   }
   .example {
     font-size: 14px;
