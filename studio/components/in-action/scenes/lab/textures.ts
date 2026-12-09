@@ -79,9 +79,12 @@ export function drawFloor(marks: boolean, picked: FireId | null, run = false) {
       ctx.beginPath();
       ctx.arc(X(p.x), Y(p.y), 9, 0, 7);
       ctx.fill();
-      // a point near an exit has its name under its dot, clear of the exit's label
+      // a point near an exit has its name under its dot, clear of the exit's label; one near a wall on its
+      // right and the floor's edge below (P2, in the south-east corner) has it on the dot's left, level with it
       const nearExit = floorData.doors.some((d) => d.exit && Math.hypot((d.rect[0] + d.rect[2]) / 2 - p.x, (d.rect[1] + d.rect[3]) / 2 - p.y) < 1.8);
-      txt(ctx, p.id, X(p.x) + 16, Y(p.y) + (nearExit ? 60 : -16), font(800, 54), L.amber);
+      const corner = p.x > FLOOR_M.w - 2 && p.y < 1.6;
+      if (corner) txt(ctx, p.id, X(p.x) - 18, Y(p.y) + 19, font(800, 54), L.amber, "right");
+      else txt(ctx, p.id, X(p.x) + 16, Y(p.y) + (nearExit ? 60 : -16), font(800, 54), L.amber);
     }
     // the two fire places
     if (marks) {

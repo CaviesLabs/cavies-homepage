@@ -447,12 +447,17 @@ export function createWorld(s: Shared): World<LabApi> {
   };
 
   let peopleOut = 0;
+  let peopleShown = 0;
+  // Only the people still in the building are drawn: the ones in the run are packed at the front of the
+  // buffer and the draw range ends after them. (Until 9 Dec a person who had left was moved 10 m down, and
+  // with no depth test that dot still showed, under the step ticks on a phone.)
   const showPeople = (run: Run, t: number, start: number) => {
     const f = (t - start) / 0.5;
     const i = Math.max(0, Math.min(run.frames - 1, Math.floor(f)));
     const j = Math.min(run.frames - 1, i + 1);
     const k = Math.max(0, Math.min(1, f - i));
     let out = 0;
+    let w = 0;
     for (let q = 0; q < N; q++) {
       const ax = run.people[(i * N + q) * 2];
       const ay = run.people[(i * N + q) * 2 + 1];
@@ -460,18 +465,60 @@ export function createWorld(s: Shared): World<LabApi> {
       const by = run.people[(j * N + q) * 2 + 1];
       if (ax === 65535 || (f >= run.frames - 1 && bx === 65535)) {
         out++;
-        pos[q * 3 + 1] = -10;
         continue;
       }
       const x = bx === 65535 ? ax : ax + (bx - ax) * k;
       const y = by === 65535 ? ay : ay + (by - ay) * k;
-      pos[q * 3] = toX(x / 100);
+      pos[w * 3] = toX(x / 100);
       // above the slice, so a dot is never under the smoke's colour
-      pos[q * 3 + 1] = (sm.z + 0.12) * S;
-      pos[q * 3 + 2] = toZ(y / 100);
+      pos[w * 3 + 1] = (sm.z + 0.12) * S;
+      pos[w * 3 + 2] = toZ(y / 100);
+      w++;
     }
     peopleOut = out;
+    peopleShown = w;
+    ppl.setDrawRange(0, w);
     ppl.attributes.position.needsUpdate = true;
+  };
+  // No dot on a word: a person whose dot would fall on a label's plate is not drawn while it is there.
+  const ndc = new THREE.Vector3();
+  const plates: number[][] = [];
+  const clearPlates = () => {
+    plates.length = 0;
+    const r = (pplMat.size / 2 + 2) * 2;
+    for (const l of allLabels) {
+      if (!l.mesh.visible) continue;
+      const k2 = l.mesh.scale.x;
+      const hw = (l.w * PX * k2) / 2;
+      const hh = (LABEL_H * PX * k2) / 2;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ndc.copy(l.mesh.position).addScaledVector(camRight, sx * hw).addScaledVector(camUp, sy * hh);
+        s.root.localToWorld(ndc).project(s.camera);
+        x0 = Math.min(x0, ndc.x); x1 = Math.max(x1, ndc.x); y0 = Math.min(y0, ndc.y); y1 = Math.max(y1, ndc.y);
+      }
+      // grown by a dot's size, in NDC
+      plates.push([x0 - r / s.view.width, y0 - r / s.view.height, x1 + r / s.view.width, y1 + r / s.view.height]);
+    }
+    if (!plates.length || !peopleShown) return;
+    room.updateMatrixWorld();
+    let w = 0;
+    for (let q = 0; q < peopleShown; q++) {
+      ndc.set(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]);
+      room.localToWorld(ndc).project(s.camera);
+      if (plates.some((b) => ndc.x > b[0] && ndc.x < b[2] && ndc.y > b[1] && ndc.y < b[3])) continue;
+      if (w !== q) {
+        pos[w * 3] = pos[q * 3];
+        pos[w * 3 + 1] = pos[q * 3 + 1];
+        pos[w * 3 + 2] = pos[q * 3 + 2];
+      }
+      w++;
+    }
+    if (w !== peopleShown) {
+      peopleShown = w;
+      ppl.setDrawRange(0, w);
+      ppl.attributes.position.needsUpdate = true;
+    }
   };
 
   const place = (p: number) => {
@@ -552,6 +599,10 @@ export function createWorld(s: Shared): World<LabApi> {
     }
     const pl = pointLabels[fireId];
     showLabel(crossed ? pl.long : pl.short, kWords);
+    if (run && p > RUN_P[0] - 0.05 && kRun > 0.01) {
+      s.camera.updateMatrixWorld();
+      clearPlates();
+    }
     ring.position.set(pl.at.x, sm.z * S + 0.03, pl.at.z);
     ring.visible = kWords > 0.01;
     ringMat.uniforms.intensity.value = kWords * (crossed ? 1.6 : 0.9);

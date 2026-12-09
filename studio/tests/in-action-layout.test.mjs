@@ -327,7 +327,23 @@ function probeScene(RIM_SHARP) {
       return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     })
     .filter(Boolean);
-  return { W, H, texts: texts.filter((t) => !t.hidden).map(({ cbox, ...t }) => t), lines, lit, rims };
+  // the dots drawn (THREE.Points: the lab's people), each as its square on the screen
+  const dots = [];
+  scene.traverseVisible((o) => {
+    // the people only (a PointsMaterial); the lens's dust is a shader of its own
+    if (!o.isPoints || !o.material?.isPointsMaterial || (o.material.opacity ?? 1) < 0.05) return;
+    const a = o.geometry.attributes.position;
+    const from = o.geometry.drawRange.start;
+    const to = Math.min(a.count, from + o.geometry.drawRange.count);
+    const r = (o.material.size || 1) / 2;
+    for (let i = from; i < to; i++) {
+      const w = toWorld(o, a.getX(i), a.getY(i), a.getZ(i));
+      const q = screen(w);
+      // [left, top, right, bottom, the dot's height in the world]
+      if (q) dots.push([q[0] - r, q[1] - r, q[0] + r, q[1] + r, w[1]]);
+    }
+  });
+  return { W, H, texts: texts.filter((t) => !t.hidden).map(({ cbox, ...t }) => t), lines, lit, rims, dots };
 }
 
 // ---------- in the page: the page's own words, presses and buttons ----------
@@ -806,7 +822,28 @@ for (const size of SIZES) {
           if (x.light < 0.05 || x.box[3] - x.box[1] < 4 || !/[\p{L}\p{N}]/u.test(x.s)) continue;
           if (x.box[2] < 0 || x.box[0] > size.width || x.box[3] < 0 || x.box[1] > size.height) continue;
           if (x.contrast < READ) f.push({ state, rule: "g", what: `${q(x.s)} is half seen in the run (${x.contrast.toFixed(1)}:1)`, box: r0(x.box) });
+          // no people dot is drawn on a word or its plate (a dot sat on the last letter of P2's)
+          const on = (scene.dots ?? []).find((d) => d[0] < x.box[2] + 2 && d[2] > x.box[0] - 2 && d[1] < x.box[3] + 2 && d[3] > x.box[1] - 2);
+          if (on) f.push({ state, rule: "g", what: `a people dot is on ${q(x.s)}`, box: r0(on) });
         }
+      // (g) and in every step of the lab: no people dot under the page's words, its controls or its step ticks
+      // (at the run's end on a phone, people who had left were drawn under the ticks)
+      if (!opts.pressFrame && /^lab /.test(name)) {
+        const ticks = await page.evaluate(`(() => { const o = document.querySelector(${JSON.stringify(`${stageSel} ol[aria-hidden="true"]`)}); if (!o || !o.getClientRects().length) return null; const r = o.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()`);
+        const boxes = [...dom.texts.map((t) => ({ s: t.s, box: t.box })), ...dom.controls, ...(ticks ? [{ s: "the step ticks", box: ticks }] : [])];
+        // a person who has left is not drawn at all (they were parked under the floor, still drawn)
+        // (the walking people share one height above the slice; a dot well under the highest is one of those)
+        const top = Math.max(...(scene.dots ?? []).map((d) => d[4]));
+        const below = (scene.dots ?? []).filter((d) => d[4] < top - 0.5);
+        if (below.length) f.push({ state, rule: "g", what: `${below.length} people dots drawn under the floor (people who have left)`, box: r0(below[0].slice(0, 4)) });
+        for (const d of (scene.dots ?? []).filter((x) => x[2] > 0 && x[0] < size.width && x[3] > 0 && x[1] < size.height)) {
+          const hit = boxes.find((b) => d[0] < b.box[2] && d[2] > b.box[0] && d[1] < b.box[3] && d[3] > b.box[1]);
+          if (hit) {
+            f.push({ state, rule: "g", what: `a people dot is under the page's ${q(hit.s)}`, box: r0(d) });
+            break;
+          }
+        }
+      }
       // (e) in an example: a word on a lit pane is whole inside the frame or wholly out of it, never cut by its
       // edge (until 9 Dec this rule looked only at the menu's plan, so the services plan's words cut by a
       // phone's edge passed)

@@ -188,7 +188,11 @@ function drawTitle(ctx: Ctx, w: number, h: number, pal: Pal, no: string, title: 
   line(ctx, tx, ty + 125, tx + 960, ty + 125, pal.text, 2);
   txt(ctx, project.firm, tx + 24, ty + 56, font(800, 40), pal.text);
   txt(ctx, "Made-up firm and plan", tx + 24, ty + 106, font(700, 40), pal.text);
-  txt(ctx, project.name, tx + 24, ty + 200, font(700, 40), pal.text);
+  // the project's name keeps the cell's 24 px margin on both sides: its type steps down until it fits
+  let nameSize = 40;
+  ctx.font = font(700, nameSize);
+  while (nameSize > 30 && ctx.measureText(project.name).width > 480 - 48) ctx.font = font(700, --nameSize);
+  txt(ctx, project.name, tx + 24, ty + 200, font(700, nameSize), pal.text);
   txt(ctx, title, tx + 504, ty + 76, font(800, 40), pal.text);
   txt(ctx, no, tx + 504, ty + 200, font(800, 40), pal.text);
   txt(ctx, `${project.scale}`, tx + 936, ty + 200, font(700, 40), pal.text, "right");
@@ -370,6 +374,23 @@ export function drawSheet(st: SheetState, ink = false) {
       ctx.lineWidth = 3;
       ctx.stroke();
       lines.forEach((l, k) => txt(ctx, l, bx + 20, by + 50 + k * 44, font(700, 40), pal.note));
+      // the phone's inset shows only the room's east end round S-06: the note, short, inside it, between
+      // S-06's wall dimension and the room's south wall (where the setting-out dimensions are gone), so the
+      // note its words name is in view
+      if (inset === INSET && !st.setOut) {
+        const short = ["N1: S-06 kept,", "for the engineer"];
+        const nw = 330;
+        const nh = 24 + short.length * 42;
+        const nx = X(room.w) - 22 - nw;
+        const ny = Y(room.d) - 14 - nh;
+        ctx.fillStyle = pal.label;
+        rr(ctx, nx, ny, nw, nh, 10);
+        ctx.fill();
+        ctx.strokeStyle = pal.note;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        short.forEach((l, k) => txt(ctx, l, nx + 18, ny + 46 + k * 42, font(700, 34), pal.note));
+      }
     }
   };
 }
