@@ -179,7 +179,7 @@ function layout(tall: boolean) {
     tabs: [P(COLUMN.x - 0.95, 4.78, COLUMN.z + 1.7, 0.06, 1.0), P(COLUMN.x + 0.45, 4.78, COLUMN.z + 1.7, 0.06, 1.0)],
     shots: [
       { at: [-0.4, 0, -0.2], yaw: 0.2, pitch: 1.1, fit: [6.5, 11], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
-      { at: [o1.x + 0.02, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [1.95, 1.0], rect: [0.03, 0.1, 0.97, 0.58], ap: 0.028, dim: 1, via: [3.2, 0.8, 2.6] },
+      { at: [o1.x - 0.42, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [3.0, 1.5], rect: [0.03, 0.1, 0.97, 0.58], ap: 0.028, dim: 1, via: [3.2, 0.8, 2.6] },
       { at: [N.x, N.y, N.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.06, dim: 0.88, arc: 0.6 },
       { at: [flag.x, flag.y, flag.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.065, dim: 1 },
       { at: [front.x, front.y, front.z], yaw: 0.06, pitch: 0.05, fit: [PW, PH], rect: [0.1, 0.08, 0.9, 0.59], ap: 0.065, dim: 1 },

@@ -306,7 +306,7 @@ export function createMenu(s: Shared): MenuWorld {
     fieldLayers.forEach((layer, n) => {
       layer.k = lerp(layer.k, lit >= 0 && n === layerOn ? 1 : 0, kL);
       // on a phone, with the pane up, less: their small values stay clear of the bloom (1.8 left Acoustic's
-      // 3380 at 4.5:1 once the short pane brought the plan nearer)
+      // 3380 at 4.5:1 once the short pane brought the plan nearer; 1.2 left it at 4.2)
       const g = (s.view.tall && d >= 0 ? 1.5 : 2.5) * layer.k;
       (layer.m.material as THREE.MeshBasicMaterial).color.setRGB(g, g * 0.92, g * 0.82);
       layer.m.visible = g > 0.01;

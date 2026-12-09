@@ -104,11 +104,11 @@ function layout(tall: boolean) {
       shots: [
         { at: [0, 1.6, 0], yaw: 0.35, pitch: 0.2, fit: [9, 5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
         // In: the whole sheet, right of the words
-        onSheet([40, 40, 2160, 1300], [0.38, 0.08, 0.98, 0.66], { ap: 0.02 }),
+        onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { ap: 0.02 }),
         // Placed, Checked and Your step: the whole sheet, right of the words and above them (a crop left the
         // rest of the sheet under the words); the sheet's smallest type is 40 px, 16 px here
-        onSheet([40, 40, 2160, 1300], [0.38, 0.08, 0.98, 0.66], { arc: 0.3 }),
-        onSheet([40, 40, 2160, 1300], [0.38, 0.08, 0.98, 0.66], { arc: 0.2 }),
+        onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { arc: 0.3 }),
+        onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { arc: 0.2 }),
         onSheet([40, 40, 2160, 1300], [0.43, 0.08, 0.98, 0.64], { arc: 0.2 }),
         on(front, PW, PH, [0.4, 0.06, 0.97, 0.84], { ap: 0.05, arc: 0.4 }),
         { at: [0.3, 1.8, 0.4], yaw: -0.2, pitch: 0.28, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
