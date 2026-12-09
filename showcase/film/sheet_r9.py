@@ -3,7 +3,7 @@
   python sheet_r9.py --out <folder> [--png out/r9-png]
 
 From this folder (showcase/film). The frames are assemble.py --cut story --r9 --frames ... --png <png> (r8's fur frames
-and the browser's clean frames of yes and next, the overlay laid on). Writes one-press-story-r9-animatic-sheet.jpg:
+and the browser's clean frames of yes and next, the overlay laid on; `--anim` since the fur of 9 Dec). Writes one-press-story-r9-animatic-sheet.jpg:
 send-one's last frame, six frames of yes, six of next, done's first frame, in order; under them all-night beside next at
 the frame where the envelope lands (0.7 s into each shot), the same size.
 """
@@ -23,7 +23,7 @@ row = [('send-one', cut['send-one'][1])] + [('yes', n) for n in six(*cut['yes'])
 LAND = 21                                                                       # 0.7 s: the envelope lands (story.js)
 pair = [('all-night', cut['all-night'][0] + LAND), ('next', cut['next'][0] + LAND)]
 need = sorted({n for _, n in row + pair} - {int(f[:4]) for f in (os.listdir(A.png) if os.path.isdir(A.png) else []) if f.endswith('.png')})
-if need: subprocess.run(['python', 'assemble.py', '--cut', 'story', '--r9', '--frames', ','.join(map(str, need)), '--png', A.png], check=True)
+if need: subprocess.run(['python', 'assemble.py', '--cut', 'story', '--r9', '--anim', '--frames', ','.join(map(str, need)), '--png', A.png], check=True)
 try: font = ImageFont.truetype('segoeuib.ttf', 30)
 except OSError: font = ImageFont.load_default()
 TW, TH, COLS, LAB, PAD = 640, 360, 7, 44, 12
