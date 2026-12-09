@@ -150,7 +150,7 @@ export function drawPhone(st: PhoneState) {
     // the header over everything that scrolls under it
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, w, HEAD);
-    txt(ctx, clock, w / 2, 104, font(800, 76), L.amber, "center");
+    txt(ctx, clock, w / 2, 104, font(800, 76), "#ffdcae", "center"); // a paler amber, so it reads through the glass
     txt(ctx, customer, w / 2, 166, font(800, 46), L.text, "center");
     txt(ctx, "Sample conversation, made up", w / 2, 220, font(700, 44), L.muted, "center");
     ctx.fillStyle = L.faint;

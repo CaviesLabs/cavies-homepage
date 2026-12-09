@@ -289,7 +289,9 @@ export function createWorld(s: Shared): World<EmailApi> {
       listMade = rowMade;
       listTex.redraw(drawList(rowMade));
     }
-    apply(list.g, L.list);
+    // on a phone the list stands in front of the folders: it steps aside while they are the subject
+    const aside = s.view.tall ? tw(p, 3.0, 3.4) * (1 - tw(p, 4.1, 4.5)) : 0;
+    apply(list.g, aside > 0 ? { ...L.list, x: L.list.x + 3.4 * E.io(aside) } : L.list);
     // the list is a source at Read (the last number), quiet while the job is made, the subject at Out
     const listFace = p < 2.05 ? 0.35 : p < 4.25 ? 0.12 : lerp(0.12, 1, tw(p, 4.25, 4.6));
     lightPane(list, { fade: end, gain: listFace * end, opacity: kOut, rimK: 0.45, now, seed: 7 });

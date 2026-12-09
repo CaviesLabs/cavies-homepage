@@ -120,7 +120,8 @@ function layout(tall: boolean) {
         on(phone, PW, PH, R, { turn: -0.04, arc: 0.15 }),
         on(phone, PW, PH, [0.57, 0.04, 0.86, 0.96], { turn: -0.16, ap: 0.065, arc: 0.2 }),
         on(card, CW, CH, [0.56, 0.06, 0.94, 0.86], { turn: -0.02, ap: 0.065, dim: 0.88 }),
-        on(record, KW, KH, [0.52, 0.08, 0.96, 0.84], { turn: -0.03, ap: 0.055, arc: 0.3 }),
+        // clear of the big line ("a record of it." ran onto its lower left corner)
+        on(record, KW, KH, [0.57, 0.08, 0.96, 0.76], { turn: -0.03, ap: 0.055, arc: 0.3 }),
         { at: [0.3, 2.4, -1.5], yaw: -0.2, pitch: 0.3, fit: [10, 6], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
     };

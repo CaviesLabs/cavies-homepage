@@ -144,7 +144,8 @@ export function drawInvoice(ctx: Ctx, w: number, h: number) {
   ctx.fillStyle = C.white;
   ctx.fillRect(0, 0, w, h);
   txt(ctx, firm, 56, 110, serif(64), C.ink);
-  txt(ctx, "INVOICE", w - 56, 104, font(800, 38), C.inkDeep, "right");
+  // heavier and larger than the labels, so it keeps its contrast through the bloom off the white page
+  txt(ctx, "INVOICE", w - 56, 106, font(900, 46), C.inkDeep, "right");
   ctx.fillStyle = C.line;
   ctx.fillRect(50, 140, w - 100, 3);
   const kv = (k: string, v: string, y: number) => {

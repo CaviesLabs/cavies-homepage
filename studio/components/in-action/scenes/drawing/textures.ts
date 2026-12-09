@@ -495,7 +495,7 @@ export function drawPane(
     ctx.lineWidth = 3;
     ctx.stroke();
     // the words lighter than the outline, so they read on a wine pane too
-    txt(ctx, label, w - 40 - pw / 2, 85, font(800, 36), failed ? "#ffc2cd" : tone === L.muted ? L.text : tone, "center");
+    txt(ctx, label, w - 40 - pw / 2, 85, font(800, 36), failed ? "#ffc2cd" : tone === L.amber ? "#ffe0a6" : tone === L.muted ? L.text : tone, "center");
     // the crop the tool matched from the PDF markup, in the drawing's own light
     const c = cropRects[i];
     const cx = 40;

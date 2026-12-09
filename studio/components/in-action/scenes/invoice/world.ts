@@ -115,7 +115,8 @@ function layout(tall: boolean) {
       away,
       shots: [
         { at: [0, 2.4, -1], yaw: 0.15, pitch: 0.14, fit: [9, 5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-        on(sheet, SW, SH, [0.44, 0.07, 0.97, 0.8], { turn: 0.03 }),
+        // right of the big line's end: its lower left corner never reaches the words
+        on(sheet, SW, SH, [0.55, 0.07, 0.97, 0.8], { turn: 0.03 }),
         on(strip, NW, NH, [0.38, 0.14, 0.97, 0.5], { turn: 0.02, pitch: 0.02, ap: 0.07, arc: 0.3 }),
         on(page, IW, IH, [0.6, 0.04, 0.9, 0.96], { turn: 0.02, ap: 0.07, arc: 0.4 }),
         on(draft, DW, DH, [0.55, 0.06, 0.95, 0.84], { turn: 0, ap: 0.065 }),
