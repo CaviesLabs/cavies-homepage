@@ -791,7 +791,7 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
 
     // The menu: the plan, the big line and the navbar. The first press is a pick: no Start, no Next.
     const navButtons = `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} nav[aria-label="Fields"] button`)})]`;
-    assert.equal(await page.evaluate(`${navButtons}.length`), 10, "ten fields in the navbar");
+    assert.equal(await page.evaluate(`${navButtons}.length`), 12, "twelve fields in the navbar");
     assert.ok(await page.evaluate(`${navButtons}.every((b) => b.getBoundingClientRect().height >= 44)`), "each 44 px or more");
     assert.equal(await page.evaluate(`!!${nextJs} || !!${byText("button", "Start")}`), false, "no Start and no Next on the menu");
     assert.equal(await page.evaluate(`${navButtons}.filter((b) => b.getAttribute("aria-current")).length`), 0, "no field is current before a pick");
