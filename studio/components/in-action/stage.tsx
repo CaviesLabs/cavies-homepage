@@ -703,6 +703,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
               wordsSlot={wordsSlot}
               keyboard={keyboard}
               cue={cue}
+              soundOn={soundOn}
             />
           );
         })}

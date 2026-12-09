@@ -109,4 +109,7 @@ export type OverlayProps<Api> = {
   /** Names a sound for something the visitor did in the scene (a press of its own control, a notch of
    * its slider, a check that fails). The stage plays it only when sound is on. */
   cue: (name: SoundName) => void;
+  /** The page's sound switch: a scene that holds something with sound of its own (a live game) keeps it
+   * silent while this is off. */
+  soundOn: boolean;
 };

@@ -97,6 +97,20 @@ export const fields: Field[] = [
     detail: "Pick the example. It runs on sample data, and a person keeps the step that matters.",
     tag: "Sample data",
   },
+  {
+    id: "websites",
+    name: "Websites",
+    say: ["The ", "website", " it all sits behind."],
+    detail: "Pick the example. It runs on a made-up business, and its owner says when it goes live.",
+    tag: "Made-up business",
+  },
+  {
+    id: "playable",
+    name: "Playable ads",
+    say: ["Playable ads, made from your ", "game", "."],
+    detail: "Pick the example. It runs our own demo game, a real playable you can try.",
+    tag: "Our own demo game",
+  },
 ];
 
 /** The drawing fields, in order: the plan draws their markups by this index. */

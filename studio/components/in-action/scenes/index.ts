@@ -10,6 +10,9 @@ import { InvoiceOverlay } from "./invoice/overlay";
 import { LabOverlay } from "./lab/overlay";
 import { LayoutOverlay } from "./layout/overlay";
 import { ReaiOverlay } from "./reai/overlay";
+import { PlayableOverlay } from "./playable/overlay";
+import { ReportOverlay } from "./report/overlay";
+import { WebsiteOverlay } from "./website/overlay";
 
 export type SceneParts = {
   load: () => Promise<WorldModule>;
@@ -26,4 +29,7 @@ export const sceneParts: Record<string, SceneParts> = {
   calc: { load: () => import("./calc/world") as Promise<WorldModule>, Overlay: CalcOverlay },
   lab: { load: () => import("./lab/world") as Promise<WorldModule>, Overlay: LabOverlay },
   reai: { load: () => import("./reai/world") as Promise<WorldModule>, Overlay: ReaiOverlay },
+  report: { load: () => import("./report/world") as Promise<WorldModule>, Overlay: ReportOverlay },
+  website: { load: () => import("./website/world") as Promise<WorldModule>, Overlay: WebsiteOverlay },
+  playable: { load: () => import("./playable/world") as Promise<WorldModule>, Overlay: PlayableOverlay },
 };

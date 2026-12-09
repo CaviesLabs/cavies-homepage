@@ -168,15 +168,16 @@
 .fieldItem {
   position: relative;
   min-height: 44px;
-  /* 8 px a side: with the sound's switch beside it, the row still ends clear of a long scene tag at 1440 */
-  padding: 0 8px;
+  /* 6 px a side and 12 px letters: twelve fields in one row at 1440, clear of the scene's tag and of the
+     sound's switch (a phone keeps 13 px, and its row scrolls) */
+  padding: 0 6px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: rgba(244, 236, 223, 0.82);
   font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   white-space: nowrap;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
@@ -1195,6 +1196,8 @@
   }
   .fieldItem {
     padding: 0 12px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
   }
   /* solid behind the menu row and the step and tag under it: nothing of the scene shows behind
      them; it fades out under the tag */
@@ -1223,11 +1226,15 @@
     left: 50%;
     right: auto;
   }
+  /* twelve presses take six rows here: a little shorter and closer, so the plan keeps its room */
   .stage[data-menu] .fieldRow {
-    gap: 8px;
+    gap: 6px;
+  }
+  .stage[data-menu] .fieldBreak {
+    height: 2px;
   }
   .stage[data-menu] .fieldItem {
-    min-height: 52px;
+    min-height: 48px;
     padding: 0 16px;
   }
   .stage[data-menu] .words {
@@ -1322,4 +1329,46 @@
   .press[data-kind="approve"] .pill {
     animation: none;
   }
+}
+
+/* the live game in the playable ads scene: a frame of its own over the phone's screen */
+.game {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #05040a;
+  pointer-events: auto;
+  will-change: transform;
+}
+.game[hidden] {
+  display: none;
+}
+.gameFrame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #05040a;
+}
+.gameFrame:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: -3px;
+}
+/* under the words, for anyone who cannot play: goes on without a move */
+.skip {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(244, 236, 223, 0.35);
+  border-radius: 999px;
+  background: rgba(6, 5, 7, 0.6);
+  color: var(--stage-text);
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+.skip:hover {
+  border-color: rgba(244, 236, 223, 0.7);
 }
