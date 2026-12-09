@@ -13,7 +13,7 @@ import type { LayoutApi } from "./world";
 
 type Answer = "none" | "move" | "keep";
 
-export function LayoutOverlay({ step, world, hold, say, wordsSlot, keyboard, onFrame }: OverlayProps<LayoutApi>) {
+export function LayoutOverlay({ step, world, hold, say, wordsSlot, keyboard, onFrame, cue }: OverlayProps<LayoutApi>) {
   const [answer, setAnswer] = useState<Answer>("none");
   const [seenStep, setSeenStep] = useState(step);
   if (step !== seenStep) {
@@ -54,6 +54,9 @@ export function LayoutOverlay({ step, world, hold, say, wordsSlot, keyboard, onF
   );
 
   const pick = (a: Answer) => {
+    cue("press");
+    // moved, the head's check passes: its tick turns lime as the head lands
+    if (a === "move" && answer !== "move") window.setTimeout(() => cue("pass"), 450);
     setAnswer(a);
     say(a === "move" ? question.moved : question.kept);
   };

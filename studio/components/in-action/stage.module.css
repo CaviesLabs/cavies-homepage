@@ -116,8 +116,38 @@
   position: absolute;
   z-index: 3;
   top: calc(clamp(16px, 3.4vh, 32px) - 14px);
+  /* the sound's switch has the corner */
+  right: calc(var(--side) + 56px);
+  max-width: calc(100% - 2 * var(--side) - 270px - 56px);
+}
+/* the sound's switch: top right at every size, level with the navbar's row, a round press of its own.
+   Off, a struck speaker; on, a speaker in lime in a lime outline, as the current field is. */
+.sound {
+  position: absolute;
+  z-index: 3;
+  top: calc(clamp(16px, 3.4vh, 32px) - 10px);
   right: var(--side);
-  max-width: calc(100% - 2 * var(--side) - 270px);
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgba(244, 236, 223, 0.16);
+  border-radius: 50%;
+  background: rgba(6, 5, 7, 0.78);
+  color: rgba(244, 236, 223, 0.82);
+  transition:
+    color 200ms ease,
+    border-color 200ms ease;
+}
+.sound:hover {
+  color: var(--stage-text);
+  border-color: rgba(244, 236, 223, 0.4);
+}
+.sound[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: rgba(220, 245, 155, 0.7);
+  background: rgba(24, 28, 16, 0.9);
 }
 .fieldRow {
   display: flex;
@@ -138,7 +168,7 @@
 .fieldItem {
   position: relative;
   min-height: 44px;
-  padding: 0 11px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -1150,8 +1180,12 @@
   .fieldNav {
     top: calc(clamp(16px, 3.4vh, 32px) - 12px);
     left: calc(var(--side) + 40px);
-    right: 8px;
+    right: 60px;
     max-width: none;
+  }
+  .sound {
+    top: calc(clamp(16px, 3.4vh, 32px) - 9px);
+    right: 8px;
   }
   .fieldItem {
     padding: 0 12px;

@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { parts } from "@/lib/in-action/invoice";
 import { glowPaperMaterial } from "../../fx";
 import { rrPlane, tw } from "../../kit";
-import type { Rect, Shared, Shot, World } from "../../types";
+import type { Rect, Shared, Shot, SoundCue, World } from "../../types";
 import type { PressApi } from "../one-press";
 import {
   AMBER,
@@ -304,9 +304,13 @@ export function createWorld(s: Shared): World<InvoiceApi> {
     lightPane(chip, { fade: end, gain: 1, opacity: kChip > 0 && kChip < 1 ? 1 - seg(kChip, 0.85, 1) : 0, rimK: 1, now, seed: 5 });
   };
 
+  // The sound: paper, as the invoice's PDF forms (kPage above)
+  const sounds: SoundCue[] = [{ at: 2.3, name: "paper" }];
+
   return {
     steps: STEPS,
     duration: DURATION,
+    sounds,
     flight: FLIGHT,
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize: () => {

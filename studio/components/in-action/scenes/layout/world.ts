@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { followed, heads, movedTo } from "@/lib/in-action/layout";
 import { glowPaperMaterial } from "../../fx";
 import { rrPlane, tw } from "../../kit";
-import type { Shared, Shot, World } from "../../types";
+import type { Shared, Shot, SoundCue, World } from "../../types";
 import { AMBER, E, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
 import {
   CROP,
@@ -25,6 +25,7 @@ import {
   drawLegendPaper,
   drawMeasuredPaper,
   drawNotesPaper,
+  checkFails,
   drawSheet,
   sheetKey,
   type SheetState,
@@ -257,10 +258,17 @@ export function createWorld(s: Shared): World<LayoutApi> {
     });
   };
 
+  // The sounds: a pass for each tick as the checks are drawn (st.checked above), an ask for the one that
+  // fails, and paper as the drawing set forms at Out.
+  const fails = checkFails(heads[followed].x);
+  const sounds: SoundCue[] = fails.map((bad, i) => ({ at: 2.15 + (0.65 * (i + 0.5)) / fails.length, name: bad ? "ask" : "pass" }));
+  sounds.push({ at: 4.2, name: "paper" });
+
   return {
     steps: STEPS,
     duration: DURATION,
     flight: FLIGHT,
+    sounds,
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize: () => {
       L = layout(s.view.tall);

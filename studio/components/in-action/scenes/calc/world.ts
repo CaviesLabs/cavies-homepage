@@ -17,7 +17,7 @@ import { fire, range, s2 } from "@/lib/in-action/calc";
 import { parallel, type ParallelResult } from "@/lib/in-action/radiation";
 import { glowPaperMaterial } from "../../fx";
 import { clamp, rrPlane, tw } from "../../kit";
-import type { Rect, Shared, Shot, World } from "../../types";
+import type { Rect, Shared, Shot, SoundCue, World } from "../../types";
 import { AMBER, E, LIME, P, WINE, apply, ending, floor, glassPane, glow, lerp, lightPane, mix, onPane, seg, thread, type Pose } from "../common";
 import {
   CHECK_PX,
@@ -57,6 +57,8 @@ export type CalcApi = {
   /** Screen px per metre of separation, along the drag (x, y). */
   axis: () => [number, number];
   setSeparation: (c: number) => void;
+  /** Whether the opening meets the criterion with your wall at c (the check line lime, not wine). */
+  meets: (c: number) => boolean;
 };
 
 /** The walls are drawn at this scale of their real metres. */
@@ -281,9 +283,18 @@ export function createWorld(s: Shared): World<CalcApi> {
 
   const C0 = new THREE.Vector3();
   const C1 = new THREE.Vector3();
+  // The sounds: the check comes up at Working (a pass on the page's example: 15.4 under 20), and paper
+  // as the report's page forms at Out. Moving the wall names its own (the overlay: slide, and ask when
+  // the check turns wine).
+  const sounds: SoundCue[] = [
+    { at: 2.4, name: parallel(s2.width, s2.height, s2.separation, fire).meets ? "pass" : "ask" },
+    { at: 3.25, name: "paper" },
+  ];
+
   return {
     steps: STEPS,
     duration: DURATION,
+    sounds,
     flight: FLIGHT,
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize: () => {
@@ -309,6 +320,7 @@ export function createWorld(s: Shared): World<CalcApi> {
           moved = 0;
         }
       },
+      meets: (x: number) => parallel(s2.width, s2.height, x, fire).meets,
     },
   };
 }

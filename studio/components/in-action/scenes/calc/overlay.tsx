@@ -12,7 +12,7 @@ import type { OverlayProps, Rect } from "../../types";
 // Types only: the 3D (and three.js) loads apart from this file.
 import type { CalcApi } from "./world";
 
-export function CalcOverlay({ step, world, onFrame, hold, wordsSlot, keyboard }: OverlayProps<CalcApi>) {
+export function CalcOverlay({ step, world, onFrame, hold, wordsSlot, keyboard, cue }: OverlayProps<CalcApi>) {
   const [c, setC] = useState(s2.separation);
   const [moved, setMoved] = useState(false);
   const live = useRef({ step, c });
@@ -35,8 +35,14 @@ export function CalcOverlay({ step, world, onFrame, hold, wordsSlot, keyboard }:
   }, [c, world]);
 
   const set = (v: number) => {
-    const x = Math.min(range.max, Math.max(range.min, v));
-    setC(Number(x.toFixed(2)));
+    const x = Number(Math.min(range.max, Math.max(range.min, v)).toFixed(2));
+    if (x !== c) {
+      // a notch of the slider; and when the check turns wine, an ask
+      cue("slide");
+      const api = world();
+      if (api && api.meets(c) && !api.meets(x)) cue("ask");
+    }
+    setC(x);
     setMoved(true);
   };
 

@@ -11,7 +11,7 @@ import type { OverlayProps } from "../../types";
 // Types only: the 3D (and three.js) loads apart from this file.
 import type { LabApi } from "./world";
 
-export function LabOverlay({ step, world, hold, say, wordsSlot, keyboard, onFrame }: OverlayProps<LabApi>) {
+export function LabOverlay({ step, world, hold, say, wordsSlot, keyboard, onFrame, cue }: OverlayProps<LabApi>) {
   const [picked, setPicked] = useState<FireId | null>(null);
   useEffect(() => {
     hold(step === place.at && !picked ? place.held : null);
@@ -58,6 +58,7 @@ export function LabOverlay({ step, world, hold, say, wordsSlot, keyboard, onFram
           data-own
           aria-pressed={picked === id}
           onClick={() => {
+            cue("press");
             setPicked(id);
             say(place.picked(id));
           }}

@@ -14,7 +14,7 @@ import * as THREE from "three";
 import { openings, outPapers } from "@/lib/in-action/drawing";
 import { E, clamp, lerp, rrPlane, seg, tw, type CanvasTexture } from "../../kit";
 import { columnMaterial, glassMaterial, glowMaterial, glowPaperMaterial, sheetMaterial, sweepMaterial, threadMesh } from "../../fx";
-import type { Rect, Shared, Shot, World } from "../../types";
+import type { Rect, Shared, Shot, SoundCue, World } from "../../types";
 import {
   EXPORT_PX,
   PAGE_PX,
@@ -730,10 +730,18 @@ export function createWorld(s: Shared): World<DrawingApi> {
     textures.forEach((t) => t.dispose());
   };
 
+  // The sounds: a pass for each lamp the sheet of light lights at Check (sweepS above), EL-004's last lamp
+  // an ask as it fails; paper as the report forms at Out.
+  const sounds: SoundCue[] = openings.flatMap((o, i) =>
+    [0, 1, 2, 3].map((k): SoundCue => ({ at: 2.1 + 0.11 * (i - 0.5 + (k + 1) / 4), name: o.height === null && k === 3 ? "ask" : "pass" })),
+  );
+  sounds.push({ at: 4.42, name: "paper" });
+
   return {
     steps: STEPS,
     duration: DURATION,
     flight: FLIGHT,
+    sounds,
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize,
     place,

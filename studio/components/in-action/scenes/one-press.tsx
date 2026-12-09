@@ -28,7 +28,7 @@ export type PressWords = {
   said: string;
 };
 
-export function OnePress<Api extends PressApi>({ step, world, onFrame, say, hold, keyboard, words }: OverlayProps<Api> & { words: PressWords }) {
+export function OnePress<Api extends PressApi>({ step, world, onFrame, say, hold, keyboard, cue, words }: OverlayProps<Api> & { words: PressWords }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [pressed, setPressed] = useState(false);
   const live = useRef({ step, pressed });
@@ -85,6 +85,7 @@ export function OnePress<Api extends PressApi>({ step, world, onFrame, say, hold
         aria-label={pressed ? words.ariaDone : words.aria}
         onClick={() => {
           if (pressed) return;
+          cue("press");
           setPressed(true);
           say(words.said);
         }}

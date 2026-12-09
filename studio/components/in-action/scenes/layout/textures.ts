@@ -265,6 +265,8 @@ function checks(s6x: number): Check[] {
   return out;
 }
 export const checkCount = checks(heads[followed].x).length;
+/** For each check, in the order drawn, whether it fails the sample rule (the scene's sounds read it). */
+export const checkFails = (s6x: number) => checks(s6x).map((c) => c.d > (c.kind === "head" ? rule.spacing : rule.wall) + 1e-9);
 
 /** Where a check's value sits: off the heads, on its line. */
 function checkLine(c: Check): [number, number, number, number] {

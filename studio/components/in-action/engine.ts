@@ -13,7 +13,7 @@ import { FOG, dust, glowMaterial } from "./fx";
 import { E, canvasTex, clamp, lerp, seg, type CanvasTexture } from "./kit";
 import { createLens } from "./post";
 import type { MenuApi, MenuModule, MenuWorld } from "./scenes/menu/world";
-import type { Rect, Shared, Shot, World, WorldModule } from "./types";
+import type { Rect, Shared, Shot, SoundName, World, WorldModule } from "./types";
 
 /** A scene as the stage knows it: how many steps, how to fetch its 3D, and where it sits. */
 export type ScenePlan = { steps: number; load: () => Promise<WorldModule>; at: [number, number, number] };
@@ -55,6 +55,8 @@ export function createEngine(
   loadMenu: () => Promise<MenuModule>,
   plans: ScenePlan[],
   onLost: () => void,
+  /** A sound the stage plays if sound is on: a flight starts (move), or a scene's own cue is passed. */
+  onSound: (name: SoundName) => void = () => {},
 ): EngineHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -367,6 +369,7 @@ export function createEngine(
   let dimNow = 1;
   /** The scene the camera looks at, or -1 for the menu. */
   let viewing = -1;
+  let wasFlying = false;
 
   const placeCamera = (time: number) => {
     const b = clamp(Math.ceil(p - 1e-6), 0, lastStop());
@@ -393,6 +396,10 @@ export function createEngine(
       cur.pos.lerpVectors(camA.pos, camB.pos, k);
       cur.pos.y += Math.sin(k * Math.PI) * (B.shot.arc ?? 0);
     }
+    // a flight starts: the camera leaves one shot for another (a step's own flight, or a jump below)
+    const flying = (b > 0 && k > 0 && k < 1 && p !== goal && camA.pos.distanceToSquared(camB.pos) > 0.01) || jumpK < 1;
+    if (flying && !wasFlying) onSound("move");
+    wasFlying = flying;
     cur.focus = lerp(camA.focus, camB.focus, k);
     cur.ap = lerp(A.shot.ap, B.shot.ap, k);
     cur.dim = lerp(A.shot.dim, B.shot.dim, k);
@@ -460,6 +467,7 @@ export function createEngine(
       if (big) break;
     }
     if (!menuReady || jobs.some((j) => j.root === menuRoot)) return;
+    const p0 = p;
     if (p !== goal && track !== null) {
       if (goal > p) {
         const entering = Math.min(lastStop(), Math.floor(p + 1e-6) + 1);
@@ -473,6 +481,8 @@ export function createEngine(
         p = Math.max(goal, p - (dt / stepOf(leaving).duration) * 3);
       }
     }
+    // the open scene's own sounds, as its p passes each going forward
+    if (track !== null && p > p0) for (const c of worlds[track]?.sounds ?? []) if (c.at > p0 && c.at <= p) onSound(c.name);
     if (jumpK < 1) jumpK = Math.min(1, jumpK + dt / jumpS);
     if (ghost && jumpK >= 1) {
       ghost = null;

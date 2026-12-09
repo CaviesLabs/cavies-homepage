@@ -14,6 +14,8 @@
 //       chrome (the mark's tag and the menu row) nothing of the scene shows at all.
 //   (d) the big line never touches the rim of a pane in focus, and the subject keeps 12 px or more
 //       clear of the chrome's words.
+//   (h) the sound's switch: there in every state, whole, in view, on top, 44 px or more, on no text,
+//       under no text and clear of every other control.
 // Run it beside the smoke test, against a running build:
 //   SITE_TEST_URL=http://127.0.0.1:3217 node --test tests/in-action-layout.test.mjs
 //   LAYOUT_OUT=<folder>   also write each state's screenshot and the list of failures (JSON) there
@@ -790,6 +792,29 @@ for (const size of SIZES) {
       if (!opts.pressFrame && !/^(menu|field )/.test(name))
         for (const x of scene.texts)
           if (x.legible && x.cut && x.light >= 0.3) f.push({ state, rule: "e", what: `${q(x.s)} is cut by the frame's edge`, box: r0(x.box) });
+      // (h) the sound's switch, in every state (the menu, each field, every step walked): there, whole and
+      // in view, on top at its centre and its corners, 44 px or more, on no text and under no text (the
+      // page's words and the scene's), and clear of every other control
+      if (!opts.pressFrame) {
+        const sw = await page.evaluate(`(() => {
+          const b = document.querySelector(${JSON.stringify(`${stageSel} button[aria-label="Sound"]`)});
+          if (!b || !b.getClientRects().length) return null;
+          const r = b.getBoundingClientRect();
+          const cs = getComputedStyle(b);
+          const pts = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].map(([x, y]) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y));
+          return { box: [r.left, r.top, r.right, r.bottom], shown: cs.visibility !== "hidden" && Number(cs.opacity) > 0.9, top: pts.every((e) => !!e && b.contains(e)) };
+        })()`);
+        if (!sw) f.push({ state, rule: "h", what: "the sound's switch is not there", box: [0, 0, 0, 0] });
+        else {
+          const [l, t2, r, b] = sw.box;
+          if (l < 0 || t2 < 0 || r > size.width || b > size.height) f.push({ state, rule: "h", what: "the sound's switch is not whole in view", box: r0(sw.box) });
+          if (!sw.shown || !sw.top) f.push({ state, rule: "h", what: "the sound's switch is hidden or under something", box: r0(sw.box) });
+          if (r - l < 44 || b - t2 < 44) f.push({ state, rule: "h", what: `the sound's switch is ${Math.round(r - l)} x ${Math.round(b - t2)} px (under 44)`, box: r0(sw.box) });
+          for (const x of dom.texts) if (meet(sw.box, x.box, 0)) f.push({ state, rule: "h", what: `the sound's switch meets the page's ${q(x.s)}`, box: r0(x.box) });
+          for (const c of dom.controls) if (c.s !== "Sound" && meet(sw.box, c.box, 0)) f.push({ state, rule: "h", what: `the sound's switch meets the control ${q(c.s)}`, box: r0(c.box) });
+          for (const x of scene.texts) if (x.legible && meet(sw.box, x.box, 0)) f.push({ state, rule: "h", what: `the sound's switch sits on the scene's ${q(x.s)}`, box: r0(x.box) });
+        }
+      }
       failures.push(...f);
       const subject = scene.texts.filter((x) => x.subject && x.legible);
       const smallest = subject.length ? Math.min(...subject.map((x) => x.fontPx)) : null;

@@ -4,6 +4,12 @@
 import type * as THREE from "three";
 import type { CanvasTexture, Draw } from "./kit";
 
+/** The page's six sounds (sound.ts plays them; docs/in-action.md, "Sound"). */
+export type SoundName = "press" | "move" | "pass" | "ask" | "paper" | "slide";
+
+/** A sound a scene names at a point of its own p: it plays when p passes `at` going forward. */
+export type SoundCue = { at: number; name: SoundName };
+
 /** A rectangle on the screen in CSS pixels, and its depth (smaller is nearer). */
 export type Rect = { x: number; y: number; w: number; h: number; z?: number };
 
@@ -73,6 +79,9 @@ export type World<Api = unknown> = {
   /** How much motion blur, 0 to 1 (0 while something rides on the camera, such as a paper brought close). */
   motion?: () => number;
   dispose: () => void;
+  /** The sounds of the scene's steps: a check that passes or fails, the light becoming paper. Played by
+   * the stage only when sound is on (sound.ts). */
+  sounds?: SoundCue[];
   /** What the scene's own presses call (approve, bring close, pick a field...). */
   api: Api;
 };
@@ -97,4 +106,7 @@ export type OverlayProps<Api> = {
   wordsSlot: HTMLElement | null;
   /** The last input was a key (move focus only then). */
   keyboard: () => boolean;
+  /** Names a sound for something the visitor did in the scene (a press of its own control, a notch of
+   * its slider, a check that fails). The stage plays it only when sound is on. */
+  cue: (name: SoundName) => void;
 };

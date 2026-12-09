@@ -18,7 +18,7 @@ import * as THREE from "three";
 import { figures, type FireId } from "@/lib/in-action/lab";
 import { FOG, glowMaterial } from "../../fx";
 import { tw } from "../../kit";
-import type { Shared, Shot, World } from "../../types";
+import type { Shared, Shot, SoundCue, World } from "../../types";
 import { AMBER, E, L as TONE, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
 import sample from "./sample.json";
 import {
@@ -583,9 +583,15 @@ export function createWorld(s: Shared): World<LabApi> {
     }
   };
 
+  // The sounds: a pass for each of the eight checks as it shows (checksShown above); an ask at Out, where
+  // the time needed is past the time available.
+  const sounds: SoundCue[] = sample.checks.map((c, i): SoundCue => ({ at: 2.3 + 0.05 * i, name: c.status === "pass" ? "pass" : "ask" }));
+  sounds.push({ at: 4.25, name: "ask" });
+
   return {
     steps: STEPS,
     duration: DURATION,
+    sounds,
     flight: FLIGHT,
     shots: (tall) => (tall === s.view.tall ? L.shots : layout(tall).shots),
     resize: () => {

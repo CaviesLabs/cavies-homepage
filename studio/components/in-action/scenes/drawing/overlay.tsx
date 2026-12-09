@@ -33,7 +33,7 @@ function frontOf(approved: boolean[], chosen: number | null) {
   return pending >= 0 ? pending : Math.max(0, stoppedIndex);
 }
 
-export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shellClose }: OverlayProps<DrawingApi>) {
+export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shellClose, cue }: OverlayProps<DrawingApi>) {
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const paperRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pressesRef = useRef<HTMLDivElement>(null);
@@ -120,6 +120,7 @@ export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shel
 
   // A card waiting or done comes forward when pressed; the card forward is approved by its press.
   const pressCard = (i: number) => {
+    cue("press");
     const api = world();
     // the pane asked forward is still coming: hold the press until it is there
     if (i === front && api && api.forward() !== i) {
@@ -209,7 +210,10 @@ export function DrawingOverlay({ step, world, onFrame, say, hold, setClose: shel
             data-close={close === j || undefined}
             aria-pressed={close === j}
             aria-label={close === j ? `Put ${paper.name} back` : `Bring ${paper.name} close to read`}
-            onClick={() => setCloseAt({ j: close === j ? -1 : j, step })}
+            onClick={() => {
+              cue("press");
+              setCloseAt({ j: close === j ? -1 : j, step });
+            }}
           >
             <span className={styles.chip} aria-hidden="true">
               {close === j ? <Minimize2 size={16} /> : <Maximize2 size={16} />}

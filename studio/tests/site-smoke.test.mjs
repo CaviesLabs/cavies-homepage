@@ -627,6 +627,17 @@ const wholeJs = `(el) => {
 const shown = (selector, text) =>
   `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.getClientRects().length && e.textContent.includes(${JSON.stringify(text)}))`;
 const noteJs = shown(`${inActionStage} p`, madeUp);
+// Before the page's own scripts: count every audio context made, whatever the page says about itself.
+const countAudio = `(() => {
+  window.__audioContexts = 0;
+  for (const name of ["AudioContext", "webkitAudioContext"]) {
+    const Real = window[name];
+    if (!Real) continue;
+    window[name] = class extends Real { constructor(...a) { super(...a); window.__audioContexts++; } };
+  }
+})();`;
+const soundFetched = `performance.getEntriesByType("resource").filter((e) => e.name.includes("/in-action/sound/")).map((e) => e.name.split("/").pop())`;
+const soundStats = `(window.__inActionSound ? JSON.parse(JSON.stringify(window.__inActionSound)) : null)`;
 const enquiryJs = shown(`${inActionStage} a[href="/contact"]`, "Tell us about your work");
 
 await test("the in-action page in a browser: the fallback, no JavaScript and the keyboard", async (t) => {
@@ -745,8 +756,9 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.close();
   });
 
-  await t.test("by keyboard at 1440x900: the menu, the fields, two examples and a jump; focus never drops to the page (B4)", async () => {
+  await t.test("by keyboard at 1440x900: the menu, the fields, every example to its Out and a jump; focus never drops to the page (B4); with the sound off, no sound", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: countAudio });
     await page.goto(url);
     const q = (selector) => `document.querySelector(${JSON.stringify(`${inActionStage}${selector}`)})`;
     const count = (selector) => `document.querySelectorAll(${JSON.stringify(`${inActionStage} ${selector}`)}).length`;
@@ -1003,14 +1015,139 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.press("Enter");
     await page.waitFor(`(${onePressJs})?.dataset.kind === "approved"`);
     await next(4);
+    await next(5);
     await press(navJs("Assistants"));
     await at("field", 9);
     assert.equal(await page.evaluate(`${q("")}.dataset.example`), "", "a field picked from inside an example leaves it");
     assert.equal(await page.evaluate(`!!${nextJs}`), false, "no Next at a field");
     await page.waitFor(`${q("")}.dataset.loaded === ""`, 30000).catch(() => {});
     assert.deepEqual(await loaded(), [], "the left field's 3D is freed; nothing of Assistants loads before a point or a press");
-    await press(exampleJs("Customers get an answer at midnight."));
+    // the two other one-press scenes, each to its Out
+    const walkOnePress = async (line) => {
+      await press(exampleJs(line));
+      await at("stop", 1);
+      for (let k = 2; k <= 4; k++) await next(k);
+      await page.waitFor(`!!(${onePressJs})`, 60000);
+      await focusOn(onePressJs);
+      await page.press("Enter");
+      await page.waitFor(`(${onePressJs})?.dataset.kind === "approved"`);
+      await next(5);
+      await settle();
+    };
+    await walkOnePress("Customers get an answer at midnight.");
+    await press(navJs("Office work"));
+    await at("field", 8);
+    await walkOnePress("The invoice is ready when it is due.");
+    // With the sound off (the default), every scene walked to its Out: no sound file fetched, no audio
+    // context made, nothing played. The scenes did name their sounds.
+    assert.equal(await page.evaluate(`${q(' button[aria-label="Sound"]')}?.getAttribute("aria-pressed")`), "false", "the sound's switch is there, and off");
+    assert.deepEqual(await page.evaluate(soundFetched), [], "no request under /in-action/sound/");
+    assert.equal(await page.evaluate("window.__audioContexts"), 0, "no audio context");
+    const stats = await page.evaluate(soundStats);
+    assert.ok(stats, "the sound's test hook is there");
+    assert.deepEqual(Object.values(stats.plays), [0, 0, 0, 0, 0, 0], `nothing played (${JSON.stringify(stats.plays)})`);
+    for (const name of ["press", "move", "pass", "ask", "paper", "slide"]) assert.ok(stats.cued[name] > 0, `the walk named ${name} (${JSON.stringify(stats.cued)})`);
+    await page.close();
+  });
+
+  await t.test("the sound at 1440x900: the switch; on, the six files once and the walk's sounds; a reload plays nothing before a press; nothing while a player is open", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: countAudio });
+    await page.goto(url);
+    const q = (selector) => `document.querySelector(${JSON.stringify(`${inActionStage}${selector}`)})`;
+    await page.waitFor(`!!${q("[data-ready]")}`, 60000);
+    const byText = (selector, text) => `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} ${selector}`)})].find((b) => b.textContent.trim().startsWith(${JSON.stringify(text)}))`;
+    const navJs = (name) => byText('nav[aria-label="Fields"] button', name);
+    const exampleJs = (line) => byText('[role="group"] button', line);
+    const nextJs = q(' button[aria-label="Next"]');
+    const at = (key, value) => page.waitFor(`${q("")}.dataset.${key} === ${JSON.stringify(String(value))}`, 60000);
+    const press = async (js) => {
+      await page.waitFor(`!!(${js})`, 60000);
+      await page.evaluate(`(${js}).focus()`);
+      await page.press("Enter");
+    };
+    const next = async (k) => {
+      await press(nextJs);
+      await at("stop", k);
+    };
+    const plays = async () => (await page.evaluate(soundStats)).plays;
+    const total = (p) => Object.values(p).reduce((a, b) => a + b, 0);
+    const switchJs = q(' button[aria-label="Sound"]');
+
+    // the switch: a real button, 44 px or more, off until the visitor turns it on
+    const box = await page.evaluate(`(() => { const b = ${switchJs}; if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, pressed: b.getAttribute("aria-pressed") }; })()`);
+    assert.ok(box, "a switch named Sound");
+    assert.equal(box.pressed, "false", "off until the visitor turns it on");
+    assert.ok(box.w >= 44 && box.h >= 44, `44 px or more (${box.w} x ${box.h})`);
+    assert.deepEqual(await page.evaluate(soundFetched), [], "off: no sound file");
+    await page.click(box.x, box.y);
+    await page.waitFor(`${switchJs}.getAttribute("aria-pressed") === "true"`, 5000);
+    await page.waitFor(`(${soundFetched}).length >= 6`, 15000).catch(() => {});
+    assert.deepEqual((await page.evaluate(soundFetched)).sort(), ["ask.mp3", "move.mp3", "paper.mp3", "pass.mp3", "press.mp3", "slide.mp3"], "on: the six files, fetched once");
+    assert.equal(await page.evaluate("window.__audioContexts"), 1, "one audio context, made on the press");
+    await page.waitFor(`window.__inActionSound.fetched === 6`, 15000);
+
+    // a walk of one scene: the layout. A press for each field, example and Next; a move for each
+    // flight; a pass for each check that passes and one ask for the head that fails; paper at Out.
+    await press(navJs("Fire"));
+    await at("field", 2);
+    await press(exampleJs("A plan becomes a services layout."));
     await at("stop", 1);
+    for (let k = 2; k <= 4; k++) await next(k);
+    await page.waitFor(`!!${q(" button[data-own]")}`, 60000);
+    await press(q(" button[data-own]"));
+    await page.waitFor(`${q(" button[data-own]")}?.getAttribute("aria-pressed") === "true"`, 10000);
+    await next(5);
+    await page.waitFor(`${q("")}.dataset.settled === "true"`, 30000);
+    const walked = await plays();
+    assert.ok(walked.press >= 1, `a press (${JSON.stringify(walked)})`);
+    assert.ok(walked.move >= 1, `a move (${JSON.stringify(walked)})`);
+    assert.ok(walked.paper >= 1, `paper (${JSON.stringify(walked)})`);
+    assert.ok(walked.pass >= 1, `a pass (${JSON.stringify(walked)})`);
+    assert.equal(walked.ask, 1, `the layout's failed head: one ask (${JSON.stringify(walked)})`);
+    await next(6);
+
+    // the calculator: its slider, a slide per notch
+    await press(byText("button", "More examples"));
+    await at("example", "");
+    await press(exampleJs("Every number shows its working."));
+    await at("stop", 1);
+    await next(2);
+    await next(3);
+    const slider = q(" input[type=range]");
+    await page.waitFor(`document.activeElement === ${slider}`, 20000).catch(() => page.evaluate(`${slider}.focus()`));
+    const slidBefore = (await plays()).slide;
+    for (let i = 0; i < 3; i++) {
+      await page.press("ArrowLeft");
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    assert.ok((await plays()).slide >= slidBefore + 1, `the slider plays slide (${JSON.stringify(await plays())})`);
+
+    // a player open: the page plays nothing. Next into Out and the recording opened at once: the step's
+    // paper waits for the player to close.
+    await next(4);
+    const watch = q(" button[data-watch]");
+    await press(watch);
+    await page.waitFor(`!!document.querySelector('[role="dialog"]')`, 10000);
+    const opened = await plays();
+    await page.press("Tab");
+    await page.press("ArrowRight");
+    await page.press(" ");
+    await new Promise((r) => setTimeout(r, 3000));
+    assert.deepEqual(await plays(), opened, "nothing of the page plays while the player is open");
+    await press(`document.querySelector('[role="dialog"] button[aria-label^="Close"]')`);
+    await page.waitFor(`!document.querySelector('[role="dialog"]')`, 5000);
+
+    // a reload, with "on" remembered: nothing plays before the first press, and then the press does
+    await page.goto(url);
+    await page.waitFor(`!!${q("[data-ready]")}`, 60000);
+    assert.equal(await page.evaluate(`${switchJs}.getAttribute("aria-pressed")`), "true", "the choice is remembered");
+    await new Promise((r) => setTimeout(r, 3000));
+    assert.equal(total(await plays()), 0, "after a reload, nothing plays before the first press");
+    await press(navJs("Fire"));
+    await at("field", 2);
+    await page.waitFor(`window.__inActionSound.plays.press >= 1`, 5000).catch(() => {});
+    assert.ok((await plays()).press >= 1, `the first press plays (${JSON.stringify(await plays())})`);
     await page.close();
   });
 });

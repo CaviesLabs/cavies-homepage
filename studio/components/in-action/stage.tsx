@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Play, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -20,6 +20,8 @@ import { workflowDemoMusic, workflowFilmBySlug, workflowFilmPath } from "@/lib/w
 // Types only: a value from ./engine would put three.js in the first scripts, also for the fallback.
 import type { EngineHandle, Route } from "./engine";
 import { sceneParts } from "./scenes";
+import { createSound, soundRemembered, type Sound } from "./sound";
+import type { SoundName } from "./types";
 import { sceneOrigin } from "./scenes/menu/places";
 import styles from "./stage.module.css";
 
@@ -54,6 +56,15 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const leftRef = useRef<number | null>(null);
   // Each scene's overlay hooks into the frame loop.
   const hooksRef = useRef(scenes.map(() => new Set<(p: number, now: number) => void>()));
+  // the page's sound: off until the visitor turns it on (sound.ts); made only where the live stage runs
+  const soundRef = useRef<Sound | null>(null);
+  const [soundOn, setSoundOn] = useState(false);
+  const cue = useCallback((name: SoundName) => soundRef.current?.cue(name), []);
+  const toggleSound = () => {
+    const v = !soundOn;
+    setSoundOn(v);
+    soundRef.current?.set(v);
+  };
 
   const [mode, setMode] = useState<"live" | "fallback">("live");
   const [ready, setReady] = useState(false);
@@ -90,8 +101,20 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     setMessage("");
   }, []);
   /** A field from the navbar: its plan or its frame, and its examples. From inside an example too. */
-  const pickField = useCallback((f: number) => goTo({ field: f, scene: null, stop: 0 }), [goTo]);
-  const openExample = useCallback((i: number) => goTo({ field: routeRef.current.field, scene: i, stop: 1 }), [goTo]);
+  const pickField = useCallback(
+    (f: number) => {
+      cue("press");
+      goTo({ field: f, scene: null, stop: 0 });
+    },
+    [goTo, cue],
+  );
+  const openExample = useCallback(
+    (i: number) => {
+      cue("press");
+      goTo({ field: routeRef.current.field, scene: i, stop: 1 });
+    },
+    [goTo, cue],
+  );
   const step = useCallback(
     (d: number) => {
       const r = routeRef.current;
@@ -99,6 +122,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       const n = scenes[r.scene].steps.length;
       const target = Math.max(0, Math.min(n + 1, r.stop + d));
       if (target === r.stop) return;
+      cue("press");
       // a scene holds Next while the visitor's step is not done; it says why
       const held = holdsRef.current[r.scene];
       if (d > 0 && held) {
@@ -109,7 +133,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       // Back at an example's first step returns to its field
       goTo(target === 0 ? { field: r.field, scene: null, stop: 0 } : { ...r, stop: target });
     },
-    [goTo],
+    [goTo, cue],
   );
   const next = useCallback(() => step(1), [step]);
   const back = useCallback(() => step(-1), [step]);
@@ -294,6 +318,10 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       return;
     }
     let disposed = false;
+    // the sound, with the visitor's last choice; nothing is fetched or made while it is off
+    const sound = createSound(soundRemembered());
+    soundRef.current = sound;
+    void Promise.resolve().then(() => !disposed && setSoundOn(soundRemembered()));
     let frame = 0;
     let visible = true;
     let last = 0;
@@ -329,6 +357,9 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     startRef.current = start;
     const fail = () => {
       disposed = true;
+      // the fallback has no sound
+      sound.dispose();
+      soundRef.current = null;
       cancelAnimationFrame(frame);
       engineRef.current?.dispose();
       engineRef.current = null;
@@ -352,6 +383,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
           () => import("./scenes/menu/world"),
           scenes.map((s, i) => ({ steps: s.steps.length, load: sceneParts[s.id].load, at: sceneOrigin(i) })),
           fail,
+          (name) => sound.cue(name),
         );
         engineRef.current = engine;
         const r = routeRef.current;
@@ -410,6 +442,8 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       motion.removeEventListener("change", onMotion);
       engineRef.current?.dispose();
       engineRef.current = null;
+      sound.dispose();
+      soundRef.current = null;
     };
   }, []);
 
@@ -470,11 +504,14 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   const openPlayer = (kind: "rec" | "film", from: HTMLElement) => {
     openerRef.current = from;
     pausedRef.current = true;
+    // the player's own sound is the visitor's; the page plays nothing while it is open
+    soundRef.current?.block(true);
     setPlayer(kind);
   };
   const closeRecording = useCallback(() => {
     videoRef.current?.pause();
     pausedRef.current = false;
+    soundRef.current?.block(false);
     setPlayer(null);
     setRecLabel("");
     startRef.current();
@@ -613,6 +650,19 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
           </ul>
         </nav>
 
+        {/* the sound: off until the visitor turns it on, and remembered; top right at every size, after the navbar
+            in keyboard order */}
+        <button
+          type="button"
+          className={styles.sound}
+          aria-pressed={soundOn}
+          aria-label="Sound"
+          data-sound
+          onClick={toggleSound}
+        >
+          {soundOn ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
+        </button>
+
         {atEnd && (
           <div className={styles.card} data-kind="end">
             <p className={styles.cardLine}>
@@ -645,6 +695,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
               setClose={setClose}
               wordsSlot={wordsSlot}
               keyboard={keyboard}
+              cue={cue}
             />
           );
         })}
