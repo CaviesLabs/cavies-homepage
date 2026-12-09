@@ -312,10 +312,12 @@ export function createWorld(s: Shared): World<ReportApi> {
     }
     const since = now - pressedAt;
     const showPressed = pressed && p > 4.5;
+    // at Out the note is left: on a wide screen it would hang cut at the frame's left edge, so it goes out
+    // as the camera arrives at the report
     lightPane(note, {
       fade: end,
       gain: face(p, 4.1, 5.3),
-      opacity: seg(kN, 0, 0.4),
+      opacity: seg(kN, 0, 0.4) * (1 - tw(p, 5.3, 5.7)),
       rim: showPressed ? LIME : AMBER,
       rimK: 0.6 + (since < 1.2 ? Math.exp(-since * 2.2) * 0.6 : 0),
       now,

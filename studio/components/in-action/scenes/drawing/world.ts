@@ -465,7 +465,10 @@ export function createWorld(s: Shared): World<DrawingApi> {
     else sheetMat.uniforms.pool.value.set(look.x, 0, look.z - 1.2).add(root.position);
     sheetMat.uniforms.poolR.value = lerp(s.view.tall ? 2.2 : 7, 4.5, tw(p, 1, 1.6));
     // below the panes the drawing goes dim: the panes are the light now
-    sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.3, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6)) * lerp(1, 0.3, 1 - end);
+    // While the camera looks level at a pane (Read to Your step) the drawing on the ground shows under it,
+    // behind the words (a laptop) or the ticks and the arrows (a phone): it goes dark, and comes back at Out
+    const under = lerp(1, 0.04, tw(p, 1.35, 1.9)) * (1 - tw(p, 4.05, 4.5)) + tw(p, 4.05, 4.5);
+    sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.3, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6)) * lerp(1, 0.3, 1 - end) * under;
     // Only the markup that matters is bright: EL-001's at In, each as it lifts at Read. The others
     // stay faint until their turn, and all go faint once the panes hold the light.
     const kM = 1 - Math.exp(-dt * 8);
@@ -477,9 +480,10 @@ export function createWorld(s: Shared): World<DrawingApi> {
       markGlow[i] = p < 1.9 ? want : lerp(markGlow[i], want, kM);
       const k = markGlow[i];
       const c = (m.material as THREE.MeshBasicMaterial).color;
-      const g = 1.6 * k * lerp(1, 0.5, tw(p, 4, 4.6)) * end;
+      const g = 1.6 * k * lerp(1, 0.5, tw(p, 4, 4.6)) * end * under;
       c.setRGB(g, g * 0.92, g * 0.82);
-      m.visible = k > 0.01;
+      // (its label's dark gap stays dark when its light is out: gone with it)
+      m.visible = k > 0.01 && g > 0.01;
     });
     pool.position.set(markAt[0].x, 0.002, markAt[0].z);
     pool.scale.setScalar(4.2);

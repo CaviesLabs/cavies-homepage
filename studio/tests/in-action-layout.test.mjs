@@ -22,6 +22,9 @@
 //       the pointer moved between them) and in the middle (its centre within 2 % of the frame's width of
 //       the centre line). The stage names the drawing (its test hook's subject()); a stage without that
 //       hook is read by its largest lit canvas in view.
+//   (j) at those same steps (a drawing in focus): no word of the scene lit at all (light 0.05 or more, blurred
+//       or not) lies behind the page's words or its controls. Until 10 Dec a blurred label of the drawing
+//       showed behind a phone's ticks and arrows, and the services sheet's lime ticks behind the big line.
 // Run it beside the smoke test, against a running build:
 //   SITE_TEST_URL=http://127.0.0.1:3217 node --test tests/in-action-layout.test.mjs
 //   LAYOUT_OUT=<folder>   also write each state's screenshot and the list of failures (JSON) there
@@ -64,6 +67,7 @@ const PANE_PX = 12; // px, the least size of a word on a drawing field's pane at
 const FLAT_DEG = 1; // degrees: a drawing in focus is square on within this
 const STILL = 1e-3; // the camera's place (scene units) and aim (unit vector) move no more than this at rest
 const MIDDLE = 0.02; // a drawing in focus: its centre this share of the width from the centre line, or less
+const UNLIT = 0.05; // (j) a scene word lit under this is out (the light rule (c) calls a word there at all)
 
 // ---------- in the page, before anything loads: watch the canvases' text ----------
 const WATCH = `(() => {
@@ -803,6 +807,8 @@ for (const size of SIZES) {
       await page.waitFor(`${S("")}.dataset.settled === "true"`, 60000);
       await wait(1700);
     };
+    // (j) the step walked is one of a scene's `flat` steps (set by the walk below)
+    let flatNow = false;
     const check = async (name, opts = {}) => {
       if (only && !only.test(name)) return;
       const scene = await page.evaluate(`(${probeScene.toString()})(${RIM_SHARP})`);
@@ -910,6 +916,14 @@ for (const size of SIZES) {
       if (!opts.pressFrame && !/^(menu|field )/.test(name))
         for (const x of scene.texts)
           if (x.legible && x.cut && x.light >= 0.3) f.push({ state, rule: "e", what: `${q(x.s)} is cut by the frame's edge`, box: r0(x.box) });
+      // (j) a drawing in focus: nothing of the scene's words lit behind the page's words and controls
+      if (flatNow)
+        for (const x of scene.texts) {
+          if (x.light < UNLIT || !/[\p{L}\p{N}]/u.test(x.s)) continue;
+          if (x.box[2] <= 0 || x.box[0] >= size.width || x.box[3] <= 0 || x.box[1] >= size.height) continue;
+          const under = [...dom.texts, ...dom.controls].find((d) => meet(d.box, x.box, 0));
+          if (under) f.push({ state, rule: "j", what: `the scene's ${q(x.s)} (light ${x.light.toFixed(2)}) lies behind the page's ${q(under.s)}`, box: r0(x.box) });
+        }
       // (h) the sound's switch, in every state (the menu, each field, every step walked): there, whole and
       // in view, on top at its centre and its corners, 44 px or more, on no text and under no text (the
       // page's words and the scene's), and clear of every other control
@@ -1146,6 +1160,7 @@ for (const size of SIZES) {
       for (let k = 1; k <= n + 1; k++) {
         await page.waitFor(`${S("")}.dataset.stop === "${k}"`, 30000);
         await settle();
+        flatNow = !!w.flat?.includes(k) && k >= (w.from ?? 1);
         const label = k === n + 1 ? "end" : String(k);
         if (look(k) && k >= (w.from ?? 1)) await check(`${w.id} ${label}`);
         if (w.flat?.includes(k) && k >= (w.from ?? 1)) await checkFlat(`${w.id} ${label} flat`);

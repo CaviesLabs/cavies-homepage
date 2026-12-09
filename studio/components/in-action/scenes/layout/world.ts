@@ -236,10 +236,12 @@ export function createWorld(s: Shared): World<LayoutApi> {
       now,
       seed: 3,
     });
+    // at Out the sheet goes: behind the layout paper its lime ticks, blurred, ran on below the paper as a
+    // green band behind the big line
     lightPane(sheet, {
       fade: end,
       gain: (p < 4.3 ? 1 : 0.18) * end,
-      opacity: tall ? 0 : seg(p, 0.05, 0.35) * (1 - kInset),
+      opacity: tall ? 0 : seg(p, 0.05, 0.35) * (1 - kInset) * (1 - tw(p, 4.3, 4.8)),
       rim: failing ? WINE : p > 2.8 && answer === "move" ? LIME : AMBER,
       rimK: 0.4 + (failing ? 0.3 : 0) + Math.exp(-answered * 3) * 0.8,
       now,
