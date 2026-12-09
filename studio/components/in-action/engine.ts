@@ -301,27 +301,50 @@ export function createEngine(
   const right = new THREE.Vector3();
   const upV = new THREE.Vector3();
   const WORLD_UP = new THREE.Vector3(0, 1, 0);
-  type Cam = { pos: THREE.Vector3; look: THREE.Vector3; focus: number };
-  const camA: Cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 1 };
-  const camB: Cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 1 };
+  /** Where the camera is for a shot: its place, the point it looks at, its focus, which way is up on the
+   * screen, and how much it moves at rest (0 for a drawing in focus, 1 for the rest). */
+  type Cam = { pos: THREE.Vector3; look: THREE.Vector3; focus: number; up: THREE.Vector3; wob: number };
+  const newCam = (): Cam => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 1, up: WORLD_UP.clone(), wob: 1 });
+  const camA = newCam();
+  const camB = newCam();
+  const upRef = new THREE.Vector3();
+  /** A drawing in focus keeps this far (px) above the words and their controls, and this far from the sides. */
+  const FLAT_GAP = 24;
   const camFor = (s: Shot, origin: THREE.Vector3, out: Cam) => {
-    const [x0, top, x1, y1] = s.rect;
+    let [x0, top, x1, y1] = s.rect;
+    if (s.flat) {
+      // in the middle, as large as fits between the chrome and the words (the words' top, held at rest)
+      const side = Math.max(FLAT_GAP, width * 0.03) / width;
+      x0 = side;
+      x1 = 1 - side;
+      top = 0.01;
+      y1 = Math.max(0.3, flatFloor - FLAT_GAP / height);
+    }
     // the navbar (and, on a phone, the step and the tag under it) take a band at the top: a subject
     // that would reach into it is fitted below it
     const y0 = top > 0 && !s.free ? Math.max(top, ceiling ?? (tall ? 0.12 : 0.08)) : top;
     const H = Math.max(s.fit[1] / (y1 - y0), s.fit[0] / ((x1 - x0) * camera.aspect));
     const d = H / (2 * tanH());
     dir.set(Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch));
-    right.crossVectors(dir, WORLD_UP).multiplyScalar(-1).normalize();
+    // straight down (a floor seen from above): the floor's far side is up the screen
+    if (Math.abs(dir.y) > 0.999) upRef.set(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
+    else upRef.copy(WORLD_UP);
+    right.crossVectors(upRef, dir).normalize();
     upV.crossVectors(dir, right).normalize();
     const ox = ((x0 + x1) / 2 - 0.5) * H * camera.aspect;
     const oy = (0.5 - (y0 + y1) / 2) * H;
     out.look.set(s.at[0], s.at[1], s.at[2]).add(origin).addScaledVector(right, -ox).addScaledVector(upV, -oy);
     out.pos.copy(out.look).addScaledVector(dir, d);
     out.focus = d;
+    out.up.copy(s.flat ? upV : WORLD_UP);
+    out.wob = s.flat ? 0 : 1;
   };
   /** The top of the page's words at the menu (a share of the height), and a gap above it. */
   let floor = 1;
+  /** The words' top as a drawing in focus uses it: it follows `floor` except at rest, where it holds, so
+   * the camera does not move when the words change under a press; it gives way at once if the words grow
+   * into the drawing. */
+  let flatFloor = 1;
   /** The chrome's foot and a gap (a share of the height), once the stage has measured it. */
   let ceiling: number | null = null;
   const menuShot = (): Shot => {
@@ -343,9 +366,9 @@ export function createEngine(
   const lastStop = () => (track === null ? 0 : plans[track].steps + 1);
 
   // Where the camera is, before it breathes: a jump flies from here.
-  const cur = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 5, ap: 0.03, dim: 1 };
+  const cur = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 5, ap: 0.03, dim: 1, up: WORLD_UP.clone(), wob: 1 };
   let placed = false;
-  const from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 5, ap: 0.03, dim: 1 };
+  const from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), focus: 5, ap: 0.03, dim: 1, up: WORLD_UP.clone(), wob: 1 };
   /** A jump: how far it has flown (1 is landed) and over how many seconds. */
   let jumpK = 1;
   let jumpS = 1;
@@ -358,6 +381,8 @@ export function createEngine(
     from.focus = cur.focus;
     from.ap = cur.ap;
     from.dim = cur.dim;
+    from.up.copy(cur.up);
+    from.wob = cur.wob;
     jumpK = 0;
     jumpS = seconds;
   };
@@ -383,7 +408,8 @@ export function createEngine(
     camFor(B.shot, B.origin, camB);
     viewing = (k < 0.5 ? a : b) === 0 || track === null ? -1 : track;
     cur.look.lerpVectors(camA.look, camB.look, k);
-    if (B.shot.via && b > 0) {
+    // into a drawing in focus the flight is straight: no swoop, no arc
+    if (B.shot.via && b > 0 && !B.shot.flat) {
       // a swoop: a quadratic path through a point near the given one
       via.set(B.shot.via[0], B.shot.via[1], B.shot.via[2]).add(B.origin);
       const u = 1 - k;
@@ -394,8 +420,10 @@ export function createEngine(
         .addScaledVector(camB.pos, k * k);
     } else {
       cur.pos.lerpVectors(camA.pos, camB.pos, k);
-      cur.pos.y += Math.sin(k * Math.PI) * (B.shot.arc ?? 0);
+      if (!B.shot.flat) cur.pos.y += Math.sin(k * Math.PI) * (B.shot.arc ?? 0);
     }
+    cur.up.lerpVectors(camA.up, camB.up, k).normalize();
+    cur.wob = lerp(camA.wob, camB.wob, k);
     // a flight starts: the camera leaves one shot for another (a step's own flight, or a jump below)
     const flying = (b > 0 && k > 0 && k < 1 && p !== goal && camA.pos.distanceToSquared(camB.pos) > 0.01) || jumpK < 1;
     if (flying && !wasFlying) onSound("move");
@@ -414,6 +442,9 @@ export function createEngine(
       cur.focus = lerp(from.focus, cur.focus, j);
       cur.ap = lerp(from.ap, cur.ap, j);
       cur.dim = lerp(from.dim, cur.dim, j);
+      tmp.copy(cur.up);
+      cur.up.lerpVectors(from.up, tmp, j).normalize();
+      cur.wob = lerp(from.wob, cur.wob, j);
       if (j < 0.5 && ghost) viewing = ghost.i;
     }
     placed = true;
@@ -422,15 +453,19 @@ export function createEngine(
     focusNow = cur.focus;
     apNow = cur.ap;
     dimNow = cur.dim;
-    // At rest it breathes and leans with the pointer.
+    // At rest it breathes and leans with the pointer, except on a drawing in focus (wob 0), where it
+    // holds still so the eye can follow the work on the drawing.
     pointerSmooth.lerp(pointer, 0.05);
-    const yaw = Math.sin(time * 0.13) * 0.022 + pointerSmooth.x * 0.05;
-    const pitch = Math.sin(time * 0.097 + 1.3) * 0.014 - pointerSmooth.y * 0.035;
     const off = camera.position.clone().sub(look);
-    off.applyAxisAngle(WORLD_UP, yaw);
-    right.crossVectors(off, WORLD_UP).normalize();
-    off.applyAxisAngle(right, pitch);
-    camera.position.copy(look).add(off);
+    if (cur.wob > 1e-4) {
+      const yaw = (Math.sin(time * 0.13) * 0.022 + pointerSmooth.x * 0.05) * cur.wob;
+      const pitch = (Math.sin(time * 0.097 + 1.3) * 0.014 - pointerSmooth.y * 0.035) * cur.wob;
+      off.applyAxisAngle(cur.up, yaw);
+      right.crossVectors(off, cur.up);
+      if (right.lengthSq() > 1e-10) off.applyAxisAngle(right.normalize(), pitch);
+      camera.position.copy(look).add(off);
+    }
+    camera.up.copy(cur.up);
     camera.lookAt(look);
     const dist = off.length();
     camera.near = Math.max(0.1, dist * 0.12);
@@ -488,6 +523,10 @@ export function createEngine(
       ghost = null;
       keep();
     }
+    // the words' top for a drawing in focus: it follows the words while the camera moves, and holds at
+    // rest (unless the words grow into the drawing)
+    const resting = p === goal && jumpK >= 1;
+    if (!resting || floor < flatFloor - 2 / height) flatFloor = floor;
     if (!placeCamera(time)) return;
     // The menu shows while the camera is at a field or flying from it; an example's scene shows from
     // the moment the camera leaves for it. The rest are hidden and cost nothing.
@@ -567,7 +606,29 @@ export function createEngine(
   // The layout check (tests/in-action-layout.test.mjs) sets this flag before the page loads and reads
   // the scene through it: where each text and thread lands on the screen. Nothing else reads it.
   const probe = window as unknown as { __IN_ACTION_PROBE__?: unknown };
-  if (probe.__IN_ACTION_PROBE__ === true) probe.__IN_ACTION_PROBE__ = { scene, camera, size: () => [width, height], lens: () => lensNow };
+  // subject(): the open scene's drawing in focus at its stop, as four corners on the screen (CSS px), or
+  // null; flat(): whether that stop's shot is a drawing in focus
+  const subjectNow = () => {
+    if (track === null) return null;
+    const w = worlds[track];
+    const sub = w?.subject?.(Math.round(p));
+    if (!sub) return null;
+    sub.o.updateMatrixWorld();
+    return [
+      [-1, 1],
+      [1, 1],
+      [1, -1],
+      [-1, -1],
+    ].map(([sx, sy]) => {
+      corner.set(sub.x + (sx * sub.w) / 2, sub.y + (sy * sub.h) / 2, 0);
+      sub.o.localToWorld(corner);
+      corner.project(camera);
+      return [(corner.x * 0.5 + 0.5) * width, (-corner.y * 0.5 + 0.5) * height];
+    });
+  };
+  const flatNow = () => !!shotAt(Math.round(p))?.shot.flat && track !== null && Math.round(p) > 0;
+  if (probe.__IN_ACTION_PROBE__ === true)
+    probe.__IN_ACTION_PROBE__ = { scene, camera, size: () => [width, height], lens: () => lensNow, subject: subjectNow, flat: flatNow };
 
   return {
     go: (r) => {

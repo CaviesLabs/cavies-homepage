@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { followed, heads, movedTo } from "@/lib/in-action/layout";
 import { glowPaperMaterial } from "../../fx";
 import { rrPlane, tw } from "../../kit";
-import type { Shared, Shot, SoundCue, World } from "../../types";
+import type { Shared, Shot, SoundCue, Subject, World } from "../../types";
 import { AMBER, E, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
 import {
   CROP,
@@ -67,6 +67,18 @@ const CROPW = CROP_PX.w / PPM;
 const CROPH = CROP_PX.h / PPM;
 const CROP_AT = P(SHEET.x + ((CROP[0] + CROP[2]) / 2 / SHEET_PX.w - 0.5) * SW, SHEET.y + (0.5 - (CROP[1] + CROP[3]) / 2 / SHEET_PX.h) * SH, SHEET.z + 0.002, 0);
 
+/** The whole sheet, in canvas px, as the laptop's shots frame it. */
+const WHOLE: [number, number, number, number] = [40, 40, 2160, 1300];
+/** A drawing in focus: square on (the sheet and the papers stand upright, facing +z), placed by the stage. */
+const SQUARE: Partial<Shot> = { yaw: 0, pitch: 0, flat: true };
+const FLAT: Shot["rect"] = [0, 0, 1, 1];
+/** A part of the sheet, in canvas px, as a rectangle on the sheet's pane (its centre and size, in metres). */
+const partOf = ([x0, y0, x1, y1]: [number, number, number, number]) => ({
+  x: ((x0 + x1) / 2 / SHEET_PX.w - 0.5) * SW,
+  y: (0.5 - (y0 + y1) / 2 / SHEET_PX.h) * SH,
+  w: (x1 - x0) / PPM,
+  h: (y1 - y0) / PPM,
+});
 /** A shot on a part of the sheet, given in canvas px: [x0, y0, x1, y1]. */
 function onSheet(part: [number, number, number, number], rect: Shot["rect"], o: Partial<Shot> = {}): Shot {
   const [x0, y0, x1, y1] = part;
@@ -97,22 +109,22 @@ const on = (p: Pose, w: number, h: number, rect: Shot["rect"], o: Partial<Shot> 
 function layout(tall: boolean) {
   // the set at Out: the layout in front, the other three behind it, fanned
   if (!tall) {
-    const front = P(0.6, 1.9, 1.6, -0.05);
+    const front = P(0.6, 1.9, 1.6, 0);
     const back = [P(-1.9, 2.1, 0.2, 0.3, 0.8), P(-0.2, 2.5, -0.3, 0.05, 0.8), P(2.6, 2.2, 0.0, -0.3, 0.8)];
     return {
       front,
       back,
       shots: [
         { at: [0, 1.6, 0], yaw: 0.35, pitch: 0.2, fit: [9, 5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-        // In: the whole sheet, right of the words
-        onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { ap: 0.02 }),
-        // Placed, Checked and Your step: the whole sheet, right of the words and above them (a crop left the
-        // rest of the sheet under the words); the sheet's smallest type is 40 px, 16 px here
-        onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { arc: 0.3 }),
-        onSheet([40, 40, 2160, 1300], [0.38, 0.11, 0.97, 0.66], { arc: 0.2 }),
-        onSheet([40, 40, 2160, 1300], [0.43, 0.08, 0.98, 0.64], { arc: 0.2 }),
-        // Out: the back sheets wholly out of focus (the lens's most blur), so no word on them is half read
-        on(front, PW, PH, [0.4, 0.06, 0.97, 0.84], { ap: 0.1, arc: 0.4 }),
+        // In to Your step: the whole sheet, square on, still and in the middle above the words (engine.ts,
+        // `flat`); it moves only as the words under it change height between steps
+        onSheet(WHOLE, FLAT, { ap: 0.02, ...SQUARE }),
+        onSheet(WHOLE, FLAT, SQUARE),
+        onSheet(WHOLE, FLAT, SQUARE),
+        onSheet(WHOLE, FLAT, SQUARE),
+        // Out: the layout, a drawing being read, square on in the middle; the back sheets wholly out of
+        // focus (the lens's most blur), so no word on them is half read
+        on(front, PW, PH, FLAT, { ap: 0.1, ...SQUARE }),
         { at: [0.3, 1.8, 0.4], yaw: -0.2, pitch: 0.28, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
     };
@@ -125,12 +137,12 @@ function layout(tall: boolean) {
     shots: [
       { at: [0, 1.6, 0], yaw: 0.25, pitch: 0.2, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
       // In, Placed and Checked: the sheet's east end with the whole title block, as its own pane (CROP)
-      onSheet(CROP, [0.03, 0.14, 0.97, 0.66], { ap: 0.02 }),
-      onSheet(CROP, [0.03, 0.14, 0.97, 0.7], { arc: 0.3 }),
-      onSheet(CROP, [0.03, 0.14, 0.97, 0.66], { arc: 0.2 }),
-      // the question's card is tall on a phone: the sheet stays above it
-      on(INSET_AT, IW, IH, [0.03, 0.17, 0.97, 0.43], { ap: 0.02, arc: 0.2 }),
-      on(front, PW, PH, [0.03, 0.12, 0.97, 0.64], { ap: 0.1, arc: 0.4 }),
+      onSheet(CROP, FLAT, { ap: 0.02, ...SQUARE }),
+      onSheet(CROP, FLAT, SQUARE),
+      onSheet(CROP, FLAT, SQUARE),
+      // the question's card is tall on a phone: the inset stays above it
+      on(INSET_AT, IW, IH, FLAT, { ap: 0.02, ...SQUARE }),
+      on(front, PW, PH, FLAT, { ap: 0.1, ...SQUARE }),
       { at: [0, 1.8, 0.4], yaw: -0.2, pitch: 0.28, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
   };
@@ -278,6 +290,15 @@ export function createWorld(s: Shared): World<LayoutApi> {
     },
     place,
     dispose: () => {},
+    // the drawing in focus: the sheet (on a phone its east end, then the inset), and the layout at Out
+    subject: (stop): Subject | null => {
+      const tall = s.view.tall;
+      if (stop === 5) return { o: layoutPaper.g, x: 0, y: 0, w: PW, h: PH };
+      if (stop < 1 || stop > 4) return null;
+      if (!tall) return { o: sheet.g, ...partOf(WHOLE) };
+      if (stop === ASK) return { o: insetPane.g, x: 0, y: 0, w: IW, h: IH };
+      return { o: cropPane.g, x: 0, y: 0, w: CROPW, h: CROPH };
+    },
     api: {
       answer: (a) => {
         if (a !== answer) {

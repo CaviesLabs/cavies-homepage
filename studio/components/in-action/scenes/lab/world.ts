@@ -18,7 +18,7 @@ import * as THREE from "three";
 import { figures, type FireId } from "@/lib/in-action/lab";
 import { FOG, glowMaterial } from "../../fx";
 import { tw } from "../../kit";
-import type { Shared, Shot, SoundCue, World } from "../../types";
+import type { Shared, Shot, SoundCue, Subject, World } from "../../types";
 import { AMBER, E, L as TONE, LIME, P, WINE, apply, ending, floor, glassPane, lerp, lightPane, mix, seg, type Pose } from "../common";
 import sample from "./sample.json";
 import {
@@ -77,6 +77,12 @@ const KH = KW * (CLOCK_PX.h / CLOCK_PX.w);
 const OW = 4.4;
 const OH = OW * (OUT_PX.h / OUT_PX.w);
 const OTW = 2.4;
+/** The run's clock lying beside the floor: its scale (wide, tall) and its gap to the floor. */
+const CLOCK_S = [1.2, 2.2];
+const CLOCK_GAP = 0.3;
+/** On a phone, the part of the floor in view (its centre x and its width): In and Your step, the run. */
+const EAST_TALL = [toX(16.4), 16 * S];
+const RUN_TALL = [toX(15), 18 * S];
 const OTH = OTW * (OUT_TALL_PX.h / OUT_TALL_PX.w);
 
 const on = (p: Pose, w: number, h: number, rect: Shot["rect"], o: Partial<Shot> = {}): Shot => ({
@@ -94,8 +100,8 @@ function layout(tall: boolean) {
   if (!tall) {
     const checks = P(-1.0, 1.55, -0.2, 0.06);
     const file = P(1.0, 1.55, -0.2, -0.06);
-    // the run's clock and its key left of the room, turned to the camera, clear of the room on the screen
-    const clock = P(-4.6, 1.15, 0.2, 0.45, 1.6);
+    // the run's clock and its key: lying flat left of the floor, level with its far side, read from above
+    const clock = P(-FW / 2 - CLOCK_GAP - (KW * CLOCK_S[0]) / 2, 0.02, -FH / 2 + (KH * CLOCK_S[0]) / 2, 0, CLOCK_S[0], -Math.PI / 2);
     const out = P(0, 1.55, 1.1, 0);
     return {
       checks,
@@ -104,15 +110,14 @@ function layout(tall: boolean) {
       out,
       shots: [
         { at: [0, 0.3, 0], yaw: 0.3, pitch: 0.4, fit: [9, 5], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-        // In: the floor from above, right of the words
-        { at: [0.15, 0, 0.05], yaw: 0.08, pitch: 1.05, fit: [FW * 1.02, FH * 0.92], rect: [0.34, 0.05, 0.98, 0.8], ap: 0.015, dim: 1 },
-        // Your step: the two fire places
-        { at: [0.15, 0, 0.05], yaw: 0.08, pitch: 1.05, fit: [FW * 1.02, FH * 0.92], rect: [0.42, 0.06, 0.98, 0.7], ap: 0.015, dim: 1 },
+        // In and Your step: the floor straight down, still and in the middle (engine.ts, `flat`)
+        { at: [0, 0, 0], yaw: 0, pitch: Math.PI / 2, fit: [FW, FH], rect: [0, 0, 1, 1], ap: 0.015, dim: 1, flat: true },
+        { at: [0, 0, 0], yaw: 0, pitch: Math.PI / 2, fit: [FW, FH], rect: [0, 0, 1, 1], ap: 0.015, dim: 1, flat: true },
         // Checked: the checks and the file, side by side
         { at: [0, 1.55, -0.2], yaw: 0, pitch: 0.05, fit: [CW * 2 + 0.4, Math.max(CH, LH)], rect: [0.44, 0.05, 0.98, 0.86], ap: 0.05, dim: 1, arc: 0.4 },
-        // The run: the room in 3D, at an angle
-        // (the lens nearly flat: the labels at the room's near corner are as sharp as the rest)
-        { at: [0.2, 0.25, -0.1], yaw: 0.45, pitch: 0.62, fit: [FW * 1.05, FH * 0.95], rect: [0.4, 0.12, 0.97, 0.74], ap: 0.005, dim: 1, arc: 0.3 },
+        // The run: the floor straight down, the walls rising toward the camera, the clock beside it (room
+        // kept for the clock on both sides, so the floor stays in the middle); the lens nearly flat
+        { at: [0, 0, 0], yaw: 0, pitch: Math.PI / 2, fit: [FW + 2 * (CLOCK_GAP + KW * CLOCK_S[0]), FH], rect: [0, 0, 1, 1], ap: 0.005, dim: 1, flat: true },
         on(out, OW, OH, [0.1, 0.15, 0.95, 0.67], { ap: 0.05, arc: 0.4 }),
         { at: [0, 0.8, 0.3], yaw: -0.2, pitch: 0.35, fit: [10, 5.5], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
       ] as Shot[],
@@ -120,8 +125,8 @@ function layout(tall: boolean) {
   }
   const checks = P(0, 2.6, -0.2, 0);
   const file = P(0, 2.6 - (CH + LH) / 2 - 0.12, -0.2, 0);
-  // the clock and its key above the room's far side: on the screen, above the room
-  const clock = P(-0.35, 1.7, -3.0, 0.35, 2.45);
+  // the clock and its key lying flat beyond the floor's far side: on the screen, above the room
+  const clock = P(RUN_TALL[0], 0.02, -FH / 2 - CLOCK_GAP - (KH * CLOCK_S[1]) / 2, 0, CLOCK_S[1], -Math.PI / 2);
   const out = P(0, 1.55, 1.1, 0);
   return {
     checks,
@@ -130,11 +135,21 @@ function layout(tall: boolean) {
     out,
     shots: [
       { at: [0, 0.3, 0], yaw: 0.25, pitch: 0.4, fit: [5, 9], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.6 },
-      // In and Your step: the floor's east part, with both fire places and the east exit
-      { at: [toX(16.4), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.12, 0.97, 0.62], ap: 0.012, dim: 1 },
-      { at: [toX(16.4), 0, toZ(8)], yaw: 0.05, pitch: 1.1, fit: [16 * S, FH * 0.9], rect: [0.03, 0.13, 0.97, 0.58], ap: 0.012, dim: 1 },
+      // In and Your step: the floor's east part, with both fire places and the east exit, straight down
+      { at: [EAST_TALL[0], 0, 0], yaw: 0, pitch: Math.PI / 2, fit: [EAST_TALL[1], FH], rect: [0, 0, 1, 1], ap: 0.012, dim: 1, flat: true },
+      { at: [EAST_TALL[0], 0, 0], yaw: 0, pitch: Math.PI / 2, fit: [EAST_TALL[1], FH], rect: [0, 0, 1, 1], ap: 0.012, dim: 1, flat: true },
       { at: [0, 2.6 - (LH + 0.12) / 2, -0.2], yaw: 0, pitch: 0.05, fit: [CW, CH + LH + 0.12], rect: [0.04, 0.12, 0.96, 0.66], ap: 0.05, dim: 1, arc: 0.4 },
-      { at: [toX(15), 0.25, toZ(7.5)], yaw: 0.35, pitch: 0.75, fit: [18 * S, FH * 0.9], rect: [0.03, 0.39, 0.97, 0.75], ap: 0.005, dim: 1, arc: 0.3 },
+      // the run: the floor's east part straight down, the clock above it; centred on the floor's part
+      {
+        at: [RUN_TALL[0], 0, -(CLOCK_GAP + KH * CLOCK_S[1]) / 2],
+        yaw: 0,
+        pitch: Math.PI / 2,
+        fit: [RUN_TALL[1], FH + CLOCK_GAP + KH * CLOCK_S[1]],
+        rect: [0, 0, 1, 1],
+        ap: 0.005,
+        dim: 1,
+        flat: true,
+      },
       on(out, OTW, OTH, [0.03, 0.12, 0.97, 0.64], { ap: 0.05, arc: 0.4 }),
       { at: [0, 0.8, 0.3], yaw: -0.2, pitch: 0.35, fit: [6, 10], rect: [0, 0, 1, 1], ap: 0.03, dim: 0.55, arc: 0.8 },
     ] as Shot[],
@@ -650,6 +665,13 @@ export function createWorld(s: Shared): World<LabApi> {
       pplMat.size = dotSize();
     },
     place,
+    // the drawing in focus: the floor at In, Your step and the run (on a phone, the part in view)
+    subject: (stop): Subject | null => {
+      if (stop !== 1 && stop !== PLACE && stop !== 4) return null;
+      if (!s.view.tall) return { o: floorPane.g, x: 0, y: 0, w: FW, h: FH };
+      const [x, w] = stop === 4 ? RUN_TALL : EAST_TALL;
+      return { o: floorPane.g, x, y: 0, w, h: FH };
+    },
     dispose: () => {
       // the stage frees meshes and points; the edges and the smoke's data are this scene's own
       smokeTex.dispose();

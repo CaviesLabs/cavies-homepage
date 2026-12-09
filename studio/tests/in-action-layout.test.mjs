@@ -16,6 +16,12 @@
 //       clear of the chrome's words.
 //   (h) the sound's switch: there in every state, whole, in view, on top, 44 px or more, on no text,
 //       under no text and clear of every other control.
+//   (i) a drawing in focus (the drawing, layout and lab scenes' steps in `flat` below), at every size: flat
+//       (its four corners on the screen make a rectangle: top and bottom level, left and right upright,
+//       within 1 degree), still (the camera's place and aim the same in two frames a second apart, with
+//       the pointer moved between them) and in the middle (its centre within 2 % of the frame's width of
+//       the centre line). The stage names the drawing (its test hook's subject()); a stage without that
+//       hook is read by its largest lit canvas in view.
 // Run it beside the smoke test, against a running build:
 //   SITE_TEST_URL=http://127.0.0.1:3217 node --test tests/in-action-layout.test.mjs
 //   LAYOUT_OUT=<folder>   also write each state's screenshot and the list of failures (JSON) there
@@ -55,6 +61,9 @@ const CHROME_GAP = 12; // px between the chrome's words and the subject
 const RIM_SHARP = 3; // px of blur or less: a pane's rim is in focus
 const PLAYER_CALM = 1.05; // behind the player's words the page shows nothing at all
 const PANE_PX = 12; // px, the least size of a word on a drawing field's pane at 390 x 844
+const FLAT_DEG = 1; // degrees: a drawing in focus is square on within this
+const STILL = 1e-3; // the camera's place (scene units) and aim (unit vector) move no more than this at rest
+const MIDDLE = 0.02; // a drawing in focus: its centre this share of the width from the centre line, or less
 
 // ---------- in the page, before anything loads: watch the canvases' text ----------
 const WATCH = `(() => {
@@ -344,6 +353,51 @@ function probeScene(RIM_SHARP) {
     }
   });
   return { W, H, texts: texts.filter((t) => !t.hidden).map(({ cbox, ...t }) => t), lines, lit, rims, dots };
+}
+
+// ---------- in the page: the camera, and the drawing in focus as four corners on the screen ----------
+function probeFlat() {
+  const P = window.__IN_ACTION_PROBE__;
+  if (!P || P === true) return null;
+  const { scene, camera } = P;
+  const [W, H] = P.size();
+  camera.updateMatrixWorld();
+  const e = camera.matrixWorld.elements;
+  const cam = { pos: [e[12], e[13], e[14]], aim: [-e[8], -e[9], -e[10]] };
+  if (P.subject) return { W, H, cam, quad: P.subject(), hook: true };
+  // no hook: the largest lit canvas in view, by the area of its corners on the screen
+  const V = camera.matrixWorldInverse.elements;
+  const Pm = camera.projectionMatrix.elements;
+  const mul = (m, x, y, z, w = 1) => [0, 1, 2, 3].map((r) => m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r] * w);
+  const screen = (o, x, y, z) => {
+    const w = mul(o.matrixWorld.elements, x, y, z);
+    const v = mul(V, w[0], w[1], w[2]);
+    const c = mul(Pm, v[0], v[1], v[2], v[3]);
+    return c[3] > 1e-6 ? [(c[0] / c[3] * 0.5 + 0.5) * W, (-c[1] / c[3] * 0.5 + 0.5) * H] : null;
+  };
+  let best = null;
+  let bestA = 0;
+  scene.traverseVisible((m) => {
+    if (!m.isMesh || !m.material || !m.geometry) return;
+    const u = m.material.uniforms;
+    const t = m.material.map || u?.map?.value;
+    if (!t || !(t.image instanceof HTMLCanvasElement)) return;
+    if ((u?.opacity ? u.opacity.value : m.material.opacity ?? 1) < 0.5 || (u?.gain && u.gain.value < 0.3)) return;
+    const g = m.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox;
+    if (b.max.z - b.min.z > 0.03) return;
+    const q = [[b.min.x, b.max.y], [b.max.x, b.max.y], [b.max.x, b.min.y], [b.min.x, b.min.y]].map(([x, y]) => screen(m, x, y, 0));
+    if (q.some((c) => !c)) return;
+    const cl = q.map(([x, y]) => [Math.min(W, Math.max(0, x)), Math.min(H, Math.max(0, y))]);
+    let a = 0;
+    for (let i = 0; i < 4; i++) a += cl[i][0] * cl[(i + 1) % 4][1] - cl[(i + 1) % 4][0] * cl[i][1];
+    if (Math.abs(a) / 2 > bestA) {
+      bestA = Math.abs(a) / 2;
+      best = q;
+    }
+  });
+  return { W, H, cam, quad: best, hook: false };
 }
 
 // ---------- in the page: the page's own words, presses and buttons ----------
@@ -730,6 +784,7 @@ async function shot(page) {
 
 const failures = [];
 const measures = [];
+const flats = [];
 
 for (const size of SIZES) {
   await test(`the in-action page at ${size.width}x${size.height}: nothing on text, no thread across words, text that reads`, async (t) => {
@@ -889,6 +944,42 @@ for (const size of SIZES) {
         writeFileSync(path.join(dir, `${file}.json`), JSON.stringify({ scene, dom, fails: f }, null, 1));
       }
     };
+    // (i) a drawing in focus: flat, still and in the middle (see the top of this file)
+    const checkFlat = async (name) => {
+      if (only && !only.test(name)) return;
+      const state = `${size.name} ${name}`;
+      const a = await page.evaluate(`(${probeFlat.toString()})()`);
+      const box = await page.evaluate(`(() => { const r = ${S("")}.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
+      // the pointer crosses the stage between the two frames, then goes back to its middle (no lean)
+      for (const [fx, fy] of [[0.2, 0.3], [0.8, 0.7]]) {
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box[0] + box[2] * fx, y: box[1] + box[3] * fy });
+        await wait(500);
+      }
+      const b = await page.evaluate(`(${probeFlat.toString()})()`);
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 });
+      const f = [];
+      const moved = Math.max(...a.cam.pos.map((v, i) => Math.abs(v - b.cam.pos[i])), ...a.cam.aim.map((v, i) => Math.abs(v - b.cam.aim[i])));
+      if (moved > STILL) f.push({ state, rule: "i", what: `the camera moves at rest (${moved.toFixed(4)} in a second, the pointer moved)`, box: [0, 0, 0, 0] });
+      const q = b.quad;
+      let tilt = null;
+      let off = null;
+      if (!q) f.push({ state, rule: "i", what: "no drawing in focus found", box: [0, 0, 0, 0] });
+      else {
+        // each edge's angle from level (top, bottom) or upright (left, right), in degrees, either way round
+        const ang = (p0, p1, upright) => {
+          const d = (Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180) / Math.PI;
+          const m = (((d - (upright ? 90 : 0)) % 180) + 180) % 180;
+          return Math.min(m, 180 - m);
+        };
+        tilt = Math.max(ang(q[0], q[1], false), ang(q[3], q[2], false), ang(q[0], q[3], true), ang(q[1], q[2], true));
+        off = Math.abs(q.reduce((t, c) => t + c[0], 0) / 4 - b.W / 2) / b.W;
+        const at = r0([Math.min(...q.map((c) => c[0])), Math.min(...q.map((c) => c[1])), Math.max(...q.map((c) => c[0])), Math.max(...q.map((c) => c[1]))]);
+        if (tilt > FLAT_DEG) f.push({ state, rule: "i", what: `the drawing in focus is not square on (an edge ${tilt.toFixed(1)} degrees off)`, box: at });
+        if (off > MIDDLE) f.push({ state, rule: "i", what: `the drawing in focus is ${(off * 100).toFixed(1)} % of the width off the middle`, box: at });
+      }
+      failures.push(...f);
+      flats.push({ state, hook: b.hook, tiltDeg: tilt === null ? null : Number(tilt.toFixed(2)), offShare: off === null ? null : Number(off.toFixed(3)), moved: Number(moved.toFixed(5)), fails: f.length });
+    };
     // the player (the film's or a recording's): its backdrop hides the page, so no page text can be read
     // behind the player's own words. The player's words are hidden for a second picture; where a page text
     // box lies behind one of them, that picture must show nothing there.
@@ -1027,13 +1118,14 @@ for (const size of SIZES) {
       if (look(k)) await check(`${label} played`);
     };
     const walks = [
-      { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing", large: [], rec: 5 },
+      // `flat`: the steps whose subject is a drawing in focus (rule i, at every size)
+      { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing", large: [], rec: 5, flat: [1, 2, 3, 4] },
       // the three Fire scenes of group 2, each with its own step: a choice, a slider, a choice
-      { field: "Fire", line: "A plan becomes a services layout.", id: "layout", large: [1, 2, 3, 4, 5], own: ownPress(4, 0) },
+      { field: "Fire", line: "A plan becomes a services layout.", id: "layout", large: [1, 2, 3, 4, 5], own: ownPress(4, 0), flat: [1, 2, 3, 4, 5] },
       // the other answer: keep the head with a note
-      { field: "Fire", line: "A plan becomes a services layout.", id: "layout-keep", large: [4, 5], own: ownPress(4, 1), from: 4 },
+      { field: "Fire", line: "A plan becomes a services layout.", id: "layout-keep", large: [4, 5], own: ownPress(4, 1), from: 4, flat: [4, 5] },
       { field: "Fire", line: "Every number shows its working.", id: "calc", large: [1, 2, 3, 4, 5], rec: 4, own: ownSlide(3, 1.5) },
-      { field: "Fire", line: "Draw a floor. Watch the fire run.", id: "lab", large: [1, 2, 3, 4, 5], rec: 5, own: ownPress(2, 0) },
+      { field: "Fire", line: "Draw a floor. Watch the fire run.", id: "lab", large: [1, 2, 3, 4, 5], rec: 5, own: ownPress(2, 0), flat: [1, 2, 4] },
       { field: "Office work", line: "An email becomes a job.", id: "email", large: [] },
       { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice", large: [] },
       { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai", large: [] },
@@ -1056,6 +1148,7 @@ for (const size of SIZES) {
         await settle();
         const label = k === n + 1 ? "end" : String(k);
         if (look(k) && k >= (w.from ?? 1)) await check(`${w.id} ${label}`);
+        if (w.flat?.includes(k) && k >= (w.from ?? 1)) await checkFlat(`${w.id} ${label} flat`);
         if (k === n + 1) break;
         // the real tool's recording, where the scene has one
         if (w.rec === k && (await page.evaluate(`!!${S(" button[data-watch]")}`))) {
@@ -1100,7 +1193,9 @@ await test("the layout check's list", () => {
   if (out) {
     writeFileSync(path.join(out, "failures.json"), JSON.stringify(failures, null, 1));
     writeFileSync(path.join(out, "measures.json"), JSON.stringify(measures, null, 1));
+    writeFileSync(path.join(out, "flats.json"), JSON.stringify(flats, null, 1));
   }
+  if (flats.length) console.log(`\n${flats.map((x) => `${x.state}: edge ${x.tiltDeg ?? "-"} degrees, centre ${x.offShare === null ? "-" : (x.offShare * 100).toFixed(1)} % off, camera moved ${x.moved}${x.hook ? "" : " (no hook)"}`).join("\n")}`);
   console.log(`\n${measures.map((m) => `${m.state}: smallest subject text ${m.smallestPx ?? "-"} px (${m.smallestText ?? ""}), lit pane ${Math.round(m.subjectHeight * 100)} % of the height, ${m.fails} failures`).join("\n")}\n`);
   assert.equal(failures.length, 0, `${failures.length} failures:\n${lines.join("\n")}`);
 });

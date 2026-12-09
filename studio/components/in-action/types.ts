@@ -31,7 +31,16 @@ export type Shot = {
   /** A point the flight into this shot passes near (a swoop), and how high the path arcs. */
   via?: [number, number, number];
   arc?: number;
+  /** A drawing in focus (a plan, a floor, a sheet being read): the camera looks at it square on, from
+   * `yaw` and `pitch` (pi / 2 is straight down on a floor, its far side up the screen), holds still at rest,
+   * and flies in straight (no swoop, no arc). The rectangle is the stage's own: in the middle, from the
+   * chrome to 24 px above the words (`rect` is not used). */
+  flat?: boolean;
 };
+
+/** A scene's drawing in focus at a stop: a rectangle (centre x, y and size w, h) in the plane z = 0 of
+ * the object `o`. The layout check reads it through the stage's test hook. */
+export type Subject = { o: THREE.Object3D; x: number; y: number; w: number; h: number };
 
 /** What the stage lends a scene's 3D. Live values (size, the look point, the time) change every frame. */
 export type Shared = {
@@ -84,6 +93,8 @@ export type World<Api = unknown> = {
   sounds?: SoundCue[];
   /** What the scene's own presses call (approve, bring close, pick a field...). */
   api: Api;
+  /** The drawing in focus at a stop whose shot is flat, else null (for the layout check). */
+  subject?: (stop: number) => Subject | null;
 };
 
 export type WorldModule<Api = unknown> = { createWorld: (s: Shared) => World<Api> };

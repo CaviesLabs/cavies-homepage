@@ -14,7 +14,7 @@ import * as THREE from "three";
 import { openings, outPapers } from "@/lib/in-action/drawing";
 import { E, clamp, lerp, rrPlane, seg, tw, type CanvasTexture } from "../../kit";
 import { columnMaterial, glassMaterial, glowMaterial, glowPaperMaterial, sheetMaterial, sweepMaterial, threadMesh } from "../../fx";
-import type { Rect, Shared, Shot, SoundCue, World } from "../../types";
+import type { Rect, Shared, Shot, SoundCue, Subject, World } from "../../types";
 import {
   EXPORT_PX,
   PAGE_PX,
@@ -114,6 +114,17 @@ const onSheet = (px: number, py: number) =>
 const openingAt = openingRects.map((r) => onSheet(r.x + r.w / 2, r.y + r.h / 2));
 const markAt = markupRects.map((r) => onSheet(r.x + r.w / 2, r.y + r.h / 2));
 const COLUMN = new THREE.Vector3(0.9, 0, -2.9);
+/** In, seen straight down: on the laptop the whole drawing (a part of it ran on under the words), on the
+ * phone the part round the first markup (the whole sheet is too small to read there). Its centre on the
+ * ground and its size (wide, tall). */
+const IN_AT: [number, number, number][] = [
+  [SX, 0, 0],
+  [markAt[0].x - 0.42, 0, markAt[0].z - 0.22],
+];
+const IN_FIT: [number, number][] = [
+  [SW, SH],
+  [3.0, 1.5],
+];
 
 /** The panes hang in a line going away from the camera: line(0) is the nearest. At Read EL-001 is
  * nearest; at Check EL-004 comes out of the line to the front (flag) and the others fall back; at the
@@ -121,7 +132,6 @@ const COLUMN = new THREE.Vector3(0.9, 0, -2.9);
  * On the laptop each rest puts its subject up and to the right, clear of the words bottom left; on
  * the phone, above the words. */
 function layout(tall: boolean) {
-  const o1 = markAt[0];
   if (!tall) {
     const N = new THREE.Vector3(0.7, 2.35, 1.4);
     const D = new THREE.Vector3(-1.75, 0.4, -2.1);
@@ -147,10 +157,12 @@ function layout(tall: boolean) {
       tabs: [P(COLUMN.x - 1.75, 3.62, COLUMN.z + 1.45, 0.14, 1), P(COLUMN.x - 1.75, 3.02, COLUMN.z + 1.45, 0.14, 1)],
       shots: [
         { at: [0.2, 0, 0.2], yaw: 0.25, pitch: 1.05, fit: [13, 7.5], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
-        { at: [o1.x + 0.1, 0, o1.z - 0.05], yaw: 0.42, pitch: 0.46, fit: [3.4, 1.6], rect: [0.36, 0.08, 0.96, 0.62], ap: 0.032, dim: 1, via: [4.5, 0.75, 2.2] },
-        { at: [N.x, N.y, N.z], yaw: 0.12, pitch: 0.06, fit: [PW, PH], rect: [0.6, 0.07, 0.9, 0.79], ap: 0.06, dim: 1, arc: 0.6 },
-        { at: [flag.x, flag.y, flag.z], yaw: 0.12, pitch: 0.06, fit: [PW, PH], rect: [0.6, 0.07, 0.9, 0.79], ap: 0.065, dim: 1 },
-        { at: [front.x, front.y, front.z], yaw: 0.12, pitch: 0.05, fit: [PW, PH], rect: [0.58, 0.05, 0.92, 0.83], ap: 0.065, dim: 1 },
+        // In to Your step: the drawing in focus, square on, still and in the middle (engine.ts, `flat`). In,
+        // straight down on the first markup; then each pane as it is read, checked and approved
+        { at: IN_AT[0], yaw: 0, pitch: Math.PI / 2, fit: IN_FIT[0], rect: [0, 0, 1, 1], ap: 0.032, dim: 1, flat: true },
+        { at: [N.x, N.y, N.z], yaw: line(0).ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.06, dim: 1, flat: true },
+        { at: [flag.x, flag.y, flag.z], yaw: flag.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
+        { at: [front.x, front.y, front.z], yaw: front.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
         { at: [(cover.x + table.x) / 2, 2.95, (cover.z + table.z) / 2], yaw: -0.04, pitch: 0.06, fit: [4.15, 2.7], rect: [0.42, 0.06, 0.96, 0.7], ap: 0.028, dim: 1, arc: 0.8 },
         { at: [COLUMN.x, 2.2, COLUMN.z + 0.5], yaw: -0.35, pitch: 0.42, fit: [15, 8], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
       ] as Shot[],
@@ -179,10 +191,10 @@ function layout(tall: boolean) {
     tabs: [P(COLUMN.x - 0.95, 4.78, COLUMN.z + 1.7, 0.06, 1.0), P(COLUMN.x + 0.45, 4.78, COLUMN.z + 1.7, 0.06, 1.0)],
     shots: [
       { at: [-0.4, 0, -0.2], yaw: 0.2, pitch: 1.1, fit: [6.5, 11], rect: [0, 0, 1, 1], ap: 0.018, dim: 0.6 },
-      { at: [o1.x - 0.42, 0, o1.z - 0.22], yaw: 0.35, pitch: 0.5, fit: [3.0, 1.5], rect: [0.03, 0.1, 0.97, 0.58], ap: 0.028, dim: 1, via: [3.2, 0.8, 2.6] },
-      { at: [N.x, N.y, N.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.06, dim: 0.88, arc: 0.6 },
-      { at: [flag.x, flag.y, flag.z], yaw: 0.08, pitch: 0.08, fit: [PW, PH], rect: [0.1, 0.09, 0.9, 0.61], ap: 0.065, dim: 1 },
-      { at: [front.x, front.y, front.z], yaw: 0.06, pitch: 0.05, fit: [PW, PH], rect: [0.1, 0.08, 0.9, 0.59], ap: 0.065, dim: 1 },
+      { at: IN_AT[1], yaw: 0, pitch: Math.PI / 2, fit: IN_FIT[1], rect: [0, 0, 1, 1], ap: 0.028, dim: 1, flat: true },
+      { at: [N.x, N.y, N.z], yaw: line(0).ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.06, dim: 0.88, flat: true },
+      { at: [flag.x, flag.y, flag.z], yaw: flag.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
+      { at: [front.x, front.y, front.z], yaw: front.ry, pitch: 0, fit: [PW, PH], rect: [0, 0, 1, 1], ap: 0.065, dim: 1, flat: true },
       { at: [(cover.x + table.x) / 2, (cover.y + table.y) / 2, (cover.z + table.z) / 2], yaw: -0.05, pitch: 0.06, fit: [3.05, 3.4], rect: [0.03, 0.27, 0.97, 0.72], ap: 0.028, dim: 1, arc: 0.8 },
       { at: [COLUMN.x, 2.6, COLUMN.z + 0.4], yaw: -0.3, pitch: 0.4, fit: [8, 12], rect: [0, 0, 1, 1], ap: 0.02, dim: 0.55, arc: 1.2 },
     ] as Shot[],
@@ -446,8 +458,12 @@ export function createWorld(s: Shared): World<DrawingApi> {
     const kRead = (i: number) => tw(p, 1.05 + i * 0.13, 1.22 + i * 0.13);
     sheetMat.uniforms.time.value = now;
     // the pool is in world coordinates: the scene's group sits at its own place in the world
-    sheetMat.uniforms.pool.value.set(look.x, 0, look.z - (p < 1.5 ? 0 : 1.2)).add(root.position);
-    sheetMat.uniforms.poolR.value = lerp(2.2, 4.5, tw(p, 1, 1.6));
+    // (In: round the drawing in focus, which the camera sees square on, so its look point is not its middle;
+    // on the laptop the pool takes in the whole sheet)
+    const inAt = IN_AT[s.view.tall ? 1 : 0];
+    if (p < 1.5) sheetMat.uniforms.pool.value.set(inAt[0], 0, inAt[2]).add(root.position);
+    else sheetMat.uniforms.pool.value.set(look.x, 0, look.z - 1.2).add(root.position);
+    sheetMat.uniforms.poolR.value = lerp(s.view.tall ? 2.2 : 7, 4.5, tw(p, 1, 1.6));
     // below the panes the drawing goes dim: the panes are the light now
     sheetMat.uniforms.gain.value = lerp(0.55, 1, tw(p, 0, 0.6)) * lerp(1, 0.3, tw(p, 1.2, 1.9)) * lerp(1, 0.7, tw(p, 4, 4.6)) * lerp(1, 0.3, 1 - end);
     // Only the markup that matters is bright: EL-001's at In, each as it lifts at Read. The others
@@ -748,6 +764,14 @@ export function createWorld(s: Shared): World<DrawingApi> {
     focus: (shot) => lerp(shot, CLOSE_D, Math.max(...closeK)),
     motion: () => 1 - Math.max(...closeK),
     dispose,
+    // the drawing in focus: In, the part of the sheet round the first markup; Read, EL-001; Check,
+    // EL-004; Your step, the pane forward
+    subject: (stop): Subject | null => {
+      const t = s.view.tall ? 1 : 0;
+      if (stop === 1) return { o: sheet, x: IN_AT[t][0] - SX, y: -IN_AT[t][2], w: IN_FIT[t][0], h: IN_FIT[t][1] };
+      const i = stop === 2 ? 0 : stop === 3 ? openings.findIndex((o) => o.height === null) : stop === APPROVE ? shownFront : -1;
+      return i >= 0 ? { o: panes[i].g, x: 0, y: 0, w: PW, h: PH } : null;
+    },
     api: {
       forward: () => shownFront,
       setApprovals: (a) => {
