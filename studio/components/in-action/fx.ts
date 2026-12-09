@@ -394,6 +394,7 @@ export function dust(count: number) {
       uniform float focus;
       uniform float aperture;
       uniform float pxScale;
+      uniform float clearFront;
       attribute float aSeed;
       varying float vA;
       void main() {
@@ -409,6 +410,8 @@ export function dust(count: number) {
         gl_PointSize = max(1.5, size + coc);
         float spread = max(1.0, (size + coc) / max(size, 1.5));
         vA = (0.35 + 0.65 * aSeed) / (spread * spread) * smoothstep(0.4, 1.5, z) * (1.0 - smoothstep(14.0, 24.0, z));
+        // with a pane in focus, no mote passes in front of it: only those behind the focus plane show
+        vA *= mix(1.0, smoothstep(focus + 0.1, focus + 0.8, z), clearFront);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -426,6 +429,7 @@ export function dust(count: number) {
       focus: { value: 5 },
       aperture: { value: 0.03 },
       pxScale: { value: 800 },
+      clearFront: { value: 0 },
       color: { value: new THREE.Color(1.0, 0.8, 0.6) },
       intensity: { value: 1.4 },
     },

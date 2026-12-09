@@ -2,7 +2,7 @@
 // 1. shallow focus (a gather blur sized by each pixel's distance from the focus plane) and motion blur
 //    (each pixel's own movement since the last frame, found by reprojecting its depth),
 // 2. bloom (a chain of half-size targets, down then up),
-// 3. the finish: colour fringing toward the edges, a vignette, the dim for the cards, tone mapping,
+// 3. the finish: colour fringing toward the edges (only where the lens blurs), a vignette, the dim for the cards, tone mapping,
 //    a grade (cool shadows, warm light) and grain.
 import * as THREE from "three";
 
@@ -122,7 +122,13 @@ void main() {
 
 const FINISH_FS = /* glsl */ `
 precision highp float;
+#include <packing>
 uniform sampler2D tColor;
+uniform sampler2D tDepth;
+uniform float cameraNear;
+uniform float cameraFar;
+uniform float focus;
+uniform float aperture;
 uniform sampler2D tBloom;
 uniform vec2 resolution;
 uniform float bloom;
@@ -135,9 +141,16 @@ varying vec2 vUv;
 vec3 aces(vec3 x) {
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
+// how far from sharp a pixel is, in pixels of blur
+float cocPx(vec2 uv) {
+  float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar);
+  return abs(z - focus) / z * aperture * resolution.y;
+}
 void main() {
   vec2 d = vUv - 0.5;
   vec2 off = d * dot(d, d) * fringe;
+  // colour fringing only where the lens blurs: what is in focus (the subject's words) stays clean
+  off *= smoothstep(1.0, 3.0, min(cocPx(vUv), min(cocPx(vUv - off), cocPx(vUv + off))));
   vec3 col;
   col.r = texture2D(tColor, vUv - off).r;
   col.g = texture2D(tColor, vUv).g;
@@ -220,6 +233,11 @@ export function createLens(renderer: THREE.WebGLRenderer, samples: number): Lens
     resolution: { value: new THREE.Vector2(1, 1) },
     bloom: { value: 0.34 },
     fringe: { value: 0.016 },
+    tDepth: { value: target.depthTexture },
+    cameraNear: { value: 0.1 },
+    cameraFar: { value: 100 },
+    focus: { value: 10 },
+    aperture: { value: 0.03 },
     dim: { value: 1 },
     exposure: { value: 1 },
     time: { value: 0 },
@@ -258,6 +276,10 @@ export function createLens(renderer: THREE.WebGLRenderer, samples: number): Lens
       lens.uniforms.aperture.value = o.aperture;
       lens.uniforms.cameraNear.value = o.near;
       lens.uniforms.cameraFar.value = o.far;
+      finish.uniforms.focus.value = o.focus;
+      finish.uniforms.aperture.value = o.aperture;
+      finish.uniforms.cameraNear.value = o.near;
+      finish.uniforms.cameraFar.value = o.far;
       finish.uniforms.dim.value = o.dim;
       finish.uniforms.time.value = o.time;
       motion = o.motion ?? 1;
