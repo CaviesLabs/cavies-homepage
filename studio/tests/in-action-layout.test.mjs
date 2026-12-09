@@ -751,6 +751,27 @@ for (const size of SIZES) {
           if (x.mesh === "field-pane" && size.name === "phone" && x.light >= 0.3 && x.fontPx < PANE_PX) f.push({ state, rule: "e", what: `the field pane's ${q(x.s)} is ${x.fontPx.toFixed(1)} px (under ${PANE_PX})`, box: r0(x.box) });
         }
       }
+      // (f) a field's list of examples: every press whole on the screen, none cut by the list's box or under
+      // its fade (a visitor learns how many there are), and on a laptop or larger one width for them all
+      if (!opts.pressFrame && /^field /.test(name)) {
+        const list = await page.evaluate(`(() => {
+          const g = document.querySelector(${JSON.stringify(`${stageSel} [role="group"]`)});
+          if (!g) return null;
+          const r = g.getBoundingClientRect();
+          const cs = getComputedStyle(g);
+          const masked = (cs.maskImage || cs.webkitMaskImage || "none") !== "none";
+          return { box: [r.left, r.top, r.right, r.bottom], masked, presses: [...g.querySelectorAll("button")].map((b) => { const q = b.getBoundingClientRect(); return { s: b.textContent.trim(), box: [q.left, q.top, q.right, q.bottom] }; }) };
+        })()`);
+        if (list) {
+          const fade = list.masked ? 34 : 0;
+          for (const b of list.presses) {
+            const whole = b.box[1] >= Math.max(0, list.box[1]) - 1 && b.box[3] <= Math.min(size.height, list.box[3] - fade) + 1;
+            if (!whole) f.push({ state, rule: "f", what: `the press ${q(b.s)} is not whole (cut by the list or under its fade)`, box: r0(b.box) });
+          }
+          const widths = list.presses.map((b) => b.box[2] - b.box[0]);
+          if (size.width > 700 && Math.max(...widths) - Math.min(...widths) > 1) f.push({ state, rule: "f", what: `the presses are not one width (${widths.map((x) => Math.round(x)).join(", ")} px)`, box: r0(list.box) });
+        }
+      }
       // (e) in an example: a word on a lit pane is whole inside the frame or wholly out of it, never cut by its
       // edge (until 9 Dec this rule looked only at the menu's plan, so the services plan's words cut by a
       // phone's edge passed)
@@ -855,8 +876,9 @@ for (const size of SIZES) {
         await closePlayer();
       }
     }
-    // Each example, step by step. On the two large sizes only the steps in `large` are checked (a new
-    // scene's own step and its Out), and a recording's player wherever there is one.
+    // Each example, step by step. On the two large sizes only the steps in `large` are checked (every step
+    // of the three Fire scenes of group 2), and a recording's player wherever there is one. The layout scene
+    // is walked twice: once with each answer (the second checks from its own step on).
     // a scene's own step: press its n-th choice, or move its slider, then check what it shows
     const ownPress = (at, n) => async ({ page, k, label, look, check, wait, S }) => {
       if (k !== at) return;
@@ -881,15 +903,17 @@ for (const size of SIZES) {
     const walks = [
       { field: "Fire", line: "A marked-up drawing becomes a report.", id: "drawing", large: [], rec: 5 },
       // the three Fire scenes of group 2, each with its own step: a choice, a slider, a choice
-      { field: "Fire", line: "A plan becomes a services layout.", id: "layout", large: [4, 5], own: ownPress(4, 0) },
-      { field: "Fire", line: "Every number shows its working.", id: "calc", large: [3, 4], rec: 4, own: ownSlide(3, 1.5) },
-      { field: "Fire", line: "Draw a floor. Watch the fire run.", id: "lab", large: [2, 5], rec: 5, own: ownPress(2, 0) },
+      { field: "Fire", line: "A plan becomes a services layout.", id: "layout", large: [1, 2, 3, 4, 5], own: ownPress(4, 0) },
+      // the other answer: keep the head with a note
+      { field: "Fire", line: "A plan becomes a services layout.", id: "layout-keep", large: [4, 5], own: ownPress(4, 1), from: 4 },
+      { field: "Fire", line: "Every number shows its working.", id: "calc", large: [1, 2, 3, 4, 5], rec: 4, own: ownSlide(3, 1.5) },
+      { field: "Fire", line: "Draw a floor. Watch the fire run.", id: "lab", large: [1, 2, 3, 4, 5], rec: 5, own: ownPress(2, 0) },
       { field: "Office work", line: "An email becomes a job.", id: "email", large: [] },
       { field: "Office work", line: "The invoice is ready when it is due.", id: "invoice", large: [] },
       { field: "Assistants", line: "Customers get an answer at midnight.", id: "reai", large: [] },
     ];
     for (const w of walks) {
-      if (parts && !parts.includes(w.id)) continue;
+      if (parts && !parts.includes(w.id.replace(/-.*/, ""))) continue;
       const large = !!size.menuOnly;
       if (large && !w.large.length && !w.rec) continue;
       const look = (k) => !large || w.large.includes(k);
@@ -901,7 +925,7 @@ for (const size of SIZES) {
         await page.waitFor(`${S("")}.dataset.stop === "${k}"`, 30000);
         await settle();
         const label = k === n + 1 ? "end" : String(k);
-        if (look(k)) await check(`${w.id} ${label}`);
+        if (look(k) && k >= (w.from ?? 1)) await check(`${w.id} ${label}`);
         if (k === n + 1) break;
         // the real tool's recording, where the scene has one
         if (w.rec === k && (await page.evaluate(`!!${S(" button[data-watch]")}`))) {
