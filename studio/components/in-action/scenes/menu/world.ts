@@ -134,7 +134,8 @@ function layout(tall: boolean, width: number) {
       // the first frame: the building and every field's markups (EL-001's above its north wall), in the
       // middle of the frame, large, above the words and the presses
       plan: { at: [-1.45, 0, 0.5], yaw: 0.05, pitch: 1.0, fit: [6.0, 5.6], rect: mid(0.8, 1300, 0.1, 0.9), ap: 0.016, dim: 1 } as Shot,
-      work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.12, pitch: 0.1, fit: span(n), rect: [0.48, 0.18, 0.9, 0.66], ap: 0.03, dim: 1 }),
+      // the kinds of work: their examples in the middle too, as large as the drawing fields' pairs
+      work: (x: number, n: number): Shot => ({ at: [x, 1.3, 0], yaw: 0.12, pitch: 0.1, fit: span(n), rect: mid(0.7, 1150, 0.14, 0.9), ap: 0.03, dim: 1 }),
     };
   }
   return {
