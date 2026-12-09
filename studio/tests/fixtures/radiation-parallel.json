@@ -1,0 +1,991 @@
+{
+ "header": "Made by: python -I scripts/radiation-fixture.py <emberline clone> (run from studio/), from Emberline's src/emberline/calc/radiation.py, function parallel and parallel_register.",
+ "cases": [
+  {
+   "inputs": {
+    "width": 3.5,
+    "height": 1.1,
+    "separation": 2.16,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.18283759370716907,
+   "flux": 15.384002986103408,
+   "meets": true,
+   "separation_for_criterion": 1.7847235243119073,
+   "separation_for_criterion_rounded": 1.79,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1.1/2) / 2.16",
+     "value": 0.25462962962962965,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (3.5/2) / 2.16",
+     "value": 0.8101851851851851,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.045709398426792267,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.18283759370716907,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 15.384002986103408,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q ≤ 20 kW/m²",
+     "value": "meets",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.7847235243119073,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 2.2,
+    "height": 1.0,
+    "separation": 4.56,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.03218352195594433,
+   "flux": 2.7079299603260907,
+   "meets": true,
+   "separation_for_criterion": 1.426622663459637,
+   "separation_for_criterion_rounded": 1.43,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1/2) / 4.56",
+     "value": 0.10964912280701755,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (2.2/2) / 4.56",
+     "value": 0.24122807017543862,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.008045880488986083,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.03218352195594433,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 2.7079299603260907,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q ≤ 20 kW/m²",
+     "value": "meets",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.426622663459637,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 3.5,
+    "height": 1.1,
+    "separation": 1.0,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.4518681704632856,
+   "flux": 38.0203061240556,
+   "meets": false,
+   "separation_for_criterion": 1.7847235243119073,
+   "separation_for_criterion_rounded": 1.79,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1.1/2) / 1",
+     "value": 0.55,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (3.5/2) / 1",
+     "value": 1.75,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.1129670426158214,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.4518681704632856,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 38.0203061240556,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q > 20 kW/m²",
+     "value": "exceeds",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.7847235243119073,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 3.5,
+    "height": 1.1,
+    "separation": 1.5,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.29531717236177324,
+   "flux": 24.848064171843216,
+   "meets": false,
+   "separation_for_criterion": 1.7847235243119073,
+   "separation_for_criterion_rounded": 1.79,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1.1/2) / 1.5",
+     "value": 0.3666666666666667,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (3.5/2) / 1.5",
+     "value": 1.1666666666666667,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.07382929309044331,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.29531717236177324,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 24.848064171843216,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q > 20 kW/m²",
+     "value": "exceeds",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.7847235243119073,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 3.5,
+    "height": 1.1,
+    "separation": 1.78,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.23852406762253583,
+   "flux": 20.069477475401403,
+   "meets": false,
+   "separation_for_criterion": 1.7847235243119073,
+   "separation_for_criterion_rounded": 1.79,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1.1/2) / 1.78",
+     "value": 0.30898876404494385,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (3.5/2) / 1.78",
+     "value": 0.9831460674157303,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.05963101690563396,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.23852406762253583,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 20.069477475401403,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q > 20 kW/m²",
+     "value": "exceeds",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.7847235243119073,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 3.5,
+    "height": 1.1,
+    "separation": 1.79,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.23678052152562937,
+   "flux": 19.92277505049322,
+   "meets": true,
+   "separation_for_criterion": 1.7847235243119073,
+   "separation_for_criterion_rounded": 1.79,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1.1/2) / 1.79",
+     "value": 0.30726256983240224,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (3.5/2) / 1.79",
+     "value": 0.9776536312849162,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.05919513038140734,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.23678052152562937,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 19.92277505049322,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q ≤ 20 kW/m²",
+     "value": "meets",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.7847235243119073,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 3.5,
+    "height": 1.1,
+    "separation": 3.25,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.0964892427786368,
+   "flux": 8.11863014020405,
+   "meets": true,
+   "separation_for_criterion": 1.7847235243119073,
+   "separation_for_criterion_rounded": 1.79,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1.1/2) / 3.25",
+     "value": 0.16923076923076924,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (3.5/2) / 3.25",
+     "value": 0.5384615384615384,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.0241223106946592,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.0964892427786368,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 8.11863014020405,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q ≤ 20 kW/m²",
+     "value": "meets",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.7847235243119073,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 3.5,
+    "height": 1.1,
+    "separation": 4.5,
+    "temperature_c": 860,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 84.14026171632011,
+   "view_factor": 0.0546238719706159,
+   "flux": 4.596066883566384,
+   "meets": true,
+   "separation_for_criterion": 1.7847235243119073,
+   "separation_for_criterion_rounded": 1.79,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 860 + 273.15",
+     "value": 1133.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 1133.15⁴",
+     "value": 84.14026171632011,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (1.1/2) / 4.5",
+     "value": 0.12222222222222223,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (3.5/2) / 4.5",
+     "value": 0.3888888888888889,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.013655967992653974,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.0546238719706159,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 4.596066883566384,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q ≤ 20 kW/m²",
+     "value": "meets",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.7847235243119073,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 4.0,
+    "height": 2.5,
+    "separation": 6.0,
+    "temperature_c": 800,
+    "emissivity": 1.0,
+    "criterion": 12.6
+   },
+   "emitted_flux": 75.2061672602575,
+   "view_factor": 0.08023850408636309,
+   "flux": 6.0344303590318775,
+   "meets": true,
+   "separation_for_criterion": 3.92059886335094,
+   "separation_for_criterion_rounded": 3.93,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 800 + 273.15",
+     "value": 1073.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 1 × 1073.15⁴",
+     "value": 75.2061672602575,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (2.5/2) / 6",
+     "value": 0.20833333333333334,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (4/2) / 6",
+     "value": 0.3333333333333333,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.02005962602159077,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.08023850408636309,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 6.0344303590318775,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q ≤ 12.6 kW/m²",
+     "value": "meets",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 3.92059886335094,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 1.2,
+    "height": 2.1,
+    "separation": 0.8,
+    "temperature_c": 1000,
+    "emissivity": 0.7,
+    "criterion": 40
+   },
+   "emitted_flux": 104.28649567353388,
+   "view_factor": 0.5253479217662497,
+   "flux": 54.78669377037601,
+   "meets": false,
+   "separation_for_criterion": 1.0859227161849585,
+   "separation_for_criterion_rounded": 1.09,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 1000 + 273.15",
+     "value": 1273.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.7 × 1273.15⁴",
+     "value": 104.28649567353388,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (2.1/2) / 0.8",
+     "value": 1.3125,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (1.2/2) / 0.8",
+     "value": 0.7499999999999999,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.13133698044156242,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.5253479217662497,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 54.78669377037601,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q > 40 kW/m²",
+     "value": "exceeds",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 1.0859227161849585,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 10.0,
+    "height": 3.0,
+    "separation": 12.5,
+    "temperature_c": 1090,
+    "emissivity": 1.0,
+    "criterion": 10
+   },
+   "emitted_flux": 195.7881164010402,
+   "view_factor": 0.054909682015963676,
+   "flux": 10.7506632140856,
+   "meets": false,
+   "separation_for_criterion": 13.01031490015358,
+   "separation_for_criterion_rounded": 13.02,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 1090 + 273.15",
+     "value": 1363.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 1 × 1363.15⁴",
+     "value": 195.7881164010402,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (3/2) / 12.5",
+     "value": 0.12,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (10/2) / 12.5",
+     "value": 0.4,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.013727420503990919,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.054909682015963676,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 10.7506632140856,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q > 10 kW/m²",
+     "value": "exceeds",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 13.01031490015358,
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "inputs": {
+    "width": 0.6,
+    "height": 0.6,
+    "separation": 3.0,
+    "temperature_c": 300,
+    "emissivity": 0.9,
+    "criterion": 20
+   },
+   "emitted_flux": 5.507156687546358,
+   "view_factor": 0.012564972493732682,
+   "flux": 0.06919727229769598,
+   "meets": true,
+   "separation_for_criterion": 0.0,
+   "separation_for_criterion_rounded": 0.0,
+   "steps": [
+    {
+     "label": "Emitter temperature, absolute",
+     "symbol": "T",
+     "expression": "T = 300 + 273.15",
+     "value": 573.15,
+     "unit": "K"
+    },
+    {
+     "label": "Emitted radiant flux",
+     "symbol": "E",
+     "expression": "E = σ ε T⁴ = 5.67037e-11 × 0.9 × 573.15⁴",
+     "value": 5.507156687546358,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Ratio X",
+     "symbol": "X",
+     "expression": "X = (a/2) / c = (0.6/2) / 3",
+     "value": 0.09999999999999999,
+     "unit": "-"
+    },
+    {
+     "label": "Ratio Y",
+     "symbol": "Y",
+     "expression": "Y = (b/2) / c = (0.6/2) / 3",
+     "value": 0.09999999999999999,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, one quarter of the emitter",
+     "symbol": "φ_c",
+     "expression": "φ_c = 1/(2π) [X/√(1+X²) · atan(Y/√(1+X²)) + Y/√(1+Y²) · atan(X/√(1+Y²))]",
+     "value": 0.0031412431234331705,
+     "unit": "-"
+    },
+    {
+     "label": "View factor, whole emitter",
+     "symbol": "φ",
+     "expression": "φ = 4 φ_c",
+     "value": 0.012564972493732682,
+     "unit": "-"
+    },
+    {
+     "label": "Received radiant flux",
+     "symbol": "q",
+     "expression": "q = φ E",
+     "value": 0.06919727229769598,
+     "unit": "kW/m²"
+    },
+    {
+     "label": "Check against the criterion",
+     "symbol": "",
+     "expression": "q ≤ 20 kW/m²",
+     "value": "meets",
+     "unit": ""
+    },
+    {
+     "label": "Separation at which q equals the criterion",
+     "symbol": "c_crit",
+     "expression": "solve φ(c) E = q_crit for c",
+     "value": 0.0,
+     "unit": "m"
+    }
+   ]
+  }
+ ],
+ "register": [
+  {
+   "s2_separation": 2.16,
+   "conclusion": "The maximum radiant heat flux received at the subject openings is 15.4 kW/m² (S2), which does not exceed the 20 kW/m² criterion."
+  },
+  {
+   "s2_separation": 1.5,
+   "conclusion": "The maximum radiant heat flux received at the subject openings is 24.8 kW/m² (S2), which exceeds the 20 kW/m² criterion. The criterion is exceeded at 1 of the 2 openings (S2)."
+  },
+  {
+   "s2_separation": 3.25,
+   "conclusion": "The maximum radiant heat flux received at the subject openings is 8.1 kW/m² (S2), which does not exceed the 20 kW/m² criterion."
+  }
+ ]
+}

@@ -91,3 +91,11 @@ run = "cd studio && npm run test:deploy-gate"
 # wrangler: nothing deploys, no real network. No page, component, Worker or library file can change its result.
 skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/lib", "studio/worker", "studio/public"]
 beside = true
+
+[[check]]
+name = "in-action port test"
+run = "cd studio && npm run test:in-action"
+# The calculator scene's numbers: lib/in-action/radiation.ts held to what Emberline's Python engine returned
+# (tests/fixtures/radiation-parallel.json). It reads only that file, its fixture and the test; it writes nothing.
+skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/worker", "studio/public"]
+beside = true

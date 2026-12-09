@@ -1,0 +1,8 @@
+[
+  {"t": 0.0, "label": "Inputs: 860 °C, emissivity 0.9, criterion 20 kW/m²"},
+  {"t": 7.8, "label": "Opening S2: flux, factor and heat map"},
+  {"t": 14.5, "label": "Separation 1.5 m: flux rises to 24.8, criterion exceeded"},
+  {"t": 19.0, "label": "Separation 3.5 m: flux falls to 7.2, criterion met"},
+  {"t": 23.5, "label": "Working: each step with its expression and value"},
+  {"t": 34.3, "label": "Table and sentence ready for a report"}
+]
