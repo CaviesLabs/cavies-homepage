@@ -96,6 +96,8 @@ beside = true
 name = "in-action port test"
 run = "cd studio && npm run test:in-action"
 # The calculator scene's numbers: lib/in-action/radiation.ts held to what Emberline's Python engine returned
-# (tests/fixtures/radiation-parallel.json). It reads only that file, its fixture and the test; it writes nothing.
-skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/worker", "studio/public"]
+# (tests/fixtures/radiation-parallel.json). And the services layout scene's plan, drawn again from
+# components/in-action/scenes/layout/textures.ts (and what it imports, three included) with the page's font
+# widths (tests/fixtures/manrope-widths.json): no word on a line or a word. It writes nothing.
+skip = ["docs", "film", "content", "studio/app", "studio/worker", "studio/public"]
 beside = true
