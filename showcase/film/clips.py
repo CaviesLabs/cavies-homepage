@@ -22,6 +22,8 @@ ap.add_argument('--out', default=os.path.normpath(os.path.join(HERE, '../../../o
 ap.add_argument('--frames', default=None, help='clip frame numbers (0 = the clip\'s first frame), with --png')
 ap.add_argument('--png', default=None)
 ap.add_argument('--no-sheet', action='store_true')
+ap.add_argument('--pillcheck', action='store_true', help='per frame: does any word that shows sit outside its pill? (no render, no sound)')
+ap.add_argument('--windows', default=None, help='write the clip\'s window x0 for every clip frame to this JSON file, and print each shot\'s first, last, fastest step and hold')
 ap.add_argument('--combine', default=None, help='clips, comma separated: put their sheets (out/clips/<clip>-<name>-sheet.png) on one, <out>/clips-<name>-sheet.jpg')
 A = ap.parse_args()
 os.chdir(HERE)
@@ -112,9 +114,14 @@ WINDOWS_BY['room-for-more'] = {
     # The clip opens on the helpers (840 to 1920), and the window glides left to the card as the paw comes in (1.7 s) and
     # the card turns to "Sent" (2.1 s); then it holds on the card to the cut.
     'send-one': [(0, 840), (0.1, 840), (1.5, 0)],
-    # yes: the card and the reply (Dana Whitlock, Accepted., When can you start?) are in 135 to 940, the cheer is at 1000 to 1920.
-    # Hold on the reply while it lands and is read (1.4 s), then glide right to the helpers.
-    'yes': [(0, 0), (1.4, 0), (2.85, 700)],
+    # yes: the reply card (Dana Whitlock, Accepted., When can you start?) is at x 75 to 930 (its left edge drifts 81 to 60 over the
+    # shot), the cheer is at 1000 to 1920. Hold on the reply while it lands and is read, then glide right to the helpers.
+    # Pass b: the glide ends at 840 (was 700), where both helpers are whole (ginger 987 to 1453, teal 1413 to 1920) and the
+    # Sent card's words are out of the frame (its "Lane" ends at 742); it then holds for the last 7 frames. The reply lands by film frame
+    # 1349 (0.83 s into the shot) and is whole (window at or under the card's left edge, 73 at frame 1373) to 1373: 0.8 s. With
+    # the film's own ease (smoothstep) those two and a 6 frame hold leave 1.27 s for 840 px: the fastest step is 33 px a frame
+    # (30 would need 42 frames; there are 31 between 1373 and the hold). The whole helpers, the hold and the reply's time are kept.
+    'yes': [(0, 0), (1.41, 0), (2.68, 840)],
     # next: owner (737 to 1118), envelope (855 to 1055), button (697 to 790), photo frame (1158 to 1368) and the three
     # helpers from where they start (355) to where they stop (1410) all fit in 1080 px: no slide.
     # A slow drift of 55 px over the shot (0.4 px a frame) keeps the first and the last frame's helpers inside (355 and 1410).
@@ -200,8 +207,12 @@ def draw_lines(img, lines, lt, px, x, y_top, lh=1.04, em=None):
 PILL_PX, PILL_X, PILL_Y, PILL_GAP = 56, 36, 28, 12
 PILL_BG = (29, 23, 32)
 CAP_PILL_PX = 68                                                               # round 2: a short line on the pill (all-night, the photo)
-def draw_pills(img, lines, lt, px, x, y, em=None, right=False):
-    """right: x is the pills' right edge (each line set to the right, as the film's top right captions are)."""
+def draw_pills(img, lines, lt, px, x, y, em=None, right=False, lead=None, stats=None):
+    """right: x is the pills' right edge (each line set to the right, as the film's top right captions are).
+    lead (round 3): a word's room in the pill is eased in over the `lead` seconds before the word starts to show, so the
+    pill is never shorter than the words that show (round 2 widened it with the word's own fade, so a word fading in sat
+    outside it). None: round 2's pill, unchanged (the three accepted clips).
+    stats: a list; each word that shows adds (its opacity, how far its right edge is past the pill's, in px)."""
     k8 = px / 80; pt, pb, padx, rad = 14 * k8, 22 * k8, 40 * k8, round(30 * k8)
     f0 = font(SERIF, px); asc = f0.getmetrics()[0]; desc = f0.getmetrics()[1]
     lh = 1.04 * px; ch = pt + lh + pb; base_off = pt + (lh - asc - desc) / 2 + asc
@@ -213,13 +224,15 @@ def draw_pills(img, lines, lt, px, x, y, em=None, right=False):
         if kp <= 0: continue
         x_l = x - 2 * padx - (sum(f.getlength(w) for w, _ in ln) + sp * (len(ln) - 1)) if right else x
         top = y + li * (ch + PILL_GAP) + (1 - kp) * 0.2 * px
-        tw = 0.0; cx = x_l + padx
+        tw = 0.0; cx = x_l + padx; edges = []
         for j, (w, t) in enumerate(ln):
             kw = out5(seg(lt, t, t + 0.45))
-            tw += (f.getlength(w) + (sp if j else 0)) * (1 if j == 0 else kw)
-            if kw > 0: txt.append((cx, top + base_off + (1 - kw) * 0.35 * px, w, kw * kp, f, LIME if it else PAPER))
+            kg = 1 if j == 0 else (kw if lead is None else out5(seg(lt, t - lead, t)))
+            tw += (f.getlength(w) + (sp if j else 0)) * kg
+            if kw > 0: txt.append((cx, top + base_off + (1 - kw) * 0.35 * px, w, kw * kp, f, LIME if it else PAPER)); edges.append((kw * kp, cx + f.getlength(w)))
             cx += f.getlength(w) + sp
         box = (round(x_l), round(top), round(x_l + 2 * padx + tw), round(top + ch))
+        if stats is not None: stats.extend((a, e - box[2]) for a, e in edges)
         dl.rounded_rectangle(box, rad, fill=PILL_BG + (round(255 * 0.82 * kp),))
         ds.rounded_rectangle((box[0], box[1] + round(10 * k8), box[2], box[3] + round(10 * k8)), rad, fill=round(255 * 0.25 * kp))
     if not txt: return
@@ -228,6 +241,12 @@ def draw_pills(img, lines, lt, px, x, y, em=None, right=False):
     tl = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(tl)       # its own layer: ImageDraw replaces pixels, it does not blend
     for tx, ty, w, a, f, col in txt: d.text((tx, ty), w, font=f, fill=col + (round(255 * a),), anchor='ls')
     img.alpha_composite(tl)
+
+PILL_LEAD = 0.12 if R9 else None                                              # round 3's pill (see draw_pills); the older clips keep round 2's
+def pill_call(img, c, lt, stats=None):
+    if c.get('list'): return draw_pills(img, c['lines'], lt, PILL_PX, PILL_X, PILL_Y, lead=PILL_LEAD, stats=stats)
+    return draw_pills(img, c['lines'], lt, CAP_PILL_PX, 1080 - PILL_X if c.get('right') else PILL_X, PILL_Y, em=c.get('em'), right=c.get('right'),
+                      lead=PILL_LEAD, stats=stats)
 
 def text_w(lines, px):f = font(SERIF, px); return max(sum(f.getlength(w) for w, _ in ln) + f.getlength(' ') * (len(ln) - 1) for ln in lines)
 
@@ -350,12 +369,8 @@ def frame(i):
     else:
         pic_up = pic
         c, lt = cap_at(n); sq = pic
-        if c and c.get('list'):                                               # pass b: the pill, no scrim
-            sq = pic.convert('RGBA'); draw_pills(sq, c['lines'], lt, PILL_PX, PILL_X, PILL_Y); sq = sq.convert('RGB')
-        elif c and c.get('pill'):                                             # round 2: a line on a dark or busy ground
-            sq = pic.convert('RGBA')
-            draw_pills(sq, c['lines'], lt, CAP_PILL_PX, 1080 - PILL_X if c.get('right') else PILL_X, PILL_Y, em=c.get('em'), right=c.get('right'))
-            sq = sq.convert('RGB')
+        if c and (c.get('list') or c.get('pill')):                            # pass b: the list's pill, no scrim; round 2: a line on a dark or busy ground
+            sq = pic.convert('RGBA'); pill_call(sq, c, lt); sq = sq.convert('RGB')
         elif c:
             a = np.asarray(pic).astype(np.float32); al = (SCRIM_T if c.get('top') else SCRIM_A)[..., None]
             sq = Image.fromarray((a * (1 - al) + np.array(SCRIM, np.float32) * al).round().astype(np.uint8)).convert('RGBA')
@@ -376,6 +391,35 @@ def frame(i):
         h = px * 1.04 * len(c['lines'])
         draw_lines(up, c['lines'], lt, px, UP_X, UP_CAP_TOP + (UP_CAP_BOTTOM - UP_CAP_TOP - h) / 2 - px * 0.08, em=c.get('em'))
     return sq, up.convert('RGB')
+
+if A.pillcheck:                                                               # no render: the pill's geometry for every clip frame
+    blank = Image.new('RGBA', (1080, 1080), (0, 0, 0, 0)); rows = {}
+    for i, n in enumerate(FILM):
+        c, lt = cap_at(n)
+        if not c or is_end(n) or not (c.get('list') or c.get('pill')): continue
+        st = []; pill_call(blank.copy(), c, lt, stats=st)
+        for a, out in st:
+            if out > 0.5:
+                r = rows.setdefault(c['shots'][0], dict(any=[], seen=[], worst=0.0))
+                if round(255 * a) >= 1: r['any'].append(i)
+                if a >= 0.1: r['seen'].append(i)
+                r['worst'] = max(r['worst'], out)
+    print(f"{A.clip}: pill {'with lead ' + str(PILL_LEAD) + ' s' if PILL_LEAD else 'as round 2'}")
+    for k, r in rows.items():
+        a = sorted(set(r['any'])); v = sorted(set(r['seen']))
+        print(f"  {k}: a word past its pill's right edge on {len(a)} frames (opacity at least 1/255; clip frames {a[:1]} to {a[-1:]}), "
+              f"{len(v)} at opacity 0.1 or more; the furthest {r['worst']:.0f} px")
+    if not rows: print('  no word past its pill on any frame')
+    sys.exit(0)
+
+if A.windows:
+    xs = [window(n) if not is_end(n) else None for n in FILM]; json.dump(xs, open(A.windows, 'w'))
+    for k, sh in SH.items():
+        fr = [i for i, n in enumerate(FILM) if shot_of(n) == k and not is_end(n)]
+        if not fr: continue
+        w = [xs[i] for i in fr]; hold = next((j for j, x in enumerate(reversed(w)) if x != w[-1]), len(w))
+        print(f"{k}: clip frames {fr[0]} to {fr[-1]} (film {FILM[fr[0]]} to {FILM[fr[-1]]}); x0 {w[0]} to {w[-1]}; fastest step {max([abs(b - a) for a, b in zip(w, w[1:])] or [0])} px; held at the end for {hold} frames")
+    sys.exit(0)
 
 if A.frames:
     os.makedirs(A.png, exist_ok=True)
@@ -475,9 +519,11 @@ if A.clip == 'one-button':
                  [(f'clip {at_film(n)}, film {n}, {(n - SH["press-one"]["fa"]) / FPS:.2f} s into the shot', frame(at_film(n))[0].crop((0, 720, 1080, 1080))) for n in fr], 1080, 360))
 if A.clip == 'room-for-more':
     for title, ns in (('send-one: the window opens on the helpers (840), glides left to the card as the paw comes in (0.1 to 1.5 s into the shot), then holds', (1204, 1229, 1249, 1274)),
-                      ('yes: the window holds on the reply (0 to 1.4 s), then glides right to the helpers (1.4 to 2.85 s, 0 to 700)', (1350, 1370, 1382, 1409)),
+                      ('yes (pass b): the window holds on the reply (0 to 1.41 s; it is whole to film 1373, 0.8 s after it lands), glides right to the helpers (1.41 to 2.68 s, 0 to 840; the fastest step is 33 px a frame), and holds at 840 for the last 6 frames. Film 1388 is the last frame of the second hop', (1350, 1373, 1388, 1409)),
                       ('next: the window drifts 55 px (335 to 390) over the shot; the owner, the envelope, the button and the three helpers all stay in', (1410, 1440, 1480, 1529))):
         rows.append((title, [(f'clip {at_film(n)}, film {n}, window {window(n)}', frame(at_film(n))[0]) for n in ns], 540, 540))
+    rows.append(('next, pass b: clip frame 236 (film 1440) and the two frames each side, full size. "clients." fades in inside the pill, as the pill is widened ahead of each word',
+                 [(f'clip {at_film(n)}, film {n}', frame(at_film(n))[0]) for n in range(1438, 1443)], 1080, 1080))
 LAB, GAP = 40, 16
 W = max(len(r[1]) * (r[2] + GAP) for r in rows) + GAP
 H = 70 + sum(2 * LAB + r[3] + GAP for r in rows)

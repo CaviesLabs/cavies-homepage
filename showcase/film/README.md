@@ -125,13 +125,13 @@ What the fur pass needs, if Meow accepts the look:
 - A guess of card time, at r8's rate of about 20 s a frame: 30 minutes for yes, 40 for next, plus the joins and passes:
   1.5 to 2 hours.
 
-## Clips, round 3 (9 Dec 2026)
+## Clips, round 3 (9 Dec 2026; pass b, 9 Dec: the `yes` window and the caption pill)
 
 A fourth clip, "Room for more", from the r9 film's two new shots (`one-press-story-fur-r9.mp4`, accepted 9 Dec).
 `clips.py --clip room-for-more` makes it from the r9 frames (`out/final-r9`, read through `assemble.py --cut story --r9
 --sources`) and the r9 mix (`out/story/one-press-story-fur-r9.wav`, so the music's repeat of beats 65 to 77 is the film's
-own). The three old clips still build from r8, as before: 30 frames (five a clip) built with round 2's `clips.py` and with
-this one are identical. The six accepted files are the same bytes (sha256 in `out/clips-r3-report.md`). Out, in
+own). The three old clips still build from r8, as before: 411 frames (every fourth, both shapes) built with round 2's
+`clips.py` (r3 commit c0f0545) and with this one are identical. The six accepted files are the same bytes (sha256 in `out/clips-r3-report.md`). Out, in
 `Cavies Studio/output/showcase-2026-12/clips/`: `room-for-more-{square,upright}-r3.mp4` and `clips-r3-sheet.jpg`.
 
 | clip | cut in beats | film frames (r9) | frames | seconds | sound |
@@ -155,10 +155,14 @@ shots glide. The brief allowed a slide only in `next`: this is a deviation, and 
 - send-one: 840 to 0, from 0.1 to 1.5 s (film frames 1207 to 1249, at most 30 px a frame). The clip opens on the helpers
   whole (ginger 987 to 1453, teal and lavender 1413 to 1920). The window glides left as the paw comes in (frame 1256) and
   holds on the card: "Send P-0412 to Dana?" and the Send button at 1249, "Sent" from 1268, held to the cut (1.8 s).
-- yes: 0 until 1.4 s, then 0 to 700 by 2.85 s (frames 1366 to 1409, at most 24 px a frame). The reply (Dana Whitlock,
-  Accepted., When can you start?) lands at 1337 to 1349 and is whole in the window to about 1374 (1 s). The glide then
-  goes to the helpers: the second hop (1378 to 1388) is seen with ginger's face and part of teal; the last frames show
-  both helpers (at 700 teal's purple back, 1780 to 1920, is cut).
+- yes (pass b): 0 until 1.41 s, then 0 to 840 by 2.68 s (frames 1366 to 1404), held at 840 for the last 6 frames. At 840
+  both helpers are whole and no word of the Sent card is in the frame (its "Lane" ends at 742); only blank card margins
+  show at the left edge. The reply (Dana Whitlock, Accepted., When can you start?) lands at 1337 to 1349 and is whole
+  (the window at or under the reply card's left edge, 73 at frame 1373) to film frame 1373: 0.8 s after it lands. The
+  fastest step is 33 px a frame, over the 30 the brief asked: with the film's smoothstep ease, a 6 frame hold and the
+  reply's 0.8 s, 840 px has 1.27 s, and 30 px would need 1.4 s (42 frames). The hops (1356 to 1370 and 1378 to 1388) are
+  over before the window reaches the helpers, so the cheer is seen with the window mid glide, as in the first pass.
+  (Pass a was 0 to 700 by 2.85 s: teal's purple back, 1780 to 1920, was cut and "ne" of "Lane" showed at the left.)
 - next: 335 to 390 over the shot (0.4 px a frame, not seen). The owner's face (737 to 1118), the envelope on the lid
   (855 to 1055), the button (697 to 790), the photo frame (1158 to 1368) and the three helpers, from where they start
   (355) to where they stop (1410), all fit in the 1080 px; no real slide is needed. The helpers are small (about 150 px
@@ -170,6 +174,13 @@ the helpers cross it in the glide, so it is on the pill too). "Reply the same da
 "Room for more clients." at 0.75 s into `next`. `send-one` has the film's own line ("Everything is one click.") in the
 film; it is left out here: the brief names two captions, and the Sent card says the rest. Upright: in the paper band, 84 px
 (the largest that fits "Room for more clients." in the band), with the small mark fading out before the end card.
+Pass b, the pill: round 2 widened the pill with each word's own fade, so a word fading in sat outside it (`next`, clip
+frame 236: "clients." in cream on the pale wall, the pill ending after "Room for more"). Now each word's room in the pill is
+eased in over the 0.12 s before the word starts to show (`draw_pills(lead=...)`, set for the r9 clip only), so the pill is
+never shorter than the words that show. `python clips.py --clip room-for-more --pillcheck` (no render) reads every clip
+frame and says "no word past its pill on any frame". The three accepted clips use round 2's pill, which has the same
+frame: the same check finds a word past its pill's edge on 13 frames of `one-button` (the list's first line), 12 of
+`the-late-night` (all-night) and 8 of `the-evening-back` (the photo's line). They are not changed or rebuilt.
 
 **Sound.** The film's mix for the same frames, one 10 ms equal power crossfade at the join, a 12 ms fade in (the music is
 steady at the cut: rms 0.083 in the first 50 ms against 0.091 after), the film's own fade over the last four beats. The mix
@@ -182,6 +193,8 @@ percentile is 0.18.
 python ~/.cavies/job_slots.py --who "cavies-film clips" --units 4 -- python clips.py --clip room-for-more --name r3
 python clips.py --combine room-for-more --name r3                                         # the sheet, clips-r3-sheet.jpg
 python clips.py --clip room-for-more --frames 0,70,146,205,325 --png out/clips/look      # a few clip frames as PNGs
+python clips.py --clip room-for-more --pillcheck                                          # no word past its pill (any clip: --clip <name>)
+python clips.py --clip room-for-more --windows out/clips/win.json                         # each shot's window: first, last, fastest step, hold
 python loudness.py "../../../output/showcase-2026-12/clips/room-for-more-square-r3.mp4"
 python assemble.py --cut story --check                                                    # 0 faults
 python assemble.py --cut story --r9 --check                                               # 0 faults
