@@ -87,7 +87,7 @@ function layout(tall: boolean) {
     const checks = P(-1.0, 1.55, -0.2, 0.06);
     const file = P(1.0, 1.55, -0.2, -0.06);
     // the run's clock above the room's far west corner, turned to the camera
-    const clock = P(-2.0, 1.45, -1.3, 0.45, 0.95);
+    const clock = P(-2.6, 1.05, -1.0, 0.45, 1.6);
     const out = P(0, 1.55, 1.1, 0);
     return {
       checks,
