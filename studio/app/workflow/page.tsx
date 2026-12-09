@@ -60,7 +60,7 @@ export default function WorkflowListPage() {
                       alt=""
                       width={film.width}
                       height={film.height}
-                      sizes="(max-width: 700px) calc(100vw - 32px), 640px"
+                      sizes="(max-width: 700px) calc(100vw - 72px), (max-width: 1680px) calc(45.7vw - 60px), 710px"
                       className={styles.poster}
                     />
                   </div>
