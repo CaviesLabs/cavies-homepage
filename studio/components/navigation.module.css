@@ -88,6 +88,10 @@
   left: 0;
   right: 0;
   top: var(--hd);
+  /* a phone turned sideways is short: the panel scrolls, so "Let's talk" can always be reached */
+  max-height: calc(100svh - var(--hd));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   padding: 8px var(--gut) 22px;
   background: var(--paper);

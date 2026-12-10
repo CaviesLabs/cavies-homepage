@@ -1137,6 +1137,21 @@
   }
 }
 
+/* a short window (a laptop's small screen, a phone turned sideways): a sticky card would be cut at the
+   window's foot, where "Enter the department" sits, so the cards scroll by at their own height */
+@media (max-height: 640px) {
+  .card {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
+    transform: none;
+  }
+  .cardShade {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .rowItem,
