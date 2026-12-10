@@ -237,9 +237,9 @@
 }
 .ambient {
   object-fit: cover;
-  filter: blur(22px) saturate(1.15);
-  transform: scale(1.25);
-  opacity: 0.55;
+  filter: blur(26px) saturate(1.35) brightness(0.85);
+  transform: scale(1.3);
+  opacity: 0.95;
 }
 .windowPicture {
   object-fit: contain;
@@ -755,6 +755,13 @@
   backface-visibility: hidden;
   pointer-events: auto;
 }
+@media (min-width: 1000px) and (max-aspect-ratio: 3 / 2) {
+  /* a taller window (1902 x 1425): the picture in focus takes more of it */
+  .reelCard {
+    --box-w: 48vw;
+    --box-h: calc(var(--stage-h) * 0.62);
+  }
+}
 .reelCard img {
   width: 100%;
   height: 100%;
@@ -815,7 +822,6 @@
   display: grid;
   gap: 14px;
   z-index: 2;
-  animation: fade 0.25s ease-out both;
 }
 .facts div {
   display: grid;
@@ -840,7 +846,7 @@
 
 .reel[data-live] .reelList {
   position: absolute;
-  left: 75%;
+  left: 77%;
   right: var(--gut);
   top: 52%;
   margin: 0;
@@ -1111,9 +1117,6 @@
   .rowLine,
   .rowNum,
   .rowArrow,
-  .facts {
-    animation: none;
-  }
   .rowItem,
   .flood,
   .windowPicture,

@@ -24,7 +24,7 @@ type Pose = { x: number; y: number; s: number; rx: number; ry: number; rz: numbe
 const WIDE: Record<number, Pose> = {
   3: { x: 0.44, y: -0.86, s: 0.4, rx: 26, ry: -42, rz: -17, z: -320 },
   2: { x: 0.37, y: -0.63, s: 0.46, rx: 23, ry: -38, rz: -13, z: -220 },
-  1: { x: 0.3, y: -0.43, s: 0.52, rx: 18, ry: -32, rz: -9, z: -120 },
+  1: { x: 0.26, y: -0.5, s: 0.52, rx: 18, ry: -32, rz: -9, z: -120 },
   0: { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, z: 0 },
   [-1]: { x: -0.36, y: 0.64, s: 0.6, rx: -22, ry: 32, rz: 11, z: -80 },
   [-2]: { x: -0.52, y: 1.0, s: 0.5, rx: -26, ry: 38, rz: 15, z: -160 },
@@ -158,7 +158,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         } else {
           const p = mixPose(keys, d);
           // a slight arc: rising into focus and dipping away
-          const arc = Math.sin(Math.min(1, Math.abs(d)) * Math.PI) * (d > 0 ? -0.04 : 0.03) * H;
+          const arc = Math.sin(Math.min(1, Math.abs(d)) * Math.PI) * (d > 0 ? (tall ? -0.04 : -0.08) : 0.03) * H;
           card.style.transform =
             `translate(-50%, -50%) translate3d(${(p.x * W).toFixed(1)}px, ${(p.y * H + arc).toFixed(1)}px, ${p.z.toFixed(1)}px) ` +
             `rotateZ(${p.rz.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
