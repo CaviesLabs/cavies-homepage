@@ -113,7 +113,7 @@ export const endCard = {
 /** The film "One press" (accepted by Meow, 9 Dec 2026; on the end card by his pick of 10 Dec): a press
  * on the end card opens it in the stage's player. The web copy of
  * output/showcase-2026-12/one-press-story-fur-r9.mp4 (H.264 and AAC, 1280 x 720, fast start, 9.4 MiB)
- * and a poster from its own frame at 25 s. Its music is its own, not the workflow films'. */
+ * and a poster from its own frame at 19 s (its caption at the top, clear of the controls). Its music is its own, not the workflow films'. */
 export const endFilm = {
   slug: "one-press",
   src: "/in-action/one-press.mp4",
