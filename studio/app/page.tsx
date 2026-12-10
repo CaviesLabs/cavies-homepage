@@ -14,7 +14,7 @@ import { StructuredData } from "@/components/structured-data";
 import { homeStructuredData } from "@/lib/structured-data";
 import { homeDescription, homeTitle, pageMetadata } from "@/lib/seo";
 import {
-  projects,
+  homeProjects,
   allProjects,
   showcaseProjects,
   gameProjects,
@@ -192,7 +192,7 @@ export default function Home() {
             <p>Continued from the four featured interfaces above.</p>
           </div>
           <div className="project-grid">
-            {projects.slice(featuredCount, 8).map((project, index) => (
+            {homeProjects.slice(featuredCount, 8).map((project, index) => (
               <ProjectCard
                 key={project.slug}
                 project={project}
@@ -200,10 +200,10 @@ export default function Home() {
               />
             ))}
           </div>
-          {projects.length > 8 && (
+          {homeProjects.length > 8 && (
             <div className="more-work">
               <span className="eyebrow">MORE FROM OUR PRODUCT PORTFOLIO</span>
-              <ProjectIndex projects={projects.slice(8)} offset={8} />
+              <ProjectIndex projects={homeProjects.slice(8)} offset={8} />
             </div>
           )}
           <p className="work-all">

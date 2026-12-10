@@ -9,7 +9,6 @@ import { contactHref } from "@/lib/contact";
 import {
   allProjects,
   collaborations,
-  gameProjects,
   projects,
   showcaseProjects,
 } from "@/lib/projects";
@@ -49,7 +48,7 @@ export default function WorkPage() {
         >
           <div className="section-heading">
             <h2 id="featured-title">
-              Featured <em>interfaces.</em>
+              Featured <em>projects.</em>
             </h2>
           </div>
           <div className="project-grid">
@@ -82,27 +81,6 @@ export default function WorkPage() {
               <ProjectIndex projects={projects.slice(8)} offset={8} />
             </div>
           )}
-        </section>
-        <section
-          id="games"
-          className="work-index section-shell"
-          aria-labelledby="games-title"
-        >
-          <div className="section-heading">
-            <h2 id="games-title">
-              Games in <em>development.</em>
-            </h2>
-            <p>Original games, from cozy puzzles to quick-play challenges.</p>
-          </div>
-          <div className="project-grid">
-            {gameProjects.map((project, index) => (
-              <ProjectCard
-                key={project.slug}
-                project={project}
-                index={projects.length + index}
-              />
-            ))}
-          </div>
         </section>
         <section
           id="collaborations"

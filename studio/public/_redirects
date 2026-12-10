@@ -2,6 +2,17 @@
 # cavies.xyz, www.cavies.xyz) are Cloudflare Redirect Rules in each zone.
 /work/seispace /#work 301
 /work/seispace/ /#work 301
+# Projects removed from the work list on 10 December 2026.
+/work/dexpaid /work 301
+/work/dexpaid/ /work 301
+/work/loosecoins /work 301
+/work/loosecoins/ /work 301
+/work/reply-guy /work 301
+/work/reply-guy/ /work 301
+/work/detourist /work 301
+/work/detourist/ /work 301
+/work/launchreceipt /work 301
+/work/launchreceipt/ /work 301
 # Temporary, so a games index can take /games later.
 /games /#games 302
 /games/ /#games 302
