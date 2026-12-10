@@ -485,7 +485,8 @@ details[open] .faq-plus:after {
   line-height: 1.15;
   transition: color 0.2s;
 }
-.footer-departments a:hover {
+.footer-departments a:hover,
+.footer-departments a[aria-current="page"] {
   color: var(--wine);
 }
 .footer-departments span {

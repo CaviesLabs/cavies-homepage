@@ -11,7 +11,8 @@ import {
 import { menuLinks } from "@/lib/menu";
 import { linkedInUrl, xUrl } from "@/lib/seo";
 
-export function Footer() {
+/** `current`: the address of the page in view, when the footer's departments link it. */
+export function Footer({ current }: { current?: string } = {}) {
   return (
     <footer id="contact" className="footer">
       <div className="footer-title">
@@ -41,7 +42,12 @@ export function Footer() {
         {menuLinks
           .filter((l) => l.number)
           .map((l) => (
-            <Link prefetch={false} key={l.href} href={l.href}>
+            <Link
+              prefetch={false}
+              key={l.href}
+              href={l.href}
+              aria-current={l.href === current ? "page" : undefined}
+            >
               <span>{l.number}</span>
               {l.label}
             </Link>

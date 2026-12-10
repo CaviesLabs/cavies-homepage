@@ -1,0 +1,55 @@
+// 01 Business systems: the room the lobby's first card opens into. Its centrepiece is the lobby's live
+// window onto the In action stage, large (loaded when it comes into view; a still with reduced motion,
+// without WebGL 2 or without JavaScript). Then the twelve fields of the stage, how a job runs, its work.
+import { DepartmentPage, departmentStyles as styles, Rows, Section, Start, WorkGrid } from "@/components/department/department-page";
+import { LiveWindow } from "@/components/lobby/live-window";
+import { capabilitiesTitle, departmentSeo, departmentWork, jobSteps } from "@/lib/departments";
+import { inActionPath } from "@/lib/in-action";
+import { fields } from "@/lib/in-action/fields";
+import { planStills } from "@/lib/lobby";
+import { departmentPaths } from "@/lib/menu";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({ ...departmentSeo.consulting, path: departmentPaths.consulting });
+
+// The stage opens on its menu, where the visitor picks a field: it cannot open on one from an address
+// today, so every row leads to the page.
+const fieldRows = fields.map((f) => ({
+  name: f.name,
+  line: f.say.join(""),
+  tag: f.tag,
+  href: inActionPath,
+}));
+
+export default function BusinessSystemsPage() {
+  return (
+    <DepartmentPage
+      id="consulting"
+      second={{ href: inActionPath, label: "Step inside" }}
+      show={
+        <div className={styles.window}>
+          <LiveWindow still={planStills.wide} phoneStill={planStills.phone} />
+        </div>
+      }
+    >
+      <Section id="fields" title={capabilitiesTitle.before} accent={capabilitiesTitle.accent} note="Twelve fields of work, shown live. Each opens the In action page, where you pick the field.">
+        <Rows rows={fieldRows} />
+      </Section>
+      <Section id="how" title="How a job " accent="runs.">
+        <ol className={styles.steps}>
+          {jobSteps.map((s, k) => (
+            <li key={s.title}>
+              <span className={styles.rowNum}>{String(k + 1).padStart(2, "0")}</span>
+              <h3>{s.accent ? <em>{s.title}</em> : s.title}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+      <Section id="work" title="Selected " accent="work.">
+        <WorkGrid slugs={departmentWork.consulting} pair />
+      </Section>
+      <Start title="Tell us about" accent="your work." links={[{ href: "/#pricing", label: "Monthly plans" }]} />
+    </DepartmentPage>
+  );
+}
