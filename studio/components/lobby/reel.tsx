@@ -433,7 +433,7 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
               <dd>{p.kind}</dd>
             </div>
             {p.role && (
-              <div>
+              <div data-fact="role">
                 <dt>Role</dt>
                 <dd>{p.role}</dd>
               </div>

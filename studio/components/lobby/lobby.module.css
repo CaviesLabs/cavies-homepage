@@ -1168,7 +1168,8 @@
     border: 0;
     padding: 0;
   }
-  .facts div:nth-child(2) {
+  /* the role goes (the case study has it); a film has none, so its note on made-up data stays */
+  .facts div[data-fact="role"] {
     display: none;
   }
   .facts dt,
