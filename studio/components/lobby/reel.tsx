@@ -18,7 +18,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { pictureAt, srcSetOf, type ReelProject } from "@/lib/lobby";
+import type { ReelProject } from "@/lib/lobby";
+import { pictureAt, srcSetOf } from "@/lib/pictures";
 import styles from "./lobby.module.css";
 
 type Pose = { x: number; y: number; s: number; rx: number; ry: number; rz: number; z: number };

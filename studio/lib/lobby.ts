@@ -119,9 +119,3 @@ export const lobbyReel: ReelProject[] = lobbyCut.map((slug) => {
   if (!p) throw new Error(`The lobby's cut names ${slug}, which is not a project`);
   return toReel(p);
 });
-
-/** The widths scripts/prepare-images.mjs writes for every picture (next.config.ts lists them). */
-export const pictureWidths = [384, 640, 1080, 1536, 1920];
-export const srcSetOf = (src: string) =>
-  pictureWidths.map((w) => `/_img${src.replace(/\.[a-z]+$/i, "")}-${w}.webp ${w}w`).join(", ");
-export const pictureAt = (src: string, w: number) => `/_img${src.replace(/\.[a-z]+$/i, "")}-${w}.webp`;

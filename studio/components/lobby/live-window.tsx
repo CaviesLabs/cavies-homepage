@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { pictureAt, srcSetOf } from "@/lib/lobby";
+import { pictureAt, srcSetOf } from "@/lib/pictures";
 import type { EngineHandle } from "@/components/in-action/engine";
 import styles from "./lobby.module.css";
 
