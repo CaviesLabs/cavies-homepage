@@ -102,14 +102,48 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   }
 });
 
-await test("homepage exposes both buyer journeys and keeps verification", () => {
+await test("the home page is the lobby: its departments lead on, its plans stay, it keeps verification", () => {
   const html = htmlByPath.get("/");
   assert.ok(html.includes("Discuss your website"));
   assert.ok(html.includes('href="/contact"'));
-  assert.ok(html.includes('href="/services/business-websites"'));
-  assert.ok(html.includes('href="/work/seitrace"'));
-  assert.ok(html.includes('href="/work/beigman-engineering"'));
   assert.ok(html.includes('name="google-site-verification"'));
+  // one h1, the line
+  const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
+  assert.deepEqual(h1s, ["We build the systems. You make the calls."], "one h1, the headline");
+  // the three departments: each card by its anchor, each leading where it can until its page exists
+  for (const name of ["Business systems", "Games", "Websites and apps"]) assert.ok(textOf(html).includes(name), name);
+  for (const href of ["/in-action", "/games/oddly-orderly", "/playable-ads", "/services/business-websites"]) {
+    assert.ok(html.includes(`href="${href}"`), `a card leads to ${href}`);
+  }
+  // every anchor the site links or redirects to lands on the lobby
+  for (const id of ["main", "consulting", "games", "apps", "work", "pricing", "scope", "contact"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `#${id} is on the home page`);
+  }
+});
+
+await test("the lobby's reel is the short cut of eight, in order, then All work", () => {
+  const html = htmlByPath.get("/");
+  const reel = html.match(/<section[^>]*id="work"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const slugs = [...new Set([...reel.matchAll(/href="\/work\/([a-z0-9-]+)"/g)].map((m) => m[1]))];
+  assert.deepEqual(slugs, [
+    "beigman-engineering",
+    "reai",
+    "emberline",
+    "oddly-orderly",
+    "butterpaw",
+    "all-brain-no-luck",
+    "browser-games",
+    "amoeba",
+  ]);
+  assert.match(reel, /href="\/work"[^>]*>All work/, "All work leads to /work");
+});
+
+await test("the target page's addresses are gone", async () => {
+  for (const path of ["/lobby", "/lobby/b"]) {
+    const response = await request(path, { redirect: "manual" });
+    assert.equal(response.status, 404, path);
+    await response.arrayBuffer();
+  }
 });
 
 await test("scope builder renders its sentence and carries choices to the contact page", () => {
@@ -553,7 +587,7 @@ const filmNames = [
   "Brackenwood", "Marlow Bake Shops", "Tomas Beckwith", "Rowan Hale", "Isla Fenwick", "Cedar Row", "E-0231",
   "Q-0231", "A-0231",
 ];
-await test("the in-action page is public: indexable, in the sitemap, linked from the menu and footer, with its presses and its film", async () => {
+await test("the in-action page is public: indexable, in the sitemap, linked from its department in the menu and from the footer, with its presses and its film", async () => {
   const response = await request("/in-action");
   assert.equal(response.status, 200);
   const html = await response.text();
@@ -582,10 +616,10 @@ await test("the in-action page is public: indexable, in the sitemap, linked from
   assert.match(html, /<dt>Section<\/dt><dd>310UB40\.4<\/dd>/, "and what a drawing field shows");
   assert.ok(!/autoplay/i.test(html), "no autoplay");
   assert.ok(htmlByPath.has("/in-action"), "in the sitemap");
-  // the menu (laptop) and the footer link it beside Work; the phone's menu is built on its press
+  // the menu leads to its department (Business systems, whose card leads here); the footer links it beside Work
   const home = htmlByPath.get("/");
-  const desktopNav = home.match(/<nav[^>]*class="desktop-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  assert.match(desktopNav, /href="\/work">Work<\/a><a[^>]*href="\/in-action">In action<\/a>/, "the menu links it beside Work");
+  const menu = home.match(/<nav[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.match(menu, /href="\/#consulting"[^>]*>[\s\S]*?Business systems<\/a>/, "the menu links its department");
   const footerNav = home.match(/<nav[^>]*class="footer-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
   assert.match(footerNav, /href="\/work">Work<\/a><a[^>]*href="\/in-action">In action<\/a>/, "the footer links it beside Work");
   // the film "One press" on the end card: reachable without JavaScript, with its own music credit
