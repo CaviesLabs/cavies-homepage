@@ -92,6 +92,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
     let rowH = 40;
     let above = 30;
     let below = 120;
+    let listH = 200;
     // each name's scale to fit the column at its full size: a long name is set a little smaller
     const measure = () => {
       W = stage.clientWidth;
@@ -103,6 +104,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
       rowH = tall ? 0 : Math.max(34, Math.min(56, H * 0.06));
       above = tall ? 0 : rowH * 1.25;
       below = tall ? 0 : Math.max(110, H * 0.17);
+      listH = stage.querySelector<HTMLElement>("ol")?.clientHeight || 200;
       for (const item of items) {
         const name = item.querySelector<HTMLElement>("[data-name]");
         if (!name) continue;
@@ -138,7 +140,8 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
       }
     };
     const draw = () => {
-      fetchNear(v);
+      // only once the reel is within half a screen: the first load fetches none of its pictures
+      if (near) fetchNear(v);
       const keys = tall ? TALL : WIDE;
       for (let i = 0; i < n; i++) {
         const d = i - v;
@@ -178,10 +181,11 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         let s: number;
         let o: number;
         if (tall) {
-          // the phone keeps one name: the next slides up into place as the last slides out
-          y = d * 56;
+          // the phone keeps one name in a window of its own: the next rolls up into place as the last
+          // rolls out, clipped by the window's edges, never faded
+          y = d * listH;
           s = 1;
-          o = Math.max(0, 1 - a * 1.8);
+          o = a < 1 ? 1 : 0;
         } else {
           y = d * rowH + Math.max(-1, Math.min(1, d)) * (d < 0 ? above : below);
           s = 0.52 + 0.48 * Math.max(0, 1 - a);
@@ -189,7 +193,8 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         }
         item.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
         item.style.opacity = o.toFixed(3);
-        item.style.setProperty("--near", Math.max(0, 1 - a * 2.2).toFixed(3));
+        // the kind and the line belong to the one in focus: they go quickly, so none lingers half seen
+        item.style.setProperty("--near", tall ? "1" : Math.max(0, 1 - a * 5).toFixed(3));
         item.style.pointerEvents = a < 2.5 ? "" : "none";
       }
       // the counter rolls: the ones turn with each project, the tens with the ones' turn from 9
@@ -348,7 +353,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         <ol className={styles.reelList}>
           {projects.map((x, i) => (
             <li key={x.slug} data-reel-item="" data-current={live && i === current ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
-              <Link href={`/work/${x.slug}`} onFocus={live ? () => onFocusItem(i) : undefined}>
+              <Link prefetch={false} href={`/work/${x.slug}`} onFocus={live ? () => onFocusItem(i) : undefined}>
                 {!live && (
                   <span className={styles.reelThumb}>
                     <Image src={x.image} width={x.width} height={x.height} sizes="(max-width: 700px) 30vw, 200px" alt="" />
@@ -370,7 +375,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
           ))}
         </ol>
 
-        <Link href="/work" className={styles.allWork}>
+        <Link prefetch={false} href="/work" className={styles.allWork}>
           All work as a list <ArrowUpRight size={16} />
         </Link>
       </div>

@@ -30,7 +30,7 @@ export function LobbyPage({ version }: { version: LobbyVersion }) {
         Skip to content
       </a>
       <header className={styles.header}>
-        <Link href="/" className={styles.mark} aria-label="Cavies Studio home">
+        <Link prefetch={false} href="/" className={styles.mark} aria-label="Cavies Studio home">
           <Image src="/brand/cavies-mark.png" width={34} height={30} alt="" priority />
           <span>
             cavies<span className={styles.markStudio}>studio</span>
@@ -45,7 +45,7 @@ export function LobbyPage({ version }: { version: LobbyVersion }) {
           ))}
           <a href="#work">Work</a>
         </nav>
-        <Link href={contactHref} className={`button button-small ${styles.talk}`}>
+        <Link prefetch={false} href={contactHref} className={`button button-small ${styles.talk}`}>
           Let’s talk <ArrowUpRight size={17} />
         </Link>
       </header>
@@ -122,7 +122,7 @@ function DirectoryRow({ d }: { d: Department }) {
           className={styles.windowPicture}
           src={pictureAt(pic.src, 1080)}
           srcSet={srcSetOf(pic.src)}
-          sizes="(max-width: 700px) 92vw, 60vw"
+          sizes={cover ? "(max-width: 700px) 92vw, 60vw" : "(max-width: 700px) 60vw, 36vw"}
           width={pic.width}
           height={pic.height}
           alt=""
@@ -164,7 +164,7 @@ function DepartmentCard({ d, k, version }: { d: Department; k: number; version: 
                 {d.showpiece.label} <ArrowDownRight size={16} />
               </a>
             ) : (
-              <Link href={d.showpiece.href} className={styles.showpiece}>
+              <Link prefetch={false} href={d.showpiece.href} className={styles.showpiece}>
                 {d.showpiece.label} <ArrowUpRight size={16} />
               </Link>
             )}
@@ -174,7 +174,7 @@ function DepartmentCard({ d, k, version }: { d: Department; k: number; version: 
           {d.id === "consulting" ? (
             <LiveWindow still={picture} />
           ) : (
-            <Link href={d.showpiece.href.startsWith("#") ? "/work" : d.showpiece.href} className={styles.stillPane} tabIndex={-1} aria-hidden="true">
+            <Link prefetch={false} href={d.showpiece.href.startsWith("#") ? "/work" : d.showpiece.href} className={styles.stillPane} tabIndex={-1} aria-hidden="true">
               {d.pictures.slice(0, 2).map((pic, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

@@ -119,7 +119,7 @@ export function LiveWindow({ still }: { still: Still }) {
       }
     };
 
-    // fetch when the card is within a screen of the view; draw only while the pane is on screen
+    // fetch when the card is within half a screen of the view; draw only while the pane is on screen
     const near = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -127,7 +127,7 @@ export function LiveWindow({ still }: { still: Still }) {
           void start();
         }
       },
-      { rootMargin: "100% 0px" },
+      { rootMargin: "50% 0px" },
     );
     near.observe(pane);
     const seen = new IntersectionObserver(
@@ -175,6 +175,7 @@ export function LiveWindow({ still }: { still: Still }) {
 
   return (
     <Link
+      prefetch={false}
       href="/in-action"
       ref={paneRef}
       className={styles.livePane}
