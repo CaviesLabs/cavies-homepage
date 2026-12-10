@@ -578,6 +578,44 @@
 .reelTitle em {
   color: var(--wine);
 }
+/* /work only: the chips under the title (the lobby's reel has none) */
+.filters {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.filters button {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.filters button:hover {
+  border-color: var(--ink);
+}
+.filters button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+/* without the script the chips cannot work, and the page's own list is the plain list */
+@media (scripting: none) {
+  .reel[data-filters] {
+    display: none;
+  }
+}
 .allWork {
   display: inline-flex;
   align-items: center;
@@ -790,6 +828,10 @@
   height: 1em;
   line-height: 1;
 }
+/* the tens turn only past nine (on /work): a narrow 1 sits against the ones, not at the column's left */
+.reel[data-filters] .digit:first-child .strip span {
+  text-align: right;
+}
 .counterOf {
   font-size: 0.16em;
   font-weight: 700;
@@ -808,6 +850,20 @@
   display: grid;
   gap: 14px;
   z-index: 2;
+}
+/* the chips take a row under the title: the facts sit under them */
+.reel[data-filters] .facts {
+  top: calc(clamp(16px, 3svh, 36px) + clamp(34px, 4vw, 64px) + 92px);
+}
+/* a laptop narrower than 1400 px: the four chips would reach the lane the cards come down, so they take
+   two rows, and the facts sit under both */
+@media (min-width: 701px) and (max-width: 1399px) {
+  .filters {
+    max-width: 250px;
+  }
+  .reel[data-filters] .facts {
+    top: calc(clamp(16px, 3svh, 36px) + clamp(34px, 4vw, 64px) + 130px);
+  }
 }
 .facts div {
   display: grid;
@@ -1146,6 +1202,33 @@
   .reel[data-live] .allWork {
     left: var(--gut);
     right: auto;
+  }
+  /* /work: the chips' row under the title moves the counter, the picture and the facts down. It stays
+     one row: where the window is too narrow for all four, it scrolls sideways to the page's edge (its
+     padding keeps the focus ring whole) */
+  .filters {
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: -8px calc(-1 * var(--gut)) -8px -8px;
+    padding: 8px var(--gut) 8px 8px;
+  }
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+  .filters button {
+    flex: none;
+    padding: 6px 10px;
+  }
+  .reel[data-filters] {
+    --pic-top: calc(100px + clamp(76px, 34vw, 150px) * 0.8 + 12px);
+  }
+  .reel[data-filters] .counter {
+    top: calc(12px + 26px + 62px);
+  }
+  .reel[data-filters] .facts {
+    top: calc(var(--pic-top) + 16px + var(--list-h) + 12px);
   }
 }
 /* without the script nothing measures the cards, so on a phone they scroll by at their own height */

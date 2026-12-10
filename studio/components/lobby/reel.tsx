@@ -2,13 +2,19 @@
 
 // The work reel: the lobby's short cut of projects (lib/lobby.ts), one in focus at a time. A section of the page, never the whole page:
 // the wheel always scrolls the page; while the section passes, its stage is pinned and the scroll drives
-// it, then it lets go. The picture in focus sits flat and whole at its own shape and is a link to its case
-// study, and drifts a few pixels while it is held. The ones before and after pass as tilted cards, flying
+// it, then it lets go. The picture in focus sits flat and whole at its own shape and is a link to its page
+// (a case study, or on /work a film), and drifts a few pixels while it is held. The ones before and after pass as tilted cards, flying
 // in from above on the right, flattening into focus, then tilting away to rest in a pile beside the big
 // counter, two deep. Their lane keeps clear of the title, the facts and the names. On a phone
 // they pass level with the picture, in from the right edge and out by the left. When the scroll stops,
 // the reel comes to rest on one project (the scroll itself is never moved). After the last one, "All
 // work" leads to /work.
+//
+// On /work (components/work/work-view.tsx) the same reel carries chips under its title. A press swaps the
+// entries for that department's: the counter's total, the names, the cards and the length of the pinned
+// scroll follow, and a visitor inside the reel is put back on its first entry (the one time the reel moves
+// the scroll). There the reel's last link, "All work as a list", comes before the names for the keyboard and
+// is on show from the first entry, and the page's list below is the plain list, so the reel draws none.
 //
 // Rendered on the server as a plain list of links in the page's own order, which is what a visitor
 // without JavaScript or with reduced motion gets. With motion allowed the same list becomes the moving
@@ -17,7 +23,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { ReelProject } from "@/lib/lobby";
 import { pictureAt, srcSetOf } from "@/lib/pictures";
 import styles from "./lobby.module.css";
@@ -65,13 +71,37 @@ const hold = (r: number) => {
   return base + t * t * (3 - 2 * t);
 };
 
-export function Reel({ projects }: { projects: ReelProject[] }) {
+type ReelProps = {
+  projects: ReelProject[];
+  /** /work only: the chips, the one in use and what a press does. The lobby has none. */
+  filters?: { id: string; label: string }[];
+  filter?: string;
+  onFilter?: (id: string) => void;
+  /** /work only: the line a screen reader hears after a press. */
+  status?: string;
+  /** /work only: the reel's last link, to the page's own list, which stands in for the reel's plain list. */
+  end?: { href: string; label: string };
+};
+
+export function Reel({ projects, filters, filter, onFilter, status, end }: ReelProps) {
   const n = projects.length;
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
   const [current, setCurrent] = useState(0);
   const jumpRef = useRef<(i: number) => void>(() => {});
+  // the entries the frame loop last drew: when a chip swaps them, the reel goes back to its first entry
+  const drawnRef = useRef<ReelProject[] | null>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+
+  // where the chips' row scrolls sideways (a narrow phone), the chip in use is kept in view
+  useEffect(() => {
+    const row = chipsRef.current;
+    const on = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (!row || !on || row.scrollWidth <= row.clientWidth) return;
+    if (on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth - 16) row.scrollLeft = on.offsetLeft + on.offsetWidth - row.clientWidth + 16;
+    else if (on.offsetLeft < row.scrollLeft + 8) row.scrollLeft = Math.max(0, on.offsetLeft - 8);
+  }, [filter]);
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -291,6 +321,11 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
     document.fonts?.ready.then(() => {
       if (!gone) onResize();
     });
+    const swapped = drawnRef.current !== null && drawnRef.current !== projects;
+    drawnRef.current = projects;
+    // a chip was pressed: the section is now its new length. A visitor inside it, or left past the end of a
+    // shorter one, is put on its first entry, pinned; one above it stays where they are.
+    if (swapped && section.getBoundingClientRect().top < pinTop - 0.5) jumpRef.current(0);
     v = raw();
     draw();
     kick();
@@ -302,10 +337,23 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
       window.removeEventListener("resize", onResize);
       jumpRef.current = () => {};
     };
-  }, [live, n]);
+  }, [live, n, projects]);
 
   const onFocusItem = useCallback((i: number) => jumpRef.current(i), []);
-  const p = projects[current];
+  // a press may leave the last place past the end of a shorter list until the frame loop draws again
+  const at = Math.min(current, n - 1);
+  const p = projects[at];
+  const endLink = end ? (
+    live && (
+      <a href={end.href} className={styles.allWork} data-end={current === n - 1 ? "" : undefined}>
+        {end.label} <ArrowDownRight size={16} />
+      </a>
+    )
+  ) : (
+    <Link prefetch={false} href="/work" className={styles.allWork} data-end={live && current === n - 1 ? "" : undefined}>
+      All work <ArrowUpRight size={16} />
+    </Link>
+  );
 
   return (
     <section
@@ -313,6 +361,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
       ref={sectionRef}
       className={styles.reel}
       data-live={live ? "" : undefined}
+      data-filters={filters ? "" : undefined}
       style={{ "--count": n } as React.CSSProperties}
       aria-labelledby="work-title"
     >
@@ -321,6 +370,20 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
           <h2 id="work-title" className={styles.reelTitle}>
             Selected <em>work</em>
           </h2>
+          {filters && (
+            <div ref={chipsRef} className={styles.filters} role="group" aria-label="Filter by department">
+              {filters.map((f) => (
+                <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => onFilter?.(f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {status !== undefined && (
+            <p role="status" className="visually-hidden">
+              {status}
+            </p>
+          )}
         </div>
 
         {live && (
@@ -328,7 +391,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
             {projects.map((x) => (
               <a
                 key={x.slug}
-                href={`/work/${x.slug}`}
+                href={x.href}
                 tabIndex={-1}
                 className={styles.reelCard}
                 data-reel-card=""
@@ -357,7 +420,9 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
                 ))}
               </span>
             </span>
-            <span className={styles.counterOf}>/{String(n).padStart(2, "0")}</span>
+            <span className={styles.counterOf} data-total="">
+              /{String(n).padStart(2, "0")}
+            </span>
           </div>
         )}
 
@@ -367,10 +432,12 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
               <dt>Kind</dt>
               <dd>{p.kind}</dd>
             </div>
-            <div>
-              <dt>Role</dt>
-              <dd>{p.role}</dd>
-            </div>
+            {p.role && (
+              <div>
+                <dt>Role</dt>
+                <dd>{p.role}</dd>
+              </div>
+            )}
             {p.status && (
               <div>
                 <dt>Status</dt>
@@ -384,10 +451,13 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
           </dl>
         )}
 
+        {end && endLink}
+
+        {(live || !end) && (
         <ol className={styles.reelList}>
           {projects.map((x, i) => (
-            <li key={x.slug} data-reel-item="" data-current={live && i === current ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
-              <Link prefetch={false} href={`/work/${x.slug}`} onFocus={live ? () => onFocusItem(i) : undefined}>
+            <li key={x.slug} data-reel-item="" data-current={live && i === at ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
+              <Link prefetch={false} href={x.href} onFocus={live ? () => onFocusItem(i) : undefined}>
                 {!live && (
                   <span className={styles.reelThumb}>
                     <Image src={x.image} width={x.width} height={x.height} sizes="(max-width: 700px) 30vw, 200px" alt="" />
@@ -408,10 +478,9 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
             </li>
           ))}
         </ol>
+        )}
 
-        <Link prefetch={false} href="/work" className={styles.allWork} data-end={live && current === n - 1 ? "" : undefined}>
-          All work <ArrowUpRight size={16} />
-        </Link>
+        {!end && endLink}
       </div>
     </section>
   );
