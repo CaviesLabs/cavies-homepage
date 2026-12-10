@@ -1,5 +1,5 @@
 // /workflow: the list of workflow demo films, one card per entry in lib/workflow-demo.ts. Each card
-// links to its film's page. Noindex, out of the sitemap and linked from nowhere else on the site.
+// links to its film's page. Noindex and out of the sitemap; /work links each film (lib/workflow-demo.ts).
 import Image from "next/image";
 import Link from "next/link";
 import { Footer } from "@/components/footer";

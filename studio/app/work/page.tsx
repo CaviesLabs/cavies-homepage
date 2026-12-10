@@ -1,19 +1,18 @@
+// /work: the whole work reel (slice 3 of the revamp, 11 Dec 2026). Its header, the lobby's reel with every
+// entry and a chip for each department, every entry as a plain row (the past collaborations under their
+// own heading), then the way to start. The entries and the filter: lib/work.ts.
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
-import { ProjectCard } from "@/components/project-card";
-import { ProjectIndex } from "@/components/project-index";
 import { StructuredData } from "@/components/structured-data";
+import { WorkView } from "@/components/work/work-view";
+import styles from "@/components/work/work.module.css";
 import { contactHref } from "@/lib/contact";
-import {
-  allProjects,
-  collaborations,
-  projects,
-  showcaseProjects,
-} from "@/lib/projects";
+import { allProjects } from "@/lib/projects";
 import { pageMetadata } from "@/lib/seo";
 import { workStructuredData } from "@/lib/structured-data";
+import { workEntries, workFilters } from "@/lib/work";
 
 const title = "Work: websites, product interfaces, and games";
 const description =
@@ -21,84 +20,23 @@ const description =
 
 export const metadata = pageMetadata({ title, description, path: "/work" });
 
-const featuredCount = showcaseProjects.length;
-
 export default function WorkPage() {
   return (
-    <>
+    <div className={styles.page}>
       <StructuredData data={workStructuredData(allProjects, description)} />
       <Navigation />
       <main id="main">
-        <section
-          className="work-index-header section-shell"
-          aria-labelledby="work-title"
-        >
+        <section className={styles.header} aria-labelledby="work-page-title">
           <span className="eyebrow">ALL WORK</span>
-          <h1 id="work-title">
+          <h1 id="work-page-title">
             Websites, interfaces, <em>and games.</em>
           </h1>
           <p>
-            Every case study in one place. Product work and games are our own;
-            past advisory relationships are listed separately.
+            Every case study and film in one place. Product work and games are our own; past advisory relationships are
+            listed separately.
           </p>
         </section>
-        <section
-          className="work-index section-shell"
-          aria-labelledby="featured-title"
-        >
-          <div className="section-heading">
-            <h2 id="featured-title">
-              Featured <em>projects.</em>
-            </h2>
-          </div>
-          <div className="project-grid">
-            {projects.slice(0, featuredCount).map((project, index) => (
-              <ProjectCard key={project.slug} project={project} index={index} />
-            ))}
-          </div>
-        </section>
-        <section
-          className="work-index section-shell"
-          aria-labelledby="selected-title"
-        >
-          <div className="section-heading">
-            <h2 id="selected-title">
-              Selected <em>work.</em>
-            </h2>
-          </div>
-          <div className="project-grid">
-            {projects.slice(featuredCount, 8).map((project, index) => (
-              <ProjectCard
-                key={project.slug}
-                project={project}
-                index={featuredCount + index}
-              />
-            ))}
-          </div>
-          {projects.length > 8 && (
-            <div className="more-work">
-              <span className="eyebrow">MORE FROM OUR PRODUCT PORTFOLIO</span>
-              <ProjectIndex projects={projects.slice(8)} offset={8} />
-            </div>
-          )}
-        </section>
-        <section
-          id="collaborations"
-          className="work-index section-shell"
-          aria-labelledby="collaborations-title"
-        >
-          <div className="section-heading">
-            <h2 id="collaborations-title">
-              Past <em>collaborations.</em>
-            </h2>
-            <p>Product advisory & collaboration.</p>
-          </div>
-          <div className="project-grid">
-            {collaborations.map((project) => (
-              <ProjectCard project={project} key={project.slug} />
-            ))}
-          </div>
-        </section>
+        <WorkView entries={workEntries} filters={workFilters} />
         <section className="work-index-contact section-shell">
           <h2>
             Have a project <em>in mind?</em>
@@ -109,6 +47,6 @@ export default function WorkPage() {
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
