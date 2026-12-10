@@ -1,12 +1,13 @@
-// The lobby's target page (/lobby and /lobby/b): the page's own header, the directory (which
-// department), the three department cards that stack as the page scrolls, the work reel and the site's
-// footer. Everything is rendered on the server; the scripts only add motion. See lib/lobby.ts.
-import Image from "next/image";
+// The lobby, the home page (/): the site's menu, the directory (which department, under the headline),
+// the three department cards that stack as the page scrolls, the work reel (a short cut), the plans, and
+// the footer with "Let's talk". Everything is rendered on the server; the scripts only add motion. The
+// words and the cut are in lib/lobby.ts.
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
-import { contactHref } from "@/lib/contact";
-import { departments, lobbyCopy, pictureAt, planStills, reelProjects, srcSetOf, statement, type Department, type LobbyVersion } from "@/lib/lobby";
+import { Navigation } from "@/components/navigation";
+import { Pricing } from "@/components/pricing";
+import { departments, kicker, lobbyReel, pictureAt, planStills, srcSetOf, statement, type Department } from "@/lib/lobby";
 import { CardStack } from "./card-stack";
 import { LiveWindow } from "./live-window";
 import { Reel } from "./reel";
@@ -21,63 +22,29 @@ const Statement = () => {
   );
 };
 
-export function LobbyPage({ version }: { version: LobbyVersion }) {
-  const copy = lobbyCopy[version];
-  const deps = departments(version);
+export function LobbyPage() {
   return (
     <div className={styles.page}>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <header className={styles.header}>
-        <Link prefetch={false} href="/" className={styles.mark} aria-label="Cavies Studio home">
-          <Image src="/brand/cavies-mark.png" width={34} height={30} alt="" priority />
-          <span>
-            cavies<span className={styles.markStudio}>studio</span>
-          </span>
-        </Link>
-        <nav className={styles.nav} aria-label="This page">
-          {deps.map((d) => (
-            <a key={d.id} href={`#${d.id}`} className={styles.navDept}>
-              <span className={styles.navNum}>{d.number}</span>
-              {d.short}
-            </a>
-          ))}
-          <a href="#work">Work</a>
-        </nav>
-        <Link prefetch={false} href={contactHref} className={`button button-small ${styles.talk}`}>
-          Let’s talk <ArrowUpRight size={17} />
-        </Link>
-      </header>
-
+      <Navigation />
       <main id="main">
         <section className={styles.directory} aria-labelledby="lobby-title">
           <div className={styles.intro}>
             <div className={styles.introTop}>
-              {copy.headline ? (
-                <p className={styles.kicker}>{copy.kicker}</p>
-              ) : (
-                <h1 id="lobby-title" className={styles.kickerTitle}>
-                  {copy.kicker}
-                </h1>
-              )}
+              <p className={styles.kicker}>{kicker}</p>
               <p className={styles.pick} aria-hidden="true">
                 Pick a department <ArrowDownRight size={16} />
               </p>
             </div>
-            {copy.headline && (
-              // version A: the line is the lobby's headline, on a line of its own above the rows
-              <h1 id="lobby-title" className={styles.headline}>
-                <span className={styles.riseMask}>
-                  <span className={styles.rise}>
-                    <Statement />
-                  </span>
+            <h1 id="lobby-title" className={styles.headline}>
+              <span className={styles.riseMask}>
+                <span className={styles.rise}>
+                  <Statement />
                 </span>
-              </h1>
-            )}
+              </span>
+            </h1>
           </div>
-          <ol className={styles.rows} style={{ "--chars": Math.max(...deps.map((d) => d.name.length)) } as React.CSSProperties}>
-            {deps.map((d, k) => (
+          <ol className={styles.rows} style={{ "--chars": Math.max(...departments.map((d) => d.name.length)) } as React.CSSProperties}>
+            {departments.map((d, k) => (
               <li key={d.id} className={styles.rowItem} style={{ "--k": k } as React.CSSProperties}>
                 <DirectoryRow d={d} />
               </li>
@@ -86,12 +53,16 @@ export function LobbyPage({ version }: { version: LobbyVersion }) {
         </section>
 
         <CardStack>
-          {deps.map((d, k) => (
-            <DepartmentCard key={d.id} d={d} k={k} version={version} />
+          {departments.map((d, k) => (
+            <DepartmentCard key={d.id} d={d} k={k} />
           ))}
         </CardStack>
 
-        <Reel projects={reelProjects} />
+        <Reel projects={lobbyReel} />
+
+        <div className={styles.plans}>
+          <Pricing />
+        </div>
       </main>
       <Footer />
     </div>
@@ -132,7 +103,7 @@ function DirectoryRow({ d }: { d: Department }) {
   );
 }
 
-function DepartmentCard({ d, k, version }: { d: Department; k: number; version: LobbyVersion }) {
+function DepartmentCard({ d, k }: { d: Department; k: number }) {
   return (
     <article id={d.id} className={styles.card} data-tone={d.id} data-card="" style={{ "--k": k } as React.CSSProperties}>
       <div className={styles.cardBody}>
@@ -141,11 +112,6 @@ function DepartmentCard({ d, k, version }: { d: Department; k: number; version: 
             <span>{d.number}</span> Department
           </p>
           <h2 className={styles.cardName}>{d.name}</h2>
-          {version === "b" && d.id === "consulting" && (
-            <p className={styles.cardStatement}>
-              <Statement />
-            </p>
-          )}
           <p className={styles.cardLine}>{d.line}</p>
           <ul className={styles.things}>
             {d.things.map((t) => (
@@ -153,25 +119,26 @@ function DepartmentCard({ d, k, version }: { d: Department; k: number; version: 
             ))}
           </ul>
           <div className={styles.cardLinks}>
-            <a href="#" className={styles.enter}>
+            <Link prefetch={false} href={d.enter} className={styles.enter}>
               Enter the department <ArrowUpRight size={17} />
-            </a>
-            {d.showpiece.href.startsWith("#") ? (
-              <a href={d.showpiece.href} className={styles.showpiece}>
-                {d.showpiece.label} <ArrowDownRight size={16} />
-              </a>
-            ) : (
-              <Link prefetch={false} href={d.showpiece.href} className={styles.showpiece}>
-                {d.showpiece.label} <ArrowUpRight size={16} />
-              </Link>
-            )}
+            </Link>
+            {d.second &&
+              (d.second.href.startsWith("#") ? (
+                <a href={d.second.href} className={styles.showpiece}>
+                  {d.second.label} <ArrowDownRight size={16} />
+                </a>
+              ) : (
+                <Link prefetch={false} href={d.second.href} className={styles.showpiece}>
+                  {d.second.label} <ArrowUpRight size={16} />
+                </Link>
+              ))}
           </div>
         </div>
         <div className={styles.cardWindow}>
           {d.id === "consulting" ? (
             <LiveWindow still={planStills.wide} phoneStill={planStills.phone} />
           ) : (
-            <Link prefetch={false} href={d.showpiece.href.startsWith("#") ? "/work" : d.showpiece.href} className={styles.stillPane} tabIndex={-1} aria-hidden="true">
+            <Link prefetch={false} href={d.enter} className={styles.stillPane} tabIndex={-1} aria-hidden="true">
               {d.pictures.slice(0, 2).map((pic, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

@@ -1,66 +1,9 @@
-/* The lobby's target page. Tokens only from globals.css: paper, ink, muted, wine, line, lime; Manrope and
+/* The lobby, the home page. Tokens only from globals.css: paper, ink, muted, wine, line, lime; Manrope and
    DM Serif Display italic. Lime is a fill behind ink or a light on dark, never pale text on paper. */
 .page {
-  --hd: 68px;
-  --gut: clamp(16px, 3.4vw, 64px);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dark: #060507;
   background: var(--paper);
-}
-
-/* ---------- the page's own header ---------- */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  height: var(--hd);
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 0 var(--gut);
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
-}
-.mark {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 25px;
-  font-weight: 750;
-  letter-spacing: -0.06em;
-  line-height: 1;
-}
-.markStudio {
-  font-size: 11px;
-  letter-spacing: -0.02em;
-  font-weight: 500;
-  margin-left: 5px;
-}
-.nav {
-  display: flex;
-  gap: clamp(18px, 2.4vw, 40px);
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 600;
-}
-.nav a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
-  white-space: nowrap;
-  padding-block: 8px;
-  transition: color 0.2s;
-}
-.nav a:hover {
-  color: var(--wine);
-}
-.navNum {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--wine);
-}
-.talk {
-  margin-left: clamp(8px, 2vw, 32px);
 }
 
 /* ---------- the directory: which department ---------- */
@@ -434,16 +377,6 @@
   line-height: 0.95;
   letter-spacing: -0.06em;
 }
-.cardStatement {
-  margin-top: 18px;
-  font-size: clamp(20px, 1.8vw, 32px);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.045em;
-}
-.cardStatement em {
-  color: var(--wine);
-}
 .cardLine {
   margin-top: 16px;
   max-width: 34ch;
@@ -655,12 +588,27 @@
 .allWork {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 28px;
+  padding: 13px 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 100px;
   font-size: 14px;
   font-weight: 650;
-  border-bottom: 1px solid currentColor;
-  padding-bottom: 3px;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s,
+    transform 0.3s var(--ease);
+}
+.allWork:hover,
+.allWork[data-end] {
+  background: var(--wine);
+  border-color: var(--wine);
+  color: var(--paper);
+}
+.allWork[data-end] {
+  transform: scale(1.08);
 }
 
 /* the plain list: no JavaScript, or reduced motion */
@@ -770,10 +718,30 @@
   pointer-events: auto;
 }
 @media (min-width: 1000px) and (max-aspect-ratio: 3 / 2) {
-  /* a taller window (1902 x 1425): the picture in focus takes more of it */
+  /* a taller window (1902 x 1425): the picture in focus takes more of it, up to the names' column */
   .reelCard {
-    --box-w: 48vw;
-    --box-h: calc(var(--stage-h) * 0.62);
+    --box-w: 54vw;
+    --box-h: calc(var(--stage-h) * 0.68);
+  }
+}
+/* held in focus, the picture drifts a few pixels (the property composes with the reel's transform) */
+@media (prefers-reduced-motion: no-preference) {
+  .reelCard[data-focus] {
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+}
+@keyframes drift {
+  0% {
+    translate: 0 0;
+  }
+  35% {
+    translate: 5px -4px;
+  }
+  70% {
+    translate: -3px 3px;
+  }
+  100% {
+    translate: 4px 2px;
   }
 }
 .reelCard img {
@@ -794,7 +762,7 @@
   position: absolute;
   left: calc(var(--gut) - 0.04em);
   bottom: clamp(8px, 2svh, 24px);
-  z-index: 1;
+  z-index: 4;
   display: flex;
   align-items: flex-start;
   font-size: clamp(110px, min(15vw, 30svh), 340px);
@@ -830,7 +798,8 @@
 .facts {
   position: absolute;
   left: var(--gut);
-  top: 22%;
+  /* just under the title and the chips: no empty band between them in a tall window */
+  top: calc(clamp(16px, 3svh, 36px) + clamp(34px, 4vw, 64px) + 92px);
   width: min(22vw, 300px);
   margin: 0;
   display: grid;
@@ -930,27 +899,53 @@
   z-index: 2;
 }
 
-/* ---------- the phone ---------- */
-@media (max-width: 760px) {
-  .page {
-    --hd: 58px;
-  }
-  .nav a:not(:last-child) {
-    display: none;
-  }
-  .nav {
-    font-size: 14px;
-  }
-  .mark {
-    font-size: 22px;
-  }
-  .markStudio {
-    display: none;
-  }
-  .talk {
-    margin-left: 4px;
-  }
+/* ---------- the plans: the home page's plans section (components/pricing.tsx), in the lobby's type ---------- */
+.plans :global(.pricing-section) {
+  max-width: none;
+  padding: clamp(48px, 9svh, 120px) var(--gut) clamp(40px, 7svh, 96px);
+  border-bottom: 0;
+  border-top: 1.5px solid var(--ink);
 }
+.plans :global(.pricing-heading) {
+  margin-bottom: clamp(24px, 4svh, 48px);
+}
+.plans :global(.pricing-heading) h2 {
+  font-size: clamp(34px, 4vw, 64px);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.plans :global(.pricing-heading) h2 em {
+  color: var(--wine);
+  letter-spacing: -0.04em;
+}
+.plans :global(.pricing-grid) {
+  gap: clamp(12px, 1.4vw, 22px);
+}
+.plans :global(.pricing-plan) {
+  border-radius: clamp(14px, 1.4vw, 22px);
+  padding: clamp(22px, 2.2vw, 36px);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+}
+.plans :global(.pricing-plan-featured) {
+  background: var(--wine);
+  border-color: var(--wine);
+}
+.plans :global(.pricing-plan) h3 {
+  font-size: clamp(24px, 2vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+}
+.plans :global(.plan-price) > span:first-child {
+  font-weight: 700;
+  letter-spacing: -0.065em;
+}
+.plans :global(.plan-action) {
+  border-color: currentColor;
+}
+
+/* ---------- the phone ---------- */
 @media (max-width: 700px) {
   .directory {
     padding-top: 14px;
