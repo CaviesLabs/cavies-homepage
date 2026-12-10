@@ -1061,13 +1061,22 @@
     column-gap: 14px;
   }
   /* the phone at rest: the counter, then the picture as wide as the page allows just under it, then
-     its name just under the picture (the script moves the names to the picture's foot) */
+     its name just under the picture (the script moves the names to the picture's foot), the facts, and
+     "All work" at the foot. The picture takes only the height the rest leaves it, so in a short window
+     (a phone with its browser's bars up) it is smaller, still whole, and nothing runs under the button. */
   .reel {
     --pic-top: calc(62px + clamp(76px, 34vw, 150px) * 0.8 + 12px);
+    /* the names' window: the script sets it to the tallest name with its line */
+    --list-h: 130px;
+    --facts-h: 52px;
+    --foot-h: calc(clamp(16px, 3svh, 32px) + 62px);
   }
   .reelCard {
     --box-w: calc(100vw - 2 * var(--gut));
-    --box-h: calc(var(--stage-h) * 0.4);
+    --box-h: min(
+      var(--stage-h) * 0.4,
+      max(80px, var(--stage-h) - var(--pic-top) - 16px - var(--list-h) - var(--facts-h) - var(--foot-h))
+    );
     left: 50%;
     top: calc(var(--pic-top) + min(var(--box-w), var(--box-h) * var(--ar)) / var(--ar) / 2);
   }
@@ -1089,7 +1098,7 @@
     right: var(--gut);
     width: auto;
     /* under the names' window, at the picture's foot as the names are */
-    top: calc(var(--pic-top) + 28px + 22%);
+    top: calc(var(--pic-top) + 16px + var(--list-h) + 12px);
     display: flex;
     flex-wrap: wrap;
     gap: 4px 14px;
@@ -1111,7 +1120,7 @@
     left: var(--gut);
     right: var(--gut);
     top: calc(var(--pic-top) + 16px);
-    height: 22%;
+    height: var(--list-h);
     overflow: hidden;
   }
   .reel[data-live] .reelList a {
@@ -1134,6 +1143,16 @@
   .reel[data-live] .allWork {
     left: var(--gut);
     right: auto;
+  }
+}
+/* a phone's window under 640 px tall cannot hold the facts as well: they go first, the picture keeps
+   their room (the case study has them) */
+@media (max-width: 700px) and (max-height: 639px) {
+  .reel {
+    --facts-h: 0px;
+  }
+  .facts {
+    display: none;
   }
 }
 

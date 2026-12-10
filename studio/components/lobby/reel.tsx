@@ -115,6 +115,13 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
       rowH = tall ? 0 : Math.max(34, Math.min(56, H * 0.06));
       above = tall ? 0 : rowH * 1.25;
       below = tall ? 0 : Math.max(110, H * 0.17);
+      // on a phone the names' window is as tall as the tallest name with its line, so none is cut; the
+      // picture takes what the window has left above it (lobby.module.css)
+      stage.style.removeProperty("--list-h");
+      if (tall) {
+        const need = Math.max(0, ...items.map((it) => it.querySelector("a")?.scrollHeight ?? 0));
+        if (need) stage.style.setProperty("--list-h", `${Math.ceil(need)}px`);
+      }
       listH = list?.clientHeight || 200;
       heights = cards.map((c) => c.offsetHeight);
       if (!tall) {
@@ -279,10 +286,16 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    // the font can land after the first measure and change how the lines wrap
+    let gone = false;
+    document.fonts?.ready.then(() => {
+      if (!gone) onResize();
+    });
     v = raw();
     draw();
     kick();
     return () => {
+      gone = true;
       cancelAnimationFrame(frame);
       io.disconnect();
       window.removeEventListener("scroll", onScroll);
