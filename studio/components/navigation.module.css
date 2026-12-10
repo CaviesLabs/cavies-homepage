@@ -1,0 +1,153 @@
+/* The site's menu: the lobby's header, on every page. --hd and --gut are set on :root (globals.css), so
+   the lobby's sticky cards and reel sit right under it. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--hd);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 var(--gut);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.markStudio {
+  font-size: 11px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  margin-left: 5px;
+}
+.nav {
+  display: flex;
+  gap: clamp(18px, 2.4vw, 40px);
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+.nav a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+  padding-block: 8px;
+  transition: color 0.2s;
+}
+.nav a:hover {
+  color: var(--wine);
+}
+.navNum {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--wine);
+}
+.talk {
+  margin-left: clamp(8px, 2vw, 32px);
+}
+
+/* the phone's menu: hidden on a laptop */
+.menu {
+  display: none;
+  position: relative;
+}
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-right: -8px;
+  border-radius: 50%;
+  cursor: pointer;
+  list-style: none;
+}
+.toggle::-webkit-details-marker {
+  display: none;
+}
+.toggle:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+.iconClose,
+.menu[open] .iconOpen {
+  display: none;
+}
+.menu[open] .iconClose {
+  display: block;
+}
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--hd);
+  display: grid;
+  padding: 8px var(--gut) 22px;
+  background: var(--paper);
+  border-bottom: 1.5px solid var(--ink);
+  box-shadow: 0 30px 40px -30px rgba(57, 41, 45, 0.35);
+}
+.panel a {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.panel a svg {
+  width: 20px;
+  height: 20px;
+}
+.panelNum {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--wine);
+}
+.panel .panelTalk {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 16px;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--wine);
+  color: var(--paper);
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+/* below this the departments and Work fold into the menu */
+@media (max-width: 860px) {
+  .nav {
+    display: none;
+  }
+  .talk {
+    margin-left: auto;
+  }
+  .menu {
+    display: block;
+  }
+}
+@media (max-width: 760px) {
+  .header {
+    gap: 12px;
+  }
+  .mark {
+    font-size: 22px;
+  }
+  .markStudio {
+    display: none;
+  }
+}

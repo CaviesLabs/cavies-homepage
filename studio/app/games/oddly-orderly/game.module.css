@@ -291,7 +291,8 @@
 
 .aside {
   position: sticky;
-  top: 28px;
+  /* under the site's sticky menu */
+  top: calc(var(--hd) + 28px);
   align-self: start;
 }
 
