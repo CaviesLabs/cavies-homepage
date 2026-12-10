@@ -15,6 +15,10 @@ Every piece of feedback goes here with its source and date, even if we decide to
 
 | Source | Date | Text | Classification | Outcome | Link |
 |---|---|---|---|---|---|
+| Reviewer (PR #67) | 2026-12-10 | The home page and the case studies give the same project different numbers: Amoeba's card on the home page says "05", its case study says "09". | design | planned: the home page is replaced by the lobby in the revamp's slice 1 (PR #66), which has its own count. | #67 |
+| Reviewer (PR #67) | 2026-12-10 | The home page's structured-data list uses the work page's order, not the order the home page shows. | bug | planned: goes with the lobby in slice 1 (PR #66). | #67 |
+| Reviewer (PR #67) | 2026-12-10 | `studio/README.md` still says the game cases "stay separate from the established product order". Games are inside that order now. | copy | planned: the revamp's slice 4 rewrites the docs. | #67 |
+| Reviewer (PR #67) | 2026-12-10 | A game's case study links "Back to games" to the home page's `/#games`, while every other case study goes back to `/work`, where the games now sit. Not broken. | design | planned: settled when `/games` becomes a page in the revamp's slice 2. | #67 |
 | The showcase seat | 2026-12-10 | The layout check at 390 x 844 on a8d6916 failed once: the report desk at Out, as its press lands, "Hand-back note" read 4.4 to 1. Two re-runs of the phone's report scene passed (9 states, 0 failures each). | bug | planned: cause not found; a moment as the press lands, not a rest. | #61 |
 | The showcase seat | 2026-12-10 | The layout check's first phone run in the last pass failed once in the Acoustic field: a plan label ("3380") read 4.0 to 1. A re-run of the phone's menu and fields passed. | bug | planned: cause not found. Watch for it on the next layout runs. | #61 |
 | The showcase seat | 2026-12-10 | On a phone the lab's east EXIT label sits on the wall's line. | design | planned. | #61 |

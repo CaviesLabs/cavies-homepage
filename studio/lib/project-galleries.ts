@@ -160,22 +160,6 @@ export const projectGalleries: Record<string, GalleryImage[]> = {
       height: 1775,
     },
   ],
-  loosecoins: [
-    {
-      src: "/work/loosecoins-evidence.webp",
-      caption: "Evidence and source details · Example address",
-      width: 1920,
-      height: 1200,
-    },
-  ],
-  dexpaid: [
-    {
-      src: "/work/dexpaid-fee-routes.webp",
-      caption: "Fee routes and selection policy · Pre-launch",
-      width: 1920,
-      height: 1519,
-    },
-  ],
   emberline: [
     {
       src: "/work/emberline-perpendicular-calculator.webp",
@@ -268,26 +252,6 @@ export const projectGalleries: Record<string, GalleryImage[]> = {
       height: 1320,
     },
   ],
-  "reply-guy": [
-    {
-      src: "/work/replyguy-stats.webp",
-      caption: "Activity analytics · Sample data",
-      width: 1585,
-      height: 1293,
-    },
-    {
-      src: "/work/replyguy-leaderboard.webp",
-      caption: "Community leaderboard · Sample data",
-      width: 1585,
-      height: 1207,
-    },
-    {
-      src: "/work/replyguy-cash-flow.webp",
-      caption: "Reward-flow explanation · Sample data",
-      width: 1600,
-      height: 1140,
-    },
-  ],
   seitrace: [
     {
       src: "/work/seitrace-archive-block.webp",
@@ -326,34 +290,6 @@ export const projectGalleries: Record<string, GalleryImage[]> = {
       caption: "Strategy configuration",
       width: 896,
       height: 587,
-    },
-  ],
-  launchreceipt: [
-    {
-      src: "/work/launchreceipt-gallery-preflight.webp",
-      caption: "Creator preflight · Sample inputs",
-      width: 1600,
-      height: 1368,
-    },
-    {
-      src: "/work/launchreceipt-gallery-api.webp",
-      caption: "Developer API reference",
-      width: 1600,
-      height: 1510,
-    },
-  ],
-  detourist: [
-    {
-      src: "/work/detourist-gallery-onboarding.webp",
-      caption: "Travel preferences · Prototype",
-      width: 1600,
-      height: 2441,
-    },
-    {
-      src: "/work/detourist-gallery-value-score.webp",
-      caption: "Value-score breakdown · Illustrative example",
-      width: 1600,
-      height: 680,
     },
   ],
   ancient8: [

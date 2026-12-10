@@ -37,6 +37,15 @@ const structuredGraph = (html) =>
     ),
   ].flatMap((match) => JSON.parse(match[1])["@graph"] ?? []);
 
+// Taken off the site on 10 December 2026; their old addresses redirect to /work.
+const removedProjects = [
+  "dexpaid",
+  "loosecoins",
+  "reply-guy",
+  "detourist",
+  "launchreceipt",
+];
+
 await test("public sitemap retains the portfolio and includes both new pages", async () => {
   const response = await request("/sitemap.xml");
   assert.equal(response.status, 200);
@@ -50,7 +59,13 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   for (const path of gamePages) {
     assert.ok(urls.includes(`${canonicalOrigin}${path}`), `${path} in sitemap`);
   }
-  assert.ok(urls.filter((url) => url.includes("/work/")).length >= 28);
+  assert.equal(urls.filter((url) => url.includes("/work/")).length, 26);
+  for (const slug of removedProjects) {
+    assert.ok(
+      !urls.includes(`${canonicalOrigin}/work/${slug}`),
+      `${slug} is out of the sitemap`,
+    );
+  }
   const titles = new Set();
   const descriptions = new Set();
   for (const url of urls) {
@@ -167,11 +182,39 @@ await test("work index lists every case study and is linked from every page", ()
   const linked = new Set(
     [...work.matchAll(/href="\/work\/([a-z0-9-]+)"/g)].map((m) => m[1]),
   );
-  assert.ok(linked.size >= 28, `links ${linked.size} case studies`);
+  assert.ok(linked.size >= 26, `links ${linked.size} case studies`);
   assert.ok(work.includes("In development"), "games keep their status");
   assert.ok(work.includes("Past product advisory"), "advisory stays separate");
   for (const path of ["/", "/contact", "/work/seitrace"]) {
     assert.ok(htmlByPath.get(path).includes('href="/work"'), path);
+  }
+});
+
+await test("work index keeps the owner's order and drops the removed projects", () => {
+  const work = htmlByPath.get("/work");
+  const slugs = [...work.matchAll(/href="\/work\/([a-z0-9-]+)"/g)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(
+    [...new Set(slugs)].slice(0, 12),
+    [
+      "beigman-engineering",
+      "reai",
+      "emberline",
+      "oddly-orderly",
+      "butterpaw",
+      "all-brain-no-luck",
+      "browser-games",
+      "schlong",
+      "amoeba",
+      "vpawhook",
+      "tyche",
+      "tender",
+    ],
+  );
+  assert.equal(new Set(slugs).size, 26);
+  for (const slug of removedProjects) {
+    assert.ok(!slugs.includes(slug), `${slug} is not listed`);
   }
 });
 
@@ -213,8 +256,6 @@ await test("new cases keep live links and honest data labels", () => {
       "The game has not launched",
     ],
     "/work/skew": ["Educational"],
-    "/work/dexpaid": ["Pre-launch"],
-    "/work/loosecoins": ["Example address"],
     "/work/emberline": [
       'href="https://emberline.cavies.studio"',
       "Synthetic sample",
@@ -467,6 +508,16 @@ await test("trailing-slash forms of the redirected paths redirect too", async ()
     ["/games/", 302, "/#games"],
     ["/work/seispace", 301, "/#work"],
     ["/work/seispace/", 301, "/#work"],
+    ["/work/dexpaid", 301, "/work"],
+    ["/work/dexpaid/", 301, "/work"],
+    ["/work/loosecoins", 301, "/work"],
+    ["/work/loosecoins/", 301, "/work"],
+    ["/work/reply-guy", 301, "/work"],
+    ["/work/reply-guy/", 301, "/work"],
+    ["/work/detourist", 301, "/work"],
+    ["/work/detourist/", 301, "/work"],
+    ["/work/launchreceipt", 301, "/work"],
+    ["/work/launchreceipt/", 301, "/work"],
     ["/playable-ads/", 308, "/playable-ads"],
   ]) {
     const response = await request(path, { redirect: "manual" });

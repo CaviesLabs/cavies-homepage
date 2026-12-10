@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Five projects out of the work list, and a new order: 11 December 2026
+
+- **What shipped:** PR #67 (branch `work/projects-trim`), on Meow's words of 10 Dec ("for projects, let's remove: dexpaid, loosecoins, replyguy, detourist, launchreceipt ... re arrange the projects: Beigman - Reai - Emberline - all of our games - Amoeba vpawhook tyche etc"). The five case studies are gone (entries, galleries, SEO entries, 16 pictures, sitemap). Their addresses go to `/work` with a 301. The work list runs Beigman Engineering, Reai, Emberline, the four games, Schlong, Amoeba, vPawHook, Tyche, Tender, then the other products as before, collaborations last: 26 case studies, down from 31. The work page has no separate games section any more and its first row is headed "Featured projects". Landed as `4bb261c` (squash, `land.py`) and deployed to production as version `efd7422a-cfa3-4e14-b167-8c7fe00b56b9` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `4bb261c` and `deploy-ok` yes. Previous version `23a2d5d1-c9c9-45b4-8d64-d05691b6cbad` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (44 of 44 after the deploy, with `NODE_OPTIONS="--no-network-family-autoselection --dns-result-order=ipv4first"` from this PC). By hand: `/work/dexpaid` answers 301 to `/work`; `/work` is headed "Featured projects" and names none of the five; `/contact` still shows "Send enquiry"; the sitemap has 37 addresses and none of the five.
+- **Not verified:** no person has looked at the live work page or the home page after the change. The slash form of an old address (`/work/reply-guy/`) takes two hops, a 308 and then the 301; it ends on `/work`.
+- **Open:** four planned rows in `docs/FEEDBACK.md` from the reviewer (the home page and the case studies number a project differently; the home page's structured data follows the work page's order; one stale README sentence; "Back to games" on a game's case study). The first two go when the lobby replaces the home page (the site revamp's slice 1, PR #66, in work).
+- **Decisions (mine):** "remove" was read as gone from the site, not only from a list, with redirects so no link breaks. Schlong sits with the games; Tender leads the rest. The heading "Featured interfaces" became "Featured projects" because a game is now in that row. Models: Sonnet 5.5 built it; Opus 5.5 reviewed it once (nothing blocking); Fable 5.2 briefed, made the heading commit, landed and deployed.
+
+---
+
 ## The showcase page `/in-action` is public and live: 10 December 2026
 
 - **What shipped:** PR #61 (branch `showcase/in-action`), Meow's accept on 10 Dec ("0a ... take it live"): the live 3D page `/in-action`, twelve fields and their examples on made-up data, the playable demo, the field films and the film "One press" on the end card. It is indexable, in the sitemap, and linked as "In action" from the menu and the footer. The final review's fixes (9746b99 tests first, a8d6916, 7442e33): an error in a frame or in building a scene drops the stage to the still and frees its canvases; the still closes an open player, so nothing stays inert; the sound's early fetch stops when the switch goes off, and a failed fetch is tried again. Landed as `fec7166` (squash, `land.py`) and deployed to production as version `23a2d5d1-c9c9-45b4-8d64-d05691b6cbad` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `fec7166` and `deploy-ok` yes. Previous version `3487b415-dee6-41c8-9545-a7d6a5ad589a` (the rollback target).
@@ -880,25 +890,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `curl -s -D - -o /dev/null --max-filesize 1000 -r 0-1 https://cavies.studio/games/oddly-orderly/oddly-orderly-trailer.mp4` shows 206, `Content-Range: bytes 0-1/14033943` and `CF-Cache-Status: HIT`. `cd studio && npm run test:workerd` (29 tests: every video assertion through the cache and with it off).
 
 **Disk:** worktrees `cavies-homepage-wt-ranges2` (with its `node_modules`, build output) and its branches (local and remote) removed after this entry; scratch files deleted. Models: Sonnet 5.5 did the work; Haiku 5.5 (supervisor) and Opus 5.5 (reviewer) read the branch before the merge. Not verified: playback on a real iPhone or iPad.
-
----
-
-## The trailer answers byte ranges: PR #51 merged and live: 28 November 2026
-
-**What shipped**
-- PR #51 merged as `f594d6b` (head `74c21cc`). Workers static assets answer a `Range` request with 200 and the whole file (Cloudflare, "Billing and Limitations", "Range requests"); Safari on iPhone and iPad needs byte ranges (Apple, Safari Web Content Guide, "Configuring Your Server"). The configs now run the Worker first for `.mp4`, `.m4v`, `.mov` and `.webm` (the trailer is the only video) and `worker/video-range.ts` serves one range from the `ASSETS` binding: 206, 416, 200 with `Accept-Ranges`, `HEAD`, 304, `If-Range`. Pages, pictures and `/api/enquiry` are untouched. Details and cost in `studio/docs/cloudflare-workers.md`, "Video byte ranges".
-- Deployed: production `35987eaf-5310-433e-899d-5f4cd924329e` at 20:45 UTC on 27 Nov (03:45 on 28 Nov by this PC's clock), `ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`, after `gate.py run --full` on `f594d6b` (all `same` as the passes on `74c21cc`, its tree). Previous version `ba1506dd-8ff0-42c7-bb64-3867215c4fef`. (The 27 Nov entry below gives its deploy time as 19:55 UTC on 28 Nov; the deployments list says 27 Nov.)
-- Smoke check of https://cavies.studio: the trailer with `bytes=0-1` 206 `bytes 0-1/14033943`; a middle range 206 (bytes equal the file's); the last 1,000 bytes and an open range 206; `bytes=14033943-` 416 `bytes */14033943`; no range 200, `Accept-Ranges: bytes`, 14,033,943 bytes, byte-identical to the repo file; `HEAD` 200; `/`, the game page, press kit, `/contact`, `/privacy` and the capsule picture 200; a picture with a `Range` still 200 (static asset); `GET /api/enquiry` 405. No enquiry or email was sent.
-
-**Open**
-- No one has played the trailer on an iPhone or iPad yet.
-- Worker CPU: `wrangler tail` over 37 range requests shows `cpuTime` 7 to 110 ms (median 32 ms), above the Free plan's 10 ms, with every request 206 and outcome `ok`. If failures (error 1102) appear, move to the Cache API or R2 (see the doc).
-- A trailer play now costs a handful to about ten Worker requests (Free plan: 100,000 a day); it cost none before.
-
-**How to verify**
-- `curl -s -D - -o /dev/null --max-filesize 1000 -r 0-1 https://cavies.studio/games/oddly-orderly/oddly-orderly-trailer.mp4` shows 206 and `Content-Range: bytes 0-1/14033943`. `cd studio && npm run test:workerd` (19 tests).
-
-**Disk:** worktree `cavies-homepage-wt-ranges` with its `node_modules`, build output and the branch (local and remote) removed; scratch files from the checks deleted. Models: Sonnet 5.5 did the work; Haiku 5.5 (supervisor) and Opus 5.5 (reviewer) read the branch before the merge. Not verified: playback on a real iPhone or iPad.
 
 ---
 

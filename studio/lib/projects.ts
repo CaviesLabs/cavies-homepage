@@ -136,38 +136,6 @@ const existingProjects: Project[] = [
     imageNote: "Product artwork",
   },
   {
-    slug: "launchreceipt",
-    name: "LaunchReceipt",
-    category: "Developer tools",
-    headline: "Give every launch a paper trail.",
-    description:
-      "Token-launch provenance and protocol evidence, made readable.",
-    image: "/work/launchreceipt.webp",
-    imageWidth: 1265,
-    imageHeight: 712,
-    color: "#f1e4df",
-    tags: ["Developer experience", "Product UI"],
-    role: "From our product portfolio",
-    context:
-      "Launch research involves fragmented information about provenance, protocol behavior, and economics. LaunchReceipt gives that evidence a structured place to inspect.",
-    approach:
-      "A read-only scanner, detailed receipts, and creator-preflight forms organize complex launch information. Clear hierarchy makes evidence and methodology available alongside the conclusions.",
-    details: [
-      "Research and creator-preflight flows",
-      "Evidence hierarchy and receipt details",
-      "Protocol data visualization",
-    ],
-    imageNote: "Product interface",
-    gallery: [
-      {
-        src: "/work/launchreceipt-home.webp",
-        caption: "Launch scanner",
-        width: 1265,
-        height: 712,
-      },
-    ],
-  },
-  {
     slug: "pit",
     name: "Pit Finance",
     category: "Vault dashboard",
@@ -191,38 +159,6 @@ const existingProjects: Project[] = [
     ],
     imageNote: "Vault interface",
   },
-  {
-    slug: "detourist",
-    name: "Detourist",
-    category: "Travel discovery",
-    headline: "Find the worthwhile detour.",
-    description:
-      "A travel-deals experience built around a clearer sense of value.",
-    image: "/work/detourist.webp",
-    imageWidth: 1265,
-    imageHeight: 712,
-    color: "#dee7dc",
-    tags: ["Consumer UX", "Product design"],
-    role: "From our product portfolio",
-    context:
-      "Travel offers are easy to find and harder to compare. Detourist focuses on helping flexible travelers understand which opportunities fit their preferences.",
-    approach:
-      "Curated deal presentation, a value score, and personal preferences organize the discovery experience. The frontend extends from the public landing page into onboarding and deal details.",
-    details: [
-      "Consumer discovery experience",
-      "Preference-based onboarding",
-      "Responsive landing and product pages",
-    ],
-    imageNote: "Product website",
-    gallery: [
-      {
-        src: "/work/detourist-deals.webp",
-        caption: "Deal discovery · Sample offers",
-        width: 1265,
-        height: 712,
-      },
-    ],
-  },
 ];
 
 const catalog = [...additionalProjects, ...existingProjects];
@@ -233,17 +169,27 @@ const findProject = (slug: string): Project => {
 };
 
 export const showcaseProjects = [
-  "emberline",
   "beigman-engineering",
   "reai",
+  "emberline",
   "tender",
 ].map(findProject);
+
+/**
+ * The work list, in the owner's order of 10 December 2026: Beigman
+ * Engineering, Reai, Emberline, the studio's games with Schlong after them,
+ * Amoeba, vPawHook, Tyche, Tender, then every other product. Past
+ * collaborations come last, in `allProjects`.
+ */
 export const projects: Project[] = [
-  ...showcaseProjects,
+  ...["beigman-engineering", "reai", "emberline"].map(findProject),
+  ...gameProjects,
   ...[
+    "schlong",
     "amoeba",
     "vpawhook",
     "tyche",
+    "tender",
     "seitrace",
     "paperdash",
     "skew",
@@ -253,21 +199,11 @@ export const projects: Project[] = [
     "chirp",
     "pit",
     "brrr",
-    "dexpaid",
-    "loosecoins",
     "claimhq",
-    "reply-guy",
     "captable",
-    "detourist",
     "pocket",
-    "launchreceipt",
-    "schlong",
   ].map(findProject),
 ];
-export const allProjects: Project[] = [
-  ...projects,
-  ...gameProjects,
-  ...collaborations,
-];
+export const allProjects: Project[] = [...projects, ...collaborations];
 export const projectNumber = (index: number) =>
   String(index + 1).padStart(2, "0");
