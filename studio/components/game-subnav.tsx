@@ -16,7 +16,7 @@ const pages: { page: GamePage; label: string }[] = [
 export function GameSubnav({ current }: { current: GamePage }) {
   return (
     <div className={`${styles.bar} section-shell`}>
-      <Link href={gamesIndexHref} className={styles.back}>
+      <Link prefetch={false} href={gamesIndexHref} className={styles.back}>
         <ArrowLeft size={15} aria-hidden="true" /> All games
       </Link>
       <nav className={styles.nav} aria-label={gameName}>
