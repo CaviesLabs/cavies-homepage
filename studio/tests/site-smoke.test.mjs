@@ -705,6 +705,113 @@ await test("the in-action page is public: indexable, in the sitemap, linked from
   }
 });
 
+// The lobby's department links in a real browser (review of PR #66, the blocking finding): a press of
+// 01, 02 or 03 in the menu or the footer lands on that department's card from anywhere on the page, and so
+// does a first load of /#consulting, /#games, /#apps and /games. Landed means the window's middle is on
+// that card and its title is whole, under the menu and covered by nothing. The cards are sticky, so an id
+// on a card was scrolled to where the card was drawn at that moment: from the reel, a bunched stack.
+const departmentIds = ["consulting", "games", "apps"];
+const landedJs = (id) => `(() => {
+  const card = document.querySelector('[data-card][data-tone="${id}"]');
+  const title = card.querySelector("h2");
+  const header = document.querySelector("header").getBoundingClientRect().bottom;
+  const r = title.getBoundingClientRect();
+  const name = (el) => el?.closest("[data-card]")?.dataset.tone ?? el?.closest("section, footer")?.id ?? el?.tagName ?? "nothing";
+  const problems = [];
+  if (r.top < header - 0.5 || r.bottom > innerHeight + 0.5)
+    problems.push("its title is at " + Math.round(r.top) + " to " + Math.round(r.bottom) + " (menu ends at " + Math.round(header) + ")");
+  else
+    for (const [x, y] of [[r.left + 4, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 4, r.bottom - 4]]) {
+      const hit = document.elementFromPoint(x, y);
+      if (!card.contains(hit)) problems.push("its title is under " + name(hit));
+    }
+  const middle = document.elementFromPoint(innerWidth / 2, (header + innerHeight) / 2);
+  if (!card.contains(middle)) problems.push("the window shows " + name(middle));
+  return problems.join("; ") || "ok";
+})()`;
+// Waits until the page has stopped scrolling (the page scrolls smoothly), and returns where it is.
+const settleJs = `new Promise((resolve) => {
+  let last = -1, same = 0, n = 0;
+  const tick = () => {
+    n++;
+    if (scrollY === last) same++;
+    else { same = 0; last = scrollY; }
+    if ((same >= 5 && n >= 8) || n > 100) resolve(scrollY);
+    else setTimeout(tick, 100);
+  };
+  setTimeout(tick, 100);
+})`;
+// Where a visitor may be when they press: the top, each card in its place (measured with the cards not
+// sticky, then put back), the middle of the reel, the foot of the page.
+const startsJs = `(() => {
+  const cards = [...document.querySelectorAll("[data-card]")];
+  cards.forEach((c) => (c.style.position = "static"));
+  const tops = cards.map((c) => c.getBoundingClientRect().top + scrollY);
+  cards.forEach((c) => (c.style.position = ""));
+  const header = document.querySelector("header").offsetHeight;
+  const reel = document.getElementById("work");
+  return [
+    ["the top", 0],
+    ...tops.map((t, k) => ["card " + (k + 1), Math.round(t - header - 20)]),
+    ["the reel", Math.round(reel.getBoundingClientRect().top + scrollY + reel.offsetHeight / 2)],
+    ["the footer", document.documentElement.scrollHeight],
+  ];
+})()`;
+const hydratedJs = `!!document.querySelector("#work[data-live]") && document.querySelector("[data-card]").style.getPropertyValue("--cover") !== ""`;
+
+await test("the department links land on their card from anywhere on the lobby", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({ width, height });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(hydratedJs);
+    const phone = await page.evaluate(`getComputedStyle(document.querySelector('nav[aria-label="Main navigation"]')).display === "none"`);
+    const centre = (selector) =>
+      page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    const press = async (where, id) => {
+      if (where === "menu" && phone) {
+        await page.click(...(await centre("header summary")));
+        await page.waitFor(`document.querySelector("header details").open`);
+      }
+      const link =
+        where === "footer"
+          ? `footer nav[aria-label="Departments"] a[href="/#${id}"]`
+          : `header nav[aria-label="${phone ? "Mobile" : "Main"} navigation"] a[href="/#${id}"]`;
+      await page.click(...(await centre(link)));
+      await page.evaluate(settleJs);
+      return page.evaluate(landedJs(id));
+    };
+    for (const [start, y] of await page.evaluate(startsJs)) {
+      const wheres = start === "the footer" ? ["menu", "footer"] : ["menu"];
+      for (const where of wheres)
+        for (const id of departmentIds) {
+          await t.test(`${width}x${height}: ${where} ${id} from ${start}`, async () => {
+            await page.evaluate(`(() => { const root = document.documentElement; root.style.scrollBehavior = "auto"; window.scrollTo(0, ${y}); root.style.scrollBehavior = ""; })()`);
+            await page.evaluate(settleJs);
+            assert.equal(await press(where, id), "ok");
+          });
+        }
+    }
+    await page.close();
+
+    for (const path of ["/#consulting", "/#games", "/#apps", "/games"]) {
+      await t.test(`${width}x${height}: a first load of ${path}`, async () => {
+        const first = await browser.newPage({ width, height });
+        await first.goto(new URL(path, base).href);
+        await first.waitFor(hydratedJs);
+        await first.evaluate(settleJs);
+        const id = path.split("#")[1] ?? "games";
+        assert.equal(await first.evaluate(landedJs(id)), "ok");
+        await first.close();
+      });
+    }
+  }
+});
+
 // The in-action page in a real browser: what the HTML alone cannot show (the fallback's layout, the page
 // without JavaScript, keyboard focus, what the page fetches). Chrome or Edge, headless (tests/browser.mjs).
 const madeUp = "Sample data: every name, business, address, number, message and drawing here is made up.";
