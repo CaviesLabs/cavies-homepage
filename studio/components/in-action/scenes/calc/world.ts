@@ -212,12 +212,14 @@ export function createWorld(s: Shared): World<CalcApi> {
     const kIn = tw(p, 0.1, 0.6, E.out);
     const wallsFace = p < 1.3 ? 1 : p < 2.3 ? 0.12 : p < 3.4 ? 1 : 0.1;
     apply(emit.g, { ...P(0, EMH / 2, lerp(-0.8, 0, kIn)), ry: 0 });
-    // while the working is read the walls all but go, so their heat map is not under the words
-    const wallsShown = p > 1.25 && p < 2.25 ? 0.2 : 1;
+    // while the working is read the walls all but go, so their heat map is not under the words. On a phone
+    // they sit under the frame at In and rose into its foot in the flight to Working: there they go as that
+    // flight starts and come back with the flight to the visitor's step.
+    const wallsShown = s.view.tall ? 1 - tw(p, 1.0, 1.06) * (1 - tw(p, 2.2, 2.35)) : p > 1.25 && p < 2.25 ? 0.2 : 1;
     lightPane(emit, { fade: end, gain: wallsFace * end, opacity: seg(p, 0.05, 0.3) * wallsShown, rimK: 0.35, now });
     apply(wall.g, P(0, OWH / 2, S * c + lerp(0.8, 0, kIn)));
     lightPane(wall, { fade: end, gain: wallsFace * end, opacity: seg(p, 0.15, 0.4) * wallsShown, rim: result.meets ? LIME : WINE, rimK: 0.35 + Math.exp(-moved * 3) * 0.8, now, seed: 1 });
-    hot.set(0, EMH * 0.47, 0.2, 2.4, 0.22 * wallsFace * seg(p, 0.1, 0.4) * end);
+    hot.set(0, EMH * 0.47, 0.2, 2.4, 0.22 * wallsFace * seg(p, 0.1, 0.4) * end * (s.view.tall ? wallsShown : 1));
 
     // ---------- the inputs: beside the walls at In, beside the working after ----------
     const kWorkPose = tw(p, 1.0, 1.5);
