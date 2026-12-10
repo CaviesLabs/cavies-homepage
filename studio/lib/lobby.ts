@@ -1,6 +1,6 @@
 // The lobby: the home page (/). Its words, its three departments and the short cut of projects its reel
 // shows. The look was accepted on 10 Dec 2026 (docs/PLAN.md, "Meow's answer on round 1 of the target").
-import { departmentNames, type DepartmentId } from "./menu";
+import { departmentNames, departmentPaths, type DepartmentId } from "./menu";
 import { allProjects, type Project } from "./projects";
 
 export type Department = {
@@ -10,7 +10,7 @@ export type Department = {
   name: string;
   line: string;
   things: string[];
-  /** Where the card leads until the department pages exist (slice 2), and its second link. */
+  /** The department's page, where the card's "Enter the department" leads, and the card's second link. */
   enter: string;
   second?: { href: string; label: string };
   /** The directory's window shows the first; the card's window shows two (the consulting card's is live). */
@@ -37,7 +37,7 @@ export const departments: Department[] = [
     name: departmentNames.consulting,
     line: "Software and workflows built around how your business already runs.",
     things: ["Twelve fields of work, shown live", "Five films of a whole job", "How a job runs"],
-    enter: "/in-action",
+    enter: departmentPaths.consulting,
     pictures: [{ ...planStills.strip, alt: "The made-up floor plan from the In action page, in lines of light" }],
   },
   {
@@ -46,7 +46,7 @@ export const departments: Department[] = [
     name: departmentNames.games,
     line: "Our own games, and playable ads for other studios' games.",
     things: ["Oddly Orderly, a cozy puzzle game", "Three playable ads to try", "Four games in development"],
-    enter: "/games/oddly-orderly",
+    enter: departmentPaths.games,
     second: { href: "/playable-ads", label: "Playable ads" },
     pictures: [
       { src: "/work/oddly-orderly-keys.webp", width: 1920, height: 1080, alt: "Oddly Orderly: keys by the door" },
@@ -59,7 +59,7 @@ export const departments: Department[] = [
     name: departmentNames.apps,
     line: "Websites, product interfaces and apps, designed and built.",
     things: ["Websites for businesses", "Product interfaces and dashboards", "Case studies with every screen"],
-    enter: "/services/business-websites",
+    enter: departmentPaths.apps,
     second: { href: "#work", label: "See the work" },
     pictures: [
       { src: "/work/emberline-parallel-calculator.webp", width: 1920, height: 1200, alt: "Emberline's radiant heat calculator with example values" },

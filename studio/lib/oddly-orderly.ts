@@ -1,4 +1,5 @@
 import { gameContactEmail } from "./contact";
+import { departmentPaths } from "./menu";
 
 /**
  * The game's Steam store page, e.g. "https://store.steampowered.com/app/<id>/Oddly_Orderly/".
@@ -17,8 +18,8 @@ export const gamePaths = {
   support: "/games/oddly-orderly/support",
 } as const;
 
-/** Where the games section lives: the navigation's Games item and /games. */
-export const gamesIndexHref = "/#games";
+/** The games department's page (/games since 11 Dec 2026): the menu's Games item and "All games". */
+export const gamesIndexHref = departmentPaths.games;
 
 const media = "/games/oddly-orderly";
 
