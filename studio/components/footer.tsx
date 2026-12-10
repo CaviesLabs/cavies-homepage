@@ -10,6 +10,7 @@ import {
 } from "@/lib/contact";
 import { menuLinks } from "@/lib/menu";
 import { linkedInUrl, xUrl } from "@/lib/seo";
+import { Host, orbBox } from "@/components/host/host";
 
 export function Footer() {
   return (
@@ -18,13 +19,16 @@ export function Footer() {
         <h2>
           Let’s <em>talk.</em>
         </h2>
-        <Link
-          href={contactHref}
-          className="contact-orb"
-          aria-label="Discuss your project"
-        >
-          <ArrowUpRight strokeWidth={1.2} />
-        </Link>
+        <span className={orbBox}>
+          <Host pose="point" place="point" />
+          <Link
+            href={contactHref}
+            className="contact-orb"
+            aria-label="Discuss your project"
+          >
+            <ArrowUpRight strokeWidth={1.2} />
+          </Link>
+        </span>
       </div>
       <div className="contact-links">
         <Link href={contactHref}>

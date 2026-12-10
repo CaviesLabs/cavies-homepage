@@ -7,6 +7,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
 import { Pricing } from "@/components/pricing";
+import { Host } from "@/components/host/host";
 import { departments, kicker, lobbyReel, planStills, statement, type Department } from "@/lib/lobby";
 import { pictureAt, srcSetOf } from "@/lib/pictures";
 import { CardStack } from "./card-stack";
@@ -43,6 +44,7 @@ export function LobbyPage() {
                 </span>
               </span>
             </h1>
+            <Host pose="peek" place="peek" />
           </div>
           <ol className={styles.rows} style={{ "--chars": Math.max(...departments.map((d) => d.name.length)) } as React.CSSProperties}>
             {departments.map((d, k) => (

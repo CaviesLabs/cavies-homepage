@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
+import { Host, actBox } from "@/components/host/host";
 export default function NotFound() {
   return (
     <>
@@ -13,9 +14,12 @@ export default function NotFound() {
           <em>Plenty to explore.</em>
         </h1>
         <p>Let’s get you back to the work.</p>
-        <Link href="/work" className="button">
-          Explore our work ↗
-        </Link>
+        <span className={actBox}>
+          <Link href="/work" className="button">
+            Explore our work ↗
+          </Link>
+          <Host pose="sleep" place="sleep" />
+        </span>
       </main>
       <Footer />
     </>

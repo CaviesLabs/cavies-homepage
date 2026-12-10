@@ -14,6 +14,7 @@
   padding: clamp(14px, 2.4svh, 34px) var(--gut) clamp(14px, 2svh, 28px);
 }
 .intro {
+  position: relative; /* the host peeks over the rule at its foot (components/host) */
   display: grid;
   gap: clamp(8px, 1.6svh, 22px);
   padding-bottom: clamp(12px, 2.2svh, 30px);
