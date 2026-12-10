@@ -553,11 +553,12 @@ const filmNames = [
   "Brackenwood", "Marlow Bake Shops", "Tomas Beckwith", "Rowan Hale", "Isla Fenwick", "Cedar Row", "E-0231",
   "Q-0231", "A-0231",
 ];
-await test("the in-action page is noindex, unlinked, and has its presses", async () => {
+await test("the in-action page is public: indexable, in the sitemap, linked from the menu and footer, with its presses and its film", async () => {
   const response = await request("/in-action");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /<meta name="robots" content="noindex/, "noindex until it is accepted");
+  // public since Meow's pick on 10 Dec: noindex only on a noindex build (the test Worker), like every page
+  assert.equal(/<meta name="robots" content="[^"]*noindex/.test(html), expectNoindex, "indexable, except on a noindex build");
   // names retired because a film uses one too close to them (Noel Varga, Marlow Bake Shops, Callum Ashby)
   for (const old of retiredNames) assert.ok(!html.includes(old), `no ${old} on the page`);
   for (const name of filmNames) assert.ok(!html.includes(name), `no ${name}, a film's name, on the page`);
@@ -580,16 +581,26 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
   for (const field of names) assert.match(html, new RegExp(`<h3>${field}</h3>`), `the text version lists ${field}`);
   assert.match(html, /<dt>Section<\/dt><dd>310UB40\.4<\/dd>/, "and what a drawing field shows");
   assert.ok(!/autoplay/i.test(html), "no autoplay");
-  for (const [path, page] of htmlByPath) {
-    assert.ok(!page.includes('href="/in-action'), `${path} does not link it`);
-  }
-  assert.ok(!htmlByPath.has("/in-action"), "not in the sitemap");
+  assert.ok(htmlByPath.has("/in-action"), "in the sitemap");
+  // the menu (laptop) and the footer link it beside Work; the phone's menu is built on its press
+  const home = htmlByPath.get("/");
+  const desktopNav = home.match(/<nav[^>]*class="desktop-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.match(desktopNav, /href="\/work">Work<\/a><a[^>]*href="\/in-action">In action<\/a>/, "the menu links it beside Work");
+  const footerNav = home.match(/<nav[^>]*class="footer-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.match(footerNav, /href="\/work">Work<\/a><a[^>]*href="\/in-action">In action<\/a>/, "the footer links it beside Work");
+  // the film "One press" on the end card: reachable without JavaScript, with its own music credit
+  assert.match(html, /href="\/in-action\/one-press\.mp4"/, "the film is linked in the text version");
+  assert.match(html, /Music: &quot;Stylin&#x27;&quot; by JMHBM\.|Music: "Stylin'" by JMHBM\./, "the film's own credit");
   const piece = await request("/in-action/pilot-how-it-works.mp4", {
     headers: { range: "bytes=0-1" },
   });
   assert.equal(piece.status, 206, "the recording answers byte ranges");
   assert.match(piece.headers.get("cache-control") ?? "", /max-age=86400/, "the recording is cached for a day");
   await piece.arrayBuffer();
+  const film = await request("/in-action/one-press.mp4", { headers: { range: "bytes=0-1" } });
+  assert.equal(film.status, 206, "the film answers byte ranges");
+  assert.match(film.headers.get("cache-control") ?? "", /max-age=86400/, "the film is cached for a day");
+  await film.arrayBuffer();
   for (const id of ["calc", "lab"]) {
     const rec = await request(`/in-action/${id}-how-it-works.mp4`, { headers: { range: "bytes=0-1" } });
     assert.equal(rec.status, 206, `the ${id} recording answers byte ranges`);
@@ -601,7 +612,7 @@ await test("the in-action page is noindex, unlinked, and has its presses", async
     assert.equal(bin.status, 200, run);
   }
   const stills = ["email", "invoice", "layout", "calc", "lab", "reai"].flatMap((id) => [`${id}-still-wide.webp`, `${id}-still-tall.webp`]);
-  for (const file of ["pilot-how-it-works-poster.webp", "calc-how-it-works-poster.webp", "lab-how-it-works-poster.webp", "still-wide.webp", "still-tall.webp", ...stills]) {
+  for (const file of ["one-press-poster.webp", "pilot-how-it-works-poster.webp", "calc-how-it-works-poster.webp", "lab-how-it-works-poster.webp", "still-wide.webp", "still-tall.webp", ...stills]) {
     const still = await request(`/in-action/${file}`);
     assert.equal(still.status, 200, file);
     assert.match(still.headers.get("cache-control") ?? "", /max-age=86400/, `${file} is cached for a day`);
@@ -994,8 +1005,27 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
         const r = m.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("a") === m; })()`),
       "at the end, the home mark is on top and takes a click (r3 B2)",
     );
+    // the end card's film "One press": the next press after the enquiry; it opens in the stage's player,
+    // never plays by itself, and shows its own music credit, not the workflow films'
     await page.press("Tab");
-    assert.equal(await page.evaluate(active), "More examples", "Tab from the enquiry goes to More examples");
+    assert.equal(await page.evaluate(active), "Watch the film (1:06)", "Tab from the enquiry goes to the film");
+    await page.press("Enter");
+    const endFilmDialog = `document.querySelector('[role="dialog"][aria-labelledby="in-action-film"]')`;
+    await page.waitFor(`!!${endFilmDialog}`, 10000);
+    const endFilmVideo = `${endFilmDialog}.querySelector("video")`;
+    assert.equal(await page.evaluate(`${endFilmVideo}.getAttribute("src")`), "/in-action/one-press.mp4", "the film");
+    assert.equal(await page.evaluate(`${endFilmVideo}.getAttribute("preload")`), "none", "it loads only when played");
+    assert.equal(await page.evaluate(`${endFilmVideo}.autoplay || !${endFilmVideo}.paused`), false, "it never plays by itself");
+    const endFilmWords = await page.evaluate(`${endFilmDialog}.textContent.replace(/\\s+/g, " ")`);
+    assert.ok(endFilmWords.includes('Music: "Stylin\'" by JMHBM. Licensed under Creative Commons Attribution 4.0.'), "its own music credit");
+    assert.ok(!endFilmWords.includes("Dreamer"), "not the workflow films' credit");
+    // focus is on the player's close press: Enter shuts it and focus returns to the film's press
+    await page.press("Enter");
+    await page.waitFor(`!${endFilmDialog}`, 5000);
+    await settle();
+    assert.equal(await page.evaluate(active), "Watch the film (1:06)", "closing returns focus to the film's press");
+    await page.press("Tab");
+    assert.equal(await page.evaluate(active), "More examples", "then More examples");
     // N5: at the end the space bar scrolls the page, as it does anywhere else.
     await page.evaluate("document.activeElement.blur(); window.scrollTo(0, 0)");
     await page.press(" ");
