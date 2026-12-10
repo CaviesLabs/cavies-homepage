@@ -39,16 +39,6 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
     description:
       "Explore Skew, a mobile-first options app by Cavies: a plain-language outcome composer, payoff and price-history charts, and wallet-signed order reviews.",
   },
-  loosecoins: {
-    title: "Loosecoins: Crypto Wallet Checker Interface",
-    description:
-      "See Loosecoins, a read-only checker for forgotten EVM and Solana balances across public sources, with evidence links and clear status labels.",
-  },
-  dexpaid: {
-    title: "DexPaid: Solana Token Launchpad Interface",
-    description:
-      "See DexPaid, a Solana launchpad by Cavies with locked creator-fee routes, owner-approved spending, and a public double-entry ledger, shown pre-launch.",
-  },
   emberline: {
     title: "Emberline: Fire Engineering Calculators",
     description:
@@ -89,11 +79,6 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
     description:
       "Website design, development, ongoing maintenance and SEO support by Cavies for Beigman Engineering, a Melbourne fire engineering consultancy.",
   },
-  "reply-guy": {
-    title: "Reply Guy: Community Rewards Interface",
-    description:
-      "Explore Reply Guy's original community rewards interface, including activity charts, rankings, and reward-flow visuals with labeled sample data.",
-  },
   seitrace: {
     title: "Seitrace: Blockchain Explorer Design",
     description:
@@ -129,20 +114,10 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
     description:
       "Explore Pit Finance's vault dashboard by Cavies, combining strategy details, deposit and withdrawal interfaces, and wallet-connected frontend workflows.",
   },
-  detourist: {
-    title: "Detourist: Travel Discovery Interface",
-    description:
-      "Explore Detourist's travel discovery interface, with preference onboarding, deal cards, and value-score explanations from the Cavies product portfolio.",
-  },
   pocket: {
     title: "Pocket: Recurring Crypto Purchase UI",
     description:
       "See Pocket's recurring crypto purchase interface by Cavies, with token selection and scheduling screens. Captures include labeled sample data.",
-  },
-  launchreceipt: {
-    title: "LaunchReceipt: Token Research Interface",
-    description:
-      "Explore LaunchReceipt's token research interface, with launch receipts, creator preflight forms, and API documentation from the Cavies product portfolio.",
   },
   schlong: {
     title: "Schlong: Pixel-Art Game Interface",

@@ -183,55 +183,6 @@ export const additionalProjects: Project[] = [
     imageNote: "Discover · Live market data",
   },
   {
-    slug: "loosecoins",
-    name: "Loosecoins",
-    category: "Wallet checker",
-    headline: "Paste an address. See what was left behind.",
-    description:
-      "A read-only check of public sources for forgotten balances on EVM and Solana addresses.",
-    image: "/work/loosecoins-results.webp",
-    imageWidth: 1920,
-    imageHeight: 1200,
-    color: "#f5ebd2",
-    tags: ["Data-rich interfaces", "Web3 integration"],
-    role: "From our product portfolio",
-    context:
-      "Leftover crypto sits where wallet apps don’t look: old contract balances, unclaimed staking withdrawals, stalled bridge transfers, and rent held by empty Solana token accounts.",
-    approach:
-      "Loosecoins checks the public sources that match a pasted address and labels each finding ready, waiting, blocked, or to check, with a link to its source. Historical snapshots never count toward ready totals, and an unreachable source shows as unavailable rather than empty.",
-    details: [
-      "EVM and Solana checks, no wallet connection",
-      "Ready, waiting, blocked, and to-check states",
-      "Evidence and source links",
-    ],
-    imageNote: "Scan results · Example address",
-  },
-  {
-    slug: "dexpaid",
-    name: "DexPaid",
-    category: "Token launchpad",
-    headline: "Know where the creator fees go.",
-    description:
-      "A Solana launchpad that routes creator fees to token marketing and buybacks, with a public ledger.",
-    image: "/work/dexpaid-discover.webp",
-    imageWidth: 1920,
-    imageHeight: 1035,
-    color: "#e4e3f7",
-    tags: ["Product interface", "Web3 integration"],
-    role: "From our product portfolio",
-    context:
-      "Fee-funded promotion and buybacks are easy to promise and hard to check. DexPaid fixes each fee route at launch and reports marketing, buyback, and operating funds separately.",
-    approach:
-      "Creators sign in with a Solana wallet and save a draft, and each launch is prepared as a single transaction that locks in its fee route for the creator to sign. Owner-approved spending is reserved against a budget and verified onchain before it reaches a double-entry ledger. The release stayed in a gated pre-launch state, with every financial action paused.",
-    details: [
-      "Wallet sign-in and private drafts",
-      "Launches with locked fee routing",
-      "Double-entry ledger with separate funds",
-      "Owner review and payment checks",
-    ],
-    imageNote: "Discover · Pre-launch",
-  },
-  {
     slug: "emberline",
     name: "Emberline",
     category: "Fire engineering calculators",
@@ -354,30 +305,6 @@ export const additionalProjects: Project[] = [
     },
     url: "https://beigman.com.au/",
     imageNote: "Business website",
-  },
-  {
-    slug: "reply-guy",
-    name: "Reply Guy",
-    category: "Community rewards",
-    headline: "A community around conversation.",
-    description:
-      "Reply rounds, community rankings, and reward reporting in one interface.",
-    image: "/work/replyguy-home.webp",
-    imageWidth: 1585,
-    imageHeight: 849,
-    color: "#dfeaa9",
-    tags: ["Product interface", "Data visualization"],
-    role: "From our product portfolio",
-    context:
-      "Reply Guy connects community submissions, voting, and reward reporting. These captures preserve the original product interface from its repository history.",
-    approach:
-      "A playful identity connects the arena, community leaderboard, activity charts, and reward-flow explanation. The original Reply Guy frontend is shown here with labeled sample data.",
-    details: [
-      "Round discovery and participation",
-      "Leaderboards and activity reporting",
-      "Reward-flow visualization",
-    ],
-    imageNote: "Original interface · Sample data",
   },
   {
     slug: "claimhq",
