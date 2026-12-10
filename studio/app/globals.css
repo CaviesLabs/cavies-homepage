@@ -220,6 +220,7 @@ svg {
 }
 .desktop-nav a {
   position: relative;
+  white-space: nowrap;
   transition: color 0.2s;
 }
 .desktop-nav a:hover {
@@ -732,7 +733,19 @@ details[open] .faq-plus:after {
     margin-inline: auto;
   }
 }
+@media (min-width: 701px) and (max-width: 820px) {
+  /* just above the phone's menu: room between the last link and the button */
+  .site-header .desktop-nav {
+    gap: 18px;
+    margin-left: 20px;
+  }
+}
 @media (max-width: 1100px) {
+  /* five links and the button still fit in one row down to 701px, where the phone's menu takes over */
+  .desktop-nav {
+    gap: 24px;
+    margin-left: 32px;
+  }
   .hero h1 {
     font-size: 7.6vw;
   }
