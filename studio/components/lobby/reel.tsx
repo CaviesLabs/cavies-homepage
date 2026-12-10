@@ -5,7 +5,7 @@
 // it, then it lets go. The picture in focus sits flat and whole at its own shape and is a link to its case
 // study, and drifts a few pixels while it is held. The ones before and after pass as tilted cards, flying
 // in from above on the right, flattening into focus, then tilting away to rest in a pile beside the big
-// counter, two deep. Their lane keeps clear of the title, the chips, the facts and the names. On a phone
+// counter, two deep. Their lane keeps clear of the title, the facts and the names. On a phone
 // they pass level with the picture, in from the right edge and out by the left. When the scroll stops,
 // the reel comes to rest on one project (the scroll itself is never moved). After the last one, "All
 // work" leads to /work.
@@ -307,12 +307,6 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
           <h2 id="work-title" className={styles.reelTitle}>
             Selected <em>work</em>
           </h2>
-          {/* Drawn only for now: making the filters work is a follow-up. */}
-          <div className={styles.filters} aria-hidden="true">
-            <span data-on="">All</span>
-            <span>Websites and apps</span>
-            <span>Games</span>
-          </div>
         </div>
 
         {live && (

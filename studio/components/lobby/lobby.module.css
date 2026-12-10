@@ -578,22 +578,6 @@
 .reelTitle em {
   color: var(--wine);
 }
-.filters {
-  display: flex;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.filters span {
-  padding: 8px 14px;
-  border-radius: 100px;
-  border: 1px solid var(--line);
-}
-.filters span[data-on] {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
-}
 .allWork {
   display: inline-flex;
   align-items: center;
@@ -701,7 +685,7 @@
   perspective: 1500px;
   perspective-origin: 50% 40%;
 }
-/* the chips sit under the title, so the cards' lane down the middle stays clear of both */
+/* the title sits at the top left, so the cards' lane down the middle stays clear of it */
 .reel[data-live] .reelTop {
   position: absolute;
   left: var(--gut);
@@ -817,8 +801,8 @@
 .facts {
   position: absolute;
   left: var(--gut);
-  /* just under the title and the chips: no empty band between them in a tall window */
-  top: calc(clamp(16px, 3svh, 36px) + clamp(34px, 4vw, 64px) + 92px);
+  /* just under the title: no empty band between them in a tall window */
+  top: calc(clamp(16px, 3svh, 36px) + clamp(34px, 4vw, 64px) + 45px);
   width: min(22vw, 300px);
   margin: 0;
   display: grid;
@@ -1079,7 +1063,7 @@
   /* the phone at rest: the counter, then the picture as wide as the page allows just under it, then
      its name just under the picture (the script moves the names to the picture's foot) */
   .reel {
-    --pic-top: calc(100px + clamp(76px, 34vw, 150px) * 0.8 + 12px);
+    --pic-top: calc(62px + clamp(76px, 34vw, 150px) * 0.8 + 12px);
   }
   .reelCard {
     --box-w: calc(100vw - 2 * var(--gut));
@@ -1095,14 +1079,8 @@
   .reelTitle {
     font-size: 26px;
   }
-  .filters {
-    font-size: 12px;
-  }
-  .filters span {
-    padding: 6px 10px;
-  }
   .counter {
-    top: calc(12px + 26px + 62px);
+    top: calc(12px + 26px + 24px);
     bottom: auto;
     font-size: clamp(76px, 34vw, 150px);
   }
