@@ -86,6 +86,9 @@ export function canvasTex(w: number, h: number, draw: Draw, maxAniso = 8, later 
       g.width = w;
       g.height = h;
       ctx = g.getContext("2d")!;
+      // the canvas drawn ahead is let go now, not when the garbage collector finds it
+      tex.canvas.width = 0;
+      tex.canvas.height = 0;
       tex.canvas = g;
       tex.image = g;
       onGpu = true;

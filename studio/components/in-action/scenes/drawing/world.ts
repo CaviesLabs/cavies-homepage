@@ -749,6 +749,8 @@ export function createWorld(s: Shared): World<DrawingApi> {
     veil.geometry.dispose();
     (veil.material as THREE.Material).dispose();
     textures.forEach((t) => t.dispose());
+    // the two paper canvases are this scene's own: set to 0 x 0 so Safari gets their memory back
+    for (const c of [paperSheet, paperMarks]) c.width = c.height = 0;
   };
 
   // The sounds: a pass for each lamp the sheet of light lights at Check (sweepS above), EL-004's last lamp

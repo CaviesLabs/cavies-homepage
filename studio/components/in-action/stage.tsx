@@ -340,6 +340,17 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       frame = 0;
       const engine = engineRef.current;
       if (!engine || disposed || !visible || document.hidden || pausedRef.current) return;
+      try {
+        step(engine, now);
+      } catch {
+        // an error in a frame (a world, a canvas job, an overlay's hook) drops the stage to the still,
+        // as a lost context does: never a frozen stage
+        fail();
+        return;
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    const step = (engine: EngineHandle, now: number) => {
       const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
       last = now;
       engine.frame(dt, now / 1000);
@@ -355,7 +366,6 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
       for (let i = 0; i < scenes.length; i++) if (engine.api(i)) loaded += loaded ? `,${i}` : `${i}`;
       if (stage.dataset.loaded !== loaded) stage.dataset.loaded = loaded;
       hooksRef.current.forEach((hooks, i) => hooks.forEach((fn) => fn(engine.local(i), now / 1000)));
-      frame = requestAnimationFrame(loop);
     };
     const start = () => {
       if (!frame && !disposed) {
@@ -365,13 +375,19 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
     };
     startRef.current = start;
     const fail = () => {
+      if (disposed) return;
       disposed = true;
       // the fallback has no sound
       sound.dispose();
       soundRef.current = null;
       cancelAnimationFrame(frame);
-      engineRef.current?.dispose();
+      try {
+        engineRef.current?.dispose();
+      } catch {}
       engineRef.current = null;
+      // an open player closes with the stage, so nothing on the page stays inert under the still
+      pausedRef.current = false;
+      setPlayer(null);
       setMode("fallback");
     };
 

@@ -79,27 +79,41 @@ export function createSound(initial: boolean): Sound {
         stats.fetched++;
         return [n, await r.arrayBuffer()] as const;
       }),
-    ).then((got) => Object.fromEntries(got.filter(([, b]) => b)) as Partial<Record<SoundName, ArrayBuffer>>));
+    )
+      .then((got) => Object.fromEntries(got.filter(([, b]) => b)) as Partial<Record<SoundName, ArrayBuffer>>)
+      // a failed fetch (offline for a moment) is let go, so the next press tries again
+      .catch((e: unknown) => {
+        files = null;
+        throw e;
+      }));
 
   const quiet = () => disposed || !on || !armed || blocked || document.hidden;
 
   /** The audio context and the decoded sounds: only once the switch is on and the visitor has pressed. */
   const open = () => {
-    if (ctx || quiet()) return;
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return;
-    const c = new AC();
-    ctx = c;
-    stats.context = true;
-    master = c.createGain();
-    master.gain.value = soundMaster;
-    master.connect(c.destination);
+    if (quiet()) return;
+    if (!ctx) {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      stats.context = true;
+      master = ctx.createGain();
+      master.gain.value = soundMaster;
+      master.connect(ctx.destination);
+    }
+    decode(ctx);
+  };
+  /** The files fetched and decoded; after a failed fetch, the next press tries again. */
+  let decoding = false;
+  const decode = (c: AudioContext) => {
+    if (decoding || soundNames.every((n) => buffers[n])) return;
+    decoding = true;
     fetchAll()
       .then((got) =>
         Promise.all(
           soundNames.map(async (n) => {
             const b = got[n];
-            if (b) buffers[n] = await c.decodeAudioData(b);
+            if (b && !buffers[n]) buffers[n] = await c.decodeAudioData(b.slice(0));
           }),
         ),
       )
@@ -107,7 +121,8 @@ export function createSound(initial: boolean): Sound {
         const now = performance.now();
         for (const w of waiting.splice(0)) if (now - w.at < 300) play(w.name);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => (decoding = false));
   };
 
   const stopAll = () => {
@@ -147,6 +162,8 @@ export function createSound(initial: boolean): Sound {
   const onPress = (e: Event) => {
     if (!e.isTrusted) return;
     armed = true;
+    // a press on the switch itself waits for the switch: pressed to turn it off, it fetches nothing
+    if (e.target instanceof Element && e.target.closest("[data-sound]")) return;
     open();
     if (ctx?.state === "suspended" && !quiet()) void ctx.resume();
   };
@@ -160,7 +177,12 @@ export function createSound(initial: boolean): Sound {
   document.addEventListener("keydown", onPress, true);
   document.addEventListener("visibilitychange", onVisibility);
   // "on" remembered: the files come a moment after the page, so the first press has them decoded
-  const early = initial ? window.setTimeout(() => void fetchAll().catch(() => {}), 1500) : 0;
+  // (not if the switch went off in the meantime)
+  const early = initial
+    ? window.setTimeout(() => {
+        if (on && !disposed) void fetchAll().catch(() => {});
+      }, 1500)
+    : 0;
 
   return {
     set: (v) => {

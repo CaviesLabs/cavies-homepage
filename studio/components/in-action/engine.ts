@@ -206,8 +206,14 @@ export function createEngine(
       // a frame apart from the fonts' and the engine's arrival
       requestAnimationFrame(() => {
         if (disposed) return;
-        menuWorld = m.createMenu(shared(menuRoot, menuTextures));
-        menuWorld.api.setField(field);
+        // an error in building the menu drops the stage to the still, as a lost context does
+        try {
+          menuWorld = m.createMenu(shared(menuRoot, menuTextures));
+          menuWorld.api.setField(field);
+        } catch {
+          onLost();
+          return;
+        }
         prepare(menuRoot, () => (menuReady = true));
       });
     })
@@ -242,13 +248,26 @@ export function createEngine(
         requestAnimationFrame(() => {
           if (disposed || gen[i] !== g) return;
           loading[i] = false;
-          worlds[i] = m.createWorld(shared(roots[i], textures[i]));
+          // an error in building a scene drops the stage to the still: never a camera left waiting
+          try {
+            worlds[i] = m.createWorld(shared(roots[i], textures[i]));
+          } catch {
+            onLost();
+            return;
+          }
           prepare(roots[i], () => {
             if (gen[i] === g) prepared[i] = true;
           });
         });
       })
       .catch(() => onLost());
+  };
+  /** A canvas texture let go, and its canvas set to 0 x 0: disposing a texture does not free its canvas,
+   * and Safari caps the canvas memory of a tab. */
+  const release = (t: CanvasTexture) => {
+    t.dispose();
+    t.canvas.width = 0;
+    t.canvas.height = 0;
   };
   const free = (i: number) => {
     gen[i]++;
@@ -271,7 +290,7 @@ export function createEngine(
     for (const t of textures[i]) {
       const k = warm.indexOf(t);
       if (k >= 0) warm.splice(k, 1);
-      t.dispose();
+      release(t);
     }
     textures[i] = [];
   };
@@ -589,8 +608,8 @@ export function createEngine(
         (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
       }
     });
-    textures.flat().forEach((t) => t.dispose());
-    menuTextures.forEach((t) => t.dispose());
+    textures.flat().forEach(release);
+    menuTextures.forEach(release);
     lens.dispose();
     // the context goes now, not when the garbage collector finds it (the lost listener is gone above)
     renderer.forceContextLoss();

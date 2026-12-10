@@ -732,6 +732,7 @@ export function createWorld(s: Shared): World<LabApi> {
       // the stage frees meshes and points; the edges and the smoke's data are this scene's own
       smokeTex.dispose();
       dotTex.dispose();
+      dotCanvas.width = dotCanvas.height = 0;
       edgeMat.dispose();
       edgeGeos.forEach((g) => g.dispose());
     },
