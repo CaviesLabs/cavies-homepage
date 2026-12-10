@@ -1,0 +1,379 @@
+"use client";
+
+// The work reel: the 31 projects, one in focus at a time. A section of the page, never the whole page:
+// the wheel always scrolls the page; while the section passes, its stage is pinned and the scroll drives
+// it, then it lets go. The picture in focus sits flat and whole at its own shape and is a link to its case
+// study; the ones before and after pass as tilted cards, flying in from the top right corner, flattening
+// into focus, then tilting away by the bottom left one, across the big counter. When the scroll stops,
+// the reel comes to rest on one project (the scroll itself is never moved).
+//
+// Rendered on the server as a plain list of links in the page's own order, which is what a visitor
+// without JavaScript or with reduced motion gets. With motion allowed the same list becomes the moving
+// list of names, and the cards and the counter are drawn beside it. Only transforms and opacity change in
+// the frame loop. Only the pictures near focus are fetched.
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { pictureAt, srcSetOf, type ReelProject } from "@/lib/lobby";
+import styles from "./lobby.module.css";
+
+type Pose = { x: number; y: number; s: number; rx: number; ry: number; rz: number; z: number };
+
+/** Where a card sits at d = 0, 1, 2, 3 (coming) and -1, -2, -3 (gone), as shares of the stage. */
+const WIDE: Record<number, Pose> = {
+  3: { x: 0.44, y: -0.86, s: 0.4, rx: 26, ry: -42, rz: -17, z: -320 },
+  2: { x: 0.37, y: -0.63, s: 0.46, rx: 23, ry: -38, rz: -13, z: -220 },
+  1: { x: 0.3, y: -0.43, s: 0.52, rx: 18, ry: -32, rz: -9, z: -120 },
+  0: { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, z: 0 },
+  [-1]: { x: -0.36, y: 0.64, s: 0.6, rx: -22, ry: 32, rz: 11, z: -80 },
+  [-2]: { x: -0.52, y: 1.0, s: 0.5, rx: -26, ry: 38, rz: 15, z: -160 },
+  [-3]: { x: -0.62, y: 1.3, s: 0.4, rx: -28, ry: 40, rz: 18, z: -240 },
+};
+const TALL: Record<number, Pose> = {
+  3: { x: 0.85, y: -0.62, s: 0.36, rx: 26, ry: -40, rz: -16, z: -300 },
+  2: { x: 0.68, y: -0.46, s: 0.42, rx: 24, ry: -38, rz: -13, z: -220 },
+  1: { x: 0.43, y: -0.3, s: 0.5, rx: 18, ry: -30, rz: -9, z: -120 },
+  0: { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, z: 0 },
+  [-1]: { x: -0.92, y: 0.12, s: 0.55, rx: -18, ry: 34, rz: 10, z: -80 },
+  [-2]: { x: -1.2, y: 0.2, s: 0.45, rx: -22, ry: 38, rz: 14, z: -160 },
+  [-3]: { x: -1.4, y: 0.28, s: 0.4, rx: -24, ry: 40, rz: 18, z: -240 },
+};
+const mixPose = (keys: Record<number, Pose>, d: number): Pose => {
+  const c = Math.max(-3, Math.min(3, d));
+  const a = Math.floor(c);
+  const b = Math.min(3, a + 1);
+  const t = c - a;
+  const A = keys[a];
+  const B = keys[b];
+  const m = (u: number, v: number) => u + (v - u) * t;
+  return { x: m(A.x, B.x), y: m(A.y, B.y), s: m(A.s, B.s), rx: m(A.rx, B.rx), ry: m(A.ry, B.ry), rz: m(A.rz, B.rz), z: m(A.z, B.z) };
+};
+/** A step of the scroll holds still at each end and moves in the middle, so each project rests a moment. */
+const hold = (r: number) => {
+  const base = Math.floor(r);
+  const f = r - base;
+  const t = Math.min(1, Math.max(0, (f - 0.18) / 0.64));
+  return base + t * t * (3 - 2 * t);
+};
+
+export function Reel({ projects }: { projects: ReelProject[] }) {
+  const n = projects.length;
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [live, setLive] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const jumpRef = useRef<(i: number) => void>(() => {});
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const set = () => setLive(!motion.matches);
+    set();
+    motion.addEventListener("change", set);
+    return () => motion.removeEventListener("change", set);
+  }, []);
+
+  useEffect(() => {
+    if (!live) return;
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    if (!section || !stage) return;
+    const cards = [...stage.querySelectorAll<HTMLElement>("[data-reel-card]")];
+    const items = [...stage.querySelectorAll<HTMLElement>("[data-reel-item]")];
+    const ones = stage.querySelector<HTMLElement>("[data-ones]");
+    const tens = stage.querySelector<HTMLElement>("[data-tens]");
+    const loaded = new Set<number>();
+
+    let W = 1;
+    let H = 1;
+    let tall = false;
+    let step = 1;
+    let pinTop = 0;
+    let rowH = 40;
+    let above = 30;
+    let below = 120;
+    // each name's scale to fit the column at its full size: a long name is set a little smaller
+    const measure = () => {
+      W = stage.clientWidth;
+      H = stage.clientHeight;
+      tall = W < 700;
+      // the section is the stage's height and one step for each project after the first
+      step = Math.max(1, (section.offsetHeight - H) / Math.max(1, n - 1));
+      pinTop = parseFloat(getComputedStyle(stage).top) || 0;
+      rowH = tall ? 0 : Math.max(34, Math.min(56, H * 0.06));
+      above = tall ? 0 : rowH * 1.25;
+      below = tall ? 0 : Math.max(110, H * 0.17);
+      for (const item of items) {
+        const name = item.querySelector<HTMLElement>("[data-name]");
+        if (!name) continue;
+        name.style.removeProperty("--fit");
+        const room = item.clientWidth;
+        if (room) name.style.setProperty("--fit", String(Math.min(1, room / Math.max(1, name.scrollWidth)).toFixed(3)));
+      }
+    };
+    measure();
+
+    let v = -1;
+    let target = 0;
+    let lastScroll = 0;
+    let frame = 0;
+    let last = 0;
+    let shown = -1;
+    let near = false;
+
+    const raw = () => {
+      const top = section.getBoundingClientRect().top;
+      return Math.max(0, Math.min(n - 1, (pinTop - top) / step));
+    };
+    const fetchNear = (at: number) => {
+      for (let i = Math.max(0, Math.floor(at) - 2); i <= Math.min(n - 1, Math.ceil(at) + 3); i++) {
+        if (loaded.has(i)) continue;
+        loaded.add(i);
+        const img = cards[i].querySelector("img");
+        if (img) {
+          img.sizes = tall ? "88vw" : "46vw";
+          img.srcset = img.dataset.srcset ?? "";
+          img.src = img.dataset.src ?? "";
+        }
+      }
+    };
+    const draw = () => {
+      fetchNear(v);
+      const keys = tall ? TALL : WIDE;
+      for (let i = 0; i < n; i++) {
+        const d = i - v;
+        const card = cards[i];
+        const far = Math.abs(d) > 3;
+        if (far) {
+          if (card.style.opacity !== "0") {
+            card.style.opacity = "0";
+            card.style.transform = "translate(-50%, -50%) scale(0.3)";
+          }
+        } else if (Math.abs(d) < 1e-4) {
+          card.style.transform = "translate(-50%, -50%)";
+          card.style.opacity = "1";
+        } else {
+          const p = mixPose(keys, d);
+          // a slight arc: rising into focus and dipping away
+          const arc = Math.sin(Math.min(1, Math.abs(d)) * Math.PI) * (d > 0 ? -0.04 : 0.03) * H;
+          card.style.transform =
+            `translate(-50%, -50%) translate3d(${(p.x * W).toFixed(1)}px, ${(p.y * H + arc).toFixed(1)}px, ${p.z.toFixed(1)}px) ` +
+            `rotateZ(${p.rz.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
+          card.style.opacity = String(Math.max(0, Math.min(1, 3 - Math.abs(d))).toFixed(3));
+        }
+        const z = String(100 - Math.round(Math.abs(d) * 10));
+        if (card.style.zIndex !== z) card.style.zIndex = z;
+        card.toggleAttribute("data-focus", Math.abs(d) < 0.5);
+
+        const item = items[i];
+        const a = Math.abs(d);
+        if (a > 3.2) {
+          if (item.style.opacity !== "0") {
+            item.style.opacity = "0";
+            item.style.pointerEvents = "none";
+          }
+          continue;
+        }
+        let y: number;
+        let s: number;
+        let o: number;
+        if (tall) {
+          // the phone keeps one name: the next slides up into place as the last slides out
+          y = d * 56;
+          s = 1;
+          o = Math.max(0, 1 - a * 1.8);
+        } else {
+          y = d * rowH + Math.max(-1, Math.min(1, d)) * (d < 0 ? above : below);
+          s = 0.52 + 0.48 * Math.max(0, 1 - a);
+          o = a <= 2 ? 1 : Math.max(0, 3 - a);
+        }
+        item.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+        item.style.opacity = o.toFixed(3);
+        item.style.setProperty("--near", Math.max(0, 1 - a * 2.2).toFixed(3));
+        item.style.pointerEvents = a < 2.5 ? "" : "none";
+      }
+      // the counter rolls: the ones turn with each project, the tens with the ones' turn from 9
+      const value = v + 1;
+      const base = Math.floor(value);
+      const f = value - base;
+      if (ones) ones.style.transform = `translate3d(0, ${(-((base % 10) + f)).toFixed(4)}em, 0)`;
+      if (tens) tens.style.transform = `translate3d(0, ${(-(Math.floor(base / 10) + (base % 10 === 9 ? f : 0))).toFixed(4)}em, 0)`;
+      const at = Math.round(v);
+      if (at !== shown) {
+        shown = at;
+        setCurrent(at);
+      }
+    };
+    const loop = (now: number) => {
+      frame = 0;
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const r = raw();
+      const idle = now - lastScroll > 140;
+      target = idle ? Math.round(r) : hold(r);
+      if (v < 0) v = target;
+      v += (target - v) * (1 - Math.exp(-dt * 11));
+      if (Math.abs(target - v) < 0.0008) v = target;
+      draw();
+      if (near && (v !== target || now - lastScroll < 400)) frame = requestAnimationFrame(loop);
+      else last = 0;
+    };
+    const kick = () => {
+      if (!frame) frame = requestAnimationFrame(loop);
+    };
+    const onScroll = () => {
+      lastScroll = performance.now();
+      if (near) kick();
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        near = e.isIntersecting;
+        if (near) kick();
+      },
+      { rootMargin: "50% 0px" },
+    );
+    io.observe(section);
+    const onResize = () => {
+      measure();
+      kick();
+    };
+    jumpRef.current = (i: number) => {
+      const top = section.getBoundingClientRect().top + window.scrollY - pinTop + i * step;
+      window.scrollTo({ top, behavior: "instant" });
+      v = i;
+      target = i;
+      lastScroll = 0;
+      draw();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    v = raw();
+    draw();
+    kick();
+    return () => {
+      cancelAnimationFrame(frame);
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      jumpRef.current = () => {};
+    };
+  }, [live, n]);
+
+  const onFocusItem = useCallback((i: number) => jumpRef.current(i), []);
+  const p = projects[current];
+
+  return (
+    <section
+      id="work"
+      ref={sectionRef}
+      className={styles.reel}
+      data-live={live ? "" : undefined}
+      style={{ "--count": n } as React.CSSProperties}
+      aria-labelledby="work-title"
+    >
+      <div ref={stageRef} className={styles.reelStage}>
+        <div className={styles.reelTop}>
+          <h2 id="work-title" className={styles.reelTitle}>
+            Selected <em>work</em>
+          </h2>
+          {/* Drawn only for now: making the filters work is a follow-up. */}
+          <div className={styles.filters} aria-hidden="true">
+            <span data-on="">All</span>
+            <span>Websites and apps</span>
+            <span>Games</span>
+          </div>
+        </div>
+
+        {live && (
+          <div className={styles.cards} aria-hidden="true">
+            {projects.map((x) => (
+              <a
+                key={x.slug}
+                href={`/work/${x.slug}`}
+                tabIndex={-1}
+                className={styles.reelCard}
+                data-reel-card=""
+                style={{ "--ar": x.width / x.height, opacity: 0 } as React.CSSProperties}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img alt="" width={x.width} height={x.height} data-src={pictureAt(x.image, 1080)} data-srcset={srcSetOf(x.image)} decoding="async" />
+              </a>
+            ))}
+          </div>
+        )}
+
+        {live && (
+          <div className={styles.counter} aria-hidden="true">
+            <span className={styles.digit}>
+              <span data-tens="" className={styles.strip}>
+                {[0, 1, 2, 3, 4].map((d) => (
+                  <span key={d}>{d}</span>
+                ))}
+              </span>
+            </span>
+            <span className={styles.digit}>
+              <span data-ones="" className={styles.strip}>
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d, k) => (
+                  <span key={k}>{d}</span>
+                ))}
+              </span>
+            </span>
+            <span className={styles.counterOf}>/{n}</span>
+          </div>
+        )}
+
+        {live && (
+          <dl className={styles.facts} key={p.slug} aria-hidden="true">
+            <div>
+              <dt>Kind</dt>
+              <dd>{p.kind}</dd>
+            </div>
+            <div>
+              <dt>Role</dt>
+              <dd>{p.role}</dd>
+            </div>
+            {p.status && (
+              <div>
+                <dt>Status</dt>
+                <dd>{p.status}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Picture</dt>
+              <dd>{p.note}</dd>
+            </div>
+          </dl>
+        )}
+
+        <ol className={styles.reelList}>
+          {projects.map((x, i) => (
+            <li key={x.slug} data-reel-item="" data-current={live && i === current ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
+              <Link href={`/work/${x.slug}`} onFocus={live ? () => onFocusItem(i) : undefined}>
+                {!live && (
+                  <span className={styles.reelThumb}>
+                    <Image src={x.image} width={x.width} height={x.height} sizes="(max-width: 700px) 30vw, 200px" alt="" />
+                  </span>
+                )}
+                <span className={styles.reelNum}>{String(i + 1).padStart(2, "0")}</span>
+                <span className={styles.reelKind}>{x.category}</span>
+                <span className={styles.reelName} data-name="">
+                  {x.name}
+                </span>
+                <span className={styles.reelLine}>{x.description}</span>
+                {!live && (
+                  <span className={styles.reelMeta}>
+                    {[x.kind, x.status, x.note].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ol>
+
+        <Link href="/work" className={styles.allWork}>
+          All work as a list <ArrowUpRight size={16} />
+        </Link>
+      </div>
+    </section>
+  );
+}
