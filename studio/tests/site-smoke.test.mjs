@@ -521,7 +521,8 @@ await test("the department pages: their own title, one h1, the social card, in t
     const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
     assert.deepEqual(h1s, [name], `${path}: one h1, the department's name`);
     assert.match(html, /<meta property="og:image" content="https:\/\/cavies\.studio\/brand\/social-card\.png"/, `${path} has the social card`);
-    const text = textOf(html);
+    // the page's own words: the main element (the script payload carries the social card's alt text)
+    const text = textOf(html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "");
     assert.ok(text.includes("Department"), `${path} says Department`);
     assert.ok(!/small business/i.test(text), `${path}: businesses, never small businesses`);
     assert.ok(!/\u2014/.test(text), `${path} has no em-dash`);
@@ -541,7 +542,7 @@ await test("the menu and the footer lead to the department pages from every page
     const menus = [navOf(html, "Main navigation"), navOf(html, "Mobile navigation"), navOf(html, "Departments")];
     for (const [k, menu] of menus.entries()) {
       for (const d of departmentPages) {
-        assert.match(menu, new RegExp(`href="${d.path}"[^>]*>[\\s\\S]*?${d.name}</a>`), `${path}: menu ${k} leads to ${d.path}`);
+        assert.match(menu, new RegExp(`href="${d.path}"[^>]*>(?:(?!</a>)[\\s\\S])*${d.name}`), `${path}: menu ${k} leads to ${d.path}`);
         const link = menu.match(new RegExp(`<a[^>]*href="${d.path}"[^>]*>`))?.[0] ?? "";
         assert.equal(link.includes('aria-current="page"'), d.path === path, `${path}: menu ${k} marks ${d.path} only on its page`);
       }
@@ -959,6 +960,53 @@ const coveredJs = (selector) => `(() => {
 await test("the department pages in a browser: no JavaScript, reduced motion, keyboard, short phones, first load", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
+  // the live parts first: a browser that has drawn many WebGL tabs may stop giving out contexts
+  await t.test("/business-systems: the live window loads when seen, and is a still with reduced motion", async () => {
+    const calm = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+    await calm.goto(new URL("/business-systems", base).href);
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.equal(await calm.evaluate(`document.querySelectorAll("main canvas").length`), 0, "no WebGL with reduced motion");
+    assert.ok(await calm.evaluate(`[...document.querySelectorAll("main img")].some((i) => i.src.includes("plan-still") && i.complete && i.naturalWidth > 0)`), "the still shows");
+    await calm.close();
+    const live = await browser.newPage({ width: 1440, height: 900 });
+    await live.goto(new URL("/business-systems", base).href);
+    await live.waitFor(`!!document.querySelector("main [data-ready]")`, 40000);
+    assert.ok(await live.evaluate(`document.querySelectorAll("main canvas").length === 1`), "the window draws live");
+    await live.close();
+  });
+
+  await t.test("/games: the demo is a still until Play, then plays on the page", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/games", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(await page.evaluate(`document.querySelectorAll("main iframe[src]").length`), 0, "no frame before the press");
+    await page.evaluate(`(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector('button[aria-label="Play Lantern Burst"]').scrollIntoView({ block: "center" }); return true; })()`);
+    await page.evaluate(settleJs);
+    const at = await page.evaluate(`(() => { const r = document.querySelector('button[aria-label="Play Lantern Burst"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    await page.click(...at);
+    await page.waitFor(`!!document.querySelector("main iframe[src*='/playable-ads/demos/lantern-burst/']")`);
+    assert.ok(await page.waitFor(`performance.getEntriesByType("resource").some((e) => e.name.includes("/playable-ads/demos/lantern-burst/"))`), "the demo loads on the press");
+    assert.equal(await page.evaluate(`document.activeElement?.tagName`), "IFRAME", "focus goes to the game");
+    await page.close();
+  });
+  for (const { path } of departmentPages) {
+    await t.test(`${path}: first load under 800 KB before lazy pictures, no live part fetched unseen`, async () => {
+      for (const [width, height] of [[1440, 900], [390, 844]]) {
+        const page = await browser.newPage({ width, height });
+        await page.send("Network.setCacheDisabled", { cacheDisabled: true });
+        await page.goto(new URL(path, base).href);
+        // the live window is in view on its first screen: its engine is part of the first load
+        if (path === "/business-systems") await page.waitFor(`!!document.querySelector("main [data-ready]")`, 20000).catch(() => null);
+        await new Promise((r) => setTimeout(r, 2500));
+        const { bytes, requests, names } = await page.evaluate(bytesJs);
+        t.diagnostic(`${path} at ${width}x${height}: ${bytes} bytes in ${requests} requests`);
+        assert.ok(bytes < 800_000, `${path} at ${width}x${height}: ${formatBytes(bytes)}`);
+        assert.ok(!names.some((n) => n.includes("/playable-ads/demos/")), "no demo fetched before its press");
+        await page.close();
+      }
+    });
+  }
   for (const { path, name } of departmentPages) {
     for (const [width, height] of [[1440, 900], [1920, 1080], [390, 664], [360, 600]]) {
       await t.test(`${path} at ${width}x${height}: says what it sells on the first screen, nothing cut off or covered`, async () => {
@@ -987,21 +1035,9 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
         await page.close();
       }
     });
-    await t.test(`${path}: first load under 800 KB before lazy pictures, no live part fetched unseen`, async () => {
-      for (const [width, height] of [[1440, 900], [390, 844]]) {
-        const page = await browser.newPage({ width, height });
-        await page.send("Network.setCacheDisabled", { cacheDisabled: true });
-        await page.goto(new URL(path, base).href);
-        await new Promise((r) => setTimeout(r, 2500));
-        const { bytes, requests, names } = await page.evaluate(bytesJs);
-        t.diagnostic(`${path} at ${width}x${height}: ${bytes} bytes in ${requests} requests`);
-        assert.ok(bytes < 800_000, `${path} at ${width}x${height}: ${formatBytes(bytes)}`);
-        assert.ok(!names.some((n) => n.includes("/playable-ads/demos/")), "no demo fetched before its press");
-        await page.close();
-      }
-    });
     await t.test(`${path}: by keyboard, every stop is seen and marked`, async () => {
-      const page = await browser.newPage({ width: 1440, height: 900 });
+      // reduced motion: the page scrolls to a focused link at once, not smoothly
+      const page = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
       await page.goto(new URL(path, base).href);
       await page.evaluate(settleJs);
       const seen = [];
@@ -1023,33 +1059,6 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
     });
   }
 
-  await t.test("/business-systems: the live window loads when seen, and is a still with reduced motion", async () => {
-    const calm = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
-    await calm.goto(new URL("/business-systems", base).href);
-    await new Promise((r) => setTimeout(r, 2500));
-    assert.equal(await calm.evaluate(`document.querySelectorAll("main canvas").length`), 0, "no WebGL with reduced motion");
-    assert.ok(await calm.evaluate(`[...document.querySelectorAll("main img")].some((i) => i.src.includes("plan-still") && i.complete && i.naturalWidth > 0)`), "the still shows");
-    await calm.close();
-    const live = await browser.newPage({ width: 1440, height: 900 });
-    await live.goto(new URL("/business-systems", base).href);
-    await live.waitFor(`document.querySelector("main [data-ready]")`, 40000);
-    assert.ok(await live.evaluate(`document.querySelectorAll("main canvas").length === 1`), "the window draws live");
-    await live.close();
-  });
-
-  await t.test("/games: the demo is a still until Play, then plays on the page", async () => {
-    const page = await browser.newPage({ width: 1440, height: 900 });
-    await page.goto(new URL("/games", base).href);
-    await page.waitFor(`document.readyState === "complete"`);
-    await new Promise((r) => setTimeout(r, 1000));
-    assert.equal(await page.evaluate(`document.querySelectorAll("main iframe[src]").length`), 0, "no frame before the press");
-    const at = await page.evaluate(`(() => { const b = document.querySelector('button[aria-label="Play Lantern Burst"]'); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-    await page.click(...at);
-    await page.waitFor(`document.querySelector("main iframe[src*='/playable-ads/demos/lantern-burst/']")`);
-    assert.ok(await page.waitFor(`performance.getEntriesByType("resource").some((e) => e.name.includes("/playable-ads/demos/lantern-burst/"))`), "the demo loads on the press");
-    assert.equal(await page.evaluate(`document.activeElement?.tagName`), "IFRAME", "focus goes to the game");
-    await page.close();
-  });
 });
 
 // The in-action page in a real browser: what the HTML alone cannot show (the fallback's layout, the page
