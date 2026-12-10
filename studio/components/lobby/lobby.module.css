@@ -300,9 +300,19 @@
 
 /* ---------- the department cards: they stack as the page scrolls ---------- */
 .stack {
+  --gap: clamp(28px, 5svh, 64px);
+  /* block flow, not a grid: each card's id is on a mark of no height just before it (lobby-page.tsx) */
+  display: flow-root;
   padding: clamp(40px, 8svh, 110px) var(--gut) clamp(40px, 6svh, 80px);
-  display: grid;
-  gap: clamp(28px, 5svh, 64px);
+}
+.cardAnchor {
+  display: block;
+  height: 0;
+  /* the page's scroll padding puts the mark 24 px under the menu; this brings the card to where it sticks */
+  scroll-margin-top: calc(var(--k) * 14px - 10px);
+}
+.card + .cardAnchor {
+  margin-top: var(--gap);
 }
 .card {
   --cover: 0;
@@ -314,8 +324,6 @@
   overflow: hidden;
   transform: scale(calc(1 - var(--cover) * 0.06));
   transform-origin: 50% 0;
-  /* the page's scroll padding already clears the menu */
-  scroll-margin-top: 0;
 }
 .card[data-tone="consulting"] {
   background: var(--paper);
@@ -1010,7 +1018,10 @@
   }
 
   .stack {
-    gap: 22px;
+    --gap: 22px;
+  }
+  .cardAnchor {
+    scroll-margin-top: calc(var(--k) * 8px - 4px);
   }
   .card {
     height: auto;

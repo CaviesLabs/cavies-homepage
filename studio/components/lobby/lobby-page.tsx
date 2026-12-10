@@ -104,61 +104,67 @@ function DirectoryRow({ d }: { d: Department }) {
 }
 
 function DepartmentCard({ d, k }: { d: Department; k: number }) {
+  // The card's id is on a mark in the page's flow just before it, not on the card: the card is sticky, and a
+  // browser scrolls to a sticky box where it is drawn at that moment (from the reel, the bunched stack).
+  // The mark's scroll margin brings the card to the place where it sticks.
   return (
-    <article id={d.id} className={styles.card} data-tone={d.id} data-card="" style={{ "--k": k } as React.CSSProperties}>
-      <div className={styles.cardBody}>
-        <div className={styles.cardText}>
-          <p className={styles.cardNum}>
-            <span>{d.number}</span> Department
-          </p>
-          <h2 className={styles.cardName}>{d.name}</h2>
-          <p className={styles.cardLine}>{d.line}</p>
-          <ul className={styles.things}>
-            {d.things.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-          <div className={styles.cardLinks}>
-            <Link prefetch={false} href={d.enter} className={styles.enter}>
-              Enter the department <ArrowUpRight size={17} />
-            </Link>
-            {d.second &&
-              (d.second.href.startsWith("#") ? (
-                <a href={d.second.href} className={styles.showpiece}>
-                  {d.second.label} <ArrowDownRight size={16} />
-                </a>
-              ) : (
-                <Link prefetch={false} href={d.second.href} className={styles.showpiece}>
-                  {d.second.label} <ArrowUpRight size={16} />
-                </Link>
+    <>
+      <div id={d.id} className={styles.cardAnchor} style={{ "--k": k } as React.CSSProperties} />
+      <article className={styles.card} data-tone={d.id} data-card="" style={{ "--k": k } as React.CSSProperties}>
+        <div className={styles.cardBody}>
+          <div className={styles.cardText}>
+            <p className={styles.cardNum}>
+              <span>{d.number}</span> Department
+            </p>
+            <h2 className={styles.cardName}>{d.name}</h2>
+            <p className={styles.cardLine}>{d.line}</p>
+            <ul className={styles.things}>
+              {d.things.map((t) => (
+                <li key={t}>{t}</li>
               ))}
+            </ul>
+            <div className={styles.cardLinks}>
+              <Link prefetch={false} href={d.enter} className={styles.enter}>
+                Enter the department <ArrowUpRight size={17} />
+              </Link>
+              {d.second &&
+                (d.second.href.startsWith("#") ? (
+                  <a href={d.second.href} className={styles.showpiece}>
+                    {d.second.label} <ArrowDownRight size={16} />
+                  </a>
+                ) : (
+                  <Link prefetch={false} href={d.second.href} className={styles.showpiece}>
+                    {d.second.label} <ArrowUpRight size={16} />
+                  </Link>
+                ))}
+            </div>
+          </div>
+          <div className={styles.cardWindow}>
+            {d.id === "consulting" ? (
+              <LiveWindow still={planStills.wide} phoneStill={planStills.phone} />
+            ) : (
+              <Link prefetch={false} href={d.enter} className={styles.stillPane} tabIndex={-1} aria-hidden="true">
+                {d.pictures.slice(0, 2).map((pic, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={pic.src}
+                    src={pictureAt(pic.src, 1080)}
+                    srcSet={srcSetOf(pic.src)}
+                    sizes="(max-width: 700px) 92vw, 50vw"
+                    width={pic.width}
+                    height={pic.height}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    data-second={i > 0 ? "" : undefined}
+                  />
+                ))}
+              </Link>
+            )}
           </div>
         </div>
-        <div className={styles.cardWindow}>
-          {d.id === "consulting" ? (
-            <LiveWindow still={planStills.wide} phoneStill={planStills.phone} />
-          ) : (
-            <Link prefetch={false} href={d.enter} className={styles.stillPane} tabIndex={-1} aria-hidden="true">
-              {d.pictures.slice(0, 2).map((pic, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={pic.src}
-                  src={pictureAt(pic.src, 1080)}
-                  srcSet={srcSetOf(pic.src)}
-                  sizes="(max-width: 700px) 92vw, 50vw"
-                  width={pic.width}
-                  height={pic.height}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  data-second={i > 0 ? "" : undefined}
-                />
-              ))}
-            </Link>
-          )}
-        </div>
-      </div>
-      <span className={styles.cardShade} aria-hidden="true" />
-    </article>
+        <span className={styles.cardShade} aria-hidden="true" />
+      </article>
+    </>
   );
 }
