@@ -512,26 +512,37 @@ a.row:focus-visible {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: clamp(28px, 3vw, 48px) clamp(16px, 2vw, 32px);
-  align-items: start;
+  align-items: stretch;
 }
 .work[data-pair] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* A card takes five rows of the grid (picture, label, name, line, links) and shares them with the
+   cards beside it, so each part starts on one line across a row. */
 .workCard {
   display: grid;
-  gap: 10px;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 10px;
 }
 .workPicture {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 16 / 10;
   padding: clamp(10px, 1.4vw, 20px);
   border-radius: 12px;
   background: var(--line);
 }
+/* One frame shape for every card; a picture taller than it is cut from its foot, never stretched. */
 .workPicture img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: top;
   border-radius: 4px;
 }
 .workCard a:focus-visible {
@@ -540,11 +551,17 @@ a.row:focus-visible {
 }
 .workMeta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  flex-direction: column;
+  align-content: start;
+  gap: 6px;
   font-size: 12px;
   font-weight: 650;
   color: var(--muted);
+}
+.workMetaLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 .status {
   padding: 2px 9px;
@@ -859,6 +876,14 @@ a.row:focus-visible {
   }
   .work[data-pair] {
     grid-template-columns: 1fr;
+  }
+  /* One column: nothing to line up, so each picture keeps its own shape, whole. */
+  .workPicture {
+    aspect-ratio: auto;
+  }
+  .workPicture img {
+    height: auto;
+    object-fit: fill;
   }
   .band {
     grid-template-columns: 1fr;
