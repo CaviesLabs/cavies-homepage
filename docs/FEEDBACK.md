@@ -15,6 +15,7 @@ Every piece of feedback goes here with its source and date, even if we decide to
 
 | Source | Date | Text | Classification | Outcome | Link |
 |---|---|---|---|---|---|
+| The showcase seat | 2026-12-10 | The layout check at 390 x 844 on a8d6916 failed once: the report desk at Out, as its press lands, "Hand-back note" read 4.4 to 1. Two re-runs of the phone's report scene passed (9 states, 0 failures each). | bug | planned: cause not found; a moment as the press lands, not a rest. | #61 |
 | The showcase seat | 2026-12-10 | The layout check's first phone run in the last pass failed once in the Acoustic field: a plan label ("3380") read 4.0 to 1. A re-run of the phone's menu and fields passed. | bug | planned: cause not found. Watch for it on the next layout runs. | #61 |
 | The showcase seat | 2026-12-10 | On a phone the lab's east EXIT label sits on the wall's line. | design | planned. | #61 |
 | The showcase seat | 2026-12-10 | The other five scenes were not checked for the first-frame redraw. | bug | planned. | #61 |
