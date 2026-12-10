@@ -314,7 +314,8 @@
   overflow: hidden;
   transform: scale(calc(1 - var(--cover) * 0.06));
   transform-origin: 50% 0;
-  scroll-margin-top: calc(var(--hd) + 14px);
+  /* the page's scroll padding already clears the menu */
+  scroll-margin-top: 0;
 }
 .card[data-tone="consulting"] {
   background: var(--paper);
@@ -668,11 +669,21 @@
   color: var(--muted);
 }
 
-/* the stage: motion allowed */
+/* the stage: motion allowed. The section takes its full height from the first paint (the script turns
+   the list into the stage only after it loads), so an address such as /#pricing lands where it should. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .reel {
+    height: calc(var(--stage-h) + (var(--count) - 1) * var(--step));
+    padding: 0;
+    margin-block: clamp(32px, 6svh, 80px);
+    overflow: clip;
+  }
+}
 .reel[data-live] {
   height: calc(var(--stage-h) + (var(--count) - 1) * var(--step));
   padding: 0;
   margin-block: clamp(32px, 6svh, 80px);
+  overflow: visible;
 }
 .reel[data-live] .reelStage {
   position: sticky;
