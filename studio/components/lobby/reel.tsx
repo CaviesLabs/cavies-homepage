@@ -1,13 +1,14 @@
 "use client";
 
-// The work reel: the 31 projects, one in focus at a time. A section of the page, never the whole page:
+// The work reel: the lobby's short cut of projects (lib/lobby.ts), one in focus at a time. A section of the page, never the whole page:
 // the wheel always scrolls the page; while the section passes, its stage is pinned and the scroll drives
 // it, then it lets go. The picture in focus sits flat and whole at its own shape and is a link to its case
-// study; the ones before and after pass as tilted cards, flying in from above on the right, flattening
-// into focus, then tilting away by the bottom left corner, across the big counter. Their lane keeps clear
-// of the title, the chips, the facts and the names: the counter is the one thing a card crosses. On a
-// phone they pass level with the picture, in from the right edge and out by the left. When the scroll
-// stops, the reel comes to rest on one project (the scroll itself is never moved).
+// study, and drifts a few pixels while it is held. The ones before and after pass as tilted cards, flying
+// in from above on the right, flattening into focus, then tilting away to rest in a pile beside the big
+// counter, two deep. Their lane keeps clear of the title, the chips, the facts and the names. On a phone
+// they pass level with the picture, in from the right edge and out by the left. When the scroll stops,
+// the reel comes to rest on one project (the scroll itself is never moved). After the last one, "All
+// work" leads to /work.
 //
 // Rendered on the server as a plain list of links in the page's own order, which is what a visitor
 // without JavaScript or with reduced motion gets. With motion allowed the same list becomes the moving
@@ -23,16 +24,17 @@ import styles from "./lobby.module.css";
 type Pose = { x: number; y: number; s: number; rx: number; ry: number; rz: number; z: number };
 
 /** Where a card sits at d = 0, 1, 2, 3 (coming) and -1, -2, -3 (gone), as shares of the stage. */
-// Wide: in from above, right of the middle, between the title (top left) and the names (right); out by
-// the bottom left, over the counter and under the facts.
+// Wide: in from above, right of the middle, between the title (top left) and the names (right); out to
+// a pile at the foot of the stage, right of the counter and under the picture in focus, where the last
+// two rest at a tilt (the third fades as it sinks into the pile).
 const WIDE: Record<number, Pose> = {
   3: { x: 0.2, y: -1.25, s: 0.38, rx: 26, ry: -30, rz: -12, z: -300 },
   2: { x: 0.16, y: -1.02, s: 0.44, rx: 24, ry: -28, rz: -10, z: -220 },
   1: { x: 0.12, y: -0.8, s: 0.5, rx: 20, ry: -24, rz: -8, z: -120 },
   0: { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, z: 0 },
-  [-1]: { x: -0.36, y: 0.7, s: 0.6, rx: -22, ry: 32, rz: 11, z: -80 },
-  [-2]: { x: -0.52, y: 1.05, s: 0.5, rx: -26, ry: 38, rz: 15, z: -160 },
-  [-3]: { x: -0.62, y: 1.35, s: 0.4, rx: -28, ry: 40, rz: 18, z: -240 },
+  [-1]: { x: -0.1, y: 0.37, s: 0.5, rx: -16, ry: 26, rz: 7, z: -80 },
+  [-2]: { x: -0.01, y: 0.44, s: 0.46, rx: -14, ry: 20, rz: -5, z: -160 },
+  [-3]: { x: 0.06, y: 0.52, s: 0.42, rx: -12, ry: 16, rz: -9, z: -240 },
 };
 // Tall (a phone): level with the picture, in from the right edge, out by the left one.
 const TALL: Record<number, Pose> = {
@@ -347,7 +349,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
                 ))}
               </span>
             </span>
-            <span className={styles.counterOf}>/{n}</span>
+            <span className={styles.counterOf}>/{String(n).padStart(2, "0")}</span>
           </div>
         )}
 
@@ -399,8 +401,8 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
           ))}
         </ol>
 
-        <Link prefetch={false} href="/work" className={styles.allWork}>
-          All work as a list <ArrowUpRight size={16} />
+        <Link prefetch={false} href="/work" className={styles.allWork} data-end={live && current === n - 1 ? "" : undefined}>
+          All work <ArrowUpRight size={16} />
         </Link>
       </div>
     </section>
