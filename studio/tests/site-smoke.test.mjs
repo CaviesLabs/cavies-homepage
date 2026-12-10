@@ -1064,6 +1064,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       }
       assert.ok(seen.length > 5, `the keyboard reaches the page (${seen.length} stops)`);
       assert.deepEqual(seen.filter((s) => !s.inView).map((s) => s.text), [], "every stop is in view");
+      assert.deepEqual(seen.filter((s) => !s.ring).map((s) => s.text), [], "every stop shows a focus ring");
       await page.close();
     });
   }
