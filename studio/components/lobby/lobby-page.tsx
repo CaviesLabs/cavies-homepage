@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { contactHref } from "@/lib/contact";
-import { departments, lobbyCopy, pictureAt, reelProjects, srcSetOf, statement, type Department, type LobbyVersion } from "@/lib/lobby";
+import { departments, lobbyCopy, pictureAt, planStills, reelProjects, srcSetOf, statement, type Department, type LobbyVersion } from "@/lib/lobby";
 import { CardStack } from "./card-stack";
 import { LiveWindow } from "./live-window";
 import { Reel } from "./reel";
@@ -53,25 +53,28 @@ export function LobbyPage({ version }: { version: LobbyVersion }) {
       <main id="main">
         <section className={styles.directory} aria-labelledby="lobby-title">
           <div className={styles.intro}>
-            {copy.headline ? (
-              <>
+            <div className={styles.introTop}>
+              {copy.headline ? (
                 <p className={styles.kicker}>{copy.kicker}</p>
-                <h1 id="lobby-title" className={styles.headline}>
-                  <span className={styles.riseMask}>
-                    <span className={styles.rise}>
-                      <Statement />
-                    </span>
-                  </span>
+              ) : (
+                <h1 id="lobby-title" className={styles.kickerTitle}>
+                  {copy.kicker}
                 </h1>
-              </>
-            ) : (
-              <h1 id="lobby-title" className={styles.kickerTitle}>
-                {copy.kicker}
+              )}
+              <p className={styles.pick} aria-hidden="true">
+                Pick a department <ArrowDownRight size={16} />
+              </p>
+            </div>
+            {copy.headline && (
+              // version A: the line is the lobby's headline, on a line of its own above the rows
+              <h1 id="lobby-title" className={styles.headline}>
+                <span className={styles.riseMask}>
+                  <span className={styles.rise}>
+                    <Statement />
+                  </span>
+                </span>
               </h1>
             )}
-            <p className={styles.pick} aria-hidden="true">
-              Pick a department <ArrowDownRight size={16} />
-            </p>
           </div>
           <ol className={styles.rows} style={{ "--chars": Math.max(...deps.map((d) => d.name.length)) } as React.CSSProperties}>
             {deps.map((d, k) => (
@@ -96,8 +99,7 @@ export function LobbyPage({ version }: { version: LobbyVersion }) {
 }
 
 function DirectoryRow({ d }: { d: Department }) {
-  // the consulting window is the plan, a scene, so it fills the slot; the others show a picture whole
-  const cover = d.id === "consulting";
+  // a window, not a portfolio screenshot: its picture fills it (the cards and the reel keep theirs whole)
   const pic = d.pictures[0];
   return (
     <a href={`#${d.id}`} className={styles.row} data-dept={d.id}>
@@ -112,30 +114,25 @@ function DirectoryRow({ d }: { d: Department }) {
         <ArrowDownRight strokeWidth={1.4} />
       </span>
       <span className={styles.rowLine}>{d.line}</span>
-      <span className={styles.rowWindow} aria-hidden="true" data-cover={cover ? "" : undefined}>
-        {!cover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className={styles.ambient} src={pictureAt(pic.src, 384)} alt="" decoding="async" />
-        )}
+      <span className={styles.rowWindow} aria-hidden="true" data-dept={d.id}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={styles.windowPicture}
           src={pictureAt(pic.src, 1080)}
           srcSet={srcSetOf(pic.src)}
-          sizes={cover ? "(max-width: 700px) 92vw, 60vw" : "(max-width: 700px) 60vw, 36vw"}
+          sizes="(max-width: 700px) 92vw, 60vw"
           width={pic.width}
           height={pic.height}
           alt=""
           decoding="async"
         />
-        {cover && <span className={styles.windowTag}>Live on the In action page</span>}
+        {d.id === "consulting" && <span className={styles.windowTag}>From the In action page</span>}
       </span>
     </a>
   );
 }
 
 function DepartmentCard({ d, k, version }: { d: Department; k: number; version: LobbyVersion }) {
-  const picture = d.pictures[0];
   return (
     <article id={d.id} className={styles.card} data-tone={d.id} data-card="" style={{ "--k": k } as React.CSSProperties}>
       <div className={styles.cardBody}>
@@ -172,7 +169,7 @@ function DepartmentCard({ d, k, version }: { d: Department; k: number; version: 
         </div>
         <div className={styles.cardWindow}>
           {d.id === "consulting" ? (
-            <LiveWindow still={picture} />
+            <LiveWindow still={planStills.wide} phoneStill={planStills.phone} />
           ) : (
             <Link prefetch={false} href={d.showpiece.href.startsWith("#") ? "/work" : d.showpiece.href} className={styles.stillPane} tabIndex={-1} aria-hidden="true">
               {d.pictures.slice(0, 2).map((pic, i) => (

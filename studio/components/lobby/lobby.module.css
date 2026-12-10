@@ -71,30 +71,33 @@
   padding: clamp(14px, 2.4svh, 34px) var(--gut) clamp(14px, 2svh, 28px);
 }
 .intro {
+  display: grid;
+  gap: clamp(8px, 1.6svh, 22px);
+  padding-bottom: clamp(12px, 2.2svh, 30px);
+}
+.introTop {
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
   gap: 24px;
-  padding-bottom: clamp(10px, 1.8svh, 26px);
 }
 .kicker,
 .kickerTitle {
+  margin: 0;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  line-height: 1.4;
   text-transform: uppercase;
   color: var(--wine);
-  margin-bottom: 8px;
 }
-.kickerTitle {
-  margin: 0;
-  line-height: 1.4;
-}
+/* version A's headline: a line of its own above the rows, as wide as the page allows on one line */
 .headline {
-  font-size: clamp(30px, min(4.2vw, 6.4svh), 84px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.055em;
+  font-size: clamp(30px, min(4.55vw, 7.2svh), 112px);
+  font-weight: 650;
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
 }
 .headline em {
   color: var(--wine);
@@ -228,42 +231,40 @@
   container-type: size;
   clip-path: inset(0 0 0 0 round 10px);
 }
-.ambient,
 .windowPicture {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.ambient {
+  /* a window onto the department: its picture fills it (a crop, here only) */
   object-fit: cover;
-  filter: blur(26px) saturate(1.35) brightness(0.85);
-  transform: scale(1.3);
-  opacity: 0.95;
+  object-position: 50% 42%;
+  transform: scale(1.08);
+  transition: transform 1.6s var(--ease);
 }
-.windowPicture {
-  object-fit: contain;
-  padding: clamp(6px, 1.2svh, 16px) 0;
-  transform: translate3d(0, 0, 0) scale(0.94);
-  transition: transform 0.9s var(--ease);
+/* each crop on the picture's subject: the otter, and the heat map */
+.rowWindow[data-dept="games"] .windowPicture {
+  object-position: 50% 72%;
 }
-.rowWindow[data-cover] .windowPicture {
-  object-fit: cover;
-  padding: 0;
-  transform: scale(1.12);
-  transition-duration: 2.4s;
+.rowWindow[data-dept="apps"] .windowPicture {
+  object-position: 50% 82%;
 }
+/* the caption: on a ground of its own, never on the plan's lines; shown once the window has room */
 .windowTag {
   position: absolute;
-  left: 12px;
-  bottom: 10px;
+  left: 10px;
+  top: 10px;
+  padding: 5px 10px;
+  border-radius: 100px;
+  background: var(--paper);
+  color: var(--ink);
   font-size: 11px;
-  font-weight: 650;
-  color: var(--lime);
+  font-weight: 700;
+  line-height: 1.2;
   opacity: 0;
   transition: opacity 0.4s;
 }
-@container (min-height: 120px) {
+@container (min-height: 96px) {
   .windowTag {
     opacity: 1;
   }
@@ -292,9 +293,15 @@
   .row:focus-visible .windowPicture {
     transform: none;
   }
-  .row:hover .rowWindow[data-cover] .windowPicture,
-  .row:focus-visible .rowWindow[data-cover] .windowPicture {
-    transform: scale(1.01);
+  /* a row that gives way to the open one hides its window: it is never squashed to a sliver */
+  .rowWindow {
+    transition: opacity 0.35s ease, visibility 0s linear 0s;
+  }
+  .rows:has(.rowItem:hover) .rowItem:not(:hover) .rowWindow,
+  .rows:has(.row:focus-visible) .rowItem:not(:focus-within) .rowWindow {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
   }
 }
 
@@ -396,6 +403,7 @@
 .cardText {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   min-height: 0;
 }
 .cardNum {
@@ -444,7 +452,7 @@
 }
 .things {
   list-style: none;
-  margin: auto 0 0;
+  margin: clamp(22px, 4svh, 52px) 0 0;
   padding: 0;
   font-size: clamp(14px, 1.05vw, 17px);
   font-weight: 600;
@@ -553,7 +561,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* the whole shot: its edges are the pane's own dark, so the bands round it do not show */
+  object-fit: contain;
+  background: rgb(3, 5, 30);
 }
 .liveHost {
   position: absolute;
@@ -724,11 +734,15 @@
   perspective: 1500px;
   perspective-origin: 50% 40%;
 }
+/* the chips sit under the title, so the cards' lane down the middle stays clear of both */
 .reel[data-live] .reelTop {
   position: absolute;
   left: var(--gut);
   top: clamp(16px, 3svh, 36px);
   z-index: 2;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }
 .cards {
   position: absolute;
@@ -988,9 +1002,6 @@
   .windowPicture {
     transform: none;
   }
-  .windowTag {
-    opacity: 1;
-  }
 
   .stack {
     gap: 22px;
@@ -1009,6 +1020,22 @@
   .cardWindow {
     order: -1;
     aspect-ratio: 4 / 3;
+  }
+  /* the live window is square on a phone: the plan, the tag above it and the press below it each have room */
+  .card[data-tone="consulting"] .cardWindow {
+    aspect-ratio: 1;
+  }
+  .liveTag {
+    left: 10px;
+    top: 10px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .liveGo {
+    right: 10px;
+    bottom: 10px;
+    padding: 7px 12px;
+    font-size: 12px;
   }
   .stillPane {
     grid-template-rows: minmax(0, 1fr);
@@ -1032,16 +1059,21 @@
       "num thumb meta";
     column-gap: 14px;
   }
+  /* the phone at rest: the counter, then the picture as wide as the page allows just under it, then
+     its name just under the picture (the script moves the names to the picture's foot) */
+  .reel {
+    --pic-top: calc(100px + clamp(76px, 34vw, 150px) * 0.8 + 12px);
+  }
   .reelCard {
-    --box-w: 88vw;
-    --box-h: calc(var(--stage-h) * 0.34);
+    --box-w: calc(100vw - 2 * var(--gut));
+    --box-h: calc(var(--stage-h) * 0.4);
     left: 50%;
-    top: 46%;
+    top: calc(var(--pic-top) + min(var(--box-w), var(--box-h) * var(--ar)) / var(--ar) / 2);
   }
   .reel[data-live] .reelTop {
     right: var(--gut);
     top: 12px;
-    justify-content: space-between;
+    gap: 10px;
   }
   .reelTitle {
     font-size: 26px;
@@ -1055,14 +1087,15 @@
   .counter {
     top: calc(12px + 26px + 62px);
     bottom: auto;
-    font-size: clamp(76px, 24vw, 110px);
+    font-size: clamp(76px, 34vw, 150px);
   }
   .facts {
     left: var(--gut);
     right: var(--gut);
     width: auto;
-    top: auto;
-    bottom: calc(clamp(16px, 3svh, 32px) + 34px);
+    /* under the names' window, at the picture's foot as the names are */
+    top: calc(var(--pic-top) + 28px + 22%);
+    transform: translate3d(0, var(--pic-h, 0px), 0);
     display: flex;
     flex-wrap: wrap;
     gap: 4px 14px;
@@ -1083,9 +1116,10 @@
   .reel[data-live] .reelList {
     left: var(--gut);
     right: var(--gut);
-    top: 64%;
+    top: calc(var(--pic-top) + 16px);
     height: 22%;
     overflow: hidden;
+    transform: translate3d(0, var(--pic-h, 0px), 0);
   }
   .reel[data-live] .reelList a {
     transform: none;

@@ -25,12 +25,15 @@ const lines = {
   apps: "Websites, product interfaces and apps, designed and built.",
 };
 
-const planStill = {
-  src: "/lobby/plan-still-wide.webp",
-  width: 1600,
-  height: 1000,
-  alt: "The made-up floor plan from the In action page, in lines of light",
+/** Stills of the live window's own shot (components/lobby/plan-world.ts), taken from the page: the card's
+ * window on a laptop and on a phone (with the movement off), and a strip of the plan's lines with no words
+ * for the directory's window. */
+export const planStills = {
+  wide: { src: "/lobby/plan-still-wide.webp", width: 1600, height: 1400, alt: "" },
+  phone: { src: "/lobby/plan-still-phone.webp", width: 720, height: 720, alt: "" },
+  strip: { src: "/lobby/plan-strip.webp", width: 1600, height: 500, alt: "" },
 };
+const planStill = { ...planStills.strip, alt: "The made-up floor plan from the In action page, in lines of light" };
 
 const pictures = {
   consulting: [planStill],

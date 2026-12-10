@@ -1,8 +1,9 @@
 "use client";
 
-// The consulting card's window: the real stage of /in-action (its engine and its menu scene, the floor
-// plan with each field's markups lighting in turn), drawn live in a dark pane, with a slow camera and a
-// lean with the pointer. The whole pane is one link to /in-action. No sound.
+// The consulting card's window: the real stage of /in-action (its engine), drawn live in a dark pane, on a
+// shot composed for a window (./plan-world.ts: the floor plan cropped to the building, five room names,
+// a lamp walking the rooms), with a slow camera and a lean with the pointer. The whole pane is one link
+// to /in-action. No sound.
 //
 // three.js and the scene are fetched only when the card nears the screen; drawing stops when the pane
 // leaves the screen, when the next card covers it, or when the tab is hidden. With reduced motion, no
@@ -10,13 +11,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { srcSetOf } from "@/lib/lobby";
+import { pictureAt, srcSetOf } from "@/lib/lobby";
 import type { EngineHandle } from "@/components/in-action/engine";
 import styles from "./lobby.module.css";
 
 type Still = { src: string; width: number; height: number; alt: string };
 
-export function LiveWindow({ still }: { still: Still }) {
+export function LiveWindow({ still, phoneStill }: { still: Still; phoneStill: Still }) {
   const paneRef = useRef<HTMLAnchorElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -38,8 +39,6 @@ export function LiveWindow({ still }: { still: Still }) {
     let frame = 0;
     let last = 0;
     let shown = false;
-    let fields: number[] = [];
-    let tick = -1;
     const lean = { x: 0, y: 0, on: false };
     const card = pane.closest<HTMLElement>("[data-card]");
 
@@ -66,12 +65,6 @@ export function LiveWindow({ still }: { still: Still }) {
           const sx = Math.sin(t * 0.21) * 0.7;
           const sy = Math.cos(t * 0.16) * 0.45;
           engine.setPointer(lean.on ? lean.x : sx, lean.on ? lean.y : sy);
-          // each drawing field's markups light on the plan in turn
-          const k = Math.floor(t / 3.2);
-          if (fields.length && k !== tick) {
-            tick = k;
-            engine.setPreview(fields[k % fields.length]);
-          }
           engine.frame(dt, t);
           if (!shown && engine.menu()) {
             shown = true;
@@ -102,17 +95,13 @@ export function LiveWindow({ still }: { still: Still }) {
           ]),
           new Promise((resolve) => setTimeout(resolve, 2500)),
         ]);
-        const [{ createEngine }, { navFields }] = await Promise.all([
-          import("@/components/in-action/engine"),
-          import("@/lib/in-action"),
-        ]);
+        const { createEngine } = await import("@/components/in-action/engine");
         if (disposed) return;
-        fields = navFields.flatMap((f, k) => (f.things ? [k] : []));
-        engine = createEngine(host, () => import("@/components/in-action/scenes/menu/world"), [], fail);
-        // the plan floats in the room with a margin above (the tag) and below (the press)
-        engine.setCeiling(0.1);
-        engine.setFloor(0.86);
-        engine.go({ field: null, scene: null, stop: 0 });
+        // the window's own shot keeps the plan clear of the tag (top) and the press (bottom)
+        engine = createEngine(host, () => import("./plan-world"), [], fail);
+        // a field is named (the window has one shot whatever it is) so the stage keeps its dust out of
+        // the plan's way: no mote drifts in front of a word
+        engine.go({ field: 0, scene: null, stop: 0 });
         run();
       } catch {
         fail();
@@ -182,18 +171,22 @@ export function LiveWindow({ still }: { still: Still }) {
       data-ready={ready ? "" : undefined}
       aria-label="In action: the studio's work drawn live, on made-up data"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        className={styles.liveStill}
-        src={`/_img${still.src.replace(/\.[a-z]+$/i, "")}-1080.webp`}
-        srcSet={srcSetOf(still.src)}
-        sizes="(max-width: 700px) 92vw, 56vw"
-        width={still.width}
-        height={still.height}
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
+      {/* the still: the same shot, whole (never cropped), on the pane's own dark */}
+      <picture>
+        <source media="(max-width: 700px)" srcSet={srcSetOf(phoneStill.src)} sizes="92vw" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={styles.liveStill}
+          src={pictureAt(still.src, 1080)}
+          srcSet={srcSetOf(still.src)}
+          sizes="56vw"
+          width={still.width}
+          height={still.height}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
       <div ref={hostRef} className={styles.liveHost} />
       <span className={styles.liveTag} aria-hidden="true">
         <span className={styles.liveDot} />

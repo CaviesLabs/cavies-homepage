@@ -3,9 +3,11 @@
 // The work reel: the 31 projects, one in focus at a time. A section of the page, never the whole page:
 // the wheel always scrolls the page; while the section passes, its stage is pinned and the scroll drives
 // it, then it lets go. The picture in focus sits flat and whole at its own shape and is a link to its case
-// study; the ones before and after pass as tilted cards, flying in from the top right corner, flattening
-// into focus, then tilting away by the bottom left one, across the big counter. When the scroll stops,
-// the reel comes to rest on one project (the scroll itself is never moved).
+// study; the ones before and after pass as tilted cards, flying in from above on the right, flattening
+// into focus, then tilting away by the bottom left corner, across the big counter. Their lane keeps clear
+// of the title, the chips, the facts and the names: the counter is the one thing a card crosses. On a
+// phone they pass level with the picture, in from the right edge and out by the left. When the scroll
+// stops, the reel comes to rest on one project (the scroll itself is never moved).
 //
 // Rendered on the server as a plain list of links in the page's own order, which is what a visitor
 // without JavaScript or with reduced motion gets. With motion allowed the same list becomes the moving
@@ -21,23 +23,26 @@ import styles from "./lobby.module.css";
 type Pose = { x: number; y: number; s: number; rx: number; ry: number; rz: number; z: number };
 
 /** Where a card sits at d = 0, 1, 2, 3 (coming) and -1, -2, -3 (gone), as shares of the stage. */
+// Wide: in from above, right of the middle, between the title (top left) and the names (right); out by
+// the bottom left, over the counter and under the facts.
 const WIDE: Record<number, Pose> = {
-  3: { x: 0.44, y: -0.86, s: 0.4, rx: 26, ry: -42, rz: -17, z: -320 },
-  2: { x: 0.37, y: -0.63, s: 0.46, rx: 23, ry: -38, rz: -13, z: -220 },
-  1: { x: 0.26, y: -0.5, s: 0.52, rx: 18, ry: -32, rz: -9, z: -120 },
+  3: { x: 0.2, y: -1.25, s: 0.38, rx: 26, ry: -30, rz: -12, z: -300 },
+  2: { x: 0.16, y: -1.02, s: 0.44, rx: 24, ry: -28, rz: -10, z: -220 },
+  1: { x: 0.12, y: -0.8, s: 0.5, rx: 20, ry: -24, rz: -8, z: -120 },
   0: { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, z: 0 },
-  [-1]: { x: -0.36, y: 0.64, s: 0.6, rx: -22, ry: 32, rz: 11, z: -80 },
-  [-2]: { x: -0.52, y: 1.0, s: 0.5, rx: -26, ry: 38, rz: 15, z: -160 },
-  [-3]: { x: -0.62, y: 1.3, s: 0.4, rx: -28, ry: 40, rz: 18, z: -240 },
+  [-1]: { x: -0.36, y: 0.7, s: 0.6, rx: -22, ry: 32, rz: 11, z: -80 },
+  [-2]: { x: -0.52, y: 1.05, s: 0.5, rx: -26, ry: 38, rz: 15, z: -160 },
+  [-3]: { x: -0.62, y: 1.35, s: 0.4, rx: -28, ry: 40, rz: 18, z: -240 },
 };
+// Tall (a phone): level with the picture, in from the right edge, out by the left one.
 const TALL: Record<number, Pose> = {
-  3: { x: 0.85, y: -0.62, s: 0.36, rx: 26, ry: -40, rz: -16, z: -300 },
-  2: { x: 0.68, y: -0.46, s: 0.42, rx: 24, ry: -38, rz: -13, z: -220 },
-  1: { x: 0.43, y: -0.3, s: 0.5, rx: 18, ry: -30, rz: -9, z: -120 },
+  3: { x: 1.3, y: 0, s: 0.4, rx: 4, ry: -40, rz: -4, z: -300 },
+  2: { x: 1.05, y: 0, s: 0.48, rx: 4, ry: -38, rz: -4, z: -220 },
+  1: { x: 0.8, y: 0, s: 0.6, rx: 4, ry: -34, rz: -3, z: -120 },
   0: { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0, z: 0 },
-  [-1]: { x: -0.92, y: 0.12, s: 0.55, rx: -18, ry: 34, rz: 10, z: -80 },
-  [-2]: { x: -1.2, y: 0.2, s: 0.45, rx: -22, ry: 38, rz: 14, z: -160 },
-  [-3]: { x: -1.4, y: 0.28, s: 0.4, rx: -24, ry: 40, rz: 18, z: -240 },
+  [-1]: { x: -0.8, y: 0, s: 0.6, rx: -4, ry: 34, rz: 3, z: -80 },
+  [-2]: { x: -1.05, y: 0, s: 0.48, rx: -4, ry: 38, rz: 4, z: -160 },
+  [-3]: { x: -1.3, y: 0, s: 0.4, rx: -4, ry: 40, rz: 4, z: -240 },
 };
 const mixPose = (keys: Record<number, Pose>, d: number): Pose => {
   const c = Math.max(-3, Math.min(3, d));
@@ -93,6 +98,9 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
     let above = 30;
     let below = 120;
     let listH = 200;
+    // each card's height at rest (px): on a phone the names sit just under the picture in focus
+    let heights: number[] = [];
+    const list = stage.querySelector<HTMLElement>("ol");
     // each name's scale to fit the column at its full size: a long name is set a little smaller
     const measure = () => {
       W = stage.clientWidth;
@@ -104,7 +112,9 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
       rowH = tall ? 0 : Math.max(34, Math.min(56, H * 0.06));
       above = tall ? 0 : rowH * 1.25;
       below = tall ? 0 : Math.max(110, H * 0.17);
-      listH = stage.querySelector<HTMLElement>("ol")?.clientHeight || 200;
+      listH = list?.clientHeight || 200;
+      heights = cards.map((c) => c.offsetHeight);
+      if (!tall) stage.style.removeProperty("--pic-h");
       for (const item of items) {
         const name = item.querySelector<HTMLElement>("[data-name]");
         if (!name) continue;
@@ -158,7 +168,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         } else {
           const p = mixPose(keys, d);
           // a slight arc: rising into focus and dipping away
-          const arc = Math.sin(Math.min(1, Math.abs(d)) * Math.PI) * (d > 0 ? (tall ? -0.04 : -0.08) : 0.03) * H;
+          const arc = tall ? 0 : Math.sin(Math.min(1, Math.abs(d)) * Math.PI) * (d > 0 ? -0.08 : 0.03) * H;
           card.style.transform =
             `translate(-50%, -50%) translate3d(${(p.x * W).toFixed(1)}px, ${(p.y * H + arc).toFixed(1)}px, ${p.z.toFixed(1)}px) ` +
             `rotateZ(${p.rz.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
@@ -196,6 +206,13 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         // the kind and the line belong to the one in focus: they go quickly, so none lingers half seen
         item.style.setProperty("--near", tall ? "1" : Math.max(0, 1 - a * 5).toFixed(3));
         item.style.pointerEvents = a < 2.5 ? "" : "none";
+      }
+      // on a phone the names and the facts follow the picture's foot, so no gap opens under a short one
+      if (tall && list && heights.length) {
+        const a = Math.max(0, Math.min(n - 1, Math.floor(v)));
+        const b = Math.min(n - 1, a + 1);
+        const h = heights[a] + (heights[b] - heights[a]) * (v - a);
+        stage.style.setProperty("--pic-h", `${h.toFixed(1)}px`);
       }
       // the counter rolls: the ones turn with each project, the tens with the ones' turn from 9
       const value = v + 1;
