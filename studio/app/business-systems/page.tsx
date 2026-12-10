@@ -28,7 +28,7 @@ export default function BusinessSystemsPage() {
       second={{ href: inActionPath, label: "Step inside" }}
       show={
         <div className={styles.window}>
-          <LiveWindow still={planStills.wide} phoneStill={planStills.phone} keyboard={false} />
+          <LiveWindow still={planStills.wide} phoneStill={planStills.phone} eager keyboard={false} />
         </div>
       }
     >

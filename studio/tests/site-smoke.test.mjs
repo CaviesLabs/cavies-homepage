@@ -586,10 +586,15 @@ await test("the department pages read without JavaScript: the live parts are sti
   const systems = htmlByPath.get("/business-systems");
   assert.match(systems, /<img[^>]*plan-still-wide/, "the live window's still is in the HTML");
   assert.match(systems, /Step inside/);
-  // its first screen: one keyboard stop to /in-action ("Step inside"), not two (review of PR #69)
+  // its first screen: one keyboard stop to /in-action ("Step inside"), and the window's still, the page's
+  // largest picture, is not lazy (review of PR #69). The lobby's window keeps both as they were.
   const firstScreen = systems.match(/<main[\s\S]*?id="fields"/)?.[0] ?? "";
   const stops = (firstScreen.match(/<a[^>]*href="\/in-action"[^>]*>/g) ?? []).filter((a) => !/tabindex="-1"/i.test(a));
   assert.equal(stops.length, 1, "one keyboard stop to /in-action on the first screen");
+  const still = systems.match(/<img[^>]*plan-still-wide[^>]*>/)?.[0] ?? "";
+  assert.ok(!/loading="lazy"/.test(still), "the window's still is fetched at once");
+  const lobbyStill = htmlByPath.get("/").match(/<img[^>]*plan-still-wide[^>]*>/)?.[0] ?? "";
+  assert.match(lobbyStill, /loading="lazy"/, "the lobby's still stays lazy");
   const games = htmlByPath.get("/games");
   assert.match(games, /<button[^>]*aria-label="Play Lantern Burst"/, "the demo waits for a press");
   assert.ok(!/<iframe[^>]*src=/.test(games), "no demo frame is loaded before the press");
