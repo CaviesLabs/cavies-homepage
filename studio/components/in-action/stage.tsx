@@ -8,6 +8,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import "@fontsource/dm-serif-display/latin-400.css";
 import {
   endCard,
+  endFilm,
   examplesOf,
   fieldFilmsOf,
   madeUpNote,
@@ -563,6 +564,12 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
   });
   const playing = ownFilms.find((e) => e.film === filmSlug);
   const film = playing?.w;
+  // what the player shows: a field's film, with its page, or the end card's film, with its own music credit
+  const shown = playing && film
+    ? { ...film, mark: playing.mark, music: workflowDemoMusic, page: { href: workflowFilmPath(film), label: playing.page } }
+    : filmSlug === endFilm.slug
+      ? { ...endFilm, page: null }
+      : null;
   const examples = field !== null ? examplesOf(field) : [];
   const words = stepInfo ? stepInfo : example === null ? (f ?? menu) : null;
   const reading = f?.things ? `${f.name}, read off the plan: ${f.things.map((t) => `${t.label}, ${t.value}`).join("; ")}.` : "";
@@ -687,6 +694,9 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
               <a ref={endLinkRef} href="/contact" className={styles.primary}>
                 {endCard.button} <ArrowRight size={18} aria-hidden="true" />
               </a>
+              <button type="button" className={`${styles.ghost} ${styles.filmPress}`} onClick={(ev) => openPlayer("film", ev.currentTarget, endFilm.slug)}>
+                <Play size={16} aria-hidden="true" /> {endFilm.line} ({endFilm.length})
+              </button>
               <button type="button" className={styles.ghost} onClick={more}>
                 <RotateCcw size={16} aria-hidden="true" /> {endCard.more}
               </button>
@@ -801,37 +811,41 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
         )}
       </div>
 
-      {player === "film" && playing && film && (
+      {player === "film" && shown && (
         <div ref={dialogRef} className={styles.recording} role="dialog" aria-modal="true" aria-labelledby="in-action-film">
           <div className={styles.recPanel}>
             <div className={styles.recHead}>
-              <p id="in-action-film">{playing.mark}</p>
+              <p id="in-action-film">{shown.mark}</p>
               <button ref={closeRef} type="button" className={styles.nav} onClick={closeRecording} aria-label="Close the film">
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
             {/* never plays by itself: it starts on the visitor's press, with sound, by the player's controls */}
             <video
+              key={shown.src}
               ref={videoRef}
               className={styles.video}
-              src={film.src}
-              poster={film.poster}
+              src={shown.src}
+              poster={shown.poster}
               controls
               playsInline
               preload="none"
-              width={film.width}
-              height={film.height}
+              width={shown.width}
+              height={shown.height}
             />
+            {/* each film's own music credit */}
             <p className={styles.filmCredit}>
-              {workflowDemoMusic.credit} Licensed under{" "}
-              <a href={workflowDemoMusic.licenceUrl} target="_blank" rel="license noopener noreferrer">
-                {workflowDemoMusic.licence}
+              {shown.music.credit} Licensed under{" "}
+              <a href={shown.music.licenceUrl} target="_blank" rel="license noopener noreferrer">
+                {shown.music.licence}
               </a>
               .
             </p>
-            <p className={styles.filmCredit}>
-              <a href={workflowFilmPath(film)}>{playing.page}</a>
-            </p>
+            {shown.page && (
+              <p className={styles.filmCredit}>
+                <a href={shown.page.href}>{shown.page.label}</a>
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -924,6 +938,18 @@ function StillView({ id }: { id?: string }) {
       <a href="/contact" className={styles.primary}>
         {endCard.button} <ArrowRight size={18} aria-hidden="true" />
       </a>
+      {/* the end card's film: the file itself, opened only on the visitor's press, with its own credit */}
+      <p className={styles.stillHint}>
+        <a href={endFilm.src} className={styles.stillFilm}>
+          {endFilm.line} &ldquo;One press&rdquo; ({endFilm.length})
+        </a>
+        <br />
+        {endFilm.music.credit} Licensed under{" "}
+        <a href={endFilm.music.licenceUrl} className={styles.stillFilm} target="_blank" rel="license noopener noreferrer">
+          {endFilm.music.licence}
+        </a>
+        .
+      </p>
       <p className={styles.note}>{madeUpNote}</p>
     </div>
   );

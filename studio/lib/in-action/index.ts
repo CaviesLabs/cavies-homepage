@@ -110,6 +110,26 @@ export const endCard = {
   more: "More examples",
 };
 
+/** The film "One press" (accepted by Meow, 9 Dec 2026; on the end card by his pick of 10 Dec): a press
+ * on the end card opens it in the stage's player. The web copy of
+ * output/showcase-2026-12/one-press-story-fur-r9.mp4 (H.264 and AAC, 1280 x 720, fast start, 9.4 MiB)
+ * and a poster from its own frame at 25 s. Its music is its own, not the workflow films'. */
+export const endFilm = {
+  slug: "one-press",
+  src: "/in-action/one-press.mp4",
+  poster: "/in-action/one-press-poster.webp",
+  width: 1280,
+  height: 720,
+  line: "Watch the film",
+  length: "1:06",
+  mark: "One press: a short film, sample data with made-up names and values",
+  music: {
+    credit: 'Music: "Stylin\'" by JMHBM.',
+    licence: "Creative Commons Attribution 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+  },
+};
+
 export const madeUpNote = "Sample data: every name, business, address, number, message and drawing here is made up. The game is our own demo.";
 
 /** A film's length on its press, to the nearest half minute ("3 min", "1.5 min"), from its own entry. */
