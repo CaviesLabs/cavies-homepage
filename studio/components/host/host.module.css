@@ -1,7 +1,7 @@
 /* The host. The drawing's own classes (from poses.ts): k the outline, i the inner lines, d the fine lines,
    w the whiskers, b the body's fill, dl the draw-in's centre lines, fl what fades in after them, gz the eye's
    look, eye, ear. --w is the figure's width in each place; --hw adds a stroke in screen pixels to the line at
-   small sizes, so it carries. */
+   small sizes, or beside heavy type, so it carries. */
 .host {
   position: absolute;
   display: block;
@@ -125,13 +125,13 @@
    window on one line, and on the phone its second line ends short of the figure). */
 .peek {
   --w: clamp(96px, 10vw, 200px);
+  --hw: 1.1px; /* beside the headline and the 1.5px rule the bare ribbons fade: a line that stands with them */
   right: 0;
   bottom: calc(var(--w) * -0.074 - 0.75px);
 }
 @media (max-width: 700px) {
   .peek {
     --w: 104px;
-    --hw: 0.4px;
   }
 }
 
@@ -175,6 +175,7 @@
 }
 .sleep {
   --w: 220px;
+  --hw: 0.6px; /* the back's thin line, lifted a little to stand beside the button */
   left: calc(100% + 14px);
   bottom: calc(var(--w) * -0.03);
 }
