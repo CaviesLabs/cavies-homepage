@@ -3,8 +3,9 @@
  * (app/workflow/[film]) and one card on the list at `workflowIndexPath` (app/workflow). The next
  * film is a new entry here, not a new page.
  *
- * Every address is noindex, out of the sitemap and linked from nowhere else on the site until Meow
- * says otherwise.
+ * Every address is noindex and out of the sitemap. Each film is an entry of the work list on /work
+ * (lib/work.ts), and the In action page links them: Meow's 4a of 10 Dec 2026, "The five workflow films
+ * are consulting's entries in the work list." Making them indexable waits for slice 4.
  *
  * Each film, its poster and its social picture are static files in public/showcase/. A new cut gets
  * new file names (never the old ones), so no cached copy of an earlier cut is ever served; the

@@ -168,13 +168,6 @@ const findProject = (slug: string): Project => {
   return project;
 };
 
-export const showcaseProjects = [
-  "beigman-engineering",
-  "reai",
-  "emberline",
-  "tender",
-].map(findProject);
-
 /**
  * The work list, in the owner's order of 10 December 2026: Beigman
  * Engineering, Reai, Emberline, the studio's games with Schlong after them,
