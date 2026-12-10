@@ -1007,10 +1007,13 @@
   .cardAnchor {
     scroll-margin-top: calc(var(--k) * 8px - 4px);
   }
+  /* a card takes its own height. Where it is taller than the window under its place (a phone with its
+     browser's bars up), it scrolls on until its foot, with "Enter the department", is in view, and sticks
+     there, still under the next card (card-stack.tsx sets --h, the card's height) */
   .card {
     height: auto;
     min-height: 0;
-    top: calc(var(--hd) + 8px + var(--k) * 8px);
+    top: min(calc(var(--hd) + 8px + var(--k) * 8px), calc(100svh - var(--h, 0px) - 8px));
   }
   .cardBody {
     grid-template-columns: 1fr;
@@ -1143,6 +1146,13 @@
   .reel[data-live] .allWork {
     left: var(--gut);
     right: auto;
+  }
+}
+/* without the script nothing measures the cards, so on a phone they scroll by at their own height */
+@media (max-width: 700px) and (scripting: none) {
+  .card {
+    position: relative;
+    top: auto;
   }
 }
 /* a phone's window under 640 px tall cannot hold the facts as well: they go first, the picture keeps
