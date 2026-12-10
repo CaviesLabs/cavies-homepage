@@ -247,8 +247,12 @@ export function WorkGrid({ slugs, pair = false }: { slugs: readonly string[]; pa
             </Link>
             <p className={styles.workMeta}>
               <span>{p.category}</span>
-              {p.status && <span className={styles.status}>{p.status}</span>}
-              {p.imageNote !== p.category && <span>{p.imageNote}</span>}
+              {(p.status || p.imageNote !== p.category) && (
+                <span className={styles.workMetaLine}>
+                  {p.status && <span className={styles.status}>{p.status}</span>}
+                  {p.imageNote !== p.category && <span>{p.imageNote}</span>}
+                </span>
+              )}
             </p>
             <h3>{p.name}</h3>
             <p>{p.description}</p>
