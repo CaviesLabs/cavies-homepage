@@ -1125,7 +1125,7 @@ const workStateJs = `(() => {
 const workReadyJs = `!!document.querySelector("#work[data-live]") && !!document.querySelector("#list[data-ready]")`;
 const pressChip = async (page, label) => {
   const at = await page.evaluate(`(() => {
-    const b = [...document.querySelectorAll("#work button[aria-pressed]")].find((x) => x.textContent.trim() === ${JSON.stringify(label)});
+    const b = [...document.querySelectorAll("main button[aria-pressed]")].find((x) => x.textContent.trim() === ${JSON.stringify(label)});
     const r = b.getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];
   })()`);
@@ -1242,6 +1242,67 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       await page.close();
     });
   }
+
+  // Short phone windows (slice 3, pass b): the four chips show whole, and the picture in focus is not a
+  // thumbnail. The least width the picture may have is the brief's: 240 at 390x664, 210 at 360x600.
+  for (const [width, height, least] of [[390, 664, 240], [360, 600, 210], [320, 568, 180], [390, 844, 300]]) {
+    for (const query of ["", "?department=business-systems"]) {
+      await t.test(`${width}x${height}${query ? " (a film)" : ""}: every chip whole inside the window, the picture in focus not a thumbnail`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL(`/work${query}`, base).href);
+        await page.waitFor(workReadyJs);
+        // the reel pinned, at its first entry
+        await page.evaluate(`(() => { const s = document.getElementById("work"); document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(s.firstElementChild).top)); return true; })()`);
+        await new Promise((r) => setTimeout(r, 900));
+        const m = await page.evaluate(`(() => {
+          const chips = [...document.querySelectorAll("#work button[aria-pressed]")].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), left: r.left, right: r.right, height: r.height }; });
+          const row = document.querySelector("#work [role=group]");
+          const card = document.querySelector("#work [data-reel-card][data-focus]").getBoundingClientRect();
+          const all = document.querySelector("#work a[href='#list']").getBoundingClientRect();
+          return { chips, rowScrolls: row.scrollWidth > row.clientWidth + 1, pic: { w: card.width, h: card.height, bottom: card.bottom }, allTop: all.top, allBottom: all.bottom, win: innerHeight };
+        })()`);
+        assert.equal(m.chips.length, 4);
+        for (const c of m.chips) {
+          assert.ok(c.left >= -0.5 && c.right <= width + 0.5, `${c.text}: ${c.left.toFixed(0)} to ${c.right.toFixed(0)} is inside ${width}`);
+          // the narrowest windows tighten the chips: each stays at least 32 px tall to press
+          if (width <= 360) assert.ok(c.height >= 31.5, `${c.text} is at least 32 px tall to press (${c.height.toFixed(1)})`);
+        }
+        assert.equal(m.rowScrolls, false, "the chips' row does not scroll sideways");
+        assert.ok(m.pic.w >= least, `the picture in focus is ${m.pic.w.toFixed(0)} px wide, at least ${least}`);
+        assert.ok(m.pic.bottom <= m.allTop, "the picture ends above 'All work as a list'");
+        assert.ok(m.allBottom <= m.win + 0.5, "'All work as a list' is in the window");
+        assert.deepEqual(await page.evaluate(workClearJs), [], "nothing crosses the text");
+        assert.ok(await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "the page does not scroll sideways");
+        await page.close();
+      });
+    }
+  }
+
+  await t.test("with reduced motion: one heading over the list, the chips under it, then the rows", async () => {
+    for (const [width, height] of [[1440, 900], [390, 664]]) {
+      const page = await browser.newPage({ width, height, reducedMotion: true });
+      await page.goto(new URL("/work", base).href);
+      await page.waitFor(`!!document.querySelector("#list[data-ready]") && document.querySelectorAll("main button[aria-pressed]").length === 4`);
+      const seen = await page.evaluate(`(() => {
+        const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+        const top = (el) => el.getBoundingClientRect().top;
+        const heads = [...document.querySelectorAll("main h2")].filter(shown).map((h) => h.textContent.trim());
+        const title = document.getElementById("list-title");
+        const chips = [...document.querySelectorAll("main button[aria-pressed]")].filter(shown);
+        const row = document.querySelector("#list [data-work-row]");
+        return {
+          heads, chips: chips.length,
+          order: chips.length > 0 && top(title) < top(chips[0]) && top(chips[0]) < top(row),
+          sideways: document.documentElement.scrollWidth > innerWidth + 1,
+        };
+      })()`);
+      assert.deepEqual(seen.heads.filter((h) => /^(Selected work|All work\.)$/.test(h)), ["All work."], `${width}x${height}: one of the two headings`);
+      assert.equal(seen.chips, 4, `${width}x${height}: the four chips are on show`);
+      assert.ok(seen.order, `${width}x${height}: the heading, the chips, then the first row`);
+      assert.equal(seen.sideways, false);
+      await page.close();
+    }
+  });
 
   await t.test("without JavaScript: every entry once, as a plain link", async () => {
     for (const [width, height] of [[1440, 900], [390, 664]]) {
