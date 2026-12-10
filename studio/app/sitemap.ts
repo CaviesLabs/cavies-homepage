@@ -8,11 +8,15 @@ import {
   screenshots,
   trailer,
 } from "@/lib/oddly-orderly";
+import { departmentPaths } from "@/lib/menu";
 import { absoluteUrl } from "@/lib/seo";
 export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: absoluteUrl("/") },
+    { url: absoluteUrl(departmentPaths.consulting) },
+    { url: absoluteUrl(departmentPaths.games) },
+    { url: absoluteUrl(departmentPaths.apps) },
     { url: absoluteUrl("/work") },
     { url: absoluteUrl("/in-action") },
     { url: absoluteUrl("/services/business-websites") },

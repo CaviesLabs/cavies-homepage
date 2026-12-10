@@ -1,8 +1,7 @@
 "use client";
 
-// The site's menu, the same on every page: the mark, the three departments (each to its card on the
-// lobby until the department pages exist), Work and "Let's talk". On a phone the departments and Work
-// fold into a menu. The menu is a <details>, so it opens without JavaScript; the script only closes it
+// The site's menu, the same on every page: the mark, the three departments (each to its page, the
+// current one marked), Work and "Let's talk". On a phone the departments and Work fold into a menu. The menu is a <details>, so it opens without JavaScript; the script only closes it
 // on a press of a link, Escape or a press outside.
 import { useEffect, useRef } from "react";
 import Image from "next/image";
@@ -12,7 +11,8 @@ import { contactHref } from "@/lib/contact";
 import { menuLinks } from "@/lib/menu";
 import styles from "./navigation.module.css";
 
-export function Navigation() {
+/** `current`: the address of the page in view, when the menu links it (a department page). */
+export function Navigation({ current }: { current?: string } = {}) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const details = menu.current;
@@ -55,7 +55,13 @@ export function Navigation() {
         </Link>
         <nav className={styles.nav} aria-label="Main navigation">
           {menuLinks.map((l) => (
-            <Link prefetch={false} key={l.href} href={l.href} className={l.number ? styles.navDept : undefined}>
+            <Link
+              prefetch={false}
+              key={l.href}
+              href={l.href}
+              className={l.number ? styles.navDept : undefined}
+              aria-current={l.href === current ? "page" : undefined}
+            >
               {l.number && <span className={styles.navNum}>{l.number}</span>}
               {l.label}
             </Link>
@@ -71,7 +77,7 @@ export function Navigation() {
           </summary>
           <nav className={styles.panel} aria-label="Mobile navigation">
             {menuLinks.map((l) => (
-              <Link prefetch={false} key={l.href} href={l.href}>
+              <Link prefetch={false} key={l.href} href={l.href} aria-current={l.href === current ? "page" : undefined}>
                 <span className={styles.panelNum}>{l.number ?? ""}</span>
                 {l.label}
                 <ArrowUpRight aria-hidden="true" />

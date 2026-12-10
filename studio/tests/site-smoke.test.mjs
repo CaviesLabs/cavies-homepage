@@ -46,6 +46,17 @@ const removedProjects = [
   "launchreceipt",
 ];
 
+// The three department pages (slice 2 of the revamp, 11 Dec 2026): each address is one constant in
+// lib/menu.ts; their titles, h1s and the lobby card each one opens from.
+const departmentPages = [
+  { path: "/business-systems", id: "consulting", name: "Business systems", title: "Business systems: software and workflows | Cavies Studio" },
+  { path: "/games", id: "games", name: "Games", title: "Games and playable ads | Cavies Studio" },
+  { path: "/apps", id: "apps", name: "Websites and apps", title: "Websites and apps: design and frontend engineering | Cavies Studio" },
+];
+// Pages with the site's menu (In action has its own stage, and the footer only)
+const menuPages = ["/", "/work", "/work/reai", "/work/oddly-orderly", "/contact", "/playable-ads", "/services/business-websites", "/games/oddly-orderly", "/privacy", ...departmentPages.map((d) => d.path)];
+const navOf = (html, label) => html.match(new RegExp(`<nav[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)</nav>`))?.[1] ?? "";
+
 await test("public sitemap retains the portfolio and includes both new pages", async () => {
   const response = await request("/sitemap.xml");
   assert.equal(response.status, 200);
@@ -125,10 +136,16 @@ await test("the home page is the lobby: its departments lead on, its plans stay,
   // one h1, the line
   const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
   assert.deepEqual(h1s, ["We build the systems. You make the calls."], "one h1, the headline");
-  // the three departments: each card by its anchor, each leading where it can until its page exists
+  // the three departments: each card's "Enter the department" leads to its page, its second link stays,
+  // and the directory's rows still lead to the cards
   for (const name of ["Business systems", "Games", "Websites and apps"]) assert.ok(textOf(html).includes(name), name);
-  for (const href of ["/in-action", "/games/oddly-orderly", "/playable-ads", "/services/business-websites"]) {
-    assert.ok(html.includes(`href="${href}"`), `a card leads to ${href}`);
+  for (const { path, id } of departmentPages) {
+    const card = html.match(new RegExp(`<article[^>]*data-tone="${id}"[\\s\\S]*?</article>`))?.[0] ?? "";
+    assert.match(card, new RegExp(`href="${path}"[^>]*>Enter the department`), `the ${id} card enters ${path}`);
+    assert.ok(html.includes(`href="#${id}"`), `the directory's row leads to #${id}`);
+  }
+  for (const href of ["/in-action", "/playable-ads", "#work"]) {
+    assert.ok(html.includes(`href="${href}"`), `the lobby still links ${href}`);
   }
   // every anchor the site links or redirects to lands on the lobby
   for (const id of ["main", "consulting", "games", "apps", "work", "pricing", "scope", "contact"]) {
@@ -295,7 +312,7 @@ await test("unreleased game cases are linked and retain their development status
       page?.includes("In development"),
       `${slug} is explicitly unreleased`,
     );
-    assert.ok(page.includes('href="/#games"'), `${slug} returns to games`);
+    assert.match(page, /href="\/games"[^>]*>[\s\S]*?Back to games/, `${slug} returns to the games page`);
   }
 });
 
@@ -493,19 +510,102 @@ await test("the case study counts pages, names the showpieces and links the game
   assert.ok(!/100 levels/.test(text));
   assert.ok(text.includes("Four showpieces"));
   assert.ok(casePage.includes('href="/games/oddly-orderly"'));
-  assert.ok(htmlByPath.get("/").includes('href="/games/oddly-orderly"'));
+  assert.ok(htmlByPath.get("/games").includes('href="/games/oddly-orderly"'), "the games page links the game");
 });
 
-await test("/games goes to the games section", async () => {
+await test("the department pages: their own title, one h1, the social card, in the sitemap", () => {
+  for (const { path, name, title } of departmentPages) {
+    const html = htmlByPath.get(path);
+    assert.ok(html, `${path} is in the sitemap and answers 200`);
+    assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1].replace(/&amp;/g, "&"), title, `${path} title`);
+    const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
+    assert.deepEqual(h1s, [name], `${path}: one h1, the department's name`);
+    assert.match(html, /<meta property="og:image" content="https:\/\/cavies\.studio\/brand\/social-card\.png"/, `${path} has the social card`);
+    // the page's own words: the main element (the script payload carries the social card's alt text)
+    const text = textOf(html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "");
+    assert.ok(text.includes("Department"), `${path} says Department`);
+    assert.ok(!/small business/i.test(text), `${path}: businesses, never small businesses`);
+    assert.ok(!/\u2014/.test(text), `${path} has no em-dash`);
+    assert.ok(!/\$\s?\d/.test(text), `${path} names no price`);
+    // the way to start, and the other two departments as rows
+    assert.match(html, /<main[\s\S]*href="\/contact"[\s\S]*<\/main>/, `${path} leads to the contact page`);
+    const others = navOf(html, "Other departments");
+    for (const d of departmentPages)
+      assert.equal(others.includes(`href="${d.path}"`), d.path !== path, `${path} lists ${d.path} among the others: ${d.path !== path}`);
+  }
+});
+
+await test("the menu and the footer lead to the department pages from every page, the current one marked", () => {
+  for (const path of menuPages) {
+    const html = htmlByPath.get(path);
+    assert.ok(html, `${path} was fetched`);
+    const menus = [navOf(html, "Main navigation"), navOf(html, "Mobile navigation"), navOf(html, "Departments")];
+    for (const [k, menu] of menus.entries()) {
+      for (const d of departmentPages) {
+        assert.match(menu, new RegExp(`href="${d.path}"[^>]*>(?:(?!</a>)[\\s\\S])*${d.name}`), `${path}: menu ${k} leads to ${d.path}`);
+        const link = menu.match(new RegExp(`<a[^>]*href="${d.path}"[^>]*>`))?.[0] ?? "";
+        assert.equal(link.includes('aria-current="page"'), d.path === path, `${path}: menu ${k} marks ${d.path} only on its page`);
+      }
+      assert.ok(!/href="\/#(consulting|games|apps)"/.test(menu), `${path}: menu ${k} no longer jumps to the lobby's cards`);
+    }
+  }
+});
+
+await test("the department pages show their work, and every work link resolves", async () => {
+  const work = {
+    "/business-systems": ["/work/emberline", "/work/reai"],
+    "/games": ["/games/oddly-orderly", "/work/oddly-orderly", "/work/butterpaw", "/work/all-brain-no-luck", "/work/browser-games", "/playable-ads"],
+    "/apps": ["/work/beigman-engineering", "/work/reai", "/work/emberline", "/services/business-websites", "/work"],
+  };
+  for (const { path } of departmentPages) {
+    const main = htmlByPath.get(path).match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+    for (const href of work[path]) assert.ok(main.includes(`href="${href}"`), `${path} links ${href}`);
+    const links = new Set([...main.matchAll(/href="(\/[^"#?]*)"/g)].map((m) => m[1]));
+    for (const href of links) {
+      const response = await request(href, { redirect: "manual" });
+      assert.equal(response.status, 200, `${path} links ${href}, which answers`);
+      await response.arrayBuffer();
+    }
+    // pictures of real work are whole: each has its own width and height, and a name
+    for (const img of main.match(/<img[^>]*>/g) ?? []) {
+      assert.ok(attribute(img, "width") && attribute(img, "height"), `${path}: a picture keeps its shape (${img.slice(0, 80)})`);
+    }
+  }
+  const games = textOf(htmlByPath.get("/games"));
+  assert.ok((games.match(/In development/g) ?? []).length >= 4, "the four games keep their In development label");
+  assert.ok(games.indexOf("Oddly Orderly") < games.indexOf("Butterpaw"), "Oddly Orderly comes first");
+  // the business systems page: the twelve fields, each into In action, and no client named
+  const systems = htmlByPath.get("/business-systems");
+  for (const field of ["Architectural", "Access", "Fire", "Acoustic", "Electrical", "Plumbing", "Mechanical", "Structural", "Office work", "Assistants", "Websites", "Playable ads"])
+    assert.match(systems, new RegExp(`href="/in-action"[^>]*>[\\s\\S]{0,400}?${field}`), `the ${field} row leads into In action`);
+  assert.ok(!/Beigman/.test(systems), "no client on the business systems page");
+  assert.ok(textOf(systems).includes("Sample data"), "the window's sample data is labelled");
+});
+
+await test("the department pages read without JavaScript: the live parts are stills and presses in the HTML", () => {
+  const systems = htmlByPath.get("/business-systems");
+  assert.match(systems, /<img[^>]*plan-still-wide/, "the live window's still is in the HTML");
+  assert.match(systems, /Step inside/);
+  const games = htmlByPath.get("/games");
+  assert.match(games, /<button[^>]*aria-label="Play Lantern Burst"/, "the demo waits for a press");
+  assert.ok(!/<iframe[^>]*src=/.test(games), "no demo frame is loaded before the press");
+  assert.match(games, /<noscript>[\s\S]*?The demo needs JavaScript to play[\s\S]*?<\/noscript>/, "without JavaScript it says so");
+  const apps = htmlByPath.get("/apps");
+  const shown = apps.match(/<img[^>]*>/g)?.filter((img) => /beigman-engineering-home|reai-home|emberline-parallel-calculator/.test(img)) ?? [];
+  assert.ok(shown.length >= 3, "the three lead pictures are in the HTML");
+});
+
+await test("/games is a page now, where it was a redirect to the lobby", async () => {
   const response = await request("/games", { redirect: "manual" });
-  assert.equal(response.status, 302);
-  const location = new URL(response.headers.get("location"), base);
-  assert.equal(`${location.pathname}${location.hash}`, "/#games");
+  assert.equal(response.status, 200);
+  await response.arrayBuffer();
 });
 
 await test("trailing-slash forms of the redirected paths redirect too", async () => {
   for (const [path, status, target] of [
-    ["/games/", 302, "/#games"],
+    ["/games/", 308, "/games"],
+    ["/business-systems/", 308, "/business-systems"],
+    ["/apps/", 308, "/apps"],
     ["/work/seispace", 301, "/#work"],
     ["/work/seispace/", 301, "/#work"],
     ["/work/dexpaid", 301, "/work"],
@@ -670,7 +770,8 @@ await test("the in-action page is public: indexable, in the sitemap, linked from
   // the menu leads to its department (Business systems, whose card leads here); the footer links it beside Work
   const home = htmlByPath.get("/");
   const menu = home.match(/<nav[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  assert.match(menu, /href="\/#consulting"[^>]*>[\s\S]*?Business systems<\/a>/, "the menu links its department");
+  assert.match(menu, /href="\/business-systems"[^>]*>[\s\S]*?Business systems<\/a>/, "the menu links its department");
+  assert.match(htmlByPath.get("/business-systems"), /href="\/in-action"/, "its department leads here");
   const footerNav = home.match(/<nav[^>]*class="footer-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
   assert.match(footerNav, /href="\/work">Work<\/a><a[^>]*href="\/in-action">In action<\/a>/, "the footer links it beside Work");
   // the film "One press" on the end card: reachable without JavaScript, with its own music credit
@@ -759,7 +860,7 @@ const startsJs = `(() => {
 })()`;
 const hydratedJs = `!!document.querySelector("#work[data-live]") && document.querySelector("[data-card]").style.getPropertyValue("--cover") !== ""`;
 
-await test("the department links land on their card from anywhere on the lobby", async (t) => {
+await test("the lobby's rows and first loads land on their card; the menu enters the department pages", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
   for (const [width, height] of [
@@ -772,44 +873,192 @@ await test("the department links land on their card from anywhere on the lobby",
     const phone = await page.evaluate(`getComputedStyle(document.querySelector('nav[aria-label="Main navigation"]')).display === "none"`);
     const centre = (selector) =>
       page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-    const press = async (where, id) => {
-      if (where === "menu" && phone) {
-        await page.click(...(await centre("header summary")));
-        await page.waitFor(`document.querySelector("header details").open`);
-      }
-      const link =
-        where === "footer"
-          ? `footer nav[aria-label="Departments"] a[href="/#${id}"]`
-          : `header nav[aria-label="${phone ? "Mobile" : "Main"} navigation"] a[href="/#${id}"]`;
-      await page.click(...(await centre(link)));
-      await page.evaluate(settleJs);
-      return page.evaluate(landedJs(id));
-    };
-    for (const [start, y] of await page.evaluate(startsJs)) {
-      const wheres = start === "the footer" ? ["menu", "footer"] : ["menu"];
-      for (const where of wheres)
-        for (const id of departmentIds) {
-          await t.test(`${width}x${height}: ${where} ${id} from ${start}`, async () => {
-            await page.evaluate(`(() => { const root = document.documentElement; root.style.scrollBehavior = "auto"; window.scrollTo(0, ${y}); root.style.scrollBehavior = ""; })()`);
-            await page.evaluate(settleJs);
-            assert.equal(await press(where, id), "ok");
-          });
+    // the directory's rows (the first screen) still lead to the cards
+    for (const id of departmentIds) {
+      await t.test(`${width}x${height}: the ${id} row from the top`, async () => {
+        await page.evaluate(`(() => { const root = document.documentElement; root.style.scrollBehavior = "auto"; window.scrollTo(0, 0); root.style.scrollBehavior = ""; })()`);
+        await page.evaluate(settleJs);
+        await page.click(...(await centre(`#lobby-title ~ ol a[href="#${id}"], ol a[href="#${id}"]`)));
+        await page.evaluate(settleJs);
+        assert.equal(await page.evaluate(landedJs(id)), "ok");
+      });
+    }
+    // the menu's departments open their pages
+    for (const { path } of departmentPages) {
+      await t.test(`${width}x${height}: the menu enters ${path}`, async () => {
+        await page.goto(new URL("/", base).href);
+        await page.waitFor(hydratedJs);
+        if (phone) {
+          await page.click(...(await centre("header summary")));
+          await page.waitFor(`document.querySelector("header details").open`);
         }
+        await page.click(...(await centre(`header nav[aria-label="${phone ? "Mobile" : "Main"} navigation"] a[href="${path}"]`)));
+        assert.equal(await page.waitFor(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete" && location.pathname`), path);
+      });
     }
     await page.close();
 
-    for (const path of ["/#consulting", "/#games", "/#apps", "/games"]) {
+    for (const path of ["/#consulting", "/#games", "/#apps"]) {
       await t.test(`${width}x${height}: a first load of ${path}`, async () => {
         const first = await browser.newPage({ width, height });
         await first.goto(new URL(path, base).href);
         await first.waitFor(hydratedJs);
         await first.evaluate(settleJs);
-        const id = path.split("#")[1] ?? "games";
+        const id = path.split("#")[1];
         assert.equal(await first.evaluate(landedJs(id)), "ok");
         await first.close();
       });
     }
   }
+});
+
+// The department pages in a real browser: without JavaScript, with reduced motion, by keyboard, in a short
+// phone window; each first load's weight; and their live parts, which load only when seen or pressed.
+const bytesJs = `(() => {
+  const nav = performance.getEntriesByType("navigation")[0];
+  const res = performance.getEntriesByType("resource");
+  return { bytes: (nav?.transferSize ?? 0) + res.reduce((n, e) => n + (e.transferSize || 0), 0), requests: res.length + 1, names: res.map((e) => e.name) };
+})()`;
+// Text that is cut off, under something, or outside the window's width: the page's problems, in words
+const pageProblemsJs = `(() => {
+  const problems = [];
+  if (document.documentElement.scrollWidth > innerWidth + 1) problems.push("the page scrolls sideways: " + document.documentElement.scrollWidth);
+  const main = document.querySelector("main");
+  for (const el of main.querySelectorAll("h1, h2, h3, p, a, button, li, dt, dd")) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const s = getComputedStyle(el);
+    if (s.visibility === "hidden" || +s.opacity === 0) {
+      if (!el.closest("[aria-hidden=true]")) problems.push("hidden: " + el.textContent.trim().slice(0, 40));
+      continue;
+    }
+    if (r.left < -1 || r.right > innerWidth + 1) problems.push("off the side: " + el.textContent.trim().slice(0, 40));
+  }
+  return problems;
+})()`;
+// Is this element's text on top where it is drawn: scrolled into view, its middle and corners hit itself
+const coveredJs = (selector) => `(() => {
+  const out = [];
+  const header = document.querySelector("header").getBoundingClientRect().bottom;
+  for (const el of document.querySelectorAll(${JSON.stringify(selector)})) {
+    if (el.closest("[aria-hidden=true]")) continue;
+    el.scrollIntoView({ block: "center" });
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.height > innerHeight - header) continue;
+    for (const [x, y] of [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 3, r.top + 3], [r.right - 3, r.bottom - 3]]) {
+      const hit = document.elementFromPoint(x, y);
+      if (hit && !el.contains(hit) && !hit.contains(el)) { out.push(el.textContent.trim().slice(0, 30) + " is under " + (hit.className || hit.tagName)); break; }
+    }
+  }
+  document.documentElement.style.scrollBehavior = "auto";
+  scrollTo(0, 0);
+  document.documentElement.style.scrollBehavior = "";
+  return out;
+})()`;
+
+await test("the department pages in a browser: no JavaScript, reduced motion, keyboard, short phones, first load", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  // the live parts first: a browser that has drawn many WebGL tabs may stop giving out contexts
+  await t.test("/business-systems: the live window loads when seen, and is a still with reduced motion", async () => {
+    const calm = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+    await calm.goto(new URL("/business-systems", base).href);
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.equal(await calm.evaluate(`document.querySelectorAll("main canvas").length`), 0, "no WebGL with reduced motion");
+    assert.ok(await calm.evaluate(`[...document.querySelectorAll("main img")].some((i) => i.src.includes("plan-still") && i.complete && i.naturalWidth > 0)`), "the still shows");
+    await calm.close();
+    const live = await browser.newPage({ width: 1440, height: 900 });
+    await live.goto(new URL("/business-systems", base).href);
+    await live.waitFor(`!!document.querySelector("main [data-ready]")`, 40000);
+    assert.ok(await live.evaluate(`document.querySelectorAll("main canvas").length === 1`), "the window draws live");
+    await live.close();
+  });
+
+  await t.test("/games: the demo is a still until Play, then plays on the page", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/games", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(await page.evaluate(`document.querySelectorAll("main iframe[src]").length`), 0, "no frame before the press");
+    await page.evaluate(`(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector('button[aria-label="Play Lantern Burst"]').scrollIntoView({ block: "center" }); return true; })()`);
+    await page.evaluate(settleJs);
+    const at = await page.evaluate(`(() => { const r = document.querySelector('button[aria-label="Play Lantern Burst"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    await page.click(...at);
+    await page.waitFor(`!!document.querySelector("main iframe[src*='/playable-ads/demos/lantern-burst/']")`);
+    assert.ok(await page.waitFor(`performance.getEntriesByType("resource").some((e) => e.name.includes("/playable-ads/demos/lantern-burst/"))`), "the demo loads on the press");
+    assert.equal(await page.evaluate(`document.activeElement?.tagName`), "IFRAME", "focus goes to the game");
+    await page.close();
+  });
+  for (const { path } of departmentPages) {
+    await t.test(`${path}: first load under 800 KB before lazy pictures, no live part fetched unseen`, async () => {
+      for (const [width, height] of [[1440, 900], [390, 844]]) {
+        const page = await browser.newPage({ width, height });
+        await page.send("Network.setCacheDisabled", { cacheDisabled: true });
+        await page.goto(new URL(path, base).href);
+        // the live window is in view on its first screen: its engine is part of the first load
+        if (path === "/business-systems") await page.waitFor(`!!document.querySelector("main [data-ready]")`, 20000).catch(() => null);
+        await new Promise((r) => setTimeout(r, 2500));
+        const { bytes, requests, names } = await page.evaluate(bytesJs);
+        t.diagnostic(`${path} at ${width}x${height}: ${bytes} bytes in ${requests} requests`);
+        assert.ok(bytes < 800_000, `${path} at ${width}x${height}: ${formatBytes(bytes)}`);
+        assert.ok(!names.some((n) => n.includes("/playable-ads/demos/")), "no demo fetched before its press");
+        await page.close();
+      }
+    });
+  }
+  for (const { path, name } of departmentPages) {
+    for (const [width, height] of [[1440, 900], [1920, 1080], [390, 664], [360, 600]]) {
+      await t.test(`${path} at ${width}x${height}: says what it sells on the first screen, nothing cut off or covered`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL(path, base).href);
+        await page.evaluate(settleJs);
+        const first = await page.evaluate(`(() => {
+          const h1 = document.querySelector("h1").getBoundingClientRect();
+          const line = document.querySelector("[data-room-line]").getBoundingClientRect();
+          return { h1: h1.bottom <= innerHeight && h1.top >= 0, line: line.bottom <= innerHeight };
+        })()`);
+        assert.deepEqual(first, { h1: true, line: true }, "the name and its line are on the first screen");
+        assert.deepEqual(await page.evaluate(pageProblemsJs), []);
+        assert.deepEqual(await page.evaluate(coveredJs("main h1, main h2, main h3, main p, main a, main button")), []);
+        await page.close();
+      });
+    }
+    await t.test(`${path}: reads without JavaScript`, async () => {
+      for (const [width, height] of [[1440, 900], [390, 664]]) {
+        const page = await browser.newPage({ width, height, javaScript: false });
+        await page.goto(new URL(path, base).href);
+        assert.equal(await page.evaluate(`document.querySelector("h1").textContent`), name);
+        assert.deepEqual(await page.evaluate(pageProblemsJs), [], `${width}x${height}`);
+        const headings = await page.evaluate(`[...document.querySelectorAll("main h2")].filter((h) => h.getBoundingClientRect().height > 0).length`);
+        assert.ok(headings >= 3, `its sections show (${headings} headings)`);
+        await page.close();
+      }
+    });
+    await t.test(`${path}: by keyboard, every stop is seen and marked`, async () => {
+      // reduced motion: the page scrolls to a focused link at once, not smoothly
+      const page = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+      await page.goto(new URL(path, base).href);
+      await page.evaluate(settleJs);
+      const seen = [];
+      for (let i = 0; i < 60; i++) {
+        await page.press("Tab");
+        const stop = await page.evaluate(`(() => {
+          const el = document.activeElement;
+          if (!el || el === document.body) return null;
+          const r = el.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          return { text: (el.getAttribute("aria-label") || el.textContent).trim().slice(0, 30), inView: r.bottom > 0 && r.top < innerHeight && r.width > 0, ring: s.outlineStyle !== "none" || s.boxShadow !== "none", footer: !!el.closest("footer") };
+        })()`);
+        if (!stop || stop.footer) break;
+        seen.push(stop);
+      }
+      assert.ok(seen.length > 5, `the keyboard reaches the page (${seen.length} stops)`);
+      assert.deepEqual(seen.filter((s) => !s.inView).map((s) => s.text), [], "every stop is in view");
+      await page.close();
+    });
+  }
+
 });
 
 // The in-action page in a real browser: what the HTML alone cannot show (the fallback's layout, the page

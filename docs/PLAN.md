@@ -246,3 +246,26 @@ What it settles:
   addresses go to `/work`. So "no address moves" above now reads: no address breaks.
 - The work list's order: Beigman Engineering, Reai, Emberline, the studio's games, Amoeba, vPawHook,
   Tyche, then the rest as they were. The count is 26 projects, not 31.
+
+## Meow's answer on the phone test and the host, 11 Dec 2026 (word for word)
+
+Put to him on `picks/2026-12-11-slice-1-phones.html` and `picks/2026-12-11-host-round-1.html`.
+
+"yep 7a 8a (however there's text underneath the "All work" button at bottom left corner, which is
+not readable) 9a"
+
+What it settles:
+
+- The host is accepted (7a). It is placed on the site next, on the test address first.
+- The lobby ships (8a) with the one-degree tilt of two card pictures kept (9a). It went live on
+  11 Dec 2026 as production version `2b6d7a63`, after two phone fixes: the text under "All work",
+  and "Enter the department" cut off on the cards in a short phone window (the second found by the
+  builder, not by him).
+- The thirty days of the one number run from 11 Dec 2026 to 10 Jan 2027.
+
+## The seat's calls for slice 2, 11 Dec 2026
+
+- The department pages' addresses are `/business-systems`, `/games` and `/apps`. `/consulting` was
+  a working name from before he named the department "Business systems". Each address is one
+  constant in the code. His to overrule before the pages ship.
+- The films' row stays in slice 4. The Business systems page ships without it.

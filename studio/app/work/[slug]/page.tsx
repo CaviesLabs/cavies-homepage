@@ -11,6 +11,7 @@ import { StructuredData } from "@/components/structured-data";
 import { caseStructuredData } from "@/lib/structured-data";
 import { projectSeo } from "@/lib/project-seo";
 import { pageMetadata } from "@/lib/seo";
+import { departmentPaths } from "@/lib/menu";
 
 export const dynamicParams = false;
 
@@ -67,7 +68,7 @@ export default async function ProjectPage({
       <main id="main">
         <section className="case-header section-shell">
           <Link
-            href={project.kind === "game" ? "/#games" : "/work"}
+            href={project.kind === "game" ? departmentPaths.games : "/work"}
             className="case-back"
           >
             <ArrowLeft size={16} />{" "}

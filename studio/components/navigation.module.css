@@ -45,6 +45,16 @@
 .nav a:hover {
   color: var(--wine);
 }
+/* the page in view: its department in wine, underlined */
+.nav a[aria-current="page"] {
+  color: var(--wine);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+}
+.panel a[aria-current="page"] {
+  color: var(--wine);
+}
 .navNum {
   font-size: 10px;
   font-weight: 700;
