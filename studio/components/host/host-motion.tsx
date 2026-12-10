@@ -28,26 +28,32 @@ export function HostMotion({ className, children }: { className: string; childre
     let raf = 0;
     let px = 0;
     let py = 0;
-    const timers: number[] = [];
+    const timers = new Set<number>(); // pending only: each id is dropped when it fires
     const rnd = ([a, b]: number[]) => a + Math.random() * (b - a);
 
     // off screen at the start: hold the drawing back until it is first seen
     const box = el.getBoundingClientRect();
     if (box.bottom < 0 || box.top > window.innerHeight) el.dataset.state = "wait";
 
+    const later = (fn: () => void, ms: number) => {
+      const t = window.setTimeout(() => {
+        timers.delete(t);
+        fn();
+      }, ms);
+      timers.add(t);
+    };
     const once = (attr: "blink" | "flick", ms: number) => {
       el.removeAttribute(`data-${attr}`);
       void el.getBoundingClientRect();
       el.setAttribute(`data-${attr}`, "");
-      timers.push(window.setTimeout(() => el.removeAttribute(`data-${attr}`), ms));
+      later(() => el.removeAttribute(`data-${attr}`), ms);
     };
     const loop = (attr: "blink" | "flick", range: number[], ms: number) => {
-      const t = window.setTimeout(() => {
+      later(() => {
         if (!visible) return;
         once(attr, ms);
         loop(attr, range, ms);
       }, rnd(range));
-      timers.push(t);
     };
     const look = () => {
       raf = 0;
@@ -75,7 +81,8 @@ export function HostMotion({ className, children }: { className: string; childre
       window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(raf);
       raf = 0;
-      while (timers.length) window.clearTimeout(timers.pop());
+      for (const t of timers) window.clearTimeout(t);
+      timers.clear();
     };
 
     const io = new IntersectionObserver(
