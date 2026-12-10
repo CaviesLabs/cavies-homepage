@@ -269,3 +269,17 @@ What it settles:
   a working name from before he named the department "Business systems". Each address is one
   constant in the code. His to overrule before the pages ship.
 - The films' row stays in slice 4. The Business systems page ships without it.
+
+## Meow's answers on slice 2 and the host, 11 Dec 2026
+
+His words, after the three department pages went live, with a picture of the "Selected work." grid
+on `/apps`: "mostly good, but the /apps page could use some better alignment here [the picture]
+pick 11: host face: i don't like any of them, let's just remove the host, the website doesn't need
+one imo. pick 12: 12c"
+
+- The department pages stand. One fault: the work grid's cards do not line up (four picture
+  heights, so the words under them step up and down). Fixed as pass b of slice 2
+  (`briefs/slice-2b-apps-align-brief.md`).
+- There is no host. Every mention of a host figure in this plan is void. Nothing of it is on the
+  site.
+- No line about AI-generated art is added to the site (12c).
