@@ -114,7 +114,10 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
       below = tall ? 0 : Math.max(110, H * 0.17);
       listH = list?.clientHeight || 200;
       heights = cards.map((c) => c.offsetHeight);
-      if (!tall) stage.style.removeProperty("--pic-h");
+      if (!tall) {
+        list?.style.removeProperty("transform");
+        stage.querySelector<HTMLElement>("dl")?.style.removeProperty("transform");
+      }
       for (const item of items) {
         const name = item.querySelector<HTMLElement>("[data-name]");
         if (!name) continue;
@@ -212,7 +215,11 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         const a = Math.max(0, Math.min(n - 1, Math.floor(v)));
         const b = Math.min(n - 1, a + 1);
         const h = heights[a] + (heights[b] - heights[a]) * (v - a);
-        stage.style.setProperty("--pic-h", `${h.toFixed(1)}px`);
+        // transforms on the two blocks only: a variable on the stage would restyle all of it each frame
+        const t = `translate3d(0, ${h.toFixed(1)}px, 0)`;
+        list.style.transform = t;
+        const facts = stage.querySelector<HTMLElement>("dl");
+        if (facts) facts.style.transform = t;
       }
       // the counter rolls: the ones turn with each project, the tens with the ones' turn from 9
       const value = v + 1;
@@ -345,7 +352,7 @@ export function Reel({ projects }: { projects: ReelProject[] }) {
         )}
 
         {live && (
-          <dl className={styles.facts} key={p.slug} aria-hidden="true">
+          <dl className={styles.facts} aria-hidden="true">
             <div>
               <dt>Kind</dt>
               <dd>{p.kind}</dd>

@@ -1095,7 +1095,6 @@
     width: auto;
     /* under the names' window, at the picture's foot as the names are */
     top: calc(var(--pic-top) + 28px + 22%);
-    transform: translate3d(0, var(--pic-h, 0px), 0);
     display: flex;
     flex-wrap: wrap;
     gap: 4px 14px;
@@ -1119,7 +1118,6 @@
     top: calc(var(--pic-top) + 16px);
     height: 22%;
     overflow: hidden;
-    transform: translate3d(0, var(--pic-h, 0px), 0);
   }
   .reel[data-live] .reelList a {
     transform: none;

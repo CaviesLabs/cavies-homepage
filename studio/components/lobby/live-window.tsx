@@ -174,7 +174,6 @@ export function LiveWindow({ still, phoneStill }: { still: Still; phoneStill: St
       {/* the still: the same shot, whole (never cropped), on the pane's own dark */}
       <picture>
         <source media="(max-width: 700px)" srcSet={srcSetOf(phoneStill.src)} sizes="92vw" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={styles.liveStill}
           src={pictureAt(still.src, 1080)}
