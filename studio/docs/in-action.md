@@ -68,7 +68,7 @@ A new worker, step by step. Build one scene at a time; do not touch another scen
 
 ## Where it cannot run
 
-Reduced motion, no WebGL 2 or a lost context: the mark, then every field in the navbar's order: a drawing field's three things and the honest line, and each example's line, still and step names (`public/in-action/still-wide.webp` 1380 x 550 and `still-tall.webp` 780 x 940, taken from the running scene's Out step with the words hidden) and the link to `/contact`. Without JavaScript the same block shows through a `noscript` style, and the stage grows to hold it. The still carries the made-up line, so every view says it once. The fields and their examples' steps as text are always below the stage.
+Reduced motion, no WebGL 2, a lost context, or an error in a frame, in building a scene or in drawing a canvas (Safari returns no 2D canvas once a tab's canvas memory is spent): the stage is freed, an open player closes and nothing stays `inert`, and the page shows the mark, then every field in the navbar's order: a drawing field's three things and the honest line, and each example's line, still and step names (`public/in-action/still-wide.webp` 1380 x 550 and `still-tall.webp` 780 x 940, taken from the running scene's Out step with the words hidden) and the link to `/contact`. Without JavaScript the same block shows through a `noscript` style, and the stage grows to hold it. The still carries the made-up line, so every view says it once. Freeing a scene sets its canvases to 0 x 0, so Safari gets their memory back at once. The fields and their examples' steps as text are always below the stage.
 
 ## Keyboard
 
