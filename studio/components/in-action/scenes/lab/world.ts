@@ -350,7 +350,7 @@ export function createWorld(s: Shared): World<LabApi> {
   // Each is a plate of its own that faces the camera, held above its place on the floor; nothing else of
   // the floor's words shows in the run.
   const PX = 0.0027; // a canvas px in the world: 50 px words read at about 14 px on a laptop
-  type Label = { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; w: number; at: THREE.Vector3; side: number; up: number };
+  type Label = { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; w: number; at: THREE.Vector3; side: number; up: number; pulled: boolean };
   const label = (text: string, tone: string, at: THREE.Vector3, side: number, up = 1): Label => {
     const w = labelWidth(text);
     const t = tex(w, LABEL_H, drawLabel(text, tone));
@@ -359,7 +359,7 @@ export function createWorld(s: Shared): World<LabApi> {
     mesh.renderOrder = 9;
     mesh.visible = false;
     s.root.add(mesh);
-    return { mesh, mat, w, at, side, up };
+    return { mesh, mat, w, at, side, up, pulled: false };
   };
   const above = sm.z * S + 0.12;
   const exitLabels = floorData.doors
@@ -396,6 +396,7 @@ export function createWorld(s: Shared): World<LabApi> {
   /** Hold a label at its place, facing the camera: side -1 ends at the place, +1 starts at it, 0 is centred;
    *  up 1 sits above it, -1 below. */
   const showLabel = (l: Label, k: number) => {
+    l.pulled = false;
     l.mesh.visible = k > 0.01;
     l.mat.opacity = k;
     if (!l.mesh.visible) return;
@@ -421,6 +422,42 @@ export function createWorld(s: Shared): World<LabApi> {
       const half = w / 2 / perPx;
       const shift = Math.max(0, EDGE + half - cx) - Math.max(0, cx + half - (s.view.width - EDGE));
       if (shift) l.mesh.position.addScaledVector(camRight, shift * perPx);
+      l.pulled = shift !== 0;
+    }
+  };
+  /** A plate on the screen: its box in CSS px (y down) and a CSS px in the world at its distance. */
+  const plateBox = (l: Label) => {
+    const c = edgeA.copy(l.mesh.position);
+    s.root.localToWorld(c);
+    const dist = edgeB.copy(c).sub(s.camera.position).dot(edgeD.set(0, 0, -1).applyQuaternion(s.camera.quaternion));
+    if (dist <= 0) return null;
+    const perPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(s.camera.fov) / 2)) / s.view.height;
+    c.project(s.camera);
+    const cx = ((c.x + 1) / 2) * s.view.width;
+    const cy = ((1 - c.y) / 2) * s.view.height;
+    const k2 = l.mesh.scale.x;
+    const hw = (l.w * PX * k2) / 2 / perPx;
+    const hh = (LABEL_H * PX * k2) / 2 / perPx;
+    return { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh, perPx };
+  };
+  /** A plate pulled in from the frame's side may meet another (on a phone the east EXIT met the corner of
+   *  "P2: visibility limit at 84 s"): it moves up or down the screen until the two are GAP px or more apart. */
+  const GAP = 8;
+  const unclash = () => {
+    const shown = allLabels.filter((l) => l.mesh.visible);
+    for (const a of shown) {
+      if (!a.pulled) continue;
+      for (const b of shown) {
+        if (b === a) continue;
+        const A = plateBox(a);
+        const B = plateBox(b);
+        if (!A || !B) continue;
+        if (A.x0 >= B.x1 + GAP || A.x1 <= B.x0 - GAP || A.y0 >= B.y1 + GAP || A.y1 <= B.y0 - GAP) continue;
+        // away from the other: up the screen if it sits level with it or above
+        const upward = A.y0 + A.y1 <= B.y0 + B.y1;
+        const px = upward ? A.y1 - (B.y0 - GAP) : B.y1 + GAP - A.y0;
+        a.mesh.position.addScaledVector(camUp, (upward ? 1 : -1) * px * A.perPx);
+      }
     }
   };
 
@@ -631,6 +668,7 @@ export function createWorld(s: Shared): World<LabApi> {
     }
     const pl = pointLabels[fireId];
     showLabel(crossed ? pl.long : pl.short, kWords);
+    unclash();
     if (run && p > RUN_P[0] - 0.05 && kRun > 0.01) {
       s.camera.updateMatrixWorld();
       clearPlates();
