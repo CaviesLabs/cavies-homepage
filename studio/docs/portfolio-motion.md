@@ -1,3 +1,5 @@
+> The lobby (the home page since slice 1 of `docs/PLAN.md`, Dec 2026) replaces what this contradicts: its reel tilts passing pictures and has a counter. The rewrite of this doc is slice 4.
+
 # Portfolio motion, scope builder, and enquiry ticket
 
 Reviewed the 25-second reel in [D's 10 October 2026 post](https://x.com/domdosu/status/2108608112345100455) directly in the browser. It shows a Dream trading flow: each step's decision becomes a chip in a running sentence ("I think HYPE will be above $98 by Dec 11 with $140"), values settle letter by letter, dial-style selectors answer each choice with movement, and the flow ends with a ticket printed from a slot. The reference's finance controls, scenery, branded assets, and the trading metaphor are not copied.
