@@ -485,6 +485,11 @@ a.row:focus-visible {
   border: 1.5px solid var(--ink);
   border-radius: clamp(14px, 1.4vw, 22px);
 }
+.stepNum {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--wine);
+}
 .steps h3 {
   font-size: clamp(22px, 2vw, 32px);
   font-weight: 700;

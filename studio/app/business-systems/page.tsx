@@ -39,7 +39,7 @@ export default function BusinessSystemsPage() {
         <ol className={styles.steps}>
           {jobSteps.map((s, k) => (
             <li key={s.title}>
-              <span className={styles.rowNum}>{String(k + 1).padStart(2, "0")}</span>
+              <span className={styles.stepNum}>{String(k + 1).padStart(2, "0")}</span>
               <h3>{s.accent ? <em>{s.title}</em> : s.title}</h3>
               <p>{s.text}</p>
             </li>
