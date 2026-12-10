@@ -15,6 +15,18 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The work grid lines up on the department pages: 11 December 2026
+
+- **What shipped:** PR #70 (branch `revamp/apps-align`), on Meow's words of 11 Dec after he looked at the live pages ("mostly good, but the /apps page could use some better alignment here", with a picture of the "Selected work." grid). In the work grid every picture frame is 16:10, a tall picture is cut from its foot, and the labels, the names, the descriptions and the links each sit on one line across a row. The grid on `/apps` fills its row: four across from 1180 px, two by two below, one column on a phone, where each picture stays whole. Also in the PR: `docs/PLAN.md` copied from the studio's plan, and the Lantern Burst row in `docs/FEEDBACK.md` set to declined (Meow, "12c": the site adds no line about AI-generated art). Landed as `c207f3b` (squash, `land.py`) and live in production as version `329d56ab-1052-4937-8b68-3c97b25fe4bc`, after `gate.py run --full` on `c207f3b` and `deploy-ok` yes, with the two enquiry variables set as in the entry below. Previous version `278a19c7-4d51-4ecd-8347-50cd5bcbe7e2` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (93 of 93 after it went live). By eye: on `/apps` at a laptop width, the four cards under "Selected work." fill the row and their names sit on one line.
+- **Not verified:** no person has looked at the live grid since. It was read on two pictures from a local build in headless Chrome (`slice2b-proof.jpg` and `slice2c-proof.jpg` in the studio's `output/showcase-2026-12/revamp/`) at 1902, 1440, 1100 and 390 px wide. Not tried: Safari, Firefox, widths between those.
+- **Open:** a grid of three or five cards would still leave one alone on its last row under 1180 px. No page has such a grid today.
+- **Open:** the workerd enquiry test fails with 429 once its local ledger holds 100 enquiries in 24 hours (a row in `docs/FEEDBACK.md`, planned). Until then: clear the git-ignored `studio/tests/workerd/.wrangler/state` when no local Worker process runs.
+- **Open:** the host figure is dropped (Meow, 11 Dec: "let's just remove the host, the website doesn't need one imo"). Draft PR #68 is closed unmerged and its branch deleted. Nothing of it was on main.
+- **Decisions (mine):** the second pass (the grid fills its row) was not in Meow's words; his picture showed the empty column. No reviewer read the PR: CSS and one wrapper element, no structure change. Models: Sonnet 5.5 built both passes; Fable 5.2 briefed, read the pictures, landed and shipped.
+
+---
+
 ## The three department pages (site revamp, slice 2): 11 December 2026
 
 - **What shipped:** PR #69 (branch `revamp/departments`), slice 2 of `docs/PLAN.md`. Three new pages in the lobby's look: `/business-systems` (the live window onto In action, the twelve fields, how a job runs), `/games` (the Lantern Burst demo ad in a phone frame, a still until "Tap to play"; the four games; playable ads as the service) and `/apps` (four projects shown large, then four more). The menu, the footer and each lobby card's "Enter the department" lead to them. `/games` is a page now, no longer a 302 to `/#games`. Landed as `e8938cc` (squash, `land.py`) and deployed to production as version `278a19c7-4d51-4ecd-8347-50cd5bcbe7e2` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `e8938cc` and `deploy-ok` yes. Previous version `2b6d7a63-4254-4a6f-a1c7-d7497a2a1e11` (the rollback target).
@@ -856,25 +868,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `cd showcase/film && pnpm install && bash sheet.sh 13.6 39.5 44.4 47.6` (the eating and three everyday beats); `PAGE=char.html bash sheet.sh 0` (the cavies alone).
 
 **Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs 66 MB in `output/showcase-2026-12/` (three films, sheets, four concepts at 2 MB each). Models: Fable 5.2 directed and built; ChatGPT's image tool made the four concepts (provenance in their sidecars). Not verified: the film watched at speed by a person; any sound; a phone.
-
----
-
-## "One press", round 2: new cavies and a faster cut, waiting for Meow: 1 December 2026
-
-**What shipped**
-- Nothing on the site. Round 1 was rejected by Meow (1 Dec): the cavies "look like rats", the film "feels a bit slow", and no dizzy moves. He liked the idea.
-- Round 2 in `showcase/film/`: the cavy rebuilt as a guinea pig (`src/cavy.js`: a chubby loaf, blunt face, low petal ears, the mark's teal and lilac split; two more coats) and the film recut like a launch film (`src/shots.js`: 14 shots, hard cuts, one slow push per shot, three type cards, words arriving one at a time). 36 seconds, down from 57. Picture only.
-- Output: `Cavies Studio/output/showcase-2026-12/one-press-r2.mp4`, `one-press-r2-sheet.jpg`, `cavies-r2.png`. Round log: studio repo `growth/showcase/ROUNDS.md` (2 of 3).
-- Decisions, mine as director: cuts in place of the long tracking take; captions move to the top left where the action needs the bottom; the "Won" press became a card line ("You press Won.").
-
-**Open**
-- Meow's verdict on round 2 and his pick of the one-line pitch. Then sound, the cavies.studio page and the short cuts.
-- Draft PR #53 stays a draft until a round is accepted.
-
-**How to verify**
-- `cd showcase/film && pnpm install && bash sheet.sh 1.6 8.9 15.6 23.6 33` writes `out/sheet-1.jpg`, `sheet-2.jpg`; `PAGE=char.html bash sheet.sh 0` draws the cavies alone.
-
-**Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); four reference videos (14 MB) in the session scratchpad only; outputs 29 MB in `output/showcase-2026-12/`. Models: Fable 5.2 directed and built. Not verified: the film watched at speed by a person; any sound; playback on a phone.
 
 ---
 
