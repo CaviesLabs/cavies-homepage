@@ -23,7 +23,7 @@ When adding a project, update `lib/project-seo.ts` alongside its content. The si
 ## Business website enquiry path
 
 - `/services/business-websites` is the substantive service page for businesses and service providers in Australia and worldwide. It has its own canonical and social metadata, scope, process, FAQ, and links to the Beigman Engineering case and contact page.
-- The homepage separates business websites from startup/product interface work. Seitrace remains product-interface proof; the Beigman case describes website design/build, ongoing maintenance and SEO support without unverified rankings or business results.
+- The homepage is the lobby: three departments, then the plans, which keep business websites and product interfaces apart. The Beigman case describes website design/build, ongoing maintenance and SEO support without unverified rankings or business results.
 - `/contact` prepares an email draft locally and offers copy fallback. It does not send messages or store enquiry text. Do not describe this as a working server-delivered contact form.
 - Both new public routes appear in the sitemap. Preserve preview noindex, homepage Google verification, existing portfolio URLs/images, redirects, real 404s and structured-data escaping.
 

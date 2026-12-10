@@ -8,6 +8,7 @@ import {
   emailHref,
   telegramHref,
 } from "@/lib/contact";
+import { menuLinks } from "@/lib/menu";
 import { linkedInUrl, xUrl } from "@/lib/seo";
 
 export function Footer() {
@@ -36,6 +37,16 @@ export function Footer() {
           Telegram <ArrowUpRight size={18} />
         </a>
       </div>
+      <nav className="footer-departments" aria-label="Departments">
+        {menuLinks
+          .filter((l) => l.number)
+          .map((l) => (
+            <Link prefetch={false} key={l.href} href={l.href}>
+              <span>{l.number}</span>
+              {l.label}
+            </Link>
+          ))}
+      </nav>
       <div className="footer-bottom">
         <Link href="/" className="wordmark">
           <Image src="/brand/cavies-mark.png" width={31} height={27} alt="" />
@@ -49,7 +60,6 @@ export function Footer() {
             <Link href="/playable-ads">Playable ads</Link>
             <Link href="/work">Work</Link>
             <Link href="/in-action">In action</Link>
-            <Link href="/#games">Games</Link>
             <Link href="/#pricing">Plans</Link>
             <Link href="/privacy">Privacy</Link>
             <a href={linkedInUrl} target="_blank" rel="noopener noreferrer">

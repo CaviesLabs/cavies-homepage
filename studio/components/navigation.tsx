@@ -1,89 +1,87 @@
 "use client";
 
-import { useState } from "react";
+// The site's menu, the same on every page: the mark, the three departments (each to its card on the
+// lobby until the department pages exist), Work and "Let's talk". On a phone the departments and Work
+// fold into a menu. The menu is a <details>, so it opens without JavaScript; the script only closes it
+// on a press of a link, Escape or a press outside.
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
-import { businessWebsitesHref, contactHref } from "@/lib/contact";
+import { contactHref } from "@/lib/contact";
+import { menuLinks } from "@/lib/menu";
+import styles from "./navigation.module.css";
 
 export function Navigation() {
-  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const details = menu.current;
+    if (!details) return;
+    const close = (focus: boolean) => {
+      if (!details.open) return;
+      details.open = false;
+      if (focus) details.querySelector("summary")?.focus();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close(true);
+    };
+    const onPress = (e: PointerEvent) => {
+      if (!details.contains(e.target as Node)) close(false);
+    };
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest("a")) close(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPress);
+    details.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPress);
+      details.removeEventListener("click", onClick);
+    };
+  }, []);
+
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="site-header">
-        <Link
-          href="/"
-          className="wordmark"
-          aria-label="Cavies Studio home"
-          onClick={() => setOpen(false)}
-        >
-          <Image
-            src="/brand/cavies-mark.png"
-            width={39}
-            height={34}
-            alt=""
-            priority
-          />
+      <header className={styles.header}>
+        <Link prefetch={false} href="/" className={styles.mark} aria-label="Cavies Studio home">
+          <Image src="/brand/cavies-mark.png" width={34} height={30} alt="" priority />
           <span>
-            cavies<span className="wordmark-studio">studio</span>
+            cavies<span className={styles.markStudio}>studio</span>
           </span>
         </Link>
-        <nav className="desktop-nav" aria-label="Main navigation">
-          <Link href={businessWebsitesHref}>Websites</Link>
-          <Link href="/work">Work</Link>
-          <Link href="/in-action">In action</Link>
-          <Link href="/#games">Games</Link>
-          <Link href="/#pricing">Plans</Link>
+        <nav className={styles.nav} aria-label="Main navigation">
+          {menuLinks.map((l) => (
+            <Link prefetch={false} key={l.href} href={l.href} className={l.number ? styles.navDept : undefined}>
+              {l.number && <span className={styles.navNum}>{l.number}</span>}
+              {l.label}
+            </Link>
+          ))}
         </nav>
-        <Link href={contactHref} className="button button-small header-contact">
+        <Link prefetch={false} href={contactHref} className={`button button-small ${styles.talk}`}>
           Let’s talk <ArrowUpRight size={17} />
         </Link>
-        <button
-          className="menu-toggle"
-          aria-label={open ? "Close navigation" : "Open navigation"}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X /> : <Menu />}
-        </button>
-        {open && (
-          <nav
-            id="mobile-nav"
-            className="mobile-nav"
-            aria-label="Mobile navigation"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                setOpen(false);
-                document
-                  .querySelector<HTMLButtonElement>(".menu-toggle")
-                  ?.focus();
-              }
-            }}
-          >
-            <Link onClick={() => setOpen(false)} href={businessWebsitesHref}>
-              Websites <ArrowUpRight />
-            </Link>
-            <Link onClick={() => setOpen(false)} href="/work">
-              Work <ArrowUpRight />
-            </Link>
-            <Link onClick={() => setOpen(false)} href="/in-action">
-              In action <ArrowUpRight />
-            </Link>
-            <Link onClick={() => setOpen(false)} href="/#games">
-              Games <ArrowUpRight />
-            </Link>
-            <Link onClick={() => setOpen(false)} href="/#pricing">
-              Plans <ArrowUpRight />
-            </Link>
-            <Link onClick={() => setOpen(false)} href={contactHref}>
-              Let’s talk <ArrowUpRight />
+        <details ref={menu} className={styles.menu}>
+          <summary className={styles.toggle} aria-label="Menu">
+            <Menu className={styles.iconOpen} aria-hidden="true" />
+            <X className={styles.iconClose} aria-hidden="true" />
+          </summary>
+          <nav className={styles.panel} aria-label="Mobile navigation">
+            {menuLinks.map((l) => (
+              <Link prefetch={false} key={l.href} href={l.href}>
+                <span className={styles.panelNum}>{l.number ?? ""}</span>
+                {l.label}
+                <ArrowUpRight aria-hidden="true" />
+              </Link>
+            ))}
+            <Link prefetch={false} href={contactHref} className={styles.panelTalk}>
+              Let’s talk <ArrowUpRight aria-hidden="true" />
             </Link>
           </nav>
-        )}
+        </details>
       </header>
     </>
   );

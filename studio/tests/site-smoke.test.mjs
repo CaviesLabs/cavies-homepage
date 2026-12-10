@@ -117,14 +117,48 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   }
 });
 
-await test("homepage exposes both buyer journeys and keeps verification", () => {
+await test("the home page is the lobby: its departments lead on, its plans stay, it keeps verification", () => {
   const html = htmlByPath.get("/");
   assert.ok(html.includes("Discuss your website"));
   assert.ok(html.includes('href="/contact"'));
-  assert.ok(html.includes('href="/services/business-websites"'));
-  assert.ok(html.includes('href="/work/seitrace"'));
-  assert.ok(html.includes('href="/work/beigman-engineering"'));
   assert.ok(html.includes('name="google-site-verification"'));
+  // one h1, the line
+  const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
+  assert.deepEqual(h1s, ["We build the systems. You make the calls."], "one h1, the headline");
+  // the three departments: each card by its anchor, each leading where it can until its page exists
+  for (const name of ["Business systems", "Games", "Websites and apps"]) assert.ok(textOf(html).includes(name), name);
+  for (const href of ["/in-action", "/games/oddly-orderly", "/playable-ads", "/services/business-websites"]) {
+    assert.ok(html.includes(`href="${href}"`), `a card leads to ${href}`);
+  }
+  // every anchor the site links or redirects to lands on the lobby
+  for (const id of ["main", "consulting", "games", "apps", "work", "pricing", "scope", "contact"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `#${id} is on the home page`);
+  }
+});
+
+await test("the lobby's reel is the short cut of eight, in order, then All work", () => {
+  const html = htmlByPath.get("/");
+  const reel = html.match(/<section[^>]*id="work"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const slugs = [...new Set([...reel.matchAll(/href="\/work\/([a-z0-9-]+)"/g)].map((m) => m[1]))];
+  assert.deepEqual(slugs, [
+    "beigman-engineering",
+    "reai",
+    "emberline",
+    "oddly-orderly",
+    "butterpaw",
+    "all-brain-no-luck",
+    "browser-games",
+    "amoeba",
+  ]);
+  assert.match(reel, /href="\/work"[^>]*>All work/, "All work leads to /work");
+});
+
+await test("the target page's addresses are gone", async () => {
+  for (const path of ["/lobby", "/lobby/b"]) {
+    const response = await request(path, { redirect: "manual" });
+    assert.equal(response.status, 404, path);
+    await response.arrayBuffer();
+  }
 });
 
 await test("scope builder renders its sentence and carries choices to the contact page", () => {
@@ -604,7 +638,7 @@ const filmNames = [
   "Brackenwood", "Marlow Bake Shops", "Tomas Beckwith", "Rowan Hale", "Isla Fenwick", "Cedar Row", "E-0231",
   "Q-0231", "A-0231",
 ];
-await test("the in-action page is public: indexable, in the sitemap, linked from the menu and footer, with its presses and its film", async () => {
+await test("the in-action page is public: indexable, in the sitemap, linked from its department in the menu and from the footer, with its presses and its film", async () => {
   const response = await request("/in-action");
   assert.equal(response.status, 200);
   const html = await response.text();
@@ -633,10 +667,10 @@ await test("the in-action page is public: indexable, in the sitemap, linked from
   assert.match(html, /<dt>Section<\/dt><dd>310UB40\.4<\/dd>/, "and what a drawing field shows");
   assert.ok(!/autoplay/i.test(html), "no autoplay");
   assert.ok(htmlByPath.has("/in-action"), "in the sitemap");
-  // the menu (laptop) and the footer link it beside Work; the phone's menu is built on its press
+  // the menu leads to its department (Business systems, whose card leads here); the footer links it beside Work
   const home = htmlByPath.get("/");
-  const desktopNav = home.match(/<nav[^>]*class="desktop-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  assert.match(desktopNav, /href="\/work">Work<\/a><a[^>]*href="\/in-action">In action<\/a>/, "the menu links it beside Work");
+  const menu = home.match(/<nav[^>]*aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.match(menu, /href="\/#consulting"[^>]*>[\s\S]*?Business systems<\/a>/, "the menu links its department");
   const footerNav = home.match(/<nav[^>]*class="footer-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
   assert.match(footerNav, /href="\/work">Work<\/a><a[^>]*href="\/in-action">In action<\/a>/, "the footer links it beside Work");
   // the film "One press" on the end card: reachable without JavaScript, with its own music credit
@@ -668,6 +702,113 @@ await test("the in-action page is public: indexable, in the sitemap, linked from
     assert.equal(still.status, 200, file);
     assert.match(still.headers.get("cache-control") ?? "", /max-age=86400/, `${file} is cached for a day`);
     await still.arrayBuffer();
+  }
+});
+
+// The lobby's department links in a real browser (review of PR #66, the blocking finding): a press of
+// 01, 02 or 03 in the menu or the footer lands on that department's card from anywhere on the page, and so
+// does a first load of /#consulting, /#games, /#apps and /games. Landed means the window's middle is on
+// that card and its title is whole, under the menu and covered by nothing. The cards are sticky, so an id
+// on a card was scrolled to where the card was drawn at that moment: from the reel, a bunched stack.
+const departmentIds = ["consulting", "games", "apps"];
+const landedJs = (id) => `(() => {
+  const card = document.querySelector('[data-card][data-tone="${id}"]');
+  const title = card.querySelector("h2");
+  const header = document.querySelector("header").getBoundingClientRect().bottom;
+  const r = title.getBoundingClientRect();
+  const name = (el) => el?.closest("[data-card]")?.dataset.tone ?? el?.closest("section, footer")?.id ?? el?.tagName ?? "nothing";
+  const problems = [];
+  if (r.top < header - 0.5 || r.bottom > innerHeight + 0.5)
+    problems.push("its title is at " + Math.round(r.top) + " to " + Math.round(r.bottom) + " (menu ends at " + Math.round(header) + ")");
+  else
+    for (const [x, y] of [[r.left + 4, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 4, r.bottom - 4]]) {
+      const hit = document.elementFromPoint(x, y);
+      if (!card.contains(hit)) problems.push("its title is under " + name(hit));
+    }
+  const middle = document.elementFromPoint(innerWidth / 2, (header + innerHeight) / 2);
+  if (!card.contains(middle)) problems.push("the window shows " + name(middle));
+  return problems.join("; ") || "ok";
+})()`;
+// Waits until the page has stopped scrolling (the page scrolls smoothly), and returns where it is.
+const settleJs = `new Promise((resolve) => {
+  let last = -1, same = 0, n = 0;
+  const tick = () => {
+    n++;
+    if (scrollY === last) same++;
+    else { same = 0; last = scrollY; }
+    if ((same >= 5 && n >= 8) || n > 100) resolve(scrollY);
+    else setTimeout(tick, 100);
+  };
+  setTimeout(tick, 100);
+})`;
+// Where a visitor may be when they press: the top, each card in its place (measured with the cards not
+// sticky, then put back), the middle of the reel, the foot of the page.
+const startsJs = `(() => {
+  const cards = [...document.querySelectorAll("[data-card]")];
+  cards.forEach((c) => (c.style.position = "static"));
+  const tops = cards.map((c) => c.getBoundingClientRect().top + scrollY);
+  cards.forEach((c) => (c.style.position = ""));
+  const header = document.querySelector("header").offsetHeight;
+  const reel = document.getElementById("work");
+  return [
+    ["the top", 0],
+    ...tops.map((t, k) => ["card " + (k + 1), Math.round(t - header - 20)]),
+    ["the reel", Math.round(reel.getBoundingClientRect().top + scrollY + reel.offsetHeight / 2)],
+    ["the footer", document.documentElement.scrollHeight],
+  ];
+})()`;
+const hydratedJs = `!!document.querySelector("#work[data-live]") && document.querySelector("[data-card]").style.getPropertyValue("--cover") !== ""`;
+
+await test("the department links land on their card from anywhere on the lobby", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({ width, height });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(hydratedJs);
+    const phone = await page.evaluate(`getComputedStyle(document.querySelector('nav[aria-label="Main navigation"]')).display === "none"`);
+    const centre = (selector) =>
+      page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    const press = async (where, id) => {
+      if (where === "menu" && phone) {
+        await page.click(...(await centre("header summary")));
+        await page.waitFor(`document.querySelector("header details").open`);
+      }
+      const link =
+        where === "footer"
+          ? `footer nav[aria-label="Departments"] a[href="/#${id}"]`
+          : `header nav[aria-label="${phone ? "Mobile" : "Main"} navigation"] a[href="/#${id}"]`;
+      await page.click(...(await centre(link)));
+      await page.evaluate(settleJs);
+      return page.evaluate(landedJs(id));
+    };
+    for (const [start, y] of await page.evaluate(startsJs)) {
+      const wheres = start === "the footer" ? ["menu", "footer"] : ["menu"];
+      for (const where of wheres)
+        for (const id of departmentIds) {
+          await t.test(`${width}x${height}: ${where} ${id} from ${start}`, async () => {
+            await page.evaluate(`(() => { const root = document.documentElement; root.style.scrollBehavior = "auto"; window.scrollTo(0, ${y}); root.style.scrollBehavior = ""; })()`);
+            await page.evaluate(settleJs);
+            assert.equal(await press(where, id), "ok");
+          });
+        }
+    }
+    await page.close();
+
+    for (const path of ["/#consulting", "/#games", "/#apps", "/games"]) {
+      await t.test(`${width}x${height}: a first load of ${path}`, async () => {
+        const first = await browser.newPage({ width, height });
+        await first.goto(new URL(path, base).href);
+        await first.waitFor(hydratedJs);
+        await first.evaluate(settleJs);
+        const id = path.split("#")[1] ?? "games";
+        assert.equal(await first.evaluate(landedJs(id)), "ok");
+        await first.close();
+      });
+    }
   }
 });
 

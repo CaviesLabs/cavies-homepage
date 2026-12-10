@@ -204,17 +204,6 @@ export const projects: Project[] = [
     "pocket",
   ].map(findProject),
 ];
-/**
- * The home page's product list: the four featured projects, then the other
- * products in the same order as `projects`. Games have their own section on
- * the home page, so they are left out here.
- */
-export const homeProjects: Project[] = [
-  ...showcaseProjects,
-  ...projects.filter(
-    (project) => project.kind !== "game" && !showcaseProjects.includes(project),
-  ),
-];
 export const allProjects: Project[] = [...projects, ...collaborations];
 export const projectNumber = (index: number) =>
   String(index + 1).padStart(2, "0");

@@ -1,3 +1,5 @@
+> The lobby (the home page since slice 1 of `docs/PLAN.md`, Dec 2026) replaces this: the reflective C and its files are removed. The rewrite of the motion docs is slice 4.
+
 # Reflective Cavies monogram
 
 The homepage uses a custom rounded C geometry, rendered with Three.js. A procedural studio environment provides silver, burgundy, and lime reflections. No external model, HDR image, texture service, camera, or device-motion permission is required.

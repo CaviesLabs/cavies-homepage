@@ -12,7 +12,7 @@ Read before working. If your work deviates from them, say so in your report.
 - `studio/docs/`: `portfolio-sources.md` (where every portfolio capture and game asset came from), `enquiry-delivery.md`, `seo.md`, `hero-motion.md`, `portfolio-motion.md`.
 - `docs/HANDOFF.md`: dated log of what shipped and what is open. Newest first.
 - `docs/PROVENANCE.md`: generated and third-party assets. The record of sources is `studio/docs/portfolio-sources.md`.
-- There is no `docs/PLAN.md` or `docs/SPEC.md`; `studio/README.md` plays that part.
+- `docs/PLAN.md` is the site revamp's plan (Dec 2026: the lobby and three departments). For everything else `studio/README.md` plays that part.
 
 @studio/AGENTS.md
 
