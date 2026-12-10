@@ -262,7 +262,8 @@ export function createWorld(s: Shared): World<DrawingApi> {
   root.add(pool);
 
   // The export, lying off to the side in the dark, in light on glass: far, dim and soft.
-  let expRows = -1;
+  // what each canvas below was built showing: the scene's first frame draws none of them again
+  let expRows = 0;
   const expTex = tex(EXPORT_PX.w, EXPORT_PX.h, drawExport(0));
   const expMat = glassMaterial(expTex, XW, XH);
   expMat.uniforms.gain.value = 0.5;
@@ -274,7 +275,7 @@ export function createWorld(s: Shared): World<DrawingApi> {
 
   // ---------- the panes ----------
   const cardStates: CardState[] = openings.map(() => ({ checks: 0, approved: false, review: false }));
-  const drawnStates = openings.map(() => "");
+  const drawnStates = cardStates.map((c) => `${c.checks}${c.approved}${c.review}`);
   // the panes' crops are the drawing in the same light as the sheet in the scene
   const paneTex = openings.map((_, i) => tex(PANE_PX.w, PANE_PX.h, drawPane(i, linesTex.canvas, marksTex.canvas, cardStates[i])));
   const LIME = new THREE.Color(0.75, 1.0, 0.32);
@@ -356,11 +357,11 @@ export function createWorld(s: Shared): World<DrawingApi> {
   const columnU = column.material.uniforms;
   const coreU = columnCore.material.uniforms;
 
-  let tableRows = -1;
+  let tableRows = 0;
   const tableTex = tex(PAGE_PX.w, PAGE_PX.h, drawTablePage(0, paperSheet, paperMarks));
-  let registerRows = -1;
+  let registerRows = 0;
   const registerTex = tex(REGISTER_PX.w, REGISTER_PX.h, drawRegister(0));
-  let recordN = -1;
+  let recordN = 0;
   const recordTex = tex(RECORD_PX.w, RECORD_PX.h, drawRecord(0));
   const coverTex = tex(PAGE_PX.w, PAGE_PX.h, drawCover);
   const page = (t: THREE.Texture, w: number, h: number) => {

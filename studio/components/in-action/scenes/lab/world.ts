@@ -197,22 +197,23 @@ export function createWorld(s: Shared): World<LabApi> {
   let placedAt = -10;
 
   // ---------- the floor: a pane of light lying on the ground ----------
-  let floorKey = "none";
+  // what each canvas below was built showing: the scene's first frame draws none of them again
+  let floorKey = "false|null|false";
   const floorTex = tex(FLOOR_PX.w, FLOOR_PX.h, drawFloor(false, null));
   const floorPane = glassPane(s, floorTex, FW, FH, 0.02);
   apply(floorPane.g, P(0, 0.012, 0, 0, 1, -Math.PI / 2));
 
   // ---------- the checks, the file, the clock, the Out line ----------
-  let checksShown = -1;
+  let checksShown = 0;
   const checksTex = tex(CHECKS_PX.w, CHECKS_PX.h, drawChecks(0));
   const checks = glassPane(s, checksTex, CW, CH, 0.05);
-  let fileFor: FireId | null = null;
+  let fileFor: FireId | null = "FS1";
   const fileTex = tex(FILE_PX.w, FILE_PX.h, drawFile("FS1"));
   const file = glassPane(s, fileTex, LW, LH, 0.05);
   let clockKey = "";
   const clockTex = tex(CLOCK_PX.w, CLOCK_PX.h, drawClock("FS1", 0, 0, 70, { max: sample.smoke.scale.max, limit: figures.FS1.asetAt.limit }));
   const clock = glassPane(s, clockTex, KW, KH, 0.05);
-  let outFor = "";
+  let outFor = "FS1";
   const outTex = tex(OUT_PX.w, OUT_PX.h, drawOut("FS1", figures.FS1, false));
   const outPane = glassPane(s, outTex, OW, OH, 0.05);
   const outTallTex = tex(OUT_TALL_PX.w, OUT_TALL_PX.h, drawOut("FS1", figures.FS1, true));

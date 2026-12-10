@@ -159,7 +159,8 @@ export function createWorld(s: Shared): World<CalcApi> {
 
   // the visitor's wall
   let c = s2.separation;
-  let drawnC = -1;
+  // what each canvas below was built showing: the scene's first frame draws none of them again
+  let drawnC = c;
   let result: ParallelResult = parallel(s2.width, s2.height, c, fire);
 
   // ---------- the walls ----------
@@ -170,7 +171,7 @@ export function createWorld(s: Shared): World<CalcApi> {
   // ---------- the inputs, the working, the check ----------
   const inputsTex = tex(INPUT_PX.w, INPUT_PX.h, drawInputs(c));
   const inputs = glassPane(s, inputsTex, IW, IH, 0.06);
-  let shownLines = -1;
+  let shownLines = 0;
   const workTex = tex(WORK_PX.w, WORK_PX.h, drawWorking(result, 0));
   const work = glassPane(s, workTex, WW, WH, 0.06);
   const checkTex = tex(CHECK_PX.w, CHECK_PX.h, drawCheck(result, c));
