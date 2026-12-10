@@ -1,0 +1,172 @@
+/* The host. The drawing's own classes (from poses.ts): k the outline, i the inner lines, d the fine lines,
+   w the whiskers, b the body's fill, dl the draw-in's centre lines, fl what fades in after them, gz the eye's
+   look, eye, ear. --w is the figure's width in each place; --hw adds a stroke in screen pixels to the line at
+   small sizes, so it carries. */
+.host {
+  position: absolute;
+  display: block;
+  width: var(--w);
+  pointer-events: none;
+  user-select: none;
+  --hw: 0px;
+}
+.figure,
+.figure :global(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.host :global(.k),
+.host :global(.i) {
+  stroke: var(--ink);
+  stroke-width: var(--hw);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.host :global(.w) {
+  stroke-width: max(0.55px, calc(var(--hw) * 0.8));
+  vector-effect: non-scaling-stroke;
+}
+
+/* the draw-in, from the page's load; held back while data-state="wait" */
+.host :global(.dl) {
+  stroke-dasharray: 1.02 1.02;
+  stroke-dashoffset: 1.02;
+  animation: hostLine 0.62s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+  animation-delay: calc(var(--i) * 75ms + 250ms);
+}
+.host :global(.fl) {
+  opacity: 0;
+  animation: hostFade 0.45s ease-out 1.3s forwards;
+}
+.host[data-state="wait"] :global(.dl) {
+  animation: none;
+}
+.host[data-state="wait"] :global(.fl) {
+  animation: none;
+}
+@keyframes hostLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hostFade {
+  to {
+    opacity: 1;
+  }
+}
+
+/* the eye follows the pointer; a blink; an ear flick */
+.host :global(.gz) {
+  transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.host[data-blink] :global(.eye) {
+  animation: hostBlink 0.2s ease-in-out;
+}
+.host[data-flick] :global(.ear) {
+  animation: hostFlick 0.55s cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+@keyframes hostBlink {
+  45%,
+  55% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes hostFlick {
+  25% {
+    transform: rotate(-16deg);
+  }
+  55% {
+    transform: rotate(6deg);
+  }
+  80% {
+    transform: rotate(-2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host :global(.dl) {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .host :global(.fl) {
+    animation: none;
+    opacity: 1;
+  }
+  .host :global(.gz) {
+    transition: none;
+    transform: none !important;
+  }
+  .host[data-blink] :global(.eye),
+  .host[data-flick] :global(.ear) {
+    animation: none;
+  }
+}
+
+/* ---------- the lobby's first screen: peeking over the rule under the headline, at the right ----------
+   In .intro, whose bottom is the rows' top rule. The drawing's edge (y 105.2 of 120) sits on the rule's
+   middle, the paw over it. The headline leaves the right free at every width (it is about 76% of the
+   window on one line, and on the phone its second line ends short of the figure). */
+.peek {
+  --w: clamp(96px, 10vw, 200px);
+  right: 0;
+  bottom: calc(var(--w) * -0.074 - 0.75px);
+}
+@media (max-width: 700px) {
+  .peek {
+    --w: 104px;
+    --hw: 0.4px;
+  }
+}
+
+/* ---------- the footer: pointing at the round arrow beside "Let's talk." ----------
+   Placed from the orb: the paw's tip (x 131 of 200) a few pixels short of the orb's left edge, at its
+   middle (y 93 of 150). */
+.orbBox {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+.point {
+  --w: clamp(110px, 11vw, 170px);
+  right: calc(100% - var(--w) * 0.345 + 8px);
+  top: calc(50% - var(--w) * 0.465);
+}
+@media (max-width: 700px) {
+  .point {
+    --w: 76px;
+    --hw: 0.5px;
+  }
+  .point :global(.d) {
+    display: none;
+  }
+}
+/* below 360 px "Let's talk." comes too close to the orb: no host */
+@media (max-width: 359px) {
+  .point {
+    display: none;
+  }
+}
+
+/* ---------- the 404 page: asleep beside the button ----------
+   The body's lowest line (y 106 of 112) on the button's bottom edge, the hind feet just after it. */
+.actBox {
+  position: relative;
+  display: inline-flex;
+}
+.sleep {
+  --w: 220px;
+  left: calc(100% + 14px);
+  bottom: calc(var(--w) * -0.03);
+}
+@media (max-width: 700px) {
+  .sleep {
+    --w: min(150px, calc(100vw - 236px));
+  }
+}
+@media (max-width: 329px) {
+  .sleep {
+    display: none;
+  }
+}
