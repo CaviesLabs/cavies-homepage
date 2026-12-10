@@ -1154,6 +1154,25 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.press("Enter");
     await page.waitFor(`!!(window.__inActionGame && window.__inActionGame.loaded)`, 30000);
     await new Promise((r) => setTimeout(r, 1500));
+    // The game's frame never holds the keyboard (review N3). Play by keyboard puts focus in the game; Tab
+    // and Shift+Tab each reach the page's own controls within two presses (the first may stop in the
+    // game's own document). Tried 10 Dec 2026: the demo does not keep Tab here, so nothing was changed.
+    const frameJs = q(" iframe");
+    const inFrame = `document.activeElement === ${frameJs}`;
+    assert.equal(await page.evaluate(inFrame), true, `after Play by keyboard, focus is in the game (it is on ${await page.evaluate(active)})`);
+    const leaves = async (shift) => {
+      for (let k = 0; k < 2; k++) {
+        await page.press("Tab", { shift });
+        await new Promise((r) => setTimeout(r, 200));
+        if (!(await page.evaluate(inFrame))) return page.evaluate(active);
+      }
+      return null;
+    };
+    const outBy = await leaves(false);
+    assert.ok(outBy && outBy !== "BODY", `Tab leaves the game for a page control within two presses (${outBy})`);
+    await page.evaluate(`${frameJs}.focus()`);
+    const backBy = await leaves(true);
+    assert.ok(backBy && backBy !== "BODY", `Shift+Tab leaves the game for a page control within two presses (${backBy})`);
     const tap = await page.evaluate(`(() => { const b = ${q(" iframe")}.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * 0.55]; })()`);
     await page.click(tap[0], tap[1]);
     await page.waitFor(`window.__inActionGame.moves > 0`, 15000);
@@ -1172,6 +1191,74 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     for (const name of ["press", "move", "pass", "ask", "paper", "slide"]) assert.ok(stats.cued[name] > 0, `the walk named ${name} (${JSON.stringify(stats.cued)})`);
     await page.close();
   });
+
+  // Review N1 and N2: an error in a frame or in building a scene, and a fallback with the player open.
+  {
+    // Before the page's scripts: a switch that makes the browser's 2D canvases fail (Safari, past its cap
+    // on a tab's canvas memory, returns null from getContext("2d")), one that makes a new canvas throw,
+    // and a list of every canvas the page drew on in 2D.
+    const breaks = `(() => {
+      window.__break = "";
+      window.__canvases2d = [];
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+        if (kind === "2d" && window.__break === "2d") return null;
+        const c = getContext.call(this, kind, ...rest);
+        if (kind === "2d" && c) window.__canvases2d.push(new WeakRef(this));
+        return c;
+      };
+      const createElement = Document.prototype.createElement;
+      Document.prototype.createElement = function (name, ...rest) {
+        if (window.__break === "canvas" && String(name).toLowerCase() === "canvas") throw new Error("a canvas made to fail by the test");
+        return createElement.call(this, name, ...rest);
+      };
+    })();`;
+    const q = (selector) => `document.querySelector(${JSON.stringify(`${inActionStage}${selector}`)})`;
+    const byText = (selector, text) => `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} ${selector}`)})].find((b) => b.textContent.trim().startsWith(${JSON.stringify(text)}))`;
+    const navJs = (name) => byText('nav[aria-label="Fields"] button', name);
+    const still = `!${q(" canvas")} && !!(${enquiryJs})`;
+    const where = (page) => page.evaluate(`JSON.stringify({ ...(${q("")}?.dataset ?? {}), canvas: !!${q(" canvas")} })`);
+    // a canvas the scenes drew on, larger than a measuring canvas (300 x 150), still holding its memory
+    const held = `window.__canvases2d.map((r) => r.deref()).filter((c) => c && c.width * c.height > 300 * 150).map((c) => c.width + "x" + c.height)`;
+
+    for (const [kind, what] of [
+      ["2d", "a canvas job in a frame (getContext returns null)"],
+      ["canvas", "a scene being built (a new canvas throws)"],
+    ])
+    await t.test(`an error in ${what}: the stage drops to the still, and lets its canvases go (review N2)`, async () => {
+      const page = await browser.newPage({ width: 1440, height: 900 });
+      await page.send("Page.addScriptToEvaluateOnNewDocument", { source: breaks });
+      await page.goto(url);
+      await page.waitFor(`!!${q("[data-ready]")}`, 60000);
+      assert.ok((await page.evaluate("window.__canvases2d.length")) > 0, "the menu drew its canvases");
+      await page.evaluate(`window.__break = ${JSON.stringify(kind)}`);
+      // Fire: opening the field builds its scenes
+      await page.evaluate(`(${navJs("Fire")}).click()`);
+      await page.waitFor(still, 30000).catch(() => {});
+      assert.ok(await page.evaluate(still), `${what}: the stage drops to the still, never a frozen stage (${await where(page)})`);
+      assert.deepEqual(await page.evaluate(held), [], `${what}: every canvas the stage drew is set to 0 x 0`);
+      await page.close();
+    });
+
+    await t.test("the player open on a field's film, then reduced motion: the still; the player closes and nothing stays inert (review N1)", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(url);
+    await page.waitFor(`!!${q("[data-ready]")}`, 60000);
+    await page.evaluate(`(${navJs("Fire")}).click()`);
+    await page.waitFor(`${q("")}.dataset.field === "2"`, 30000);
+    const film = byText('[role="group"] button', "Watch one fire services job");
+    await page.waitFor(`!!(${film})`, 30000);
+    await page.evaluate(`(${film}).click()`);
+    await page.waitFor(`!!document.querySelector('[role="dialog"]')`, 10000);
+    assert.ok((await page.evaluate(`document.querySelectorAll("[inert]").length`)) > 0, "the player makes the page inert while it is open");
+    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await page.waitFor(still, 30000).catch(() => {});
+    assert.ok(await page.evaluate(still), `reduced motion: the still (${await where(page)})`);
+    assert.equal(await page.evaluate(`!!document.querySelector('[role="dialog"]')`), false, "the player is closed");
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll("[inert]")].map((e) => e.tagName + "." + e.className)`), [], "nothing stays inert");
+    await page.close();
+    });
+  }
 
   await t.test("the sound at 1440x900: the switch; on, the six files once and the walk's sounds; a reload plays nothing before a press; nothing while a player is open", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
@@ -1273,6 +1360,55 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     assert.ok((await plays()).press >= 1, `the first press plays (${JSON.stringify(await plays())})`);
     await page.close();
   });
+
+  {
+    const q = (selector) => `document.querySelector(${JSON.stringify(`${inActionStage}${selector}`)})`;
+    const switchJs = q(' button[aria-label="Sound"]');
+    const navJs = (name) => `[...document.querySelectorAll(${JSON.stringify(`${inActionStage} nav[aria-label="Fields"] button`)})].find((b) => b.textContent.trim().startsWith(${JSON.stringify(name)}))`;
+    const switchAt = (page) => page.evaluate(`(() => { const r = ${switchJs}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+
+  await t.test("the sound turned off at once, with on remembered: the early fetch does not come (review N4)", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    // "on" remembered (the page's own key, set by the switch), then turned off at once
+    await page.goto(url);
+    await page.waitFor(`!!${q("[data-ready]")}`, 60000);
+    const box = await switchAt(page);
+    if ((await page.evaluate(`${switchJs}.getAttribute("aria-pressed")`)) !== "true") await page.click(box.x, box.y);
+    await page.waitFor(`${switchJs}.getAttribute("aria-pressed") === "true"`, 5000);
+
+    // "on" remembered, then turned off at once: the early fetch (1.5 s after the page) does not come
+    // (review N4)
+    await page.goto(url);
+    await page.waitFor(`${switchJs}?.getAttribute("aria-pressed") === "true"`, 60000);
+    await page.click(box.x, box.y);
+    await page.waitFor(`${switchJs}.getAttribute("aria-pressed") === "false"`, 5000);
+    await new Promise((r) => setTimeout(r, 3000));
+    assert.deepEqual(await page.evaluate(soundFetched), [], "turned off before the early fetch: no sound file");
+    await page.close();
+  });
+
+  await t.test("a failed sound fetch (offline for a moment) is tried again on the next press (review N5)", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(url);
+    await page.waitFor(`!!${q("[data-ready]")}`, 60000);
+    const box = await switchAt(page);
+    if ((await page.evaluate(`${switchJs}.getAttribute("aria-pressed")`)) === "true") await page.click(box.x, box.y);
+    await page.waitFor(`${switchJs}.getAttribute("aria-pressed") === "false"`, 5000);
+    await page.send("Network.setBlockedURLs", { urls: ["*/in-action/sound/*"] });
+    await page.click(box.x, box.y);
+    await page.waitFor(`${switchJs}.getAttribute("aria-pressed") === "true"`, 5000);
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(await page.evaluate("window.__inActionSound.fetched"), 0, "blocked: nothing arrived");
+    await page.send("Network.setBlockedURLs", { urls: [] });
+    await page.evaluate(`(${navJs("Fire")}).focus()`);
+    await page.press("Enter");
+    await page.waitFor(`window.__inActionSound.fetched === 6`, 15000).catch(() => {});
+    assert.equal(await page.evaluate("window.__inActionSound.fetched"), 6, "the next press fetched the six files");
+    // the switch left off for the steps after this one
+    await page.click(box.x, box.y);
+    await page.close();
+  });
+  }
 });
 
 // The workflow films (lib/workflow-demo.ts): each film's page at /workflow/<slug>, and /workflow, the list
