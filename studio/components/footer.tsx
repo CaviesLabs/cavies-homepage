@@ -48,6 +48,7 @@ export function Footer() {
             <Link href={businessWebsitesHref}>Websites</Link>
             <Link href="/playable-ads">Playable ads</Link>
             <Link href="/work">Work</Link>
+            <Link href="/in-action">In action</Link>
             <Link href="/#games">Games</Link>
             <Link href="/#pricing">Plans</Link>
             <Link href="/privacy">Privacy</Link>

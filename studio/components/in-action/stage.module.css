@@ -1,0 +1,1379 @@
+/* The /in-action stage: the whole screen, dark, edge to edge. The page scrolls on past it. */
+.stage {
+  --stage-ink: #060507;
+  --stage-text: #f4ecdf;
+  --stage-muted: rgba(244, 236, 223, 0.62);
+  --amber: #ffcf96;
+  --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+  --side: clamp(16px, 3.2vw, 48px);
+  position: relative;
+  height: 100svh;
+  min-height: 540px;
+  overflow: hidden;
+  background: var(--stage-ink);
+  color: var(--stage-text);
+  touch-action: pan-y;
+  isolation: isolate;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.canvas canvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 1200ms ease;
+}
+.stage[data-ready] .canvas canvas {
+  opacity: 1;
+}
+.live {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.live > * {
+  pointer-events: auto;
+}
+.noscript {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  place-items: center;
+}
+
+/* a dark band at the top of the stage: the navbar, the mark and the tag never sit on light */
+.band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 112px;
+  background: linear-gradient(180deg, rgba(6, 5, 7, 0.94) 0%, rgba(6, 5, 7, 0.86) 55%, rgba(6, 5, 7, 0) 100%);
+  pointer-events: none;
+}
+.live > .band {
+  pointer-events: none;
+}
+
+/* the mark and the step, top left, in small mono type */
+.chrome {
+  position: absolute;
+  top: clamp(16px, 3.4vh, 32px);
+  left: var(--side);
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  /* above the opening and end cards, so the mark takes a click there too */
+  z-index: 2;
+  pointer-events: none;
+}
+.mark {
+  display: block;
+  flex-shrink: 0;
+  margin: -8px;
+  padding: 8px;
+  border-radius: 10px;
+  pointer-events: auto;
+  opacity: 0.92;
+}
+.mark:hover {
+  opacity: 1;
+}
+.mark img {
+  display: block;
+  width: 32px;
+  height: auto;
+}
+.tag {
+  display: grid;
+  gap: 4px;
+  /* a long tag wraps, clear of the menu's band */
+  max-width: 240px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stage-muted);
+}
+.tagStep {
+  color: var(--stage-text);
+}
+.tagStep b {
+  font-weight: 700;
+  color: var(--lime);
+  margin-right: 0.4em;
+}
+
+/* the navbar: the page's menu, a row on its own dark band across the top of the stage, the current
+   field marked in lime. It scrolls sideways when it does not fit (on a phone), with the current field
+   kept in view. */
+.fieldNav {
+  position: absolute;
+  z-index: 3;
+  top: calc(clamp(16px, 3.4vh, 32px) - 14px);
+  /* the sound's switch has the corner */
+  right: calc(var(--side) + 56px);
+  max-width: calc(100% - 2 * var(--side) - 270px - 56px);
+}
+/* the sound's switch: top right at every size, level with the navbar's row, a round press of its own.
+   Off, a struck speaker; on, a speaker in lime in a lime outline, as the current field is. */
+.sound {
+  position: absolute;
+  z-index: 3;
+  top: calc(clamp(16px, 3.4vh, 32px) - 10px);
+  right: var(--side);
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgba(244, 236, 223, 0.16);
+  border-radius: 50%;
+  background: rgba(6, 5, 7, 0.78);
+  color: rgba(244, 236, 223, 0.82);
+  transition:
+    color 200ms ease,
+    border-color 200ms ease;
+}
+.sound:hover {
+  color: var(--stage-text);
+  border-color: rgba(244, 236, 223, 0.4);
+}
+.sound[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: rgba(220, 245, 155, 0.7);
+  background: rgba(24, 28, 16, 0.9);
+}
+.fieldRow {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border: 1px solid rgba(244, 236, 223, 0.16);
+  border-radius: 999px;
+  background: rgba(6, 5, 7, 0.78);
+}
+.fieldRow::-webkit-scrollbar {
+  display: none;
+}
+.fieldItem {
+  position: relative;
+  min-height: 44px;
+  /* 6 px a side and 12 px letters: twelve fields in one row at 1440, clear of the scene's tag and of the
+     sound's switch (a phone keeps 13 px, and its row scrolls) */
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(244, 236, 223, 0.82);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+  transition: color 200ms ease;
+}
+.fieldItem:hover {
+  color: var(--stage-text);
+}
+.fieldItem[aria-current] {
+  color: var(--lime);
+  background: rgba(220, 245, 155, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(220, 245, 155, 0.7);
+}
+.fieldItem:focus-visible {
+  outline-offset: -3px;
+}
+/* in the row (it clips what overflows it) the focus ring sits inside the item, whole; the stage's rule for
+   every other control puts it 4 px outside, where the row cut it to an arc */
+.stage:not([data-menu]) .fieldRow .fieldItem:focus-visible {
+  outline-offset: -3px;
+}
+.fieldBreak {
+  display: none;
+}
+/* the first frame: one group on the centre line, under the plan: the words, then every field a
+   press, in two groups (the drawing fields, then the other kinds of work), whole inside the frame */
+.stage {
+  --menu-foot: clamp(20px, 3.6vh, 56px);
+}
+.stage[data-menu] .fieldNav {
+  top: auto;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--menu-foot);
+  width: min(1180px, calc(100% - 2 * var(--side)));
+  max-width: none;
+}
+.stage[data-menu] .fieldRow {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.stage[data-menu] .fieldBreak {
+  display: block;
+  flex-basis: 100%;
+  height: 4px;
+}
+.stage[data-menu] .fieldItem {
+  min-height: 54px;
+  padding: 0 24px;
+  border: 1.5px solid rgba(220, 245, 155, 0.8);
+  border-radius: 999px;
+  background: rgba(6, 5, 7, 0.78);
+  color: var(--stage-text);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: none;
+  transition:
+    background 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease,
+    color 200ms ease;
+}
+/* the field whose markups the plan shows now */
+.stage[data-menu] .fieldItem[data-glow] {
+  border-color: var(--lime);
+  background: rgba(30, 36, 14, 0.92);
+  color: var(--lime);
+  box-shadow:
+    0 0 0 1px rgba(220, 245, 155, 0.5),
+    0 0 26px rgba(220, 245, 155, 0.32);
+}
+.stage[data-menu] .fieldItem:hover {
+  background: var(--lime);
+  color: var(--ink);
+}
+.stage[data-menu] .words {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--menu-foot) + var(--nav-h, 128px) + 26px);
+  width: min(1100px, calc(100% - 2 * var(--side)));
+  text-align: center;
+}
+.stage[data-menu] .small,
+.stage[data-menu] .menuNote {
+  margin-left: auto;
+  margin-right: auto;
+}
+/* a dark fall-off from the words down to the foot, across the frame: nothing of the plan sits under
+   the words or the presses */
+.stage[data-menu] .words[data-shown]::before {
+  inset: -80px calc(50% - 50vw) calc(-1 * (var(--menu-foot) + var(--nav-h, 128px) + 40px));
+  background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.88) 72px, rgba(6, 5, 7, 0.94) 100%);
+}
+/* a field picked, on a wide screen: its markups and pane hold the middle, the words under them on the
+   same centre line */
+@media (min-aspect-ratio: 9/10) {
+  .stage[data-pick] .words {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: var(--menu-foot);
+    width: min(1000px, calc(100% - 2 * var(--side)));
+    text-align: center;
+  }
+  .stage[data-pick] .small,
+  .stage[data-pick] .message {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .stage[data-pick] .examples {
+    justify-content: center;
+  }
+  .stage[data-pick] .words[data-shown]::before {
+    inset: -56px calc(50% - 50vw) calc(-1 * var(--menu-foot) - 20px);
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.84) 52px, rgba(6, 5, 7, 0.9) 100%);
+  }
+}
+
+/* the words: one big serif line bottom left, one small line under it */
+.words {
+  position: absolute;
+  left: var(--side);
+  bottom: 104px;
+  width: min(760px, 54vw);
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+/* darkness behind the words, so they never sit on light */
+.words[data-shown]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -90px -140px -110px calc(-1 * var(--side) - 40px);
+  background: radial-gradient(closest-side at 42% 58%, rgba(6, 5, 7, 0.72), rgba(6, 5, 7, 0.4) 60%, rgba(6, 5, 7, 0));
+  pointer-events: none;
+}
+/* a paper brought close: the words step aside */
+.stage[data-close] .words {
+  opacity: 0;
+}
+.big {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(30px, 3.9vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: var(--stage-text);
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(6px);
+  transition:
+    opacity 700ms ease,
+    transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    filter 700ms ease;
+}
+.big em {
+  font-style: italic;
+  color: var(--lime);
+}
+.small {
+  margin-top: 14px;
+  max-width: 560px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--stage-muted);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transition: opacity 700ms ease 250ms;
+}
+.small[data-quiet] {
+  display: none;
+}
+/* the words come in once the flight has landed, and leave while the camera moves */
+.stage[data-settled="true"] .big {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.stage[data-settled="true"] .small {
+  opacity: 1;
+}
+/* the made-up line, at the menu before a field is picked */
+.menuNote {
+  margin-top: 10px;
+  /* one line on a laptop, so the words keep their height and the plan its accepted framing */
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--stage-muted);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transition: opacity 700ms ease 400ms;
+}
+.stage[data-settled="true"] .menuNote {
+  opacity: 1;
+}
+/* a field's examples: a press for each, with its line */
+/* one column as wide as the widest press, so the presses share one width and their arrows line up */
+.examples {
+  display: grid;
+  grid-template-columns: max-content;
+  max-width: 100%;
+  justify-items: stretch;
+  gap: 8px;
+  margin-top: 18px;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 600ms ease 300ms;
+}
+.stage[data-settled="true"] .examples {
+  opacity: 1;
+}
+.example {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 18px 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 245, 155, 0.55);
+  background: rgba(6, 5, 7, 0.6);
+  color: var(--stage-text);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: left;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+.example svg {
+  flex-shrink: 0;
+  color: var(--lime);
+}
+.example:hover {
+  background: var(--lime);
+  color: var(--ink);
+}
+.example:hover svg {
+  color: var(--ink);
+}
+.message {
+  max-width: 560px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--lime);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+.message:not(:empty) {
+  margin-top: 14px;
+}
+.message[data-tone="stopped"] {
+  color: #ff9fb0;
+}
+
+/* a scene's own control under its words: a slider (calc) or a row of choices (layout, lab) */
+.rangeRow,
+.question {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  max-width: 560px;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 600ms ease 300ms;
+}
+.stage[data-settled="true"] .rangeRow,
+.stage[data-settled="true"] .question {
+  opacity: 1;
+}
+.rangeLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--stage-text);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+.rangeLabel b {
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+.range {
+  width: min(100%, 420px);
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+.qTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--stage-text);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+.qBody {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--stage-muted);
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.8);
+}
+.qRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  pointer-events: auto;
+}
+.question .qRow {
+  margin-top: 4px;
+}
+.qButton {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 8px 20px;
+  border-radius: 24px;
+  border: 1px solid rgba(220, 245, 155, 0.55);
+  background: rgba(6, 5, 7, 0.6);
+  color: var(--stage-text);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: left;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+.qButton span {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--stage-muted);
+}
+.qButton:hover,
+.qButton[aria-pressed="true"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+.qButton:hover span,
+.qButton[aria-pressed="true"] span {
+  color: var(--ink);
+}
+/* the 3D's own drag surface (calc): it rides on your wall, as a press rides on its pane */
+.drag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 12px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ew-resize;
+  will-change: transform;
+}
+.drag[hidden] {
+  display: none;
+}
+.drag:hover {
+  outline: 2px solid rgba(220, 245, 155, 0.45);
+  outline-offset: 2px;
+}
+
+/* the opening and end cards: full screen, the scene behind, big serif */
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 96px var(--side) 72px calc(var(--side) + 4vw);
+  background: linear-gradient(90deg, rgba(6, 5, 7, 0.82) 0%, rgba(6, 5, 7, 0.55) 45%, rgba(6, 5, 7, 0.1) 100%);
+  animation: rise 900ms ease both;
+}
+.card[data-kind="end"] {
+  align-items: center;
+  text-align: center;
+  padding-left: var(--side);
+  background: radial-gradient(70% 60% at 50% 50%, rgba(6, 5, 7, 0.75) 0%, rgba(6, 5, 7, 0.35) 70%, rgba(6, 5, 7, 0.1) 100%);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--stage-muted);
+}
+.cardLine {
+  margin-top: 18px;
+  max-width: 15em;
+  font-family: var(--serif);
+  font-size: clamp(42px, 6.2vw, 92px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.6);
+}
+.card[data-kind="end"] .cardLine {
+  max-width: 11em;
+}
+.cardLine em {
+  font-style: italic;
+  color: var(--lime);
+}
+.rule {
+  display: block;
+  width: min(420px, 70%);
+  height: 1px;
+  margin: 28px 0 22px;
+  background: linear-gradient(90deg, var(--lime) 0%, var(--lime) 40%, rgba(244, 236, 223, 0.2) 40%);
+}
+.cardHow {
+  max-width: 460px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--stage-text);
+}
+.cardTool,
+.cardNote {
+  max-width: 460px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--stage-muted);
+}
+.card[data-kind="end"] .cardNote {
+  margin-top: 28px;
+}
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+.card > .primary {
+  align-self: flex-start;
+  margin-top: 28px;
+}
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 16px;
+  border: 0;
+}
+.primary {
+  background: var(--lime);
+  color: var(--ink);
+  box-shadow: 0 0 32px rgba(220, 245, 155, 0.28);
+}
+.primary:hover {
+  background: #e8fbb6;
+}
+.ghost {
+  background: transparent;
+  color: var(--stage-text);
+  border: 1px solid rgba(244, 236, 223, 0.35);
+}
+.stage :focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 4px;
+}
+
+/* the presses that ride on the panes */
+.presses {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.press {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  pointer-events: auto;
+  will-change: transform;
+}
+.press[hidden] {
+  display: none;
+}
+.press[data-front] {
+  /* the pane forward's press lies over any pane swinging away past it */
+  z-index: 5000 !important;
+}
+.press:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 4px;
+}
+.press:not([data-front]):hover {
+  outline: 2px solid rgba(244, 236, 223, 0.4);
+  outline-offset: 2px;
+}
+
+/* the papers made at Out: a press brings one close, a second press or Escape puts it back */
+.paper {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  pointer-events: auto;
+  will-change: transform;
+  cursor: zoom-in;
+}
+.paper[hidden] {
+  display: none;
+}
+.paper[data-close] {
+  cursor: zoom-out;
+}
+.paper:hover {
+  outline: 2px solid rgba(244, 236, 223, 0.4);
+  outline-offset: 3px;
+}
+.paper:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 4px;
+}
+.chip {
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(6, 5, 7, 0.8);
+  color: var(--stage-text);
+  border: 1px solid rgba(244, 236, 223, 0.4);
+}
+.paper[data-close] .chip {
+  background: var(--lime);
+  color: var(--ink);
+  border-color: transparent;
+}
+.pill {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 70%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 128px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 16px;
+  white-space: nowrap;
+  transition:
+    background 160ms ease,
+    opacity 200ms ease,
+    transform 160ms ease;
+}
+/* the pill is visibly not ready until its pane has arrived at the front (a press then waits and lands) */
+.presses:not([data-forward="0"]) .press[data-i="0"] .pill,
+.presses:not([data-forward="1"]) .press[data-i="1"] .pill,
+.presses:not([data-forward="2"]) .press[data-i="2"] .pill,
+.presses:not([data-forward="3"]) .press[data-i="3"] .pill {
+  /* dim while its pane comes, but its word still reads */
+  opacity: 0.6;
+  animation: none;
+}
+.press[data-kind="approve"] .pill {
+  background: var(--lime);
+  color: var(--ink);
+  box-shadow: 0 0 36px rgba(220, 245, 155, 0.45);
+  animation: nudge 2.4s ease-in-out infinite;
+}
+.press[data-kind="approved"] .pill {
+  background: rgba(6, 5, 7, 0.75);
+  color: var(--lime);
+  border: 1px solid var(--lime);
+}
+.press[data-kind="approved"] .pill::before {
+  content: "";
+  width: 12px;
+  height: 7px;
+  margin-right: 8px;
+  border-left: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: translateY(-2px) rotate(-45deg);
+}
+.press[data-kind="stopped"] .pill {
+  background: var(--wine);
+  color: #fff;
+  border: 1px solid #b0566b;
+  box-shadow: 0 0 30px rgba(176, 60, 85, 0.45);
+}
+.press:active .pill {
+  transform: translate(-50%, 70%) scale(0.96);
+}
+@keyframes nudge {
+  0%,
+  100% {
+    box-shadow:
+      0 0 36px rgba(220, 245, 155, 0.45),
+      0 0 0 0 rgba(220, 245, 155, 0.5);
+  }
+  50% {
+    box-shadow:
+      0 0 36px rgba(220, 245, 155, 0.45),
+      0 0 0 12px rgba(220, 245, 155, 0);
+  }
+}
+
+/* the recording's button, top right at Out, under the navbar */
+.watch {
+  position: absolute;
+  /* under the step's name, on the left: the papers and their chips are on the right */
+  top: calc(clamp(14px, 3.2vh, 30px) + 52px);
+  left: var(--side);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(6, 5, 7, 0.55);
+  color: var(--stage-text);
+  border: 1px solid rgba(244, 236, 223, 0.35);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: fadeIn 500ms ease 1.6s both;
+}
+.watch:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* back bottom left, the ticks at the foot, one round next button bottom right */
+.controls {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  bottom: clamp(16px, 3.4vh, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+.controls > * {
+  pointer-events: auto;
+}
+.back {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-left: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--stage-muted);
+}
+.back:hover {
+  color: var(--stage-text);
+}
+.next {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--stage-text);
+}
+.nextLabel {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  /* it shows at full strength at once and slides in: a half-faded label read poorly over a lit scene */
+  opacity: 0;
+  transform: translateX(6px);
+  transition: transform 400ms ease;
+}
+.nextRound {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 236, 223, 0.45);
+  transition:
+    background 400ms ease,
+    color 400ms ease,
+    border-color 400ms ease,
+    box-shadow 400ms ease;
+}
+.next:hover .nextRound {
+  border-color: var(--stage-text);
+}
+/* when the step has landed and nothing holds it, Next asks to be pressed */
+.stage[data-settled="true"] .next:not([aria-disabled="true"]) .nextRound {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--ink);
+  box-shadow: 0 0 28px rgba(220, 245, 155, 0.35);
+}
+.stage[data-settled="true"] .next:not([aria-disabled="true"]) .nextLabel {
+  opacity: 1;
+  transform: none;
+}
+.next[aria-disabled="true"] .nextRound {
+  opacity: 0.4;
+}
+.navSpace {
+  width: 52px;
+}
+.nav {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 236, 223, 0.4);
+  background: rgba(6, 5, 7, 0.6);
+  color: var(--stage-text);
+}
+.ticks {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ticks li {
+  width: 1px;
+  height: 7px;
+  background: rgba(244, 236, 223, 0.35);
+  transition:
+    background 300ms ease,
+    height 300ms ease;
+}
+.ticks li[data-state="done"] {
+  background: rgba(244, 236, 223, 0.7);
+}
+/* a gap between one scene's ticks and the next's */
+.ticks li[data-gap] {
+  width: 6px;
+  background: none;
+}
+.ticks li[data-state="now"] {
+  width: 2px;
+  height: 14px;
+  background: var(--lime);
+}
+
+/* the recording */
+.recording {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  /* opaque: no page text may read behind the player's own (the layout check's rule p) */
+  background: #060507;
+  animation: fadeIn 250ms ease both;
+}
+.recPanel {
+  width: min(1100px, 100%);
+}
+.recHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100svh - 200px);
+  object-fit: contain;
+  border-radius: 12px;
+  background: #000;
+}
+.recLabel {
+  margin-top: 12px;
+  min-height: 1.5em;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* the field's film: its press beside the examples, and the credit and the page under the player */
+.filmPress {
+  justify-content: flex-start;
+  border-color: rgba(220, 245, 155, 0.35);
+}
+.filmPress svg {
+  order: -1;
+}
+.filmCredit {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--stage-muted);
+}
+.filmCredit a {
+  color: var(--stage-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.filmCredit a:hover {
+  color: var(--lime);
+}
+.stillFilm {
+  color: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* reduced motion, no WebGL, no JavaScript */
+.still {
+  /* the made-up line is held at the foot of the screen while a still is in view (sticky needs this) */
+  overflow: visible;
+  display: grid;
+  place-items: center;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 40px 16px 48px;
+}
+.stillView {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  width: min(1100px, 100%);
+  text-align: center;
+}
+.stillMark {
+  justify-self: start;
+}
+.stillMark img {
+  display: block;
+  width: 32px;
+  height: auto;
+}
+.stillView picture,
+.stillView img {
+  width: 100%;
+  border-radius: 14px;
+}
+.stillView img {
+  height: auto;
+}
+.stillView .stillMark img {
+  width: 32px;
+  border-radius: 0;
+}
+.stillLine {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(28px, 3.4vw, 46px);
+  letter-spacing: -0.01em;
+}
+.stillHint {
+  color: var(--stage-muted);
+}
+.stillField {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid rgba(244, 236, 223, 0.16);
+}
+.stillName {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.stillField .stillHint {
+  max-width: 640px;
+}
+.stillSteps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 1.4em;
+  max-width: 640px;
+  justify-self: center;
+  text-align: left;
+  color: var(--stage-muted);
+  font-size: 14px;
+}
+.note {
+  font-size: 12px;
+  color: var(--stage-muted);
+}
+.stillView .note {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  justify-self: stretch;
+  padding: 10px 0;
+  background: var(--stage-ink);
+}
+
+@media (max-width: 700px) {
+  .stage.still {
+    height: auto;
+  }
+  .words {
+    width: auto;
+    right: var(--side);
+    bottom: 86px;
+  }
+  /* a field picked: no Back or Next under the words, so its examples sit near the foot and the field's
+     pane above has the room */
+  .stage[data-pick] .words {
+    bottom: 22px;
+  }
+  .small,
+  .message {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .card {
+    justify-content: flex-end;
+    padding: 96px var(--side) 56px;
+    background: linear-gradient(0deg, rgba(6, 5, 7, 0.9) 0%, rgba(6, 5, 7, 0.6) 55%, rgba(6, 5, 7, 0.15) 100%);
+  }
+  .card[data-kind="end"] {
+    justify-content: center;
+  }
+  .rule {
+    margin: 20px 0 16px;
+  }
+  .cardHow {
+    font-size: 15px;
+  }
+  .card > .primary {
+    margin-top: 22px;
+  }
+  .ticks {
+    gap: 7px;
+  }
+  .pill {
+    min-width: 112px;
+    font-size: 15px;
+  }
+  /* on a phone the navbar takes the top row beside the mark, and the step and tag sit under them */
+  .chrome {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tag {
+    max-width: none;
+  }
+  .fieldNav {
+    top: calc(clamp(16px, 3.4vh, 32px) - 12px);
+    left: calc(var(--side) + 40px);
+    right: 60px;
+    max-width: none;
+  }
+  .sound {
+    top: calc(clamp(16px, 3.4vh, 32px) - 9px);
+    right: 8px;
+  }
+  .fieldItem {
+    padding: 0 12px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+  }
+  /* solid behind the menu row and the step and tag under it: nothing of the scene shows behind
+     them; it fades out under the tag */
+  .band {
+    height: 160px;
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0.97) 0%, rgba(6, 5, 7, 0.97) 70%, rgba(6, 5, 7, 0) 100%);
+  }
+  /* the row scrolls: the next field is cut by the edge, under a fade, at either end that has more */
+  .fieldRow {
+    padding: 3px 16px 3px 3px;
+    --fade-l: 0px;
+    --fade-r: 0px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  }
+  .fieldRow[data-left="true"] {
+    --fade-l: 40px;
+  }
+  .fieldRow[data-right="true"] {
+    --fade-r: 56px;
+  }
+  .stage {
+    --menu-foot: 18px;
+  }
+  .stage[data-menu] .fieldNav {
+    left: 50%;
+    right: auto;
+  }
+  /* twelve presses take six rows here: a little shorter and closer, so the plan keeps its room */
+  .stage[data-menu] .fieldRow {
+    gap: 6px;
+  }
+  .stage[data-menu] .fieldBreak {
+    height: 2px;
+  }
+  .stage[data-menu] .fieldItem {
+    min-height: 48px;
+    padding: 0 16px;
+  }
+  .stage[data-menu] .words {
+    bottom: calc(var(--menu-foot) + var(--nav-h, 300px) + 18px);
+  }
+  .stage[data-menu] .big {
+    font-size: 30px;
+  }
+  /* the first frame: the tag beside the mark, so the plan has the room under them, and the band
+     only as deep as they are */
+  .stage[data-menu] .chrome {
+    flex-direction: row;
+    align-items: center;
+  }
+  .stage[data-menu] .band {
+    height: 96px;
+  }
+  .stage[data-menu] .words[data-shown]::before {
+    top: -36px;
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.88) 34px, rgba(6, 5, 7, 0.94) 100%);
+  }
+  .examples {
+    margin-top: 12px;
+    gap: 6px;
+    /* Fire has six presses: at 390 x 844 four show whole, clear of the fade, and only the top edge of the
+       fifth shows under it (its words stay below the box's edge: a taller list made the field's pane above
+       too small to read, and a fade over a press's words read under 4.5 to 1). The list scrolls in its own
+       box, with a fade at the end that has more (data-more, data-above). */
+    max-height: min(209px, 34vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* the one column as wide as the widest press, but never wider than the list: a line too long for the
+       phone (Fire's second film) wraps inside its press, so no press is wider than the screen */
+    grid-template-columns: minmax(0, max-content);
+    /* no scroll thumb: it was drawn over the presses' round ends; the fades say the list scrolls */
+    scrollbar-width: none;
+  }
+  .examples::-webkit-scrollbar {
+    display: none;
+  }
+  /* a field picked: the plan's lines dim behind the words (a faint line read 2.4 to 1 behind "plan.") */
+  .stage[data-pick] .words[data-shown]::before {
+    top: -14px;
+    background: linear-gradient(180deg, rgba(6, 5, 7, 0) 0, rgba(6, 5, 7, 0.86) 28px, rgba(6, 5, 7, 0.9) 100%);
+  }
+  .examples[data-more="true"] {
+    padding-bottom: 22px;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 24px), transparent);
+  }
+  .examples[data-above="true"] {
+    mask-image: linear-gradient(180deg, transparent, #000 24px);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px);
+  }
+  .examples[data-above="true"][data-more="true"] {
+    mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  }
+  .example {
+    font-size: 14px;
+    min-height: 44px;
+  }
+  /* on a phone, top right on two short lines, clear of the step's name and of the papers below */
+  .watch {
+    top: 72px;
+    left: auto;
+    right: var(--side);
+    max-width: 128px;
+    padding: 4px 12px;
+    font-size: 10px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  /* the papers are small here: the chips sit further out from their corners, and the cover's on its
+     left corner, clear of the table beside it */
+  .chip {
+    right: -18px;
+    top: -18px;
+  }
+  .paper[data-paper="0"] .chip {
+    right: auto;
+    left: -18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .watch,
+  .recording {
+    animation: none;
+  }
+  .press[data-kind="approve"] .pill {
+    animation: none;
+  }
+}
+
+/* the live game in the playable ads scene: a frame of its own over the phone's screen */
+.game {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #05040a;
+  pointer-events: auto;
+  will-change: transform;
+}
+.game[hidden] {
+  display: none;
+}
+.gameFrame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #05040a;
+}
+.gameFrame:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: -3px;
+}
+/* under the words, for anyone who cannot play: goes on without a move */
+/* A step's own small press under the small line: "Go on without playing", or a link at Out */
+.skip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(244, 236, 223, 0.35);
+  border-radius: 999px;
+  background: rgba(6, 5, 7, 0.6);
+  color: var(--stage-text);
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+.skip:hover {
+  border-color: rgba(244, 236, 223, 0.7);
+}

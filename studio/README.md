@@ -22,6 +22,7 @@ npm run test:enquiry
 npm run test:scope
 npm run test:workerd
 npm run test:content
+npm run test:in-action
 npm run test:workflow
 ```
 
@@ -41,6 +42,7 @@ For production HTTP/SEO smoke checks, run `npm run build:cf`, then `npx wrangler
 - In-page anchors scroll smoothly (`data-scroll-behavior="smooth"` on `<html>`), and reduced motion restores instant jumps.
 - `app/services/business-websites/page.tsx` explains business website builds, improvements, and ongoing support, with Beigman Engineering as relevant project context.
 - `app/playable-ads/page.tsx` is the Playable ads page (`/playable-ads`): three demo ads in CSS phone frames (`components/playable-demos.tsx`), the five networks, how it works, and the enquiry form with the service set to Playable ads. `lib/playable-ads.ts` owns the demos, the networks list and the paths. No prices or performance claims go on it (the plan is `studio-os/growth/playable-ads/PLAN.md`). See "Playable ads demos" below.
+- `app/in-action/page.tsx` is the live 3D showcase (`/in-action`), public since 10 Dec 2026: indexable, in the sitemap, linked from the menu and the footer as "In action". Its scenes and shell are in `components/in-action/`, its words and made-up data in the folder `lib/in-action/`, the recording and stills in `public/in-action/`. See `docs/in-action.md`.
 - `app/workflow/workflow-film-page.tsx` is the workflow demo film's page, for links in emails: a heading, the film in a native player (no autoplay, `preload="metadata"`), the music credit under it, the chapters as text and a link to `/contact`. It is served at `/workflow/fire` (`app/workflow/fire/page.tsx`) and, for now, at `/workflow` (`app/workflow/page.tsx`), which later becomes the list of examples; both give `/workflow/fire` as canonical. Both are noindex, out of the sitemap and in no navigation until Meow decides where they are linked from. No product is named in the page's words. `lib/workflow-demo.ts` owns the addresses, the film paths, the music credit and the chapters. The film, poster and social picture are `public/showcase/workflow-demo-fire.mp4`, `workflow-demo-fire-poster.webp` and `workflow-demo-fire-og.jpg` (1920x1080, the film under 25 MiB); a new cut gets new file names, so no cached old cut is served.
 - `app/contact/page.tsx` and `components/enquiry-form.tsx` provide direct enquiry delivery when fully configured, with an email-draft fallback when unavailable. `worker/` validates requests, verifies Turnstile, reserves a durable send allowance, and sends the notification through the Worker's Cloudflare Email Sending binding (`EMAIL`), which may only send from contact@cavies.studio to tin@cavies.studio.
 - `app/globals.css` owns the responsive visual system.

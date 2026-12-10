@@ -68,7 +68,8 @@ SDIR = os.path.dirname(STATE)
 st = json.load(open(STATE))
 # fur r7 (the teal's straight lower edge while it hops in done, r6's note): done's camera is low, so the fur's flat
 # underside (cavy_lib's floor clamp) showed in every hop; done is rendered without the clamp
-if st.get('shot') == 'done': cavy_lib.configure(floor=-1.0)
+# r9 fur (9 Dec 2026): yes and next, where the helpers cheer in hops, too
+if st.get('shot') in ('done', 'yes', 'next'): cavy_lib.configure(floor=-1.0)
 if 'frames' not in st: st = dict(frames=[st], ss=2)                              # a one-frame state sample
 frames = st['frames']; SS = int(st.get('ss', 2))
 F0 = int(arg('from', frames[0]['frame'])); F1 = int(arg('to', frames[-1]['frame'] + 1))

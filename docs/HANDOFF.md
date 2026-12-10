@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The showcase page `/in-action` is public and live: 10 December 2026
+
+- **What shipped:** PR #61 (branch `showcase/in-action`), Meow's accept on 10 Dec ("0a ... take it live"): the live 3D page `/in-action`, twelve fields and their examples on made-up data, the playable demo, the field films and the film "One press" on the end card. It is indexable, in the sitemap, and linked as "In action" from the menu and the footer. The final review's fixes (9746b99 tests first, a8d6916, 7442e33): an error in a frame or in building a scene drops the stage to the still and frees its canvases; the still closes an open player, so nothing stays inert; the sound's early fetch stops when the switch goes off, and a failed fetch is tried again. Production deploy: version and smoke check below, added after the landing.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (with `NODE_OPTIONS="--no-network-family-autoselection --dns-result-order=ipv4first"` from this PC). By hand: `/in-action` 200 with no `noindex`, linked from the home page's menu, listed in `/sitemap.xml`; `/in-action/one-press.mp4` answers a byte range with 206; `/contact` still shows the enquiry form; `/workflow` is still `noindex`. The layout check: `SITE_TEST_URL=<a local build> node --test tests/in-action-layout.test.mjs`.
+- **Not verified:** no real phone, Safari or Firefox has been tried (Fire on a real iPhone most of all, for the canvas memory). No person has watched the last changes at speed. The game frame by keyboard was tried in headless Chrome only.
+- **Open:** the planned rows in `docs/FEEDBACK.md` from the final review (N6: the lab's run can fail to load with no word on the screen; N7: round 3's held press and the phone held sideways) and from the seat (the calculator's open on a slow phone still has frames of 69 to 83 ms; the other five scenes not checked for the first-frame redraw; on a phone the lab's east EXIT label sits on the wall's line; two layout check flakes, the Acoustic plan label and the report desk's hand-back note as a press lands, each passed on a re-run). The `/workflow` pages stay unlinked and noindex by Meow's pick; this page is the way in to them. The site revamp is a plan still to be written.
+- **Decisions (mine):** review N3 (the game frame may hold the keyboard) is not real: Tab and Shift+Tab leave the frame within two presses on the game's first screen, after a move, after Escape and on its end card; the keyboard walk now checks it and nothing changed. A press on the sound switch itself no longer opens the sound (pressed to turn it off, it fetched the six files). A canvas drawn ahead is set to 0 x 0 when its texture moves to a new one. Models: Opus 5.5 built, gated, merged and deployed; no sub-agents.
+
+---
+
 ## The last /workflow review rows are closed: 9 December 2026
 
 - **What shipped:** PR #65 merged as `b810a0e` (squash, `land.py`) and deployed to production as version `3487b415-dee6-41c8-9545-a7d6a5ad589a` (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`), after `gate.py run --full` on `b810a0e` and `deploy-ok` yes. Previous version `7e8beab6-bdb8-40c0-91f2-2ffd8693967e` (the rollback target). `/workflow` now shows the office film's social picture; its card `sizes` match the layout and two columns start at 701 px; the smoke test fetches every card image size; new gate check "workflow film lengths" (`npm run test:workflow`) reads each mp4's length from its header against `seconds`. No words or page structure changed. Four #63 rows fixed in `docs/FEEDBACK.md`.
@@ -42,6 +52,17 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - **Not verified:** either film played to its end on production; playback on an iPhone or in Safari; a screen reader on the list cards.
 - **Open:** eight non-blocking review rows in `docs/FEEDBACK.md` (smoke test reads a fixed film list, `/workflow` uses the default social card, the length's spoken form, and others). The film pages do not link back to `/workflow` (not asked for).
 - **Decisions (mine):** the card length is the film's length rounded down, as the player shows it (2:50, 3:04). The list's social picture is the site default. The architectural page's lead opens with "A drawing comes in." as the film does. Models: Opus 5.5 built, merged and deployed; one `reviewer` read (Opus 5.5), nothing blocking.
+
+---
+
+## Showcase page `/in-action`: the pattern scene accepted by Meow, not merged: 9 December 2026
+
+- **What shipped:** nothing is merged or in production. On the branch `showcase/in-action` (draft PR #61, commits 5fa96b0 to 9c9f2fa) there is a new page at `/in-action`: a full-screen stage drawn live with three.js, an opening card, one scene ("A marked-up drawing becomes a report", the Emberline pilot's own steps on made-up data, with a 43 s recording of the real pilot loaded only when asked) and an end card linking to `/contact`. It is noindex, out of the sitemap and linked from nowhere. Meow accepted its look as the pattern for the page on 9 Dec: "yes, very impressive, let's go!". The earlier video page (draft PR #60, `/one-press`) was not accepted on 8 Dec and is closed.
+- **How to verify:** `https://cavies-studio-test.dev-226.workers.dev/in-action` on the test Worker; `python ~/.cavies/gate.py run` on the branch (the smoke test walks the scene by keyboard in a headless browser); `studio/docs/in-action.md` says how a scene is put together.
+- **Not verified:** a real phone or its graphics chip, Safari, Firefox, a screen reader. 60 frames a second was measured on a desktop graphics card with the CPU slowed. No agent has watched it at speed. The reviewer read the branch once at 14d536e (findings fixed in bcab652); it has not read the round 3 rewrite (7dc033d to 9c9f2fa), and must before any merge.
+- **Open:** the other scenes, built on this pattern, and Meow's wish that the drawing scene show more fields than fire openings (his words are in `studio-os/growth/showcase/page/TARGET.md`). The page is merged only when Meow accepts the whole page. Rows in `docs/FEEDBACK.md`: tilt on an iPhone, the site's stale product links, the enquiry test's local ledger that returns 429 after many gate runs in one checkout.
+- **On disk:** in the checkout `cavies-homepage-wt-film`: the workers' report `showcase/film/out/in-action-r2-report.md` (git-ignored), build output in `studio/.next` and `studio/out` (about 240 MB, reused by the next build). A dev server for that checkout runs on port 3217 (PID 25144, started by another session).
+- **Models:** Opus 5.5 workers built every pass and did the review; Sonnet 5.5 workers made the recording and the survey of the work; Fable 5.2 (the showcase seat) briefed, judged the sheets and wrote this entry.
 
 ---
 
@@ -880,36 +901,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk:** worktree `cavies-homepage-wt-ranges` with its `node_modules`, build output and the branch (local and remote) removed; scratch files from the checks deleted. Models: Sonnet 5.5 did the work; Haiku 5.5 (supervisor) and Opus 5.5 (reviewer) read the branch before the merge. Not verified: playback on a real iPhone or iPad.
 
 ---
-
-## Oddly Orderly's pages deployed: PR #50 merged and live: 28 November 2026
-
-**What shipped**
-- PR #50 merged as `0f8647a` (head `f2507b8`). Added before the merge, at the otters' director's ask: the game page carries the approved two-sentence art note under the platforms line, word for word as the press kit has it (the game's `GO-PUBLIC.md` says it goes on the studio's page for the game too); a smoke test holds it.
-- Deployed: production `ba1506dd-8ff0-42c7-bb64-3867215c4fef` at about 19:55 UTC by this PC's clock (`ENQUIRY_FORM_ENABLED=true ENQUIRY_DELIVERY_VERIFIED=yes npm run deploy:cf:production`, after `gate.py run --full` on `0f8647a`: every check `same` as the passes on `f2507b8`, whose tree it is). Previous version `b7d1d9ee-7562-4444-a888-b5ea2043bf98`. The first try failed on a network timeout before anything was published; the second went through.
-- Smoke check of https://cavies.studio: the game page, press kit, support, privacy and case study answer 200 and none says "magpie"; the eight screenshots, eighteen downloads, capsule, icon, logo, sharing image and poster (34 files) answer 200 with picture content types; the trailer answers 200 at 14,033,943 bytes; `/`, `/playable-ads`, `/contact` and `/work/emberline` answer 200; the game page and press kit carry no tester address, `cavies.xyz`, password, date or Steam link.
-
-**Open**
-- A `Range` request for the trailer answers 200, not 206 (no `Accept-Ranges`). An untouched image on the site does the same, so it is the Workers static-assets host and not the new file; the trailer is faststart, `preload="none"`, so it plays as it downloads. Not rolled back for it.
-- The case study's rendered text never names the otters (its `context` line, which is not rendered, does); only its pictures and captions show them.
-
-**How to verify**
-- The five pages above on cavies.studio; `gate.py run --full` reads `same` at `0f8647a`.
-
-**Disk:** worktree `cavies-homepage-wt-otters` with its `node_modules`, build output and branch removed after this entry; the main checkout is clean on `main`. Models: Sonnet 5.5 did the work; Haiku 5.5 and Opus 5.5 read PR #50 before the merge. Not verified: the trailer played to its end in a browser.
-
-## Oddly Orderly's pages: the two otters in the magpie's place: 27 November 2026
-
-**What shipped** (PR #50, branch `claude/oddly-orderly-otters`; open, not merged, not deployed)
-- No page says "magpie" (a smoke test now fails if one does). Game page: the store's first eight screenshots, the store's short description and the otters' line word for word. Press kit: all eighteen screenshots, logo, icon, main capsule, the art note at the final `GO-PUBLIC.md` wording. Sharing image: the end card. Case study: its cover and one gallery picture that showed the bird are accepted screenshots.
-- Trailer: the accepted 52.4 s cut re-encoded H.264 High 1080p30, two-pass 2.0 Mbps, AAC 128 kbps, 14.0 MB (under the site's 15 MB download check; 2.2 Mbps came to 15.4 MB). Poster from `thumbnail-gameplay.png`; no autoplay.
-- Support: the settings as the game has them, Start over and Clear all rosettes. Left out, not checkable in the game: "Steam achievements stay earned". Privacy: the game's `privacy_policy.txt` word for word; two words differed ("the magpie" is "the otters"); the effective date is the game's own.
-- Records: `portfolio-sources.md`, `docs/PROVENANCE.md`, README, seo notes; `site-smoke.test.mjs` names the new copy.
-
-**Open**
-- The director reads the PR, then says go; deploy follows the studio rules. The game page does not carry the AI disclosure (only the press kit does, as before). The trailer was not played to the end in a browser.
-
-**How to verify**
-- `cd studio && npm run build:cf`, `npx wrangler dev --port 3217`, `SITE_TEST_URL=http://127.0.0.1:3217 npm run test:smoke` (25 pass); phone and desktop screenshots of the five pages checked by eye.
-
-**Disk:** build output and `node_modules` removed from the worktree `cavies-homepage-wt-otters` before the handoff; the worktree stays until the PR is read.
 

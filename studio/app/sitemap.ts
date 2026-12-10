@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: absoluteUrl("/") },
     { url: absoluteUrl("/work") },
+    { url: absoluteUrl("/in-action") },
     { url: absoluteUrl("/services/business-websites") },
     { url: absoluteUrl("/playable-ads") },
     { url: absoluteUrl("/contact") },

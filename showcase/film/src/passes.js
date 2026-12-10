@@ -1,5 +1,6 @@
 // Passes for putting the Blender characters into the film (passes.mjs drives them, blender/ renders the characters).
 //   film.pass(t, 'film')     the frame as the film draws it (the clay stand-ins in, so the animatic can be rendered)
+//   film.pass(t, 'clean')    r9: the film's frame without the captions (the animatic's new shots, laid under assemble.py's overlay)
 //   film.pass(t, 'plate')    the set without the characters' colour, with their shadows; captions hidden
 //   film.pass(t, 'overlay')  the captions alone on a clear background (the canvas is hidden)
 //   film.pass(t, 'depth')    camera-space depth of the set without characters, at the render's size (SS times 1920x1080)
@@ -84,10 +85,10 @@ export function makePasses({ renderer, scene, camera, composer, cavies, family =
   const spritesOff = () => { const ch = []; scene.traverse((m) => { if (m.isSprite) ch.push([m, 'visible', false]); }); return ch; };
   function render(t, mode = 'film') {
     root.classList.toggle('pass-overlay', mode === 'overlay');
-    root.classList.toggle('pass-plate', mode === 'plate' || mode === 'depth' || mode === 'mask' || mode === 'held');
+    root.classList.toggle('pass-plate', mode === 'plate' || mode === 'depth' || mode === 'mask' || mode === 'held' || mode === 'clean');
     pose(t);
     scene.updateMatrixWorld(true);
-    if (mode === 'film') { composer.render(1 / FPS); return; }
+    if (mode === 'film' || mode === 'clean') { composer.render(1 / FPS); return; }
     if (mode === 'overlay') return;
     if (mode === 'plate') {
       // the characters still cast their shadows, but draw no colour and no depth (so no ambient occlusion either)

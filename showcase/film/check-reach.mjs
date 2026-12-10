@@ -7,10 +7,10 @@
 import { createServer } from 'vite';
 import net from 'node:net';
 import { chromium } from 'playwright-core';
-import { SHOTS, ORDER, STORY } from './src/shots.js';
+import { SHOTS, ORDER, STORY, R9 } from './src/shots.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
-const FAMILY = STORY ? ['night-desk', 'split', 'all-night', 'handshake', 'handover', 'done', 'dinner'] : ['before-morning', 'before-lunch', 'before-night', 'after-lunch', 'after-evening', 'after-dinner', 'after-morning'];
+const FAMILY = STORY ? ['night-desk', 'split', 'all-night', 'handshake', 'handover', ...(R9 ? ['next'] : []), 'done', 'dinner'] : ['before-morning', 'before-lunch', 'before-night', 'after-lunch', 'after-evening', 'after-dinner', 'after-morning'];
 const shots = arg('shots', FAMILY.join(',')).split(',').map((n) => SHOTS[n]);
 // a free port of our own (6 Dec 2026): `port: 0` is Vite's default 5173, and another thread's server there made the
 // page load time out; strictPort so Vite never moves to a port someone else holds, and no HMR socket
@@ -21,7 +21,7 @@ const port = server.httpServer.address().port;
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
-await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=1${STORY ? '&cut=story' : ''}`);
+await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=1${STORY ? '&cut=story' : ''}${process.argv.includes('--r9') ? '&r9=1' : ''}`);
 await page.waitForFunction(() => window.film && window.film.ready, null, { timeout: 60000 });
 const REACH = 1.35, SH = [0.668, 1.55, 0.7875];
 let worstAsked = { d: 0 }, worstState = { d: 0 }, frames = 0;

@@ -25,7 +25,7 @@ const port = server.httpServer.address().port;
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
-await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=1&cut=story`);
+await page.goto(`http://127.0.0.1:${port}/?capture=1&ss=1&cut=story${process.argv.includes('--r9') ? '&r9=1' : ''}`);
 await page.waitForFunction(() => window.film && window.film.ready, null, { timeout: 60000 });
 
 const found = new Map(); let frames = 0; const t0 = Date.now(); const raw = [];

@@ -24,7 +24,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true, args:
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.error('console:', m.text()); });
-await page.goto(`http://127.0.0.1:${port}/${arg('page', '')}?capture=1&ss=${ss}${cut ? `&cut=${cut}` : ''}${arg('q', '')}`);
+await page.goto(`http://127.0.0.1:${port}/${arg('page', '')}?capture=1&ss=${ss}${cut ? `&cut=${cut}` : ''}${process.argv.includes('--r9') ? '&r9=1' : ''}${arg('q', '')}`);
 await page.waitForFunction(() => window.film && window.film.ready, null, { timeout: 60000 });
 const info = await page.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); const e = gl.getExtension('WEBGL_debug_renderer_info'); return { gpu: e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?', duration: window.film.duration, fps: window.film.fps }; });
 console.log('GPU:', info.gpu);

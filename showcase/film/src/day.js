@@ -36,6 +36,8 @@ const LIGHT = {
   homeNight: { sun: 0.35, col: '#8fa0ff', hemi: 0.22, env: 0.07, dark: 1, dir: [-38, 80, 46], sky: 'night', bloom: 0.45 },
   // the story cut, pass 4: the end of all-night, 9 AM, a warmer and stronger sun than the morning's
   sunup: { sun: 1.95, col: '#ffc98c', hemi: 0.6, env: 0.22, dark: 0, dir: [-70, 44, 40], sky: 'morning', bloom: 0.25 },
+  // r9 (TREATMENT-4.md): yes and next, between send-one's day and done's warm 5 PM: warmer and lower than midday
+  afternoon: { sun: 1.6, col: '#ffe3bd', hemi: 0.62, env: 0.24, dark: 0, dir: [-62, 52, 36], sky: 'afternoon', bloom: 0.15 },
 };
 const VIEW_LIGHT = { 'before-morning': 'morning', 'after-morning': 'morning', 'before-night': 'night', 'after-evening': 'late', 'after-dinner': 'dinner' };
 
@@ -43,7 +45,7 @@ const VIEW_LIGHT = { 'before-morning': 'morning', 'after-morning': 'morning', 'b
 export function makeDay({ scene, G, story = null }) {
   const skies = {
     morning: T3.skyTex('#ffd9b0', '#fff3e2', '#cfe3b8'), day: T3.skyTex('#b9dcef', '#eef7fb', '#bfe0a6'),
-    late: T3.skyTex('#ffcf98', '#fff0d8', '#cbd9a6'), dusk: T3.skyTex('#e9906a', '#ffd3a0', '#a98a86'), night: T3.skyTex('#171b36', '#343a63', '#24263f'),
+    late: T3.skyTex('#ffcf98', '#fff0d8', '#cbd9a6'), afternoon: T3.skyTex('#f3dcb4', '#fbf3e4', '#c4dca8'), dusk: T3.skyTex('#e9906a', '#ffd3a0', '#a98a86'), night: T3.skyTex('#171b36', '#343a63', '#24263f'),
   };
   const wallM = mat('#f4f2eb', { roughness: 0.95 });
   // a back wall with a window in it; the sky is a picture a little way behind

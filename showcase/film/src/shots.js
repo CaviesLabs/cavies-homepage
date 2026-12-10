@@ -18,6 +18,14 @@ export const CUT = (() => {
   return 'old';
 })();
 export const STORY = CUT === 'story';
+// r9 (TREATMENT-4.md, 9 Dec 2026: two shots for more clients): ?r9=1 on the page, --r9 in node. Off, the story cut is r8's
+// exactly (17 shots, 104 beats), so r8 still assembles as it is. On, 'yes' and 'next' stand between send-one and done.
+export const R9 = STORY && (() => {
+  if (typeof location !== 'undefined' && location.search) return new URLSearchParams(location.search).has('r9');
+  if (typeof process !== 'undefined' && process.argv) return process.argv.includes('--r9');
+  return false;
+})();
+export const R9_Q = R9 ? '&r9=1' : '';   // for the scripts that open the page
 const oldList = [
   ['before-morning', 6],     // home, 6:40 am: breakfast; the owner works through it; the drawing gets no look
   ['before-lunch', 5],       // the desk, 1:05 pm: the sandwich untouched; the puppy waits at the door
@@ -71,6 +79,11 @@ const storyList = [
   ['list-sheet', 4, { was: 65 }],        // 12  Spreadsheets.
   ['list-invoice', 4, { was: 69 }],      // 13  Invoices.
   ['send-one', 7, { was: 55 }],          // 14  "Send P-0412 to Dana?" and the paw presses Send
+  // r9 (TREATMENT-4.md): the reply comes in under the Sent card and the pair cheer; then the mirror of all-night in the
+  // afternoon: a new enquiry lands on the clear desk and the owner presses at once. 5 + 7 beats: 12 keeps the music's
+  // four-beat bars at the join (sound.mjs), and next's action needs the seventh. 'yes' is drawn as the view 'reply'
+  // (the old cut has a view 'yes', day.js's paper plane).
+  ...(R9 ? [['yes', 5, { cam: 'reply' }], ['next', 7]] : []),
   // 'overnight' (7 beats, "The long runs go overnight.") was cut on Meow's note of 6 Dec 2026 (fur r3): the laptop shut
   // in 'done' says the cavies keep working. Its view stays in story.js, unused.
   ['done', 7, { cam: 'after-evening', lead: 0.3 }],    // 15  the laptop shut, a wave, the owner leaves; the lamp stays on
@@ -112,7 +125,7 @@ export const ORDER = list.map(([name, n, o = {}]) => {
 });
 // In the story cut the old cut's shots exist only as stubs far past the end, so every old timeline (main.js) stays
 // at its start and its stations stay hidden.
-if (STORY) for (const [name, n, o = {}] of oldList) SHOTS[name] = { name, a: 1e4, b: 1e4 + n * BEAT, beats: n, stub: true, ...(o.mid ? { mid: o.mid * BEAT } : {}) };
+if (STORY) for (const [name, n, o = {}] of oldList) if (!ORDER.some((s) => s.name === name)) SHOTS[name] = { name, a: 1e4, b: 1e4 + n * BEAT, beats: n, stub: true, ...(o.mid ? { mid: o.mid * BEAT } : {}) };
 export const DURATION = ORDER[ORDER.length - 1].b;
 export const shotAt = (t) => ORDER.find((s) => t < s.b - 1e-6) || ORDER[ORDER.length - 1];
 // Which set and camera a moment uses: a shot with an inner cut has two views, 'name' and 'name:2'.
