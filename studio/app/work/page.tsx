@@ -48,7 +48,7 @@ export default function WorkPage() {
         >
           <div className="section-heading">
             <h2 id="featured-title">
-              Featured <em>interfaces.</em>
+              Featured <em>projects.</em>
             </h2>
           </div>
           <div className="project-grid">
