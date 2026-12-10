@@ -108,7 +108,8 @@ export function LiveWindow({ still, phoneStill }: { still: Still; phoneStill: St
       }
     };
 
-    // fetch when the card is within half a screen of the view; draw only while the pane is on screen
+    // fetch only once the pane comes into view (on the home page the card sits just under the first
+    // screen, so a margin would fetch the engine with the first load); draw only while it is on screen
     const near = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -116,7 +117,7 @@ export function LiveWindow({ still, phoneStill }: { still: Still; phoneStill: St
           void start();
         }
       },
-      { rootMargin: "50% 0px" },
+      { rootMargin: "0px" },
     );
     near.observe(pane);
     const seen = new IntersectionObserver(
