@@ -489,13 +489,15 @@ export function createEngine(
   let frames = 0;
   const frame = (dt: number, time: number) => {
     view.now = time;
-    if (jobs.length) {
+    // A frame either uploads canvases or draws them, never both: on a slow phone one canvas drawn and one
+    // uploaded in the same frame made it run past 100 ms.
+    if (jobs.length && !warm.length) {
       const t0 = performance.now();
       do jobs.shift()!.run();
-      while (jobs.length && performance.now() - t0 < 6);
+      while (jobs.length && !warm.length && performance.now() - t0 < 6);
     }
     // one large canvas a frame, or two small ones
-    for (let n = 0; n < 2 && warm.length; n++) {
+    else for (let n = 0; n < 2 && warm.length; n++) {
       const big = warm[0].image.width * warm[0].image.height > 1e6;
       if (big && n > 0) break;
       const tx = warm.shift()!;
