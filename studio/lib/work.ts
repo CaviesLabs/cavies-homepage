@@ -66,3 +66,38 @@ export const workFilters: WorkFilter[] = [
     order: workFilter[id].map(placeOf),
   })),
 ];
+
+/** The address of a department's own cut of /work: the one its chip makes. */
+export const workDepartmentHref = (id: DepartmentId) => `/work?department=${departmentPaths[id].replace(/^\//, "")}`;
+
+// /work's first paint (open items B, 11 Dec 2026). The page is a static export, so its HTML is All's. A
+// small script in the page, run as the page is read and before its first paint, marks the document: with
+// the department asked for in the address (data-department), and, where the reel will go live (scripting
+// on, motion allowed), that it is about to (data-reel="pending"). The styles below follow the first mark:
+// the list shows that department's rows, in its order and numbered from 01 (each row carries its place
+// in each department as --at-<id>), its chip is drawn as the one chosen, and the reel's band is that
+// department's length. lobby.module.css follows the second: the band takes the stage's
+// full height and shape from the first paint, so nothing moves when the reel goes live. The app takes both
+// marks away once it has drawn the same (components/work/work-view.tsx, components/lobby/reel.tsx). If the
+// app's scripts fail (a script that does not load), or are slow (no live reel eight seconds after this
+// script ran, whether or not the page has loaded), the second mark goes, and the band is only as tall as its
+// title and chips.
+const departmentFilters = workFilters.filter((f) => f.id !== "all");
+
+export const workFirstPaintScript = `(function(){try{var d=document.documentElement,q=new URLSearchParams(location.search).get("department");if(${JSON.stringify(departmentFilters.map((f) => f.id))}.indexOf(q)>=0)d.setAttribute("data-department",q);if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;d.setAttribute("data-reel","pending");var drop=function(){if(!document.querySelector("#work[data-live]"))d.removeAttribute("data-reel")};addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT")drop()},true);setTimeout(drop,8000)}catch(e){}})()`;
+
+export const workFirstPaintStyle = [
+  ...departmentFilters.map((f) => {
+    const mark = `html[data-department="${f.id}"]`;
+    return (
+      `${mark} #work{--count:${f.order.length}!important}` +
+      `${mark} #list [data-work-row]:not([data-in~="${f.id}"]),${mark} #collaborations:not([data-in~="${f.id}"]){display:none}` +
+      `${mark} #list [data-work-row]{order:var(--at-${f.id})}` +
+      `${mark} #list [data-work-num]::after{counter-reset:work-at var(--at-${f.id});content:counter(work-at,decimal-leading-zero);font-size:12px}` +
+      `${mark} #work button[data-filter="${f.id}"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}`
+    );
+  }),
+  `html[data-department] #work button[data-filter="all"]{background:var(--paper);border-color:var(--line);color:var(--ink)}`,
+  `html[data-department] #list ol{display:flex;flex-direction:column}`,
+  `html[data-department] #list [data-work-num]{font-size:0}`,
+].join("");

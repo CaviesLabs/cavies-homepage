@@ -11,6 +11,7 @@ import {
   Rows,
   Section,
   Start,
+  WorkFoot,
   WorkGrid,
   WorkPicture,
 } from "@/components/department/department-page";
@@ -73,6 +74,7 @@ export default function AppsPage() {
       </Section>
       <Section id="work" title="Selected " accent="work.">
         <WorkGrid slugs={rest} />
+        <WorkFoot id="apps" />
       </Section>
       <Start title="Tell us about" accent="your work." links={[{ href: "/#pricing", label: "Monthly plans" }]} />
     </DepartmentPage>

@@ -19,18 +19,20 @@ A section of the page, never the whole page. The wheel always scrolls the page. 
 
 - The picture in focus sits flat and whole at its own shape and links to its page (a case study, or on `/work` a film). While it is held it drifts a few pixels.
 - The entries before and after pass as tilted cards: in from above on the right, flattening into focus, then tilting away to a pile beside the big counter, two deep. This is the first exception to the picture rule (10 December 2026). Their lane keeps clear of the title, the facts and the names. On a laptop or desktop the box in focus is also kept narrow enough that the pile and the cards at rest never cross the text.
-- On a phone the cards pass level with the picture, in from the right edge and out by the left.
+- On a phone the cards pass level with the picture, in from the right edge and out by the left. Each hangs from the line the pictures' tops share and is never taller than the room above the names, so a passing card never crosses the kind label.
 - When the scroll stops, the reel comes to rest on one entry. The scroll itself is never moved. The counter rolls to the new number.
 - Pictures are fetched only near focus, once within half a screen of the stage.
 - Only transforms and opacity change in the frame loop. At rest the card in focus is written exactly at `translate(-50%, -50%)`.
 - On `/work` the reel carries chips under its title. A press swaps the entries for that department's, and the counter, names, cards and the length of the pinned scroll follow. A visitor inside the reel is put back on its first entry: the one time the reel moves the scroll. The filter is kept in the address. "All work as a list" leads to the plain list below.
-- On `/work`, before the script runs, the reel's band is only as tall as its title and chips, so the plain page does not start with an empty screen. When the script takes over and the band grows, a visitor who came to an anchor further down (for example `/work#collaborations`) is put back on that heading once.
+- On `/work` the plain list below is what a screen reader and the keyboard meet. The reel's names, like its cards, are hidden from assistive technology and out of the Tab order there, so each entry is met once. The chips and "All work as a list" stay.
+- On `/work` the HTML is All's, and a filter in the address is known only in the browser. A small script in the page runs before the first paint and marks the document: with the department in the address, and, where the reel will go live, that it is about to (`lib/work.ts`). Styles follow the marks. The list shows that department's rows, in its order and numbered from 01, and its chip is drawn as the one chosen. The reel's band has the live reel's height and shape from the first paint, so nothing moves when the reel goes live. The app takes the marks away in the commit that draws the same. Reached by a link inside the site (a department page's "All work in ..."), the page reads the address once the router has written it, before its first paint, so no frame shows All. An unknown value shows All.
+- Where the page's scripts cannot run, or fail (a script that does not load, or no live reel eight seconds after the page's own script ran, whether or not the page has loaded), the band is only as tall as its title and chips, so the plain page does not start with an empty screen. When the band then grows, a visitor who came to an anchor further down (for example `/work#collaborations`) is put back on that heading once.
 
 Without JavaScript, or with reduced motion, the reel is the plain list of links in the page's own order, rendered on the server.
 
 ## The department pages (`/business-systems`, `/games`, `/apps`)
 
-- **The work grid.** Every picture sits in one 16:10 frame, and a taller one is cut from its foot. On a phone, in one column, each is whole again. This is the second exception to the picture rule (11 December 2026). The grid has no motion beyond hover and focus.
+- **The work grid.** Every picture sits in one 16:10 frame, and a taller one is cut from its foot. On a phone, in one column, each is whole again. This is the second exception to the picture rule (11 December 2026). The grid has no motion beyond hover and focus. At its foot one link leads into the department's cut of `/work`: "All work in Games" opens `/work?department=games`, the address the chip there makes.
 - **The films' row** (`#films` on `/business-systems`). Five cards, each a whole poster with no motion. Posters load lazily. Films play only on their own pages under `/workflow`.
 - **The live window** on `/business-systems` is the lobby's, fetched at once there because it is the first screen's largest picture.
 

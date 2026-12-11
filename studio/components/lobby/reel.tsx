@@ -13,18 +13,21 @@
 // On /work (components/work/work-view.tsx) the same reel carries chips under its title. A press swaps the
 // entries for that department's: the counter's total, the names, the cards and the length of the pinned
 // scroll follow, and a visitor inside the reel is put back on its first entry (the one time the reel moves
-// the scroll). There the reel's last link, "All work as a list", comes before the names for the keyboard and
-// is on show from the first entry, and the page's list below is the plain list, so the reel draws none.
+// the scroll). There the reel's last link, "All work as a list", is on show from the first entry, and the
+// page's list below is the plain list, so the reel draws none. The list is also what a screen reader and the
+// keyboard meet: the reel's names are hidden from assistive technology and out of the Tab order there, as
+// its cards are, so each entry is met once (open items B, PR #71's review).
 //
 // Rendered on the server as a plain list of links in the page's own order, which is what a visitor
 // without JavaScript or with reduced motion gets. With motion allowed the same list becomes the moving
 // list of names, and the cards and the counter are drawn beside it. Only transforms and opacity change in
 // the frame loop. Only the pictures near focus are fetched.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { ReelProject } from "@/lib/lobby";
+import { motionAllowed, onMotionChange, onServer } from "@/lib/motion";
 import { pictureAt, srcSetOf } from "@/lib/pictures";
 import styles from "./lobby.module.css";
 
@@ -102,7 +105,9 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
   const n = projects.length;
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [live, setLive] = useState(false);
+  // motion allowed: the hydrating render is the plain list, as the HTML has it; a page reached by a link
+  // inside the site is live from its first render (lib/motion.ts)
+  const live = useSyncExternalStore(onMotionChange, motionAllowed, onServer);
   const [current, setCurrent] = useState(0);
   const jumpRef = useRef<(i: number) => void>(() => {});
   // the entries the frame loop last drew: when a chip swaps them, the reel goes back to its first entry
@@ -150,13 +155,11 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
     else if (on.offsetLeft < row.scrollLeft + 8) row.scrollLeft = Math.max(0, on.offsetLeft - 8);
   }, [filter]);
 
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const set = () => setLive(!motion.matches);
-    set();
-    motion.addEventListener("change", set);
-    return () => motion.removeEventListener("change", set);
-  }, []);
+  // /work: the page's first-paint mark that the reel is about to go live (lib/work.ts) goes in the commit
+  // that makes it live
+  useLayoutEffect(() => {
+    if (live && hasFilters) document.documentElement.removeAttribute("data-reel");
+  }, [live, hasFilters]);
 
   useEffect(() => {
     if (!live) return;
@@ -243,6 +246,14 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
       // only once the reel is within half a screen: the first load fetches none of its pictures
       if (near) fetchNear(v);
       const keys = tall ? TALL : WIDE;
+      // on a phone the names' window sits this far under the line the pictures' tops share: the foot of the
+      // picture in focus, or between two feet as one gives way to the next
+      let foot = 0;
+      if (tall && heights.length) {
+        const a = Math.max(0, Math.min(n - 1, Math.floor(v)));
+        const b = Math.min(n - 1, a + 1);
+        foot = heights[a] + (heights[b] - heights[a]) * (v - a);
+      }
       for (let i = 0; i < n; i++) {
         const d = i - v;
         const card = cards[i];
@@ -259,9 +270,18 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
           const p = mixPose(keys, d);
           // a slight arc: rising into focus and dipping away
           const arc = tall ? 0 : Math.sin(Math.min(1, Math.abs(d)) * Math.PI) * (d > 0 ? -0.08 : 0.03) * H;
+          let s = p.s;
+          let lift = 0;
+          // on a phone a passing card hangs from the pictures' top line, and is never taller than the room
+          // above the names' window, so it never crosses the kind label (open items B): a taller picture
+          // passing a shorter one shrinks a little more
+          if (tall && foot && heights[i]) {
+            s = Math.min(s, (foot + 4) / heights[i]);
+            lift = -(heights[i] / 2) * (1 - s);
+          }
           card.style.transform =
-            `translate(-50%, -50%) translate3d(${(p.x * W).toFixed(1)}px, ${(p.y * H + arc).toFixed(1)}px, ${p.z.toFixed(1)}px) ` +
-            `rotateZ(${p.rz.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
+            `translate(-50%, -50%) translate3d(${(p.x * W).toFixed(1)}px, ${(p.y * H + arc + lift).toFixed(1)}px, ${p.z.toFixed(1)}px) ` +
+            `rotateZ(${p.rz.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) scale(${s.toFixed(4)})`;
           card.style.opacity = String(Math.max(0, Math.min(1, 3 - Math.abs(d))).toFixed(3));
         }
         const z = String(100 - Math.round(Math.abs(d) * 10));
@@ -299,11 +319,8 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
       }
       // on a phone the names and the facts follow the picture's foot, so no gap opens under a short one
       if (tall && list && heights.length) {
-        const a = Math.max(0, Math.min(n - 1, Math.floor(v)));
-        const b = Math.min(n - 1, a + 1);
-        const h = heights[a] + (heights[b] - heights[a]) * (v - a);
         // transforms on the two blocks only: a variable on the stage would restyle all of it each frame
-        const t = `translate3d(0, ${h.toFixed(1)}px, 0)`;
+        const t = `translate3d(0, ${foot.toFixed(1)}px, 0)`;
         list.style.transform = t;
         const facts = stage.querySelector<HTMLElement>("dl");
         if (facts) facts.style.transform = t;
@@ -342,8 +359,10 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
       if (near) kick();
     };
     const io = new IntersectionObserver(
-      ([e]) => {
-        near = e.isIntersecting;
+      // the last entry: two can come in one call (far at the top of the page, then near after a quick
+      // scroll), and the first alone would leave the reel thinking it is far, never drawn again
+      (entries) => {
+        near = entries[entries.length - 1].isIntersecting;
         if (near) kick();
       },
       { rootMargin: "50% 0px" },
@@ -373,8 +392,9 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
     // a chip was pressed: the section is now its new length. A visitor inside it, or left past the end of a
     // shorter one, is put on its first entry, pinned; one above it stays where they are.
     if (swapped && section.getBoundingClientRect().top < pinTop - 0.5) jumpRef.current(0);
-    // /work: until it is live the band is only as tall as its title and chips (lobby.module.css), so going
-    // live pushes what is below it down. An address to a part below it (/work#collaborations) is brought back
+    // /work: where the page's first-paint mark was dropped (its scripts failed or were slow, lib/work.ts), the
+    // band was only as tall as its title and chips (lobby.module.css), so going live pushes what is below it
+    // down. An address to a part below it (/work#collaborations) is brought back
     // into view, once, unless the visitor has moved the page since it loaded: where the browser had already
     // landed on it, now; otherwise once the browser's own landing has ended (it comes after, and to the old place).
     let stopWatch = () => {};
@@ -457,7 +477,7 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
           {filters && (
             <div ref={chipsRef} className={styles.filters} role="group" aria-label="Filter by department">
               {filters.map((f) => (
-                <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => onFilter?.(f.id)}>
+                <button key={f.id} type="button" data-filter={f.id} aria-pressed={f.id === filter} onClick={() => onFilter?.(f.id)}>
                   {f.label}
                 </button>
               ))}
@@ -538,10 +558,15 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
         {end && endLink}
 
         {(live || !end) && (
-        <ol className={styles.reelList}>
+        <ol className={styles.reelList} aria-hidden={end ? "true" : undefined}>
           {projects.map((x, i) => (
             <li key={x.slug} data-reel-item="" data-current={live && i === at ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
-              <Link prefetch={false} href={x.href} onFocus={live ? () => onFocusItem(i) : undefined}>
+              <Link
+                prefetch={false}
+                href={x.href}
+                tabIndex={end ? -1 : undefined}
+                onFocus={live && !end ? () => onFocusItem(i) : undefined}
+              >
                 {!live && (
                   <span className={styles.reelThumb}>
                     <Image src={x.image} width={x.width} height={x.height} sizes="(max-width: 700px) 30vw, 200px" alt="" />

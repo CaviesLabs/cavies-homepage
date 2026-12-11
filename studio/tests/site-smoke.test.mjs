@@ -615,6 +615,29 @@ await test("the department pages show their work, and every work link resolves",
   assert.ok(textOf(systems).includes("Sample data"), "the window's sample data is labelled");
 });
 
+// Open items B, item 4: each department page links once to its own cut of /work, at the foot of its work,
+// with the address /work's chip for it makes ("/work?department=games"), in the words the seat chose. The
+// address opens /work on that department (the browser test of /work opens each of these addresses).
+await test("each department page links once to its cut of /work, at the foot of its work", async () => {
+  const query = { consulting: "business-systems", games: "games", apps: "apps" };
+  for (const { path, id, name } of departmentPages) {
+    const main = htmlByPath.get(path).match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+    const href = `/work?department=${query[id]}`;
+    const links = [...main.matchAll(/<a[^>]*href="(\/work\?[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
+    assert.deepEqual(links.map((m) => m[1]), [href], `${path}: one link into /work with a department`);
+    assert.equal(textOf(links[0][2]).trim(), `All work in ${name}`, `${path}: its words`);
+    const work = main.match(/<section[^>]*id="work"[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.ok(work.lastIndexOf("</ul>") >= 0 && work.indexOf(`href="${href}"`) > work.lastIndexOf("</ul>"), `${path}: the link is in its work section, after the grid`);
+    const response = await request(href);
+    assert.equal(response.status, 200, `${href} answers`);
+    const html = await response.text();
+    assert.match(html, /id="list"/, `${href} is /work`);
+    assert.match(html, /<link rel="canonical" href="https:\/\/cavies\.studio\/work"/, `${href}: its canonical address is /work`);
+    // the value is the one /work's chip for this department carries
+    assert.match(html, new RegExp(`<button[^>]*data-filter="${query[id]}"[^>]*>${name}</button>`), `${query[id]} is the value of /work's ${name} chip`);
+  }
+});
+
 // The films' row on /business-systems (slice 4, docs/PLAN.md "The seat's calls for slice 4"): between "How a
 // job runs." and "Selected work.", five cards in the order of lib/workflow-demo.ts, each to its film's page,
 // one link to the list, the made-up data said once, posters only and lazily. The lobby's line leads to it.
@@ -1338,6 +1361,86 @@ const workClearJs = `(() => {
   return out;
 })()`;
 
+// Open items B, item 1: a /work page whose scripts are held back until its first paint is on screen. Its
+// layout shifts from the start are kept in window.__shift; release() lets the scripts run. window.__from is
+// when the first paint was on screen with its fonts: the site's fonts swap in at the first frames on a wide
+// window (a shift of about 0.33 at 1440x900 before any script, the same with or without this change; see
+// the report of open items B), and that is not this check's.
+// With `clock`, the page's own timers are kept in window.__timers, and window.__advance(ms) runs the ones due
+// within ms as if that time had passed (the test moves the page's clock, it does not wait).
+const heldWorkPage = async (browser, width, height, path, options = {}, clock = false) => {
+  const page = await browser.newPage({ width, height, ...options });
+  // a first visit: nothing in the browser's cache
+  await page.send("Network.setCacheDisabled", { cacheDisabled: true });
+  const errors = [];
+  page.on("Runtime.exceptionThrown", (e) => errors.push(e.exceptionDetails?.exception?.description ?? e.exceptionDetails?.text));
+  await page.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `window.__shift = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__shift.push({ value: e.value, at: Math.round(e.startTime), from: e.sources.map((s) => s.node ? (s.node.id || s.node.nodeName) : "?") }); }).observe({ type: "layout-shift", buffered: true });`,
+  });
+  if (clock)
+    await page.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `(() => { const real = window.setTimeout; const kept = new Map(); let n = 0; window.__timers = kept;
+        window.setTimeout = function (fn, ms, ...args) { const id = real.call(window, (...a) => { kept.delete(id); if (typeof fn === "function") fn(...a); }, ms, ...args); kept.set(id, { fn, ms: +ms || 0, args }); return id; };
+        window.__advance = (ms) => { for (const [id, t] of [...kept]) if (t.ms <= ms) { clearTimeout(id); kept.delete(id); if (typeof t.fn === "function") t.fn(...t.args); } return true; }; })();`,
+    });
+  const held = [];
+  page.on("Fetch.requestPaused", (e) => held.push(e.requestId));
+  await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Script" }] });
+  page.send("Page.navigate", { url: new URL(path, base).href });
+  // the first paint is on screen, and the page's own scripts have not run
+  await page.waitFor(`document.readyState !== "loading" && performance.getEntriesByType("paint").some((e) => e.name === "first-contentful-paint") && !document.querySelector("#list[data-ready]")`);
+  await page.waitFor(`document.fonts.status === "loaded"`);
+  await page.evaluate(twoFramesJs);
+  await page.evaluate(`window.__from = performance.now(); true`);
+  assert.ok(held.length > 0, "the page's scripts are held back");
+  assert.ok(!(await page.evaluate(`!!document.querySelector("#list[data-ready]")`)), "the page's scripts have not run");
+  const release = async () => {
+    await page.send("Fetch.disable");
+    for (const requestId of held) await page.send("Fetch.continueRequest", { requestId }).catch(() => {});
+  };
+  return { page, release, errors };
+};
+// What a /work page shows before its scripts: the rows on show, and the chips drawn as the chosen one
+// (ink on paper turned round: the chip in use is filled with the ink, #39292d).
+const workFirstPaintJs = `(() => {
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  return {
+    // in the order they are drawn, top to bottom
+    rows: [...document.querySelectorAll("#list [data-work-row]")].filter(shown).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((r) => r.querySelector("a").getAttribute("href")),
+    chosen: [...document.querySelectorAll("main button")].filter(shown).filter((b) => getComputedStyle(b).backgroundColor === "rgb(57, 41, 45)").map((b) => b.textContent.trim()),
+  };
+})()`;
+
+// Open items B, item 2 (PR #71's review): the entries' links in /work's main as a screen reader meets them,
+// from the page's accessibility tree (a node hidden from it is left out), each by its address and name.
+const entryHref = /^\/work(flow)?\/[a-z0-9-]+$/;
+const axEntryLinks = async (page) => {
+  const { nodes } = await page.send("Accessibility.getFullAXTree");
+  const links = [];
+  for (const n of nodes) {
+    if (n.ignored || n.role?.value !== "link" || !n.backendDOMNodeId) continue;
+    const { object } = await page.send("DOM.resolveNode", { backendNodeId: n.backendDOMNodeId });
+    const { result } = await page.send("Runtime.callFunctionOn", {
+      objectId: object.objectId,
+      functionDeclaration: "function () { return this.closest('main') ? this.getAttribute('href') : null; }",
+      returnByValue: true,
+    });
+    if (entryHref.test(result.value ?? "")) links.push({ href: result.value, name: n.name?.value ?? "" });
+  }
+  return links;
+};
+// The entries' links the Tab key reaches in /work's main, from the top of the page to the footer.
+const tabbedEntries = async (page) => {
+  const hrefs = [];
+  for (let i = 0; i < 160; i++) {
+    await page.press("Tab");
+    const at = await page.evaluate(`(() => { const el = document.activeElement; return { footer: !!el?.closest("footer"), href: el?.closest("main") ? el.getAttribute("href") : null }; })()`);
+    if (at.footer) return hrefs;
+    if (entryHref.test(at.href ?? "")) hrefs.push(at.href);
+  }
+  throw new Error(`the Tab key did not reach the footer (${hrefs.length} entries seen)`);
+};
+
 await test("/work in a browser: the filters, the address, the pinned scroll, no JavaScript, reduced motion, keyboard, weight", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
@@ -1355,6 +1458,152 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       assert.equal(state.current, hrefs[0], "the reel rests on the filter's first entry");
       await page.close();
     });
+  }
+
+  // Open items B, item 1 (PR #71's review): /work?department=... paints its own department first. The page's
+  // scripts are held back until the first paint is on screen, as on a slow line. That paint shows the
+  // department's rows only, and its chip as the one chosen. Then the scripts run: the page's layout shifts
+  // score under 0.02 from load to rest. An unknown value paints All, and no error is thrown.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const { query, chip, hrefs } of [workFilters[2], workFilters[1], workFilters[3], workFilters[0], { query: "nope", chip: "All", hrefs: workAll }]) {
+      await t.test(`${width}x${height}: /work${query ? `?department=${query}` : ""} paints ${chip} first, and its layout shifts score under 0.02`, async () => {
+        const { page, release, errors } = await heldWorkPage(browser, width, height, `/work${query ? `?department=${query}` : ""}`);
+        const first = await page.evaluate(workFirstPaintJs);
+        assert.deepEqual(first.rows, hrefs, "the first paint shows the department's rows, no others");
+        assert.deepEqual(first.chosen, [chip], "the first paint shows its chip as the one chosen");
+        await release();
+        await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+        await page.evaluate(settleJs);
+        const state = await page.evaluate(workStateJs);
+        assert.deepEqual(state.list, hrefs, "after the scripts, the list agrees");
+        assert.deepEqual(state.reel, hrefs, "after the scripts, the reel agrees");
+        assert.deepEqual(state.pressed, [chip], "after the scripts, the chips agree");
+        const all = await page.evaluate(`window.__shift.reduce((n, e) => n + e.value, 0)`);
+        const shift = await page.evaluate(`window.__shift.filter((e) => e.at >= window.__from).reduce((n, e) => n + e.value, 0)`);
+        t.diagnostic(`/work?department=${query} at ${width}x${height}: layout shift ${shift.toFixed(4)} from the first paint with its fonts, ${all.toFixed(4)} from load`);
+        assert.ok(shift < 0.02, `the layout shift score is ${shift.toFixed(4)}: ${JSON.stringify(await page.evaluate("window.__shift"))}`);
+        assert.deepEqual(errors, [], "no page error");
+        await page.close();
+      });
+    }
+    // and back: from an entry's page, the page returns to the place it was left, in the list and in the reel
+    for (const where of ["the list", "the reel"]) {
+      await t.test(`${width}x${height}: /work?department=games, to an entry from ${where} and back, returns to its place`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL("/work?department=games", base).href);
+        await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+        let href;
+        if (where === "the list") {
+          href = workGames[2];
+          await page.evaluate(`(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector('#list a[href="${href}"]').scrollIntoView({ block: "center" }); document.documentElement.style.scrollBehavior = ""; return true; })()`);
+          await page.evaluate(settleJs);
+        } else {
+          href = workGames[2];
+          await page.evaluate(`(() => {
+            const s = document.getElementById("work");
+            const stage = s.firstElementChild;
+            const step = (s.offsetHeight - stage.offsetHeight) / Math.max(1, document.querySelectorAll("#work [data-reel-item]").length - 1);
+            document.documentElement.style.scrollBehavior = "auto";
+            scrollTo(0, Math.round(s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + 2 * step));
+            return true;
+          })()`);
+          await page.waitFor(workRestsOnJs(2));
+        }
+        const left = await page.evaluate("scrollY");
+        const at = await page.evaluate(`(() => {
+          const el = ${where === "the list" ? `document.querySelector('#list a[href="${href}"] [class*=name]')` : `document.querySelector("#work [data-reel-card][data-focus]")`};
+          const r = el.getBoundingClientRect();
+          return [r.left + Math.min(40, r.width / 2), r.top + r.height / 2];
+        })()`);
+        await page.click(...at);
+        await page.waitFor(`location.pathname === ${JSON.stringify(href)} && document.readyState === "complete"`);
+        await page.evaluate("history.back()");
+        await page.waitFor(`location.pathname === "/work" && ${workReadyJs}`);
+        await page.evaluate(settleJs);
+        const back = await page.evaluate(`({ y: scrollY, search: location.search, current: document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") ?? null })`);
+        assert.equal(back.search, "?department=games", "the address keeps the department");
+        assert.ok(Math.abs(back.y - left) <= 2, `left at ${left}, back at ${back.y}`);
+        if (where === "the reel") assert.equal(back.current, href, "the reel is on the entry it was left on");
+        await page.close();
+      });
+    }
+  }
+
+  // Open items B, pass 2: the fallback when the scripts are slow. The mark that gives the band the live reel's
+  // height is dropped 8 seconds after the inline script ran, whether or not the page has loaded: with the
+  // scripts held back and not failed, the band is short by then and the list is within a screen of the top.
+  // Then the scripts run, and the reel, the chips and the list agree.
+  await t.test("1440x900: /work?department=games, scripts slow, not failed: after 8 seconds the band is short and the first row near the top", async () => {
+    const { page, release, errors } = await heldWorkPage(browser, 1440, 900, "/work?department=games", {}, true);
+    const before = await page.evaluate(`({ reel: document.documentElement.getAttribute("data-reel"), band: document.getElementById("work").offsetHeight })`);
+    assert.equal(before.reel, "pending", "the first paint holds the band at the live reel's height");
+    assert.ok(before.band > 900 * 2, `the held band is tall (${before.band}px)`);
+    await page.evaluate(`window.__advance(8000)`);
+    const after = await page.evaluate(`(() => {
+      const row = [...document.querySelectorAll("#list [data-work-row]")].find((r) => r.getClientRects().length);
+      return { reel: document.documentElement.getAttribute("data-reel"), band: document.getElementById("work").offsetHeight, row: row.getBoundingClientRect().top + scrollY };
+    })()`);
+    assert.equal(after.reel, null, "the mark is gone");
+    assert.ok(after.band < 900, `the band is short (${after.band}px)`);
+    assert.ok(after.row <= 900 * 2, `the department's first row is within a screen of the first (${Math.round(after.row)}px down)`);
+    await release();
+    await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+    await page.evaluate(settleJs);
+    const state = await page.evaluate(workStateJs);
+    assert.deepEqual(state.list, workGames, "after the scripts, the list agrees");
+    assert.deepEqual(state.reel, workGames, "after the scripts, the reel agrees");
+    assert.deepEqual(state.pressed, [workFilters[2].chip], "after the scripts, the chips agree");
+    assert.deepEqual(errors, [], "no page error");
+    await page.close();
+  });
+
+  // Open items B, item 2: a screen reader meets each entry once, as a link with its name, under All and each
+  // department, with motion on and with reduced motion; the Tab key reaches each entry once.
+  for (const reducedMotion of [false, true]) {
+    for (const { query, chip, hrefs } of workFilters) {
+      await t.test(`${reducedMotion ? "reduced motion" : "motion on"}, ${chip}: the accessibility tree holds each entry once as a link; Tab reaches each once`, async () => {
+        const page = await browser.newPage({ width: 1440, height: 900, reducedMotion });
+        await page.goto(new URL(`/work${query ? `?department=${query}` : ""}`, base).href);
+        await page.waitFor(reducedMotion ? `!!document.querySelector("#list[data-ready]")` : `${workReadyJs} && ${workRestsOnJs(0)}`);
+        const links = await axEntryLinks(page);
+        assert.deepEqual(links.map((l) => l.href), hrefs, "each entry once, in order");
+        const names = await page.evaluate(`Object.fromEntries([...document.querySelectorAll("#list [data-work-row] a")].map((a) => [a.getAttribute("href"), a.querySelector("[class*=name]").textContent.trim()]))`);
+        for (const l of links) assert.ok(l.name.includes(names[l.href]), `${l.href}'s link is named with its entry's name (${l.name})`);
+        assert.deepEqual(await tabbedEntries(page), hrefs, "the Tab key reaches each entry once, in order");
+        await page.close();
+      });
+    }
+  }
+
+  // Open items B: a department page's link into /work is a navigation inside the site (no new document). The
+  // page it opens draws the department from its first frame: no frame shows more rows than the department has.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const { query, chip, hrefs } of workFilters.slice(1)) {
+      await t.test(`${width}x${height}: from its department page, "All work in ${chip}" opens /work on ${chip}, no frame showing more`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL(`/${query}`, base).href);
+        await page.waitFor(`document.readyState === "complete"`);
+        // every frame from here: the most rows /work's list has on show
+        await page.evaluate(`(() => {
+          window.__most = 0;
+          const frame = () => { const rows = [...document.querySelectorAll("#list [data-work-row]")].filter((r) => r.getClientRects().length); window.__most = Math.max(window.__most, rows.length); requestAnimationFrame(frame); };
+          requestAnimationFrame(frame);
+          document.documentElement.style.scrollBehavior = "auto";
+          document.querySelector('main a[href="/work?department=${query}"]').scrollIntoView({ block: "center" });
+          return true;
+        })()`);
+        await page.evaluate(twoFramesJs);
+        const at = await page.evaluate(`(() => { const r = document.querySelector('main a[href="/work?department=${query}"]').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; })()`);
+        await page.click(...at);
+        await page.waitFor(`location.pathname === "/work" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+        const state = await page.evaluate(workStateJs);
+        assert.equal(state.search, `?department=${query}`);
+        assert.deepEqual(state.list, hrefs, "the list");
+        assert.deepEqual(state.pressed, [chip], "the chip");
+        assert.equal(await page.evaluate("window.__most"), hrefs.length, "no frame showed more rows than the department has");
+        await page.close();
+      });
+    }
   }
 
   await t.test("a chip press filters, changes the total, keeps one history entry, and is announced", async () => {
@@ -1704,6 +1953,56 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       }
       await page.close();
     });
+  }
+
+  // Open items B, item 3: on a phone a passing card never meets the kind label while the label shows, on
+  // /work and on the lobby. The scroll is stepped through every pass in eighths of a step, and each step is
+  // read on three frames as the reel moves.
+  const kindClearJs = `(() => {
+    const stage = document.querySelector("#work > div");
+    const win = stage.querySelector("ol").getBoundingClientRect();
+    const hits = [];
+    for (const li of stage.querySelectorAll("[data-reel-item]")) {
+      if (+li.style.opacity === 0) continue;
+      const kind = li.querySelector("a > span:nth-of-type(2)").getBoundingClientRect();
+      // the part of the label the names' window lets show
+      const top = Math.max(kind.top, win.top), bottom = Math.min(kind.bottom, win.bottom);
+      if (bottom - top < 1 || +getComputedStyle(li.querySelector("a > span:nth-of-type(2)")).opacity === 0) continue;
+      for (const card of stage.querySelectorAll("[data-reel-card]")) {
+        if (+card.style.opacity <= 0.05) continue;
+        const c = card.getBoundingClientRect();
+        if (c.left < kind.right - 0.5 && c.right > kind.left + 0.5 && c.top < bottom - 0.5 && c.bottom > top + 0.5)
+          hits.push(li.querySelector("[data-name]").textContent.trim() + "'s kind under " + card.getAttribute("href") + " (" + Math.round(c.bottom - top) + " px)");
+      }
+    }
+    return hits;
+  })()`;
+  for (const [width, height] of [[390, 844], [390, 664], [360, 600]]) {
+    for (const path of ["/work", "/work?department=business-systems", "/"]) {
+      await t.test(`${width}x${height}: ${path}, through every pass, no passing card meets the kind label`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL(path, base).href);
+        await page.waitFor(path === "/" ? hydratedJs : workReadyJs);
+        const steps = await page.evaluate(`document.querySelectorAll("#work [data-reel-item]").length`);
+        const hits = [];
+        for (let k = 0; k <= (steps - 1) * 8; k++) {
+          await page.evaluate(`(() => {
+            const s = document.getElementById("work");
+            const stage = s.firstElementChild;
+            const step = (s.offsetHeight - stage.offsetHeight) / Math.max(1, ${steps} - 1);
+            document.documentElement.style.scrollBehavior = "auto";
+            scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + ${k} * step / 8);
+            return true;
+          })()`);
+          for (let f = 0; f < 3; f++) {
+            await page.evaluate(twoFramesJs);
+            for (const h of await page.evaluate(kindClearJs)) hits.push(`eighth ${k}: ${h}`);
+          }
+        }
+        assert.deepEqual(hits.slice(0, 8), [], `${hits.length} frames with a card on the kind label`);
+        await page.close();
+      });
+    }
   }
 
   await t.test("the lobby's reel keeps its eight and no chips", async () => {
