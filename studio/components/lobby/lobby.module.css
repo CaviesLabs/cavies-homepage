@@ -417,6 +417,26 @@
 .card[data-tone="consulting"] .things li::before {
   background: var(--wine);
 }
+/* a thing that leads to its part of the department's page */
+.thingLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
+}
+.thingLink:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 3px;
+}
+.card[data-tone="consulting"] .thingLink:focus-visible {
+  outline-color: var(--wine);
+}
+@media (hover: hover) {
+  .card[data-tone="consulting"] .thingLink:hover {
+    color: var(--wine);
+  }
+}
 .cardLinks {
   display: flex;
   flex-wrap: wrap;

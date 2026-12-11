@@ -120,9 +120,17 @@ function DepartmentCard({ d, k }: { d: Department; k: number }) {
             <h2 className={styles.cardName}>{d.name}</h2>
             <p className={styles.cardLine}>{d.line}</p>
             <ul className={styles.things}>
-              {d.things.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
+              {d.things.map((t) =>
+                typeof t === "string" ? (
+                  <li key={t}>{t}</li>
+                ) : (
+                  <li key={t.label}>
+                    <Link prefetch={false} href={t.href} className={styles.thingLink}>
+                      {t.label} <ArrowUpRight size={15} />
+                    </Link>
+                  </li>
+                ),
+              )}
             </ul>
             <div className={styles.cardLinks}>
               <Link prefetch={false} href={d.enter} className={styles.enter}>

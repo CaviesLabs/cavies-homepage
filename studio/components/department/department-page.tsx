@@ -9,12 +9,19 @@ import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
 import { StructuredData } from "@/components/structured-data";
 import { contactHref } from "@/lib/contact";
-import { type Capability, departmentSeo, othersTitle } from "@/lib/departments";
+import { type Capability, departmentSeo, filmsRow, othersTitle } from "@/lib/departments";
 import { departments } from "@/lib/lobby";
 import { departmentPaths, type DepartmentId } from "@/lib/menu";
 import { pictureAt, srcSetOf } from "@/lib/pictures";
 import { allProjects, type Project } from "@/lib/projects";
 import { absoluteUrl, siteName, siteUrl } from "@/lib/seo";
+import {
+  workflowFilmLength,
+  workflowFilmPath,
+  workflowFilms,
+  workflowFilmSpokenLength,
+  workflowIndexPath,
+} from "@/lib/workflow-demo";
 import styles from "./department.module.css";
 
 /** A link that stays on the page (#...) is a plain anchor; any other is a Link. */
@@ -270,6 +277,59 @@ export function WorkGrid({ slugs, pair = false }: { slugs: readonly string[]; pa
         );
       })}
     </ul>
+  );
+}
+
+/** The films' row (Business systems): each film's poster, whole and at its own shape, its field and length,
+ * its title and line, a link to its page; then the note on made-up data and the link to all the films. Only
+ * posters, lazily: no film is fetched here. The cards share five grid rows, as the work grid's do. */
+export function FilmRow() {
+  return (
+    <>
+      <ul className={styles.films}>
+        {workflowFilms.map((film, k) => {
+          const href = workflowFilmPath(film);
+          return (
+            <li key={film.slug} className={styles.filmCard}>
+              <Link prefetch={false} href={href} className={styles.filmPicture} tabIndex={-1} aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={pictureAt(film.poster, 1080)}
+                  srcSet={srcSetOf(film.poster)}
+                  sizes={k === 0 ? "(max-width: 700px) 92vw, (max-width: 1279px) 62vw, 20vw" : "(max-width: 700px) 92vw, (max-width: 1279px) 46vw, 20vw"}
+                  width={film.width}
+                  height={film.height}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              </Link>
+              <p className={styles.filmLabel} data-film-label="">
+                <span>{film.field}</span>
+                <span>
+                  <span className="visually-hidden">Length {workflowFilmSpokenLength(film)}</span>
+                  <span aria-hidden="true">{workflowFilmLength(film)}</span>
+                </span>
+              </p>
+              <h3>{film.title}</h3>
+              <p data-film-line="">{film.summary}</p>
+              <p className={styles.workLinks} data-film-link="">
+                <Link prefetch={false} href={href}>
+                  {filmsRow.watch}
+                  <span className="visually-hidden">: {film.field}</span> <ArrowUpRight size={15} />
+                </Link>
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+      <div className={styles.filmsFoot}>
+        <p>{filmsRow.note}</p>
+        <Link prefetch={false} href={workflowIndexPath} className={styles.link}>
+          {filmsRow.all} <ArrowUpRight size={16} />
+        </Link>
+      </div>
+    </>
   );
 }
 

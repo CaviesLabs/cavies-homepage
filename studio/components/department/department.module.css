@@ -605,6 +605,118 @@ a.row:focus-visible {
   padding-bottom: 2px;
 }
 
+/* films: the five workflow films on Business systems. The work grid's bar (slice 2c): the cards share five
+   grid rows, so poster, label, title, line and link each sit on one line across a row, and the columns are
+   set so a row fills the width and no card is alone. Five across from 1280px; below that, the first film
+   large across the width and the other four two by two; one column on a phone. Every poster is 16:9, so
+   each is whole at its own shape and the frames are one shape. */
+.films {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 3vw, 48px) clamp(16px, 2vw, 32px);
+}
+.filmCard {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 10px;
+}
+/* the first film, large: its poster beside its words, which sit at the poster's foot */
+.filmCard:first-child {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  grid-template-rows: minmax(0, 1fr) repeat(4, auto);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  column-gap: clamp(16px, 2vw, 32px);
+}
+.filmCard:first-child > * {
+  grid-column: 2;
+}
+.filmCard:first-child > .filmPicture {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+.filmCard:first-child > .filmLabel {
+  grid-row: 2;
+}
+@media (min-width: 1280px) {
+  .films {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .filmCard:first-child {
+    grid-column: auto;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    grid-template-columns: none;
+  }
+  .filmCard:first-child > *,
+  .filmCard:first-child > .filmPicture,
+  .filmCard:first-child > .filmLabel {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+.filmPicture {
+  display: block;
+  align-self: start;
+  padding: clamp(8px, 1vw, 16px);
+  border-radius: 12px;
+  background: var(--line);
+}
+.filmPicture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.filmLabel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.filmCard h3 {
+  font-size: clamp(20px, 1.6vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.filmCard:first-child h3 {
+  font-size: clamp(24px, 2.4vw, 36px);
+}
+.filmCard p:not(.filmLabel) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.filmCard a:focus-visible,
+.filmsFoot a:focus-visible {
+  outline: 3px solid var(--wine);
+  outline-offset: 3px;
+}
+.filmsFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 40px;
+  margin-top: clamp(28px, 4svh, 48px);
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+}
+.filmsFoot p {
+  max-width: 52ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 /* a band: one service with its own page (playable ads on the games page) */
 .band {
   display: grid;
@@ -888,6 +1000,24 @@ a.row:focus-visible {
   .work,
   .work[data-pair] {
     grid-template-columns: 1fr;
+  }
+  /* the films: one column, the first film like the others */
+  .films {
+    grid-template-columns: 1fr;
+  }
+  .filmCard:first-child {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    grid-template-columns: none;
+  }
+  .filmCard:first-child > *,
+  .filmCard:first-child > .filmPicture,
+  .filmCard:first-child > .filmLabel {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .filmCard:first-child h3 {
+    font-size: clamp(20px, 1.6vw, 28px);
   }
   /* One column: nothing to line up, so each picture keeps its own shape, whole. */
   .workPicture {

@@ -9,7 +9,8 @@ export type Department = {
   /** The name in the directory, on the card and in the site's menu. */
   name: string;
   line: string;
-  things: string[];
+  /** The card's three things; one with an address is a link to that part of the department's page. */
+  things: (string | { label: string; href: string })[];
   /** The department's page, where the card's "Enter the department" leads, and the card's second link. */
   enter: string;
   second?: { href: string; label: string };
@@ -36,7 +37,11 @@ export const departments: Department[] = [
     number: "01",
     name: departmentNames.consulting,
     line: "Software and workflows built around how your business already runs.",
-    things: ["Twelve fields of work, shown live", "Five films of a whole job", "How a job runs"],
+    things: [
+      "Twelve fields of work, shown live",
+      { label: "Five films of a whole job", href: `${departmentPaths.consulting}#films` },
+      "How a job runs",
+    ],
     enter: departmentPaths.consulting,
     pictures: [{ ...planStills.strip, alt: "The made-up floor plan from the In action page, in lines of light" }],
   },

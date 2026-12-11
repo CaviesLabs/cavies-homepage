@@ -69,6 +69,18 @@ export const jobSteps: { title: string; accent?: boolean; text: string }[] = [
   { title: "You make the calls.", accent: true, text: "A person keeps the step that matters." },
 ];
 
+/** Business systems: the films' row (slice 4, Meow's 4a of 10 Dec 2026), between how a job runs and the
+ * work. The heading is the plan's; the line under it is /workflow's own; the note joins the film pages' two
+ * phrases ("Screen recordings of real tools", "on sample data, with made-up names and values"). The cards
+ * are lib/workflow-demo.ts, in its order. */
+export const filmsRow = {
+  title: { before: "Watch a whole ", accent: "job." },
+  line: "Each film follows one sample job, from the first entry to a draft email that a person reviews, signs and sends.",
+  note: "Screen recordings of real tools, on sample data, with made-up names and values.",
+  watch: "Watch the film",
+  all: "All five films",
+};
+
 /** Games: its capabilities, from the card's three things. */
 export const gamesCapabilities: Capability[] = [
   {
