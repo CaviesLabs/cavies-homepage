@@ -263,6 +263,9 @@ What it settles:
   and "Enter the department" cut off on the cards in a short phone window (the second found by the
   builder, not by him).
 - The thirty days of the one number run from 11 Dec 2026 to 10 Jan 2027.
+- The count before, the 30 days to 10 Dec 2026: 0 enquiries through the form (Meow, 12 Dec 2026,
+  from his mailbox: "1. zero"). The 30 days after cannot fall below it, so the stop rule's
+  enquiry half cannot trip; the 11 Jan read reports the count after as it is.
 
 ## The seat's calls for slice 2, 11 Dec 2026
 
