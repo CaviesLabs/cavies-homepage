@@ -15,6 +15,18 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The whole reel on /work, with filters (site revamp, slice 3): 11 December 2026
+
+- **What shipped:** PR #71 (branch `revamp/work-reel`), slice 3 of `docs/PLAN.md`. `/work` is the lobby's reel, whole: 31 entries (26 case studies and the five workflow films), with four filter chips by department (All 31, Business systems 7, Games 5, Websites and apps 21), the filter kept in the address (`/work?department=games`), and every entry once as a plain row under it, past collaborations under their own heading. The lobby's reel does not change. The four planned rows of PR #69 are fixed. Landed as `9d48dcc` (squash, `land.py`) and live in production as version `bca7a9eb-ad50-4887-a879-e0310e7e3f4b`, after `gate.py run --full` on `9d48dcc` and `deploy-ok` yes, with the enquiry form kept on. Previous version `329d56ab-1052-4937-8b68-3c97b25fe4bc` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (126 of 126 after it went live, with `NODE_OPTIONS="--no-network-family-autoselection --dns-result-order=ipv4first"` from this PC). By eye: on `/work`, press "Games": the counter reads "/05" and the list under the reel shows five rows.
+- **Not verified:** no person has looked at the live page. It was read on pictures from a local build in headless Chrome (`slice3-*.jpg`, `slice3b-proof.jpg`, `slice3c-proof.jpg` in the studio's `output/showcase-2026-12/revamp/`) at 1440x900, 1920x1080, 1902x1425, 390x844, 390x664, 360x600 and 320x568. Not tried: a real phone, Safari, Firefox, a screen reader, a real screen's frame rate.
+- **Open:** thirteen rows of PR #71 in `docs/FEEDBACK.md`, none blocking. Most are planned for slice 4: the blank band until the script loads, `?department=` painting All first, three test gaps, the unused `ProjectCard` and `ProjectIndex`, the header's "Let's talk" wrapping at 320 px wide.
+- **Open:** two calls wait for Meow's word, with no hold on anything: the reel of all 31 is titled "Selected work", and vPawHook and Cap Table sit in Websites and apps though their categories say "game".
+- **Open:** the film pages are still noindex and out of the sitemap. Slice 4 makes them indexable and adds the films' row to `/business-systems`.
+- **Decisions (mine):** which department each project is in, where the films sit under All (after Tyche), the filter in the address; all at the end of `docs/PLAN.md`, his to overrule. Shipped without a look from him first, as the plan says for a slice. One reviewer read (Opus 5.5) of `bd7be39..4b83c5e`: nothing blocking; passes b and c after it were CSS, one attribute and tests, read by the seat on pictures. Models: Opus 5.5 built the slice and reviewed it; Sonnet 5.5 built passes b and c; Fable 5.2 briefed, read the pictures, landed and deployed.
+
+---
+
 ## The work grid lines up on the department pages: 11 December 2026
 
 - **What shipped:** PR #70 (branch `revamp/apps-align`), on Meow's words of 11 Dec after he looked at the live pages ("mostly good, but the /apps page could use some better alignment here", with a picture of the "Selected work." grid). In the work grid every picture frame is 16:10, a tall picture is cut from its foot, and the labels, the names, the descriptions and the links each sit on one line across a row. The grid on `/apps` fills its row: four across from 1180 px, two by two below, one column on a phone, where each picture stays whole. Also in the PR: `docs/PLAN.md` copied from the studio's plan, and the Lantern Burst row in `docs/FEEDBACK.md` set to declined (Meow, "12c": the site adds no line about AI-generated art). Landed as `c207f3b` (squash, `land.py`) and live in production as version `329d56ab-1052-4937-8b68-3c97b25fe4bc`, after `gate.py run --full` on `c207f3b` and `deploy-ok` yes, with the two enquiry variables set as in the entry below. Previous version `278a19c7-4d51-4ecd-8347-50cd5bcbe7e2` (the rollback target).
@@ -848,26 +860,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `cd showcase/film && pnpm install && bash sheet.sh 33.4 38.9 50.6 70.6`; `node sound.mjs --video <picture.mp4> --bed cosy-92/take0 --out out/x.mp4`.
 
 **Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs about 135 MB in `output/showcase-2026-12/` (rounds 1 to 3, two sound versions, four concepts); the draft and work-in-progress files of round 3 removed. Models: Fable 5.2 directed and built; a Haiku 5.5 reader did the sound-model check; ChatGPT's image tool made the four concepts. Not verified: the film or its sound heard or watched at speed by a person; a phone.
-
----
-
-## "One press", goal 2 round 1: fur, eating, everyday work; waiting for Meow: 1 December 2026
-
-**What shipped**
-- Nothing on the site. Meow on round 2 (1 Dec): slightly too fast now; make the cavies fluffy and happy; they should eat the work ("nom nom"); show everyday work too (documents and emails, reports, spreadsheets, invoices). The target changed, so the round log starts goal 2.
-- In `showcase/film/`: fur as shells (`src/cavy.js`), happy arch eyes, a `feed()` that slides paper into a cavy's mouth (`src/main.js`), four new stations in a second row (`src/tex2.js` holds their textures), stations drawn only in their own shots and the closing wide shot, 19 shots (`src/shots.js`), 66.9 seconds. Picture only.
-- Four concept pictures from ChatGPT's image tool for Meow's pick of the fur (plush, long fluffy, felt, smooth toy): `Cavies Studio/output/showcase-2026-12/concepts/`, each with its brief and sidecar. The film's fur is short plush as a stand-in until he picks.
-- Output: `output/showcase-2026-12/one-press-r3-draft.mp4`, `cavies-r3-wip.png`. Round log and target: studio repo `growth/showcase/`.
-
-**Open**
-- Meow's pick of the concept (A to D), his verdict on the draft, and his pick of the one-line pitch. Then sound, the page and the short cuts.
-- Known in the draft: the two cavies in the send shot are cut by the right edge.
-- Draft PR #53 stays a draft until a round is accepted.
-
-**How to verify**
-- `cd showcase/film && pnpm install && bash sheet.sh 13.6 39.5 44.4 47.6` (the eating and three everyday beats); `PAGE=char.html bash sheet.sh 0` (the cavies alone).
-
-**Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs 66 MB in `output/showcase-2026-12/` (three films, sheets, four concepts at 2 MB each). Models: Fable 5.2 directed and built; ChatGPT's image tool made the four concepts (provenance in their sidecars). Not verified: the film watched at speed by a person; any sound; a phone.
 
 ---
 
