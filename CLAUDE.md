@@ -9,7 +9,7 @@ The cavies.studio website: the studio's portfolio, services, enquiry form and th
 Read before working. If your work deviates from them, say so in your report.
 - `studio/README.md`: layout, content ownership, deployment, validation. Start here. The root `README.md` is a short pointer to it.
 - `studio/AGENTS.md`: the Next.js agent rules, imported below. `studio/CLAUDE.md` already imports it.
-- `studio/docs/`: `portfolio-sources.md` (where every portfolio capture and game asset came from), `enquiry-delivery.md`, `seo.md`, `hero-motion.md`, `portfolio-motion.md`.
+- `studio/docs/`: `portfolio-sources.md` (where every portfolio capture and game asset came from), `enquiry-delivery.md`, `seo.md`, `portfolio-motion.md` (the lobby, the reel, the cards and the site's motion rules), `in-action.md`, `cloudflare-workers.md`.
 - `docs/HANDOFF.md`: dated log of what shipped and what is open. Newest first.
 - `docs/PROVENANCE.md`: generated and third-party assets. The record of sources is `studio/docs/portfolio-sources.md`.
 - `docs/PLAN.md` is the site revamp's plan (Dec 2026: the lobby and three departments). For everything else `studio/README.md` plays that part.
@@ -21,7 +21,7 @@ Copied word for word from `studio/README.md` (the full text stays there). Do not
 
 Project and advisory work are attributed separately. No funding totals, impact metrics, or endorsements are implied. Pre-launch captures and sample states are identified on project pages.
 
-- Portfolio screenshots preserve the entire captured view and original aspect ratio. Avoid cover cropping, overlapping panels, fixed-height clipping, or image tilt/zoom that hides UI. Case studies and the showcase provide links to full-resolution images.
+- Portfolio screenshots are shown whole and flat, at their original aspect ratio: no cover cropping, overlapping panels, fixed-height clipping, or tilt or zoom that hides UI. This holds for the picture in focus in the work reel (the lobby and `/work`), on case study pages, and for the large pictures on `/apps`. It is set aside in two places only, each on the owner's word: in the work reel, pictures tilt and overlap while they pass, and the one in focus settles flat and whole (10 December 2026); in the work grid of the department pages, every picture sits in one 16:10 frame and a taller one is cut from its foot, and on a phone, in one column, each is whole again (11 December 2026). Case studies link every picture at full size.
 
 The site runs on the Cloudflare Workers Free plan: a static export served as Worker static assets, with the enquiry endpoint as Worker code at `/api/enquiry`. `docs/cloudflare-workers.md` has the layout, the build and deploy commands, the Worker secrets, and the cutover and rollback notes. The Worker is `cavies-studio` in the Cloudflare account "Dev@cavies.xyz"; `wrangler.production.jsonc` is its configuration (`wrangler.jsonc` is the separate test Worker `cavies-studio-test`). Deploy from `studio/` with `npm run deploy:cf` (workers.dev test) or `npm run deploy:cf:production` (zone route), after the verify gate; both build first. The direct enquiry form is off in the build until `ENQUIRY_FORM_ENABLED=true`, which production refuses without `ENQUIRY_DELIVERY_VERIFIED=yes`. GitHub Actions is disabled for this repository, and no Actions workflows are maintained. The Vercel project `cavies/cavies-studio` is retired (the Vercel team is on the Hobby plan, which is non-commercial only).
 

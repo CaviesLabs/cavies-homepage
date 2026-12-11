@@ -1,57 +1,39 @@
 # Project enquiry delivery
 
-> **Sent through Cloudflare Email Sending (25 November 2026).** The Gmail API, its OAuth client and the three Google secrets are no longer used: the Worker hands the notification to its `send_email` binding `EMAIL` (from contact@cavies.studio, to tin@cavies.studio, Reply-To the visitor). Passages below about Google authorization, refresh grants, scopes and Gmail message ids describe the retired path; `cloudflare-workers.md` ("Email Sending") has the current setup. Every other check and limit below is unchanged. To stop sending now: set `ENQUIRY_DELIVERY_ENABLED` to anything but `true` on the Worker (the endpoint fails closed at once), or remove the binding and deploy.
->
-> **Moved to Cloudflare Workers (14 November 2026).** The endpoint now runs as Worker code (`worker/`, see `cloudflare-workers.md`). Everything below about checks, limits, Gmail and Turnstile still holds. What changed: settings are Worker secrets (`wrangler secret put`), not Vercel environment variables; there is no `NEXT_PUBLIC_TURNSTILE_SITE_KEY` or `BLOB_*` setting on the Worker (the public key is set at build time, see `scripts/build-cf.mjs`); the rate ledger is a SQLite Durable Object instead of a private Blob; the client address is `CF-Connecting-IP`; the origin check allows `https://cavies.studio` only (plus one workers.dev test origin passed with `--var`); the Vercel firewall rule is gone, so the 5 per client per hour and 100 per day limits are the only throttles. Passages naming Vercel, Blob or the Vercel firewall describe the retired setup.
+The enquiry endpoint `/api/enquiry` is Worker code (`worker/`) on the production Worker `cavies-studio`. It sends each enquiry through Cloudflare Email Sending: the `send_email` binding `EMAIL`, from `contact@cavies.studio` to `tin@cavies.studio`, with Reply-To set to the visitor's address. Visitors cannot choose a recipient or a sender. No automatic reply goes to the visitor. `cloudflare-workers.md` ("Email Sending" and "Worker secrets") has the binding, the sending domain, the secrets and the rollback.
 
-The owner selected Vercel and the existing `tin@cavies.studio` Google Workspace mailbox (named `tin@cavies.xyz` until the October 2026 move to cavies.studio; the old address remains an alias of the same account). Notifications go to that primary address through the Gmail API `me` user (so a renamed primary address keeps working) and are sent from the account's alias `contact@cavies.studio` (created on 23 October 2026; `contact@cavies.xyz` was used before): Gmail leaves API sends whose From and To are the same address out of the Inbox (they only carry the SENT label), which is what happened to the first test enquiry after the domain move on 22 October 2026. The alias must be listed under Gmail's "Send mail as" settings, or Gmail rewrites the From header to the mailbox and the suppression returns. Visitors supply `Reply-To`; they cannot choose a notification recipient or sender. No automatic visitor replies are sent.
+The direct form is off in the build until `ENQUIRY_FORM_ENABLED=true`, which the production deploy refuses without `ENQUIRY_DELIVERY_VERIFIED=yes`. Without it, the contact page shows the email-draft composer, and direct email and Telegram work without JavaScript.
 
-## Required configuration
+## Settings
 
-Set these in the intended Vercel environment, keeping preview separate from production:
+Worker secrets, set with `wrangler secret put NAME` and never committed:
 
-| Variable                         | Purpose                                                       |
-| -------------------------------- | ------------------------------------------------------------- |
-| `ENQUIRY_DELIVERY_ENABLED`       | Exactly `true` enables delivery after setup and verification. |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public widget key; restrict hostnames to the actual site.     |
-| `TURNSTILE_SECRET_KEY`           | Server-only Turnstile verification secret.                    |
-| `GOOGLE_CLIENT_ID`               | Dedicated Google web OAuth client.                            |
-| `GOOGLE_CLIENT_SECRET`           | Server-only OAuth client secret.                              |
-| `GMAIL_REFRESH_TOKEN`            | Offline Gmail send permission for `tin@cavies.studio`.        |
-| `BLOB_READ_WRITE_TOKEN`          | Token for the dedicated private Vercel Blob store.            |
-| `RATE_LIMIT_SALT`                | Random secret of at least 32 characters for HMAC identifiers. |
+| Secret                     | Purpose                                                       |
+| -------------------------- | ------------------------------------------------------------- |
+| `ENQUIRY_DELIVERY_ENABLED` | Exactly `true` enables delivery.                              |
+| `TURNSTILE_SECRET_KEY`     | Server-only Turnstile verification secret.                    |
+| `RATE_LIMIT_SALT`          | Random secret of at least 32 characters for HMAC identifiers. |
 
-Vercel Blob OIDC credentials (`BLOB_STORE_ID` plus `VERCEL_OIDC_TOKEN`) are also supported. Never reuse a public Blob store for the rate ledger. Configuration is evaluated during page generation, so redeploy after changing readiness settings. A server-side check independently requires the same configuration for every request.
+Delivery itself needs no secret: it is the `EMAIL` binding. The public Turnstile widget key is set at build time (`scripts/build-cf.mjs`).
 
-## Google authorization
+## Abuse controls and delivery behaviour
 
-1. Use the dedicated Google Cloud project `cavies-studio-enquiries` and enable Gmail API. No billing upgrade is needed for ordinary Gmail API usage.
-2. Configure the consent screen and a Web application OAuth client. Prefer an Internal audience when available for the owner's organization. An External app left in Testing has short-lived refresh grants and is unsuitable for unattended production delivery.
-3. Register only this setup redirect URI: `http://127.0.0.1:8787/oauth/callback`. The helper binds to loopback and expires after 15 minutes.
-4. Save the client JSON outside the repository. Run `node scripts/authorize-gmail.mjs <path-to-client-json>` and open the printed local URL. The owner grants consent.
-5. The helper requests `gmail.send` plus basic account email identity, verifies the account is `tin@cavies.studio`, and writes credentials under the user's local application-data directory at `CaviesStudio/gmail-setup/gmail.json`. It does not print tokens or send a message.
-6. Transfer credentials into Vercel sensitive environment variables using stdin or the dashboard. Do not paste secrets into chat, command arguments, or source files. Keep the local credential files private; remove them once no longer needed.
-
-The backend refuses refreshed grants containing broader Gmail access. It does not read, list, or delete mailbox messages. Google access can be revoked, expire, or be invalidated by account/security changes; a failed refresh produces a generic unavailable response and preserves the visitor's manual-email option.
-
-## Abuse controls and delivery behavior
-
-- JSON POST requests from the exact canonical origin only. A preview can allow its own `VERCEL_URL`; no wildcard preview origins. Local origins are supported only outside production.
-- Streamed request bodies are limited to 8 KiB and a short deadline. Shared field validation, strict Reply-To mailbox syntax, a honeypot, and field-length limits precede provider calls.
-- Cloudflare verification must return success, the correct hostname, and action `enquiry`. Dummy test secrets are rejected in production.
-- The private Blob ledger enforces **100 reservations per rolling 24 hours globally** and **5 per client per rolling hour**. It uses uncached reads and atomic create/ETag conditional writes across instances. Missing configuration, storage failures, or corrupt state fail closed.
-- Only HMAC identifiers and timestamps are stored. Expired entries are removed on the next successful reservation; inactivity can leave old hashes in the single private ledger. No brief, email, or raw IP is stored there.
-- Failed and uncertain sends retain their reservation. Gmail sends are not automatically retried, because Gmail has no send-idempotency guarantee. An intentional later retry or manual follow-up can produce a duplicate.
-- Successful responses require Gmail's message ID. Timeouts never produce a success message. Provider errors and credentials are not returned or logged.
-- Scope choices carried from the homepage (`/contact?help=…&stage=…&timing=…`) only preselect the service and prefill the first line of the brief on the client; the visitor can edit or clear them, and the request fields, validation, and limits are unchanged. After a confirmed send, the client prints a ticket from the visitor's own form values; nothing is fetched or stored for it.
-- An additional Vercel project firewall rule limits `POST /api/enquiry` to 10 requests per IP per 10 minutes. This is a regional burst control; the Blob ledger supplies the global cap.
-
-Normal Vercel Function, Blob, and WAF usage applies against the existing plan. There is no additional email-provider subscription. The application does not store enquiries for recovery; Gmail and the visitor's retained form text are the delivery/manual-fallback paths.
+- JSON POST requests from `https://cavies.studio` only. A test deploy with the form on also allows exactly the test Worker's workers.dev address, through `ENQUIRY_EXTRA_ORIGIN`.
+- Request bodies are limited to 8 KiB and a short deadline. Shared field validation, strict Reply-To mailbox syntax, a honeypot and field-length limits come before any outside call.
+- Turnstile must return success, the correct hostname and the action `enquiry`.
+- The rate-limit ledger, a SQLite Durable Object, allows **100 enquiries per rolling 24 hours in all** and **5 per client per rolling hour**. The client address is `CF-Connecting-IP`. Missing settings or a storage failure fail closed.
+- The ledger stores HMAC identifiers and timestamps only. No brief, email or raw IP is stored. Enquiry text is not kept in a site database or in logs.
+- A send counts as delivered only when the binding returns a message id. A timeout never shows success. Failed and uncertain sends keep their reservation and are not retried, so a later manual retry can produce a duplicate. Only the error code is logged.
+- Scope choices carried from the home page (`/contact?help=…&stage=…&timing=…`) only preselect the service and prefill the first line of the brief in the browser. The request fields, validation and limits are the same. After a confirmed send, the page prints a ticket from the visitor's own form values; nothing is fetched or stored for it.
 
 ## Verification and release
 
-Run `npm run lint`, `npm run typecheck`, `npm run test:enquiry`, and `npm run build`, then the HTTP smoke suite against the built server. Tests cover validation, injection, deadlines, origin and CAPTCHA failures, limited grants, provider failures, and concurrent rate-limit reservations. Use official Turnstile dummy keys only in local tests; use placeholder Gmail credentials and intercept local endpoint responses for UI tests so no real messages are sent.
+The verify gate runs `npm run test:enquiry` (validation, injection, deadlines, origin and Turnstile failures, provider failures, concurrent reservations) and `npm run test:workerd` (the real delivery code and ledger inside workerd, against a local stub). Tests use Turnstile's official dummy keys and a stub sender, so no real message is sent.
 
-Before production activation, verify private Blob atomic creation and same-ETag write conflicts, complete the owner OAuth grant, and send one clearly labeled synthetic enquiry. Confirm the message appears in the `tin@cavies.studio` inbox, that Reply-To is the submitted test address, and that no client bundle contains secrets. Check mobile layout, server-error focus, pending/double-click protection, failure fallback, success, clear, and navigation.
+Before turning the form on in production, send one clearly labelled real enquiry and confirm it in the `tin@cavies.studio` inbox, with Reply-To set to the submitted address. A send acknowledgement confirms acceptance, not inbox placement. Check that no client bundle contains a secret.
 
-To stop sending, set `ENQUIRY_DELIVERY_ENABLED=false` and redeploy. For urgent credential revocation, revoke the Google grant or remove the refresh token; the endpoint fails closed immediately, while a redeploy restores the draft-only UI. Preserve the private ledger during redeploys and avoid resetting it during an abuse incident.
+To stop sending at once, set `ENQUIRY_DELIVERY_ENABLED` to anything but `true` on the Worker: the endpoint answers 503 and the email fallback stays. Keep the ledger through redeploys, and never reset it during an abuse incident.
+
+## History
+
+The form first ran on Vercel, sending through the Gmail API with an OAuth grant on the mailbox, a private Vercel Blob as the rate ledger and a Vercel firewall rule. It moved to Cloudflare Workers on 14 November 2026 (secrets in the Worker, the ledger in a Durable Object) and to Cloudflare Email Sending on 25 November 2026. The Google secrets were deleted and the grant revoked that day, and the Vercel project is retired. `cloudflare-workers.md` keeps the details of both moves, and git history keeps the old setup steps.
