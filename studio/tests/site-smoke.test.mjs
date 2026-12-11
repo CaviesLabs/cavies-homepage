@@ -1591,6 +1591,29 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     }
   });
 
+  // Slice 4, fault 1: from 1024 px wide up, no picture crosses the title, the facts or the names when the
+  // lobby's reel is at rest on any of its eight. At 1100 the picture in focus crossed the facts.
+  for (const [width, height] of [[1024, 768], [1024, 1366], [1100, 800], [1100, 900], [1180, 820], [1280, 800], [1280, 1024], [1366, 768], [1440, 900], [1920, 1080], [1902, 1425]]) {
+    await t.test(`${width}x${height}: the lobby's reel at rest, nothing crosses its text`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/", base).href);
+      await page.waitFor(hydratedJs);
+      for (let i = 0; i < 8; i++) {
+        await page.evaluate(`(() => {
+          const s = document.getElementById("work");
+          const stage = s.firstElementChild;
+          const step = (s.offsetHeight - stage.offsetHeight) / 7;
+          document.documentElement.style.scrollBehavior = "auto";
+          scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + ${i} * step);
+          return true;
+        })()`);
+        await page.waitFor(workRestsOnJs(i));
+        assert.deepEqual(await page.evaluate(workClearJs), [], `at rest on entry ${i + 1}`);
+      }
+      await page.close();
+    });
+  }
+
   await t.test("the lobby's reel keeps its eight and no chips", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
     await page.goto(new URL("/", base).href);
