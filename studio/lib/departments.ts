@@ -1,7 +1,7 @@
 // The three department pages (slice 2 of the revamp, 11 Dec 2026): each department's work by slug, and
 // the words of its page. The names, numbers, lines and the cards' three things are the lobby's
-// (lib/lobby.ts); the addresses are in lib/menu.ts. Slice 3 reads `departmentWork` for the filters on
-// /work. Words are the site's own wherever they fit; the new lines are listed in the slice's report.
+// (lib/lobby.ts); the addresses are in lib/menu.ts. The filter on /work reads `workFilter`, its own list.
+// Words are the site's own wherever they fit; the new lines are listed in the slice's report.
 import type { DepartmentId } from "./menu";
 
 /** Each department's work, in Meow's order of 10 Dec 2026. A project may sit in more than one. */
@@ -11,6 +11,39 @@ export const departmentWork: Record<DepartmentId, readonly string[]> = {
   consulting: ["emberline", "reai"],
   games: ["oddly-orderly", "butterpaw", "all-brain-no-luck", "browser-games"],
   apps: ["beigman-engineering", "reai", "emberline", "amoeba", "vpawhook", "tyche", "tender", "seitrace"],
+};
+
+/** The filter on /work (slice 3, the seat's calls of 11 Dec 2026 in docs/PLAN.md): every entry of the work
+ * list in each department it belongs to, in that department's order. A case study is its slug, a film is
+ * `film/<slug>` (lib/workflow-demo.ts). Reai and Emberline are in two. The past collaborations sit in
+ * Websites and apps, last. lib/work.ts stops the build if an entry is in none, or a name here is no entry.
+ * The department pages' grids keep their own short lists (`departmentWork`). */
+export const workFilter: Record<DepartmentId, readonly string[]> = {
+  consulting: ["film/office", "film/fire", "film/fire-services", "film/architectural", "film/access", "emberline", "reai"],
+  games: ["oddly-orderly", "butterpaw", "all-brain-no-luck", "browser-games", "schlong"],
+  apps: [
+    "beigman-engineering",
+    "reai",
+    "emberline",
+    "amoeba",
+    "vpawhook",
+    "tyche",
+    "tender",
+    "seitrace",
+    "paperdash",
+    "skew",
+    "heavendash",
+    "0dte",
+    "chat",
+    "chirp",
+    "pit",
+    "brrr",
+    "claimhq",
+    "captable",
+    "pocket",
+    "ancient8",
+    "solscan",
+  ],
 };
 
 /** Websites and apps: how many of its work lead, large and whole, as the page's centrepiece. */

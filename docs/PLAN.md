@@ -283,3 +283,22 @@ one imo. pick 12: 12c"
 - There is no host. Every mention of a host figure in this plan is void. Nothing of it is on the
   site.
 - No line about AI-generated art is added to the site (12c).
+
+## The seat's calls for slice 3, 11 Dec 2026
+
+His to overrule before the page ships. Each is one list in the code.
+
+- **Which department a project is in, for the filter on `/work`.** Business systems: the five
+  films (his 4a), then Emberline and Reai. Games: Oddly Orderly, Butterpaw, All Brain No Luck, the
+  browser games and Schlong (his order puts it with the games). Websites and apps: every other
+  project, with Beigman Engineering, Reai and Emberline first; the two past collaborations sit
+  here, last, and keep their "Past collaboration" label. Reai and Emberline are in two.
+- **Where the films sit under "All".** His order names no film, so no film comes between the
+  names he gave: Beigman Engineering, Reai, Emberline, the games, Schlong, Amoeba, vPawHook, Tyche,
+  then the five films, then the other products, then the past collaborations. 31 entries.
+- **The department pages' work grids do not change.** They keep their own short lists
+  (`departmentWork`). The filter reads a list of its own that covers every project.
+- **The film pages stay noindex and out of the sitemap until slice 4.** Slice 3 only links them
+  from `/work`. The In action page links them already.
+- **The filter is in the address** (`/work?department=games`), so a link can open the page
+  filtered. No other page's link is changed to use it in this slice.

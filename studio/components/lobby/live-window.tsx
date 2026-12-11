@@ -17,7 +17,21 @@ import styles from "./lobby.module.css";
 
 type Still = { src: string; width: number; height: number; alt: string };
 
-export function LiveWindow({ still, phoneStill }: { still: Still; phoneStill: Still }) {
+/** `eager`: the still is the first screen's largest picture, so it is fetched at once (the Business systems
+ * page). `keyboard={false}`: the page has its own link to /in-action beside the window, so the pane is
+ * not a second keyboard stop to the same place (the pointer still presses it). The lobby keeps both as
+ * they were. */
+export function LiveWindow({
+  still,
+  phoneStill,
+  eager = false,
+  keyboard = true,
+}: {
+  still: Still;
+  phoneStill: Still;
+  eager?: boolean;
+  keyboard?: boolean;
+}) {
   const paneRef = useRef<HTMLAnchorElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -171,6 +185,8 @@ export function LiveWindow({ still, phoneStill }: { still: Still; phoneStill: St
       className={styles.livePane}
       data-ready={ready ? "" : undefined}
       aria-label="In action: the studio's work drawn live, on made-up data"
+      tabIndex={keyboard ? undefined : -1}
+      aria-hidden={keyboard ? undefined : true}
     >
       {/* the still: the same shot, whole (never cropped), on the pane's own dark */}
       <picture>
@@ -183,7 +199,8 @@ export function LiveWindow({ still, phoneStill }: { still: Still; phoneStill: St
           width={still.width}
           height={still.height}
           alt=""
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : undefined}
           decoding="async"
         />
       </picture>

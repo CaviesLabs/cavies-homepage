@@ -1,0 +1,166 @@
+/* /work: its header and the plain list under the reel. The lobby's tokens and type (globals.css); the
+   reel's own styles are in components/lobby/lobby.module.css. */
+.header {
+  padding: clamp(28px, 5svh, 56px) var(--gut) 0;
+}
+.header h1 {
+  max-width: 18ch;
+  margin-top: 16px;
+  font-size: clamp(40px, 5vw, 80px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+.header h1 em {
+  color: var(--wine);
+}
+.header p {
+  max-width: 60ch;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.6;
+}
+
+.list {
+  padding: clamp(40px, 7svh, 96px) var(--gut) clamp(24px, 4svh, 48px);
+}
+.title {
+  font-size: clamp(34px, 4vw, 64px);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.title em {
+  color: var(--wine);
+}
+/* reduced motion: the chips under the list's heading (lobby.module.css gives the chips their look) */
+.calmChips {
+  margin-top: clamp(14px, 2svh, 20px);
+}
+.calmChips > div {
+  max-width: none;
+}
+.rows {
+  list-style: none;
+  margin: clamp(20px, 3svh, 32px) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  grid-template-columns: 40px 160px minmax(0, 1fr) minmax(120px, 0.32fr);
+  align-items: center;
+  column-gap: clamp(16px, 2vw, 32px);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.2s;
+}
+.row:hover {
+  background: rgba(57, 41, 45, 0.035);
+}
+.num {
+  align-self: start;
+  padding-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--wine);
+}
+/* the picture whole, at its own shape */
+.thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(57, 41, 45, 0.1);
+}
+.text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.kind {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wine);
+}
+.name {
+  font-size: clamp(22px, 2vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.line {
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.labels {
+  font-size: 12px;
+  color: var(--muted);
+}
+.labels:empty {
+  display: none;
+}
+.dept {
+  justify-self: end;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.past {
+  margin-top: clamp(40px, 7svh, 88px);
+}
+.pastHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+.pastHead p {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@media (max-width: 700px) {
+  .row {
+    grid-template-columns: 26px 30% minmax(0, 1fr);
+    grid-template-areas:
+      "num thumb text"
+      "num thumb dept";
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 6px;
+  }
+  .num {
+    grid-area: num;
+  }
+  .thumb {
+    grid-area: thumb;
+  }
+  .text {
+    grid-area: text;
+  }
+  .dept {
+    grid-area: dept;
+    justify-self: start;
+    text-align: left;
+    font-size: 12px;
+  }
+  .name {
+    font-size: 22px;
+  }
+  .line {
+    font-size: 13px;
+  }
+}
+
+.page {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--paper);
+}

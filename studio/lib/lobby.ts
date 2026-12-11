@@ -68,16 +68,18 @@ export const departments: Department[] = [
   },
 ];
 
-/** One project in the reel: only what the reel shows, so the page's own script stays small. */
+/** One entry in the reel: only what the reel shows, so the page's own script stays small. On the lobby
+ * each is a project; on /work a film is one too (lib/work.ts). `slug` is the entry's key. */
 export type ReelProject = {
   slug: string;
+  href: string;
   name: string;
   category: string;
   description: string;
-  role: string;
+  role: string | null;
   status: string | null;
   note: string;
-  kind: "Product" | "Game" | "Past collaboration";
+  kind: "Product" | "Game" | "Past collaboration" | "Film";
   image: string;
   width: number;
   height: number;
@@ -86,8 +88,9 @@ export type ReelProject = {
 const kindOf = (p: Project): ReelProject["kind"] =>
   p.kind === "game" ? "Game" : p.kind === "collaboration" ? "Past collaboration" : "Product";
 
-const toReel = (p: Project): ReelProject => ({
+export const toReel = (p: Project): ReelProject => ({
   slug: p.slug,
+  href: `/work/${p.slug}`,
   name: p.name,
   category: p.category,
   description: p.description,

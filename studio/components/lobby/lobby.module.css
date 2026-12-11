@@ -578,6 +578,51 @@
 .reelTitle em {
   color: var(--wine);
 }
+/* /work only: the chips under the title (the lobby's reel has none) */
+.filters {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.filters button {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.filters button:hover {
+  border-color: var(--ink);
+}
+.filters button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+/* without the script the chips cannot work, and the page's own list is the plain list */
+@media (scripting: none) {
+  .reel[data-filters] {
+    display: none;
+  }
+}
+/* with reduced motion /work has no stage: the page's list takes the chips under its own heading
+   (components/work/work-view.tsx), so the reel's title and chips would be a second heading */
+@media (prefers-reduced-motion: reduce) {
+  .reel[data-filters] {
+    display: none;
+  }
+}
 .allWork {
   display: inline-flex;
   align-items: center;
@@ -790,6 +835,10 @@
   height: 1em;
   line-height: 1;
 }
+/* the tens turn only past nine (on /work): a narrow 1 sits against the ones, not at the column's left */
+.reel[data-filters] .digit:first-child .strip span {
+  text-align: right;
+}
 .counterOf {
   font-size: 0.16em;
   font-weight: 700;
@@ -808,6 +857,20 @@
   display: grid;
   gap: 14px;
   z-index: 2;
+}
+/* the chips take a row under the title: the facts sit under them */
+.reel[data-filters] .facts {
+  top: calc(clamp(16px, 3svh, 36px) + clamp(34px, 4vw, 64px) + 92px);
+}
+/* a laptop narrower than 1400 px: the four chips would reach the lane the cards come down, so they take
+   two rows, and the facts sit under both */
+@media (min-width: 701px) and (max-width: 1399px) {
+  .filters {
+    max-width: 250px;
+  }
+  .reel[data-filters] .facts {
+    top: calc(clamp(16px, 3svh, 36px) + clamp(34px, 4vw, 64px) + 130px);
+  }
 }
 .facts div {
   display: grid;
@@ -1112,7 +1175,8 @@
     border: 0;
     padding: 0;
   }
-  .facts div:nth-child(2) {
+  /* the role goes (the case study has it); a film has none, so its note on made-up data stays */
+  .facts div[data-fact="role"] {
     display: none;
   }
   .facts dt,
@@ -1147,6 +1211,70 @@
     left: var(--gut);
     right: auto;
   }
+  /* /work: the chips' row under the title moves the counter, the picture and the facts down. It stays
+     one row: where the window is too narrow for all four, it scrolls sideways to the page's edge (its
+     padding keeps the focus ring whole) */
+  .filters {
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: -8px calc(-1 * var(--gut)) -8px -8px;
+    padding: 8px var(--gut) 8px 8px;
+  }
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+  .filters button {
+    flex: none;
+    padding: 6px 10px;
+  }
+  .reel[data-filters] {
+    --cnt: clamp(76px, 34vw, 150px);
+    /* a second row of chips (a window under 340 px wide) pushes the rest down by this much */
+    --chips-extra: 0px;
+    --pic-top: calc(100px + var(--chips-extra) + var(--cnt) * 0.8 + 12px);
+  }
+  .reel[data-filters] .counter {
+    top: calc(12px + 26px + 62px + var(--chips-extra));
+    font-size: var(--cnt);
+  }
+  .reel[data-filters] .facts {
+    top: calc(var(--pic-top) + 16px + var(--list-h) + 12px);
+  }
+}
+/* /work, a narrow phone (360 wide): the four chips are tighter so all show whole on one row, each still
+   32 px tall to press */
+@media (max-width: 380px) {
+  .filters {
+    gap: 3px;
+  }
+  .filters button {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}
+/* under 340 px wide the four chips cannot share one row: they take two, and the rest sits lower */
+@media (max-width: 339px) {
+  .filters {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 4px;
+  }
+  .reel[data-filters] {
+    --chips-extra: 36px;
+  }
+}
+/* /work, a short phone window (under 700 px tall): the big counter would take the picture's room, so it
+   is smaller and the picture, whole, gets the height. Its "of" stays readable. */
+@media (max-width: 700px) and (max-height: 699px) {
+  .reel[data-filters] {
+    --cnt: clamp(52px, 15vw, 70px);
+  }
+  .reel[data-filters] .counterOf {
+    font-size: max(0.16em, 14px);
+  }
 }
 /* without the script nothing measures the cards, so on a phone they scroll by at their own height */
 @media (max-width: 700px) and (scripting: none) {
@@ -1163,6 +1291,42 @@
   }
   .facts {
     display: none;
+  }
+  /* /work only: a film keeps its note on made-up data and a past collaboration its label, one small line
+     each, no "Picture" or "Kind" beside it; every other entry shows none. The line's height is kept for
+     every entry, so the picture does not change size as the reel moves, and the room for it comes from
+     the gaps (under the counter, above the names, under the button) and a tighter line so the picture stays 210 px wide. */
+  .reel[data-filters] {
+    --pic-top: calc(100px + var(--chips-extra) + var(--cnt) * 0.8 + 4px);
+    --facts-h: 17px;
+    --foot-h: calc(8px + 62px);
+  }
+  .reel[data-filters] .reelCard {
+    --box-h: min(
+      var(--stage-h) * 0.4,
+      max(80px, var(--stage-h) - var(--pic-top) - 12px - var(--list-h) - var(--facts-h) - var(--foot-h))
+    );
+  }
+  .reel[data-filters][data-live] .reelList {
+    top: calc(var(--pic-top) + 12px);
+  }
+  .reel[data-filters][data-live] .allWork {
+    bottom: 8px;
+  }
+  .reel[data-filters] .facts {
+    display: flex;
+    top: calc(var(--pic-top) + 12px + var(--list-h) + 3px);
+  }
+  .reel[data-filters] .facts dd {
+    line-height: 1.2;
+  }
+  .reel[data-filters] .facts div,
+  .reel[data-filters] .facts dt {
+    display: none;
+  }
+  .reel[data-filters] .facts[data-kind="Film"] div:last-child,
+  .reel[data-filters] .facts[data-kind="Past collaboration"] div:first-child {
+    display: flex;
   }
 }
 

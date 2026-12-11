@@ -586,6 +586,15 @@ await test("the department pages read without JavaScript: the live parts are sti
   const systems = htmlByPath.get("/business-systems");
   assert.match(systems, /<img[^>]*plan-still-wide/, "the live window's still is in the HTML");
   assert.match(systems, /Step inside/);
+  // its first screen: one keyboard stop to /in-action ("Step inside"), and the window's still, the page's
+  // largest picture, is not lazy (review of PR #69). The lobby's window keeps both as they were.
+  const firstScreen = systems.match(/<main[\s\S]*?id="fields"/)?.[0] ?? "";
+  const stops = (firstScreen.match(/<a[^>]*href="\/in-action"[^>]*>/g) ?? []).filter((a) => !/tabindex="-1"/i.test(a));
+  assert.equal(stops.length, 1, "one keyboard stop to /in-action on the first screen");
+  const still = systems.match(/<img[^>]*plan-still-wide[^>]*>/)?.[0] ?? "";
+  assert.ok(!/loading="lazy"/.test(still), "the window's still is fetched at once");
+  const lobbyStill = htmlByPath.get("/").match(/<img[^>]*plan-still-wide[^>]*>/)?.[0] ?? "";
+  assert.match(lobbyStill, /loading="lazy"/, "the lobby's still stays lazy");
   const games = htmlByPath.get("/games");
   assert.match(games, /<button[^>]*aria-label="Play Lantern Burst"/, "the demo waits for a press");
   assert.ok(!/<iframe[^>]*src=/.test(games), "no demo frame is loaded before the press");
@@ -1055,10 +1064,373 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       }
       assert.ok(seen.length > 5, `the keyboard reaches the page (${seen.length} stops)`);
       assert.deepEqual(seen.filter((s) => !s.inView).map((s) => s.text), [], "every stop is in view");
+      assert.deepEqual(seen.filter((s) => !s.ring).map((s) => s.text), [], "every stop shows a focus ring");
       await page.close();
     });
   }
 
+});
+
+// /work is the whole reel (slice 3, 11 Dec 2026): every entry of the work list, the five films among them,
+// with a filter by department that is in the address, then the same entries as a plain list. The lists
+// below are written out by hand, in the order of docs/PLAN.md ("The seat's calls for slice 3").
+const workAll = [
+  "/work/beigman-engineering", "/work/reai", "/work/emberline", "/work/oddly-orderly", "/work/butterpaw",
+  "/work/all-brain-no-luck", "/work/browser-games", "/work/schlong", "/work/amoeba", "/work/vpawhook", "/work/tyche",
+  "/workflow/office", "/workflow/fire", "/workflow/fire-services", "/workflow/architectural", "/workflow/access",
+  "/work/tender", "/work/seitrace", "/work/paperdash", "/work/skew", "/work/heavendash", "/work/0dte", "/work/chat",
+  "/work/chirp", "/work/pit", "/work/brrr", "/work/claimhq", "/work/captable", "/work/pocket",
+  "/work/ancient8", "/work/solscan",
+];
+const workFilms = workAll.filter((href) => href.startsWith("/workflow/"));
+const workGames = ["/work/oddly-orderly", "/work/butterpaw", "/work/all-brain-no-luck", "/work/browser-games", "/work/schlong"];
+const workFilters = [
+  { query: "", chip: "All", hrefs: workAll },
+  { query: "business-systems", chip: "Business systems", hrefs: [...workFilms, "/work/emberline", "/work/reai"] },
+  { query: "games", chip: "Games", hrefs: workGames },
+  { query: "apps", chip: "Websites and apps", hrefs: workAll.filter((h) => !workFilms.includes(h) && !workGames.includes(h)) },
+];
+
+await test("/work is the work reel: one h1, every entry linked in the plain HTML, in order, the films too", () => {
+  const html = htmlByPath.get("/work");
+  assert.ok(html, "/work is in the sitemap");
+  assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one h1");
+  const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+  const linked = [...new Set([...main.matchAll(/href="(\/work(?:flow)?\/[a-z0-9-]+)"/g)].map((m) => m[1]))];
+  assert.deepEqual(linked, workAll, "all 31 entries, in the order of All");
+  const list = main.match(/<section[^>]*id="list"[\s\S]*<\/section>/)?.[0] ?? "";
+  const rows = [...list.matchAll(/<li[^>]*data-work-row[^>]*>[\s\S]*?href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(rows, workAll, "the list has every entry once, in order");
+  const collaborations = html.match(/id="collaborations"[\s\S]*<\/section>/)?.[0] ?? "";
+  for (const slug of ["ancient8", "solscan"]) assert.ok(collaborations.includes(`href="/work/${slug}"`), `#collaborations holds ${slug}`);
+  assert.ok(textOf(main).includes("Past collaboration"), "past collaborations keep their label");
+  assert.ok(textOf(main).includes("In development"), "games keep their label");
+  assert.ok(textOf(main).includes("made-up names and values"), "the films say they are on made-up data");
+  assert.ok(!/\.mp4/.test(html), "no film is linked or loaded, only its poster");
+  for (const film of workFilms) assert.match(main, new RegExp(`<img[^>]*workflow-demo-${film.split("/").pop()}-poster`), `${film}'s poster`);
+});
+
+// The reel's state in the page: the counter's total, the names in the reel, the list's rows on show.
+const workStateJs = `(() => {
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  return {
+    total: document.querySelector("#work [data-total]")?.textContent ?? null,
+    reel: [...document.querySelectorAll("#work [data-reel-item] a")].map((a) => a.getAttribute("href")),
+    list: [...document.querySelectorAll("#list [data-work-row]")].filter(shown).map((r) => r.querySelector("a").getAttribute("href")),
+    pressed: [...document.querySelectorAll("#work button[aria-pressed='true']")].map((b) => b.textContent.trim()),
+    current: document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") ?? null,
+    search: location.search,
+  };
+})()`;
+const workReadyJs = `!!document.querySelector("#work[data-live]") && !!document.querySelector("#list[data-ready]")`;
+const pressChip = async (page, label) => {
+  const at = await page.evaluate(`(() => {
+    const b = [...document.querySelectorAll("main button[aria-pressed]")].find((x) => x.textContent.trim() === ${JSON.stringify(label)});
+    const r = b.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  })()`);
+  await page.click(...at);
+  await new Promise((r) => setTimeout(r, 700));
+};
+// Text the cards must never cross: the title, the chips, the facts, the name in focus and its line.
+const workClearJs = `(() => {
+  const stage = document.querySelector("#work > div");
+  const keep = [
+    ...stage.querySelectorAll("h2, button, dl dt, dl dd"),
+    ...stage.querySelectorAll("[data-reel-item][data-current] a > span"),
+  ];
+  const out = [];
+  for (const el of keep) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
+    if (+getComputedStyle(el).opacity === 0) continue;
+    for (const [x, y] of [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2], [r.left + r.width / 2, r.top + r.height / 2]]) {
+      const hit = document.elementFromPoint(x, y);
+      const card = hit?.closest("[data-reel-card]");
+      if (card && +card.style.opacity > 0.05) { out.push(el.textContent.trim().slice(0, 24)); break; }
+    }
+  }
+  return out;
+})()`;
+
+await test("/work in a browser: the filters, the address, the pinned scroll, no JavaScript, reduced motion, keyboard, weight", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+
+  for (const { query, chip, hrefs } of [...workFilters, { query: "nope", chip: "All", hrefs: workAll }]) {
+    await t.test(`/work?department=${query} opens with ${chip}: its count and its entries, no others`, async () => {
+      const page = await browser.newPage({ width: 1440, height: 900 });
+      await page.goto(new URL(`/work${query ? `?department=${query}` : ""}`, base).href);
+      await page.waitFor(workReadyJs);
+      const state = await page.evaluate(workStateJs);
+      assert.equal(state.total, `/${String(hrefs.length).padStart(2, "0")}`, "the counter's total");
+      assert.deepEqual(state.reel, hrefs, "the reel's entries");
+      assert.deepEqual(state.list, hrefs, "the list's rows");
+      assert.deepEqual(state.pressed, [chip], "the chip in use is pressed");
+      assert.equal(state.current, hrefs[0], "the reel rests on the filter's first entry");
+      await page.close();
+    });
+  }
+
+  await t.test("a chip press filters, changes the total, keeps one history entry, and is announced", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/work", base).href);
+    await page.waitFor(workReadyJs);
+    const before = await page.evaluate("history.length");
+    assert.equal((await page.evaluate(workStateJs)).total, "/31");
+    await pressChip(page, "Games");
+    let state = await page.evaluate(workStateJs);
+    assert.equal(state.total, "/05", "Games: the total is 5");
+    assert.deepEqual(state.list, workGames, "the list follows");
+    assert.equal(state.search, "?department=games", "the address follows");
+    await pressChip(page, "Business systems");
+    state = await page.evaluate(workStateJs);
+    assert.equal(state.total, "/07");
+    assert.equal(state.search, "?department=business-systems");
+    assert.equal(await page.evaluate("history.length"), before, "no new history entry for a press");
+    assert.match(await page.evaluate(`document.querySelector("#work [role=status]").textContent`), /7/, "the new count is announced");
+    await pressChip(page, "All");
+    assert.equal((await page.evaluate(workStateJs)).search, "", "All clears the address");
+    await page.close();
+  });
+
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await t.test(`${width}x${height}: a press in the middle of the reel rests on the filter's first entry, not past its end`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/work", base).href);
+      await page.waitFor(workReadyJs);
+      await page.evaluate(`(() => { const s = document.getElementById("work"); document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, s.getBoundingClientRect().top + scrollY + s.offsetHeight * 0.7); return true; })()`);
+      await page.evaluate(settleJs);
+      await pressChip(page, "Games");
+      await page.evaluate(settleJs);
+      const at = await page.evaluate(`(() => {
+        const s = document.getElementById("work");
+        const pin = parseFloat(getComputedStyle(s.firstElementChild).top);
+        return { off: Math.round(s.getBoundingClientRect().top - pin), current: document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") };
+      })()`);
+      assert.deepEqual(at, { off: 0, current: workGames[0] });
+      assert.deepEqual(await page.evaluate(workClearJs), [], "nothing crosses the text");
+      await page.close();
+    });
+  }
+
+  // On a laptop the cards are checked in the middle of each pass too. On a phone they pass level with the
+  // picture and the names roll in their own window, as on the lobby: there the reel is checked at rest.
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1902, 1425], [1280, 800], [390, 844], [390, 664], [360, 600]]) {
+    await t.test(`${width}x${height}: no card crosses the title, the chips, the facts or the names`, async () => {
+      const page = await browser.newPage({ width, height });
+      const phone = width < 700;
+      for (const query of ["", "?department=business-systems"]) {
+        await page.goto(new URL(`/work${query}`, base).href);
+        await page.waitFor(workReadyJs);
+        const steps = await page.evaluate(`document.querySelectorAll("#work [data-reel-item]").length`);
+        for (let k = 0; k < Math.min(steps, 12) * 2; k += phone ? 2 : 1) {
+          await page.evaluate(`(() => {
+            const s = document.getElementById("work");
+            const stage = s.firstElementChild;
+            const step = (s.offsetHeight - stage.offsetHeight) / Math.max(1, ${steps} - 1);
+            document.documentElement.style.scrollBehavior = "auto";
+            scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + ${k} * step * 0.5);
+            return true;
+          })()`);
+          await new Promise((r) => setTimeout(r, phone ? 700 : 90));
+          const crossed = await page.evaluate(workClearJs);
+          assert.deepEqual(crossed, [], `${query || "All"}, half step ${k}`);
+        }
+        assert.ok(await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "the page does not scroll sideways");
+      }
+      await page.close();
+    });
+  }
+
+  // Short phone windows (slice 3, pass b): the four chips show whole, and the picture in focus is not a
+  // thumbnail. The least width the picture may have is the brief's: 240 at 390x664, 210 at 360x600.
+  for (const [width, height, least] of [[390, 664, 240], [360, 600, 210], [320, 568, 110], [390, 844, 300]]) {
+    for (const query of ["", "?department=business-systems"]) {
+      await t.test(`${width}x${height}${query ? " (a film)" : ""}: every chip whole inside the window, the picture in focus not a thumbnail`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL(`/work${query}`, base).href);
+        await page.waitFor(workReadyJs);
+        // the reel pinned, at its first entry
+        await page.evaluate(`(() => { const s = document.getElementById("work"); document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(s.firstElementChild).top)); return true; })()`);
+        await new Promise((r) => setTimeout(r, 900));
+        const m = await page.evaluate(`(() => {
+          const chips = [...document.querySelectorAll("#work button[aria-pressed]")].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), left: r.left, right: r.right, height: r.height }; });
+          const row = document.querySelector("#work [role=group]");
+          const card = document.querySelector("#work [data-reel-card][data-focus]").getBoundingClientRect();
+          const all = document.querySelector("#work a[href='#list']").getBoundingClientRect();
+          return { chips, rowScrolls: row.scrollWidth > row.clientWidth + 1, pic: { w: card.width, h: card.height, bottom: card.bottom }, allTop: all.top, allBottom: all.bottom, win: innerHeight };
+        })()`);
+        assert.equal(m.chips.length, 4);
+        for (const c of m.chips) {
+          assert.ok(c.left >= -0.5 && c.right <= width + 0.5, `${c.text}: ${c.left.toFixed(0)} to ${c.right.toFixed(0)} is inside ${width}`);
+          // the narrowest windows tighten the chips: each stays at least 32 px tall to press
+          if (width <= 360) assert.ok(c.height >= 31.5, `${c.text} is at least 32 px tall to press (${c.height.toFixed(1)})`);
+        }
+        assert.equal(m.rowScrolls, false, "the chips' row does not scroll sideways");
+        assert.ok(m.pic.w >= least, `the picture in focus is ${m.pic.w.toFixed(0)} px wide, at least ${least}`);
+        assert.ok(m.pic.bottom <= m.allTop, "the picture ends above 'All work as a list'");
+        assert.ok(m.allBottom <= m.win + 0.5, "'All work as a list' is in the window");
+        assert.deepEqual(await page.evaluate(workClearJs), [], "nothing crosses the text");
+        assert.ok(await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "the page does not scroll sideways");
+        await page.close();
+      });
+    }
+  }
+
+  // Slice 3, pass c: a phone window under 640 px tall drops the facts, but a film in focus keeps its note on
+  // made-up data and a past collaboration keeps its label. A product in focus shows no facts there.
+  for (const [width, height] of [[360, 600], [390, 620]]) {
+    await t.test(`${width}x${height}: a film keeps "Sample data", a past collaboration keeps "Past collaboration", a product shows no facts`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/work", base).href);
+      await page.waitFor(workReadyJs);
+      for (const [href, words] of [["/workflow/office", "Sample data"], ["/work/ancient8", "Past collaboration"], ["/work/beigman-engineering", null]]) {
+        await page.evaluate(`(() => {
+          const s = document.getElementById("work");
+          const stage = s.firstElementChild;
+          const at = ${workAll.indexOf(href)};
+          const step = (s.offsetHeight - stage.offsetHeight) / Math.max(1, document.querySelectorAll("#work [data-reel-item]").length - 1);
+          document.documentElement.style.scrollBehavior = "auto";
+          scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + at * step);
+          return true;
+        })()`);
+        // the reel's own settled state: the entry in focus is this one, and its picture sits exactly in focus
+        // (the frame loop writes this transform only when the reel has come to rest on it)
+        await page.waitFor(`document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") === ${JSON.stringify(href)} && document.querySelector("#work [data-reel-card][data-focus]")?.getAttribute("href") === ${JSON.stringify(href)} && document.querySelector("#work [data-reel-card][data-focus]").style.transform === "translate(-50%, -50%)"`);
+        const seen = await page.evaluate(`(() => {
+          const drawn = [...document.querySelectorAll("#work dl dt, #work dl dd")].filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+          }).map((el) => el.textContent.trim());
+          const card = document.querySelector("#work [data-reel-card][data-focus]").getBoundingClientRect();
+          return { drawn, pic: card.width };
+        })()`);
+        if (words) assert.ok(seen.drawn.some((d) => d.includes(words)), `${href}: "${words}" is drawn inside the ${width}x${height} window (${JSON.stringify(seen.drawn)})`);
+        else assert.deepEqual(seen.drawn, [], `${href}: a product shows no facts in a short window`);
+        assert.ok(seen.pic >= 210, `${href}: the picture in focus is ${seen.pic.toFixed(0)} px wide, at least 210`);
+        assert.deepEqual(await page.evaluate(workClearJs), [], `${href}: nothing crosses the text`);
+      }
+      await page.close();
+    });
+  }
+
+  await t.test("with reduced motion: one heading over the list, the chips under it, then the rows", async () => {
+    for (const [width, height] of [[1440, 900], [390, 664]]) {
+      const page = await browser.newPage({ width, height, reducedMotion: true });
+      await page.goto(new URL("/work", base).href);
+      await page.waitFor(`!!document.querySelector("#list[data-ready]") && document.querySelectorAll("main button[aria-pressed]").length === 4`);
+      const seen = await page.evaluate(`(() => {
+        const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+        const top = (el) => el.getBoundingClientRect().top;
+        const heads = [...document.querySelectorAll("main h2")].filter(shown).map((h) => h.textContent.trim());
+        const title = document.getElementById("list-title");
+        const chips = [...document.querySelectorAll("main button[aria-pressed]")].filter(shown);
+        const row = document.querySelector("#list [data-work-row]");
+        return {
+          heads, chips: chips.length,
+          order: chips.length > 0 && top(title) < top(chips[0]) && top(chips[0]) < top(row),
+          sideways: document.documentElement.scrollWidth > innerWidth + 1,
+        };
+      })()`);
+      assert.deepEqual(seen.heads.filter((h) => /^(Selected work|All work\.)$/.test(h)), ["All work."], `${width}x${height}: one of the two headings`);
+      assert.equal(seen.chips, 4, `${width}x${height}: the four chips are on show`);
+      assert.ok(seen.order, `${width}x${height}: the heading, the chips, then the first row`);
+      assert.equal(seen.sideways, false);
+      await page.close();
+    }
+  });
+
+  await t.test("without JavaScript: every entry once, as a plain link", async () => {
+    for (const [width, height] of [[1440, 900], [390, 664]]) {
+      const page = await browser.newPage({ width, height, javaScript: false });
+      await page.goto(new URL("/work", base).href);
+      const links = await page.evaluate(`[...document.querySelectorAll("main a")].filter((a) => a.getClientRects().length > 0 && /^\\/work(flow)?\\/[a-z0-9-]+$/.test(a.getAttribute("href"))).map((a) => a.getAttribute("href"))`);
+      assert.deepEqual(links, workAll, `${width}x${height}: each entry once, in order`);
+      assert.deepEqual(await page.evaluate(pageProblemsJs), [], `${width}x${height}`);
+      await page.close();
+    }
+  });
+
+  await t.test("with reduced motion: the plain list, once, and the chips still filter", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+    await page.goto(new URL("/work", base).href);
+    await page.waitFor(`!!document.querySelector("#list[data-ready]")`);
+    const visible = `[...document.querySelectorAll("main a")].filter((a) => a.getClientRects().length > 0 && /^\\/work(flow)?\\/[a-z0-9-]+$/.test(a.getAttribute("href"))).map((a) => a.getAttribute("href"))`;
+    assert.deepEqual(await page.evaluate(visible), workAll, "each entry once");
+    await pressChip(page, "Games");
+    assert.deepEqual(await page.evaluate(visible), workGames, "Games only");
+    assert.equal(await page.evaluate("location.search"), "?department=games");
+    await page.close();
+  });
+
+  await t.test("by keyboard: every stop is seen and ringed, the way past the reel works, the footer is reached", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/work", base).href);
+    await page.waitFor(workReadyJs);
+    const stopJs = `(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return { text: (el.getAttribute("aria-label") || el.textContent).trim().slice(0, 30), href: el.getAttribute("href"), inView: r.bottom > 0 && r.top < innerHeight && r.width > 0, ring: s.outlineStyle !== "none" || s.boxShadow !== "none", list: !!el.closest("#list"), footer: !!el.closest("footer") };
+    })()`;
+    // the page scrolls smoothly to a focused link: each stop is read once the scroll has stopped
+    const still = `new Promise((resolve) => { let last = -1, same = 0; const tick = () => { if (scrollY === last) same++; else { same = 0; last = scrollY; } if (same >= 3) resolve(true); else setTimeout(tick, 50); }; setTimeout(tick, 50); })`;
+    const seen = [];
+    let footer = false;
+    for (let i = 0; i < 120; i++) {
+      await page.press("Tab");
+      await page.evaluate(still);
+      const stop = await page.evaluate(stopJs);
+      if (!stop) continue;
+      if (stop.footer) { footer = true; break; }
+      seen.push(stop);
+    }
+    assert.ok(footer, `the keyboard reaches the footer (${seen.length} stops)`);
+    assert.deepEqual(seen.filter((s) => !s.inView).map((s) => s.text), [], "every stop is in view");
+    assert.deepEqual(seen.filter((s) => !s.ring).map((s) => s.text), [], "every stop shows a focus ring");
+    // the way past: from the reel's first stops, "All work as a list" goes to the list
+    await page.goto(new URL("/work", base).href);
+    await page.waitFor(workReadyJs);
+    let k = 0;
+    for (; k < 20; k++) {
+      await page.press("Tab");
+      if ((await page.evaluate(stopJs))?.href === "#list") break;
+    }
+    assert.ok(k < 20, "the way past the reel is among the first stops");
+    await page.press("Enter");
+    await page.evaluate(settleJs);
+    await page.press("Tab");
+    assert.equal((await page.evaluate(stopJs))?.list, true, "the next stop is in the list");
+    await page.close();
+  });
+
+  await t.test("first load under 800 KB before lazy pictures; no film fetched, only posters", async () => {
+    for (const [width, height] of [[1440, 900], [390, 844]]) {
+      const page = await browser.newPage({ width, height });
+      await page.send("Network.setCacheDisabled", { cacheDisabled: true });
+      await page.goto(new URL("/work", base).href);
+      await new Promise((r) => setTimeout(r, 2500));
+      const { bytes, requests, names } = await page.evaluate(bytesJs);
+      t.diagnostic(`/work at ${width}x${height}: ${bytes} bytes in ${requests} requests`);
+      assert.ok(bytes < 800_000, `/work at ${width}x${height}: ${formatBytes(bytes)}`);
+      assert.ok(!names.some((n) => n.endsWith(".mp4")), "no film fetched");
+      await page.close();
+    }
+  });
+
+  await t.test("the lobby's reel keeps its eight and no chips", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(hydratedJs);
+    const state = await page.evaluate(workStateJs);
+    assert.equal(state.total, "/08");
+    assert.equal(state.reel.length, 8);
+    assert.deepEqual(state.pressed, [], "no chips");
+    assert.equal(await page.evaluate(`document.querySelectorAll("#work button").length`), 0, "no chips");
+    await page.close();
+  });
 });
 
 // The in-action page in a real browser: what the HTML alone cannot show (the fallback's layout, the page
@@ -1853,7 +2225,7 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
 });
 
 // The workflow films (lib/workflow-demo.ts): each film's page at /workflow/<slug>, and /workflow, the list
-// that links to them. All are noindex, out of the sitemap and linked from nowhere else; each gives its own
+// that links to them. All are noindex and out of the sitemap; /work links each film; each gives its own
 // address as canonical. Each film page plays its own film on request and no other, and links back to the
 // list. Films are named here by hand, in the list's order; `/workflow` must link to these and no others.
 // No page names a product; `banned` holds the words each field's page must never use.
