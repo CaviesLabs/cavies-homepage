@@ -24,7 +24,7 @@ A section of the page, never the whole page. The wheel always scrolls the page. 
 - Pictures are fetched only near focus, once within half a screen of the stage.
 - Only transforms and opacity change in the frame loop. At rest the card in focus is written exactly at `translate(-50%, -50%)`.
 - On `/work` the reel carries chips under its title. A press swaps the entries for that department's, and the counter, names, cards and the length of the pinned scroll follow. A visitor inside the reel is put back on its first entry: the one time the reel moves the scroll. The filter is kept in the address. "All work as a list" leads to the plain list below.
-- On `/work`, before the script runs, the reel's band is only as tall as its list, so the plain page does not start with an empty screen. When the script takes over and the band grows, a visitor who came to an anchor further down (for example `/work#collaborations`) is put back on that heading once.
+- On `/work`, before the script runs, the reel's band is only as tall as its title and chips, so the plain page does not start with an empty screen. When the script takes over and the band grows, a visitor who came to an anchor further down (for example `/work#collaborations`) is put back on that heading once.
 
 Without JavaScript, or with reduced motion, the reel is the plain list of links in the page's own order, rendered on the server.
 

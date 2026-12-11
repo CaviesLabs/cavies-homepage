@@ -19,6 +19,8 @@ Delivery itself needs no secret: it is the `EMAIL` binding. The public Turnstile
 ## Abuse controls and delivery behaviour
 
 - JSON POST requests from `https://cavies.studio` only. A test deploy with the form on also allows exactly the test Worker's workers.dev address, through `ENQUIRY_EXTRA_ORIGIN`.
+- Local origins (`localhost`, `127.0.0.1`, `[::1]`, through `ENQUIRY_LOCAL_ORIGIN`) are allowed only when `ENQUIRY_ENV` is `development`, which is set only in a local run of the Worker (`.dev.vars`). Any other value, or none, is production.
+- In production, Turnstile's official test secrets (`1x000…`, `2x000…`, `3x000…`) are refused: delivery counts as not configured and the endpoint answers 503.
 - Request bodies are limited to 8 KiB and a short deadline. Shared field validation, strict Reply-To mailbox syntax, a honeypot and field-length limits come before any outside call.
 - Turnstile must return success, the correct hostname and the action `enquiry`.
 - The rate-limit ledger, a SQLite Durable Object, allows **100 enquiries per rolling 24 hours in all** and **5 per client per rolling hour**. The client address is `CF-Connecting-IP`. Missing settings or a storage failure fail closed.
@@ -32,7 +34,7 @@ The verify gate runs `npm run test:enquiry` (validation, injection, deadlines, o
 
 Before turning the form on in production, send one clearly labelled real enquiry and confirm it in the `tin@cavies.studio` inbox, with Reply-To set to the submitted address. A send acknowledgement confirms acceptance, not inbox placement. Check that no client bundle contains a secret.
 
-To stop sending at once, set `ENQUIRY_DELIVERY_ENABLED` to anything but `true` on the Worker: the endpoint answers 503 and the email fallback stays. Keep the ledger through redeploys, and never reset it during an abuse incident.
+To stop sending at once, set `ENQUIRY_DELIVERY_ENABLED` to anything but `true` on the Worker: the endpoint answers 503 and the email fallback stays. Removing the `EMAIL` binding stops sending the same way, because delivery then counts as not configured. Keep the ledger through redeploys, and never reset it during an abuse incident.
 
 ## History
 
