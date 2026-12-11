@@ -427,7 +427,7 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
         )}
 
         {live && (
-          <dl className={styles.facts} aria-hidden="true">
+          <dl className={styles.facts} data-kind={p.kind} aria-hidden="true">
             <div>
               <dt>Kind</dt>
               <dd>{p.kind}</dd>
