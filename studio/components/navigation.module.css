@@ -61,7 +61,9 @@
   color: var(--wine);
 }
 .talk {
+  flex: none;
   margin-left: clamp(8px, 2vw, 32px);
+  white-space: nowrap;
 }
 
 /* the phone's menu: hidden on a laptop */
@@ -163,5 +165,20 @@
   }
   .markStudio {
     display: none;
+  }
+}
+/* the narrowest phones (320 to about 400 px): the mark, "Let's talk" and the menu on one line, inside the
+   header. The button keeps its size to press; only its padding and the gaps close up. */
+@media (max-width: 400px) {
+  .header {
+    gap: 8px;
+  }
+  .mark {
+    flex: none;
+    gap: 7px;
+  }
+  .talk {
+    gap: 10px;
+    padding-inline: 14px;
   }
 }
