@@ -1129,7 +1129,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
     const cards = [...list.children].map((li) => {
       const at = (sel) => li.querySelector(sel).getBoundingClientRect();
       const pic = at("img"), r = li.getBoundingClientRect();
-      return { left: r.left, right: r.right, width: r.width, top: Math.round(pic.top + scrollY), parts: [pic.top, at("[data-film-label]").top, at("h3").top, at("[data-film-line]").top, at("[data-film-link]").top], whole: pic.width > 0 && li.querySelector("img").complete, title: getComputedStyle(li.querySelector("h3")).fontSize };
+      return { left: r.left, right: r.right, width: r.width, top: Math.round(pic.top + scrollY), parts: [pic.top, at("[data-film-label]").top, at("h3").top, at("[data-film-line]").top, at("[data-film-link]").top], whole: pic.width > 0 && li.querySelector("img").complete && li.querySelector("img").naturalWidth > 0, title: getComputedStyle(li.querySelector("h3")).fontSize };
     });
     const rows = [];
     for (const c of cards) {
@@ -1137,6 +1137,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       if (row) row.push(c); else rows.push([c]);
     }
     const problems = [];
+    cards.forEach((c, k) => { if (!c.whole) problems.push("card " + (k + 1) + ": the poster has not loaded"); });
     rows.forEach((row, k) => {
       if (Math.abs(row[0].left - box.left) > 1.5 || Math.abs(row[row.length - 1].right - box.right) > 1.5) problems.push("row " + (k + 1) + " does not fill the width");
       if (row.length === 1 && rows.length > 1 && Math.abs(row[0].width - box.width) > 1.5) problems.push("row " + (k + 1) + " is one card alone");
@@ -1154,6 +1155,8 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       const page = await browser.newPage({ width, height });
       await page.goto(new URL("/business-systems#films", base).href);
       await page.evaluate(settleJs);
+      // the posters wait until the row is near: the row's own loaded state, then the row is read
+      await page.waitFor(`[...document.querySelectorAll("#films img")].every((img) => img.complete && img.naturalWidth > 0)`);
       const seen = await page.evaluate(filmRowJs);
       assert.deepEqual(seen, { perRow, problems: [] });
       assert.deepEqual(await page.evaluate(pageProblemsJs), [], "nothing cut off or off the side");
@@ -1188,9 +1191,13 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
   await t.test("/business-systems: the films' posters wait until the row is near", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
     await page.goto(new URL("/business-systems", base).href);
-    await new Promise((r) => setTimeout(r, 2500));
-    const names = (await page.evaluate(bytesJs)).names;
-    assert.ok(!names.some((n) => n.includes("-poster")), "no poster fetched on the first screen");
+    // the page's own loaded state: loaded, hydrated, the first screen's pictures in
+    await page.waitFor(`document.readyState === "complete" && !!document.querySelector("main h1") && [...document.querySelectorAll("img")].filter((img) => img.getBoundingClientRect().top < innerHeight).every((img) => img.complete)`);
+    await page.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`);
+    const seen = await page.evaluate(bytesJs);
+    assert.ok(seen.requests > 0, "requests were seen (the check measured something)");
+    assert.ok(seen.names.some((n) => n.includes("/_next/") || n.includes("/_img/")), "the page's own files were among them");
+    assert.ok(!seen.names.some((n) => n.includes("-poster")), "no poster fetched on the first screen");
     await page.close();
   });
 
@@ -1201,7 +1208,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
 await test("the header's Let's talk is one line, inside the header, from 320 px up", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
-  for (const width of [320, 340, 360, 390, 700, 861]) {
+  for (const width of [320, 340, 360, 390, 414, 700, 861]) {
     const page = await browser.newPage({ width, height: 640 });
     for (const path of ["/", "/business-systems", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
       await page.goto(new URL(path, base).href);
