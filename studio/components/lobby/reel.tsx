@@ -13,8 +13,10 @@
 // On /work (components/work/work-view.tsx) the same reel carries chips under its title. A press swaps the
 // entries for that department's: the counter's total, the names, the cards and the length of the pinned
 // scroll follow, and a visitor inside the reel is put back on its first entry (the one time the reel moves
-// the scroll). There the reel's last link, "All work as a list", comes before the names for the keyboard and
-// is on show from the first entry, and the page's list below is the plain list, so the reel draws none.
+// the scroll). There the reel's last link, "All work as a list", is on show from the first entry, and the
+// page's list below is the plain list, so the reel draws none. The list is also what a screen reader and the
+// keyboard meet: the reel's names are hidden from assistive technology and out of the Tab order there, as
+// its cards are, so each entry is met once (open items B, PR #71's review).
 //
 // Rendered on the server as a plain list of links in the page's own order, which is what a visitor
 // without JavaScript or with reduced motion gets. With motion allowed the same list becomes the moving
@@ -542,10 +544,15 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
         {end && endLink}
 
         {(live || !end) && (
-        <ol className={styles.reelList}>
+        <ol className={styles.reelList} aria-hidden={end ? "true" : undefined}>
           {projects.map((x, i) => (
             <li key={x.slug} data-reel-item="" data-current={live && i === at ? "" : undefined} style={{ "--i": i } as React.CSSProperties}>
-              <Link prefetch={false} href={x.href} onFocus={live ? () => onFocusItem(i) : undefined}>
+              <Link
+                prefetch={false}
+                href={x.href}
+                tabIndex={end ? -1 : undefined}
+                onFocus={live && !end ? () => onFocusItem(i) : undefined}
+              >
                 {!live && (
                   <span className={styles.reelThumb}>
                     <Image src={x.image} width={x.width} height={x.height} sizes="(max-width: 700px) 30vw, 200px" alt="" />

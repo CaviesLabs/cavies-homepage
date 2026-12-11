@@ -1380,6 +1380,36 @@ const workFirstPaintJs = `(() => {
   };
 })()`;
 
+// Open items B, item 2 (PR #71's review): the entries' links in /work's main as a screen reader meets them,
+// from the page's accessibility tree (a node hidden from it is left out), each by its address and name.
+const entryHref = /^\/work(flow)?\/[a-z0-9-]+$/;
+const axEntryLinks = async (page) => {
+  const { nodes } = await page.send("Accessibility.getFullAXTree");
+  const links = [];
+  for (const n of nodes) {
+    if (n.ignored || n.role?.value !== "link" || !n.backendDOMNodeId) continue;
+    const { object } = await page.send("DOM.resolveNode", { backendNodeId: n.backendDOMNodeId });
+    const { result } = await page.send("Runtime.callFunctionOn", {
+      objectId: object.objectId,
+      functionDeclaration: "function () { return this.closest('main') ? this.getAttribute('href') : null; }",
+      returnByValue: true,
+    });
+    if (entryHref.test(result.value ?? "")) links.push({ href: result.value, name: n.name?.value ?? "" });
+  }
+  return links;
+};
+// The entries' links the Tab key reaches in /work's main, from the top of the page to the footer.
+const tabbedEntries = async (page) => {
+  const hrefs = [];
+  for (let i = 0; i < 160; i++) {
+    await page.press("Tab");
+    const at = await page.evaluate(`(() => { const el = document.activeElement; return { footer: !!el?.closest("footer"), href: el?.closest("main") ? el.getAttribute("href") : null }; })()`);
+    if (at.footer) return hrefs;
+    if (entryHref.test(at.href ?? "")) hrefs.push(at.href);
+  }
+  throw new Error(`the Tab key did not reach the footer (${hrefs.length} entries seen)`);
+};
+
 await test("/work in a browser: the filters, the address, the pinned scroll, no JavaScript, reduced motion, keyboard, weight", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
@@ -1463,6 +1493,24 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
         assert.equal(back.search, "?department=games", "the address keeps the department");
         assert.ok(Math.abs(back.y - left) <= 2, `left at ${left}, back at ${back.y}`);
         if (where === "the reel") assert.equal(back.current, href, "the reel is on the entry it was left on");
+        await page.close();
+      });
+    }
+  }
+
+  // Open items B, item 2: a screen reader meets each entry once, as a link with its name, under All and each
+  // department, with motion on and with reduced motion; the Tab key reaches each entry once.
+  for (const reducedMotion of [false, true]) {
+    for (const { query, chip, hrefs } of workFilters) {
+      await t.test(`${reducedMotion ? "reduced motion" : "motion on"}, ${chip}: the accessibility tree holds each entry once as a link; Tab reaches each once`, async () => {
+        const page = await browser.newPage({ width: 1440, height: 900, reducedMotion });
+        await page.goto(new URL(`/work${query ? `?department=${query}` : ""}`, base).href);
+        await page.waitFor(reducedMotion ? `!!document.querySelector("#list[data-ready]")` : `${workReadyJs} && ${workRestsOnJs(0)}`);
+        const links = await axEntryLinks(page);
+        assert.deepEqual(links.map((l) => l.href), hrefs, "each entry once, in order");
+        const names = await page.evaluate(`Object.fromEntries([...document.querySelectorAll("#list [data-work-row] a")].map((a) => [a.getAttribute("href"), a.querySelector("[class*=name]").textContent.trim()]))`);
+        for (const l of links) assert.ok(l.name.includes(names[l.href]), `${l.href}'s link is named with its entry's name (${l.name})`);
+        assert.deepEqual(await tabbedEntries(page), hrefs, "the Tab key reaches each entry once, in order");
         await page.close();
       });
     }
