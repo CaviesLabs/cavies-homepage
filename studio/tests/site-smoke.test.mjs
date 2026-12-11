@@ -744,6 +744,19 @@ await test("contact route renders honest email and Telegram fallbacks without Ja
   assert.ok(html.includes("<noscript"));
 });
 
+await test("the privacy page says the site counts visits with Cloudflare Web Analytics, and no longer says it has no analytics", () => {
+  const html = htmlByPath.get("/privacy");
+  assert.ok(html, "/privacy is in the sitemap");
+  const text = textOf(html.replace(/<script[\s\S]*?<\/script>/g, ""));
+  assert.ok(text.includes("We count visits with Cloudflare Web Analytics."), "the new sentence");
+  assert.ok(text.includes("a count of visits made without cookies"), "the summary names the count");
+  assert.ok(text.includes("Effective 11 December 2026."), "the version line is dated");
+  assert.ok(!/We do not use analytics/i.test(text), "the old paragraph is gone");
+  assert.ok(!/It has no analytics/i.test(text), "the old summary line is gone");
+  assert.ok(!/small business/i.test(text), "businesses, never small businesses");
+  assert.ok(!/—/.test(text), "no em-dash");
+});
+
 await test("the playable ads page has three idle demo frames, five networks and no prices or claims", () => {
   const html = htmlByPath.get("/playable-ads");
   assert.ok(html, "/playable-ads is in the sitemap");
