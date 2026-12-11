@@ -68,6 +68,26 @@ const plans: {
   },
 ];
 
+/**
+ * House rules, each true or false in words (Meow's 26, 12 Dec 2026: five lines, his claims, none added).
+ * The verdict is a word a screen reader reads, never a colour alone.
+ */
+const houseRules: { line: string; more?: string; true: boolean }[] = [
+  {
+    line: "You make the calls.",
+    more: "We build the system; a person keeps the step that matters.",
+    true: true,
+  },
+  { line: "Scope and fee agreed before kickoff.", true: true },
+  { line: "You own the code and designs we make for you.", true: true },
+  { line: "Invented numbers, logos or testimonials.", true: false },
+  {
+    line: "Sample data passed off as real.",
+    more: "A capture that shows sample data says so.",
+    true: false,
+  },
+];
+
 export function Pricing() {
   return (
     <section
@@ -134,6 +154,25 @@ export function Pricing() {
             </Link>
           </article>
         ))}
+      </div>
+      <div className="house-rules">
+        <h3 id="house-rules-title">House rules</h3>
+        <ul aria-labelledby="house-rules-title">
+          {houseRules.map((rule) => (
+            <li key={rule.line}>
+              <p>
+                <strong>{rule.line}</strong>
+                {rule.more ? ` ${rule.more}` : null}
+              </p>
+              <span
+                className="house-rule-verdict"
+                data-verdict={rule.true ? "true" : "false"}
+              >
+                {rule.true ? "True" : "False"}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
       <ScopeBuilder />
     </section>
