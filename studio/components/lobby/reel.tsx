@@ -343,8 +343,10 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
       if (near) kick();
     };
     const io = new IntersectionObserver(
-      ([e]) => {
-        near = e.isIntersecting;
+      // the last entry: two can come in one call (far at the top of the page, then near after a quick
+      // scroll), and the first alone would leave the reel thinking it is far, never drawn again
+      (entries) => {
+        near = entries[entries.length - 1].isIntersecting;
         if (near) kick();
       },
       { rootMargin: "50% 0px" },
