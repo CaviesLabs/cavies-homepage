@@ -15,6 +15,18 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The revamp's open rows and the department links: 11 December 2026
+
+- **What shipped:** PR #73 (`05f227c`) and PR #74 (`bb9a1f2`), both squashed with `land.py`, after Meow's "pls work on any other open items" of 11 Dec. PR #73: GitHub's four dependency alerts are closed (`cross-spawn`, a nested `minimatch`, build tools only), and no em-dash is left on the case study pages or in their structured data. PR #74: `/work?department=...` paints its own department from the first frame (layout shift from first paint at 1440x900 was 0.59, now 0); a screen reader and the Tab key meet each `/work` entry once; on phones a passing card keeps clear of the kind label; each department page has one link at the foot of its work into its cut of `/work` ("All work in Business systems", "All work in Games", "All work in Websites and apps"); the lobby reel no longer can stop after its first entry. Live in production as version `ac530a21-e14c-4c5a-ba21-ef9e6118e9ad`, after `gate.py run --full` on `bb9a1f2` and `deploy-ok` yes, with the enquiry form kept on. Previous version `baaf8c01-5711-4b17-a692-07b8d3f0e1a4` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, in a checkout with a built `studio/out/` (one test reads the export), with `NODE_OPTIONS="--no-network-family-autoselection --dns-result-order=ipv4first"` from this PC. After it went live: 195 of 198 on the full run; the three that failed did so on connection errors from this PC (a reset and two connect timeouts, with 40 to 50% of pings to the site's two addresses lost at the time and none to other hosts), and each passed when run again. Ten requests from the studio's Singapore server all answered in under 0.15 s. By eye: open `https://cavies.studio/games`, press "All work in Games" under the work: `/work` opens on Games, five rows, with no flash of all 31.
+- **Not verified:** no person has looked at the live pages; PR #74 was read on pictures from a local build in headless Chrome (`open-items-b-*.jpg` in the studio's `output/showcase-2026-12/revamp/`). Not tried: a real phone, Safari, Firefox, a real screen reader, the eight-second fallback on a real slow line (its test moves the page's clock), the development build after the `<html>` warning fix. A clean 198 of 198 against production in one run was not seen, for the connection errors above.
+- **Open:** the site's fonts swapping in shift `/work` by about 0.33 at 1440x900 from the start of the load, on every wide page that rewraps; the cure is a site-wide change to how fonts load. A row in `docs/FEEDBACK.md`, planned.
+- **Open:** `components/lobby/live-window.tsx` and `components/in-action/stage.tsx` read only the first entry of their `IntersectionObserver`, as the reel did. A row in `docs/FEEDBACK.md`, planned.
+- **Open:** Search Console, read on 11 Dec in the studio browser: 37 pages indexed, 9 not; the sitemap was sent again (46 addresses) and indexing asked for `/`, `/business-systems`, `/games`, `/apps`, `/work` and `/workflow`. There is no Google Analytics property and no Tag Manager for the site, and the site sets no cookie. The studio's seat re-reads the pages report in January. Two calls still wait for Meow's word with no hold: "Selected work" over all 31 on `/work`, and vPawHook and Cap Table in Websites and apps.
+- **Decisions (mine):** the three links' words and their place; colons and a bar where the em-dashes were, and `20 / 26` for the project number line; the band on `/work` held at the reel's height until the scripts run, short again after eight seconds without a live reel; all his to overrule. One reviewer read (Opus 5.5) of `05f227c..57f6fc0`: nothing blocking, four findings, two fixed in the PR and two rows in `docs/FEEDBACK.md`. Models: Sonnet 5.5 built PR #73, ran the search check and built PR #74's second pass; Opus 5.5 built PR #74 and reviewed it; Fable 5.2 briefed, read the pictures, landed and deployed.
+
+---
+
 ## The films' row, public film pages, true docs (site revamp, slice 4, the last): 11 December 2026
 
 - **What shipped:** PR #72 (branch `revamp/films-docs`), slice 4 of `docs/PLAN.md`. `/business-systems` has a films' row, "Watch a whole job.", between "How a job runs." and "Selected work.": five poster cards to `/workflow/<slug>`, the made-up-data note once, a link to `/workflow`. `/workflow` and the five film pages are indexable and in the sitemap (Meow's 4a of 10 Dec); the test build stays noindex. The fire film is titled "One fire engineering job, start to finish". The picture rule is rewritten as it stands (README and root `CLAUDE.md`), `portfolio-motion.md` is rewritten, `hero-motion.md` is deleted, `enquiry-delivery.md` describes today's path. Faults fixed: the lobby reel's picture crossing its facts (now held clear from 1000 px wide, only where it touched), the header's "Let's talk" at 320 px, the blank band on `/work` before its script, a hash that does not decode taking `/work` down, PR #71's test gaps, dead links to amoeba.family and vpawhook.com, Emberline's "Four calculators", unused `ProjectCard` and `ProjectIndex`, the workerd test's 429. Landed as `951a035` (squash, `land.py`) and live in production as version `baaf8c01-5711-4b17-a692-07b8d3f0e1a4`, after `gate.py run --full` on `951a035` and `deploy-ok` yes, with the enquiry form kept on. Previous version `bca7a9eb-ad50-4887-a879-e0310e7e3f4b` (the rollback target).
@@ -833,25 +845,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `cd showcase/film && node sound.mjs --video <picture.mp4> --bed cosy-92/take0 --cosy --notch 196,250 --out out/x.mp4`.
 
 **Disk:** worktree `cavies-homepage-wt-film` kept (`node_modules` about 150 MB); outputs about 105 MB in `output/showcase-2026-12/`; the slower-bed version and scratch wavs removed. Models: Fable 5.2. Not verified: the mix heard by a person; the film watched at speed.
-
----
-
-## "One press", goal 2 round 3: velvet-pile cavies and a warmer mix, waiting for Meow: 1 December 2026
-
-**What shipped**
-- Nothing on the site. Meow on round 2 of goal 2 (1 Dec): "the fur still looks too spiky, it's not very plushy" up close; the cosy bed "is quiet close, i think it needs to be even cosier"; "rest looks good to me". Then, between a slower bed and a warmer mix: "warmer mix".
-- Fur, a change of method (spiky failed twice): `src/cavy.js` now draws a velvet pile (40 shells, fibres about 150 to the unit, blunt, nearly straight out) with a sheen, plush ears and tuft, and a modelled nose and mouth on top of the pile. `PAGE=char.html` with `--q "&zoom=1"` draws the close-up.
-- Sound: `sound.mjs --cosy` softens the bed's top end, lifts its low end and turns the sharp effects down.
-- Output in `Cavies Studio/output/showcase-2026-12/`: `one-press-r4-warm.mp4` (bed `cosy-92/take0`, warm mix; Meow's pick of direction), `one-press-r4-warm-slower.mp4` (bed `cosy-76/take0`, same mix), `one-press-r4-silent.mp4`, `one-press-r4-sheet.jpg`, `cavies-r4-closeup.png`, `one-press-r4-warm.cues.json`.
-
-**Open**
-- Meow's verdict on the fur and the mix. This is round 3 of 3 on goal 2: if the fur is still not accepted, the work stops for one message with the choices (Art rounds).
-- Then the cavies.studio page and the short cuts. Draft PR #53 stays a draft until a round is accepted.
-
-**How to verify**
-- `cd showcase/film && pnpm install && node render.mjs --page char.html --q "&zoom=1" --stills 0`; `bash sheet.sh 13.6 34.0 50.6 71.2`.
-
-**Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs about 140 MB in `output/showcase-2026-12/`; round 3's three films removed (its sheet is kept). Models: Fable 5.2 directed and built. Not verified: the film or its sound heard or watched at speed by a person; a phone.
 
 ---
 
