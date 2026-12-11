@@ -1894,7 +1894,10 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     const page = await browser.newPage({ width: 1440, height: 900 });
     const held = [];
     page.on("Fetch.requestPaused", (e) => held.push(e.requestId));
-    await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Script" }] });
+    // Only the site's own scripts are held. On production Cloudflare adds its Web Analytics script at the
+    // edge, as a deferred script from another host; while that one is held the browser does not land on the
+    // heading at all, which is not what this test is about.
+    await page.send("Fetch.enable", { patterns: [{ urlPattern: new URL("/*", base).href, resourceType: "Script" }] });
     page.send("Page.navigate", { url: new URL("/work#collaborations", base).href });
     // the browser lands on the heading, and keeps landing on it while the page settles
     await page.waitFor(`scrollY > 200`);
