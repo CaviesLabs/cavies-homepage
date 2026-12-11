@@ -27,7 +27,7 @@ export function pageMetadata({
     url: "/brand/social-card.png",
     width: 1200,
     height: 630,
-    alt: "Cavies Studio — website design and frontend engineering for businesses",
+    alt: "Cavies Studio: website design and frontend engineering for businesses",
   },
 }: PageMetadataInput): Metadata {
   const fullTitle = isHome ? title : `${title} | ${siteName}`;
