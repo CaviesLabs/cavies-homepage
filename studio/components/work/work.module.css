@@ -34,6 +34,13 @@
 .title em {
   color: var(--wine);
 }
+/* reduced motion: the chips under the list's heading (lobby.module.css gives the chips their look) */
+.calmChips {
+  margin-top: clamp(14px, 2svh, 20px);
+}
+.calmChips > div {
+  max-width: none;
+}
 .rows {
   list-style: none;
   margin: clamp(20px, 3svh, 32px) 0 0;

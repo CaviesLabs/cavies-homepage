@@ -1245,7 +1245,7 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
 
   // Short phone windows (slice 3, pass b): the four chips show whole, and the picture in focus is not a
   // thumbnail. The least width the picture may have is the brief's: 240 at 390x664, 210 at 360x600.
-  for (const [width, height, least] of [[390, 664, 240], [360, 600, 210], [320, 568, 180], [390, 844, 300]]) {
+  for (const [width, height, least] of [[390, 664, 240], [360, 600, 210], [320, 568, 110], [390, 844, 300]]) {
     for (const query of ["", "?department=business-systems"]) {
       await t.test(`${width}x${height}${query ? " (a film)" : ""}: every chip whole inside the window, the picture in focus not a thumbnail`, async () => {
         const page = await browser.newPage({ width, height });

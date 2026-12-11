@@ -4,10 +4,13 @@
 // plain row. One filter drives both. It is in the address (/work?department=games), read once on load and
 // replaced on each press, so a press adds no history entry; an unknown value shows All. A press is
 // announced politely. Without JavaScript the reel is hidden (lobby.module.css) and the list is the page.
+// With reduced motion there is no stage: the reel is not drawn, and the chips sit under the list's own
+// heading, so the page shows one heading, "All work.", then the chips, then the rows.
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Reel } from "@/components/lobby/reel";
+import reelStyles from "@/components/lobby/lobby.module.css";
 import type { WorkEntry, WorkFilter } from "@/lib/work";
 import styles from "./work.module.css";
 
@@ -17,6 +20,16 @@ export function WorkView({ entries, filters }: { entries: WorkEntry[]; filters: 
   const [filter, setFilter] = useState("all");
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("");
+  // reduced motion: the page has no stage (the reel hides itself in CSS before this is known)
+  const [calm, setCalm] = useState(false);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const set = () => setCalm(motion.matches);
+    set();
+    motion.addEventListener("change", set);
+    return () => motion.removeEventListener("change", set);
+  }, []);
 
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get("department");
@@ -45,18 +58,34 @@ export function WorkView({ entries, filters }: { entries: WorkEntry[]; filters: 
 
   return (
     <>
-      <Reel
-        projects={shown}
-        filters={filters.map(({ id, label }) => ({ id, label }))}
-        filter={current.id}
-        onFilter={press}
-        status={status}
-        end={{ href: `#${listId}`, label: "All work as a list" }}
-      />
+      {!calm && (
+        <Reel
+          projects={shown}
+          filters={filters.map(({ id, label }) => ({ id, label }))}
+          filter={current.id}
+          onFilter={press}
+          status={status}
+          end={{ href: `#${listId}`, label: "All work as a list" }}
+        />
+      )}
       <section id={listId} className={styles.list} data-ready={ready ? "" : undefined} aria-labelledby="list-title">
         <h2 id="list-title" className={styles.title}>
           All <em>work.</em>
         </h2>
+        {calm && (
+          <div className={styles.calmChips}>
+            <div className={reelStyles.filters} role="group" aria-label="Filter by department">
+              {filters.map((f) => (
+                <button key={f.id} type="button" aria-pressed={f.id === current.id} onClick={() => press(f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <p role="status" className="visually-hidden">
+              {status}
+            </p>
+          </div>
+        )}
         <Rows entries={work} from={0} />
         {past.length > 0 && (
           <div id="collaborations" className={styles.past}>
