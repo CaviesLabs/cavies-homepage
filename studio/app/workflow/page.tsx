@@ -1,5 +1,6 @@
 // /workflow: the list of workflow demo films, one card per entry in lib/workflow-demo.ts. Each card
-// links to its film's page. Noindex and out of the sitemap; /work links each film (lib/workflow-demo.ts).
+// links to its film's page. Indexable and in the sitemap since slice 4 of the revamp (Meow's 4a of
+// 10 Dec 2026); /business-systems and /work link it and each film (lib/workflow-demo.ts).
 import Image from "next/image";
 import Link from "next/link";
 import { Footer } from "@/components/footer";
@@ -17,21 +18,18 @@ import styles from "./list.module.css";
 // The list's link preview shows the first card's film (office), not the site's default card.
 const previewFilm = workflowFilms[0];
 
-export const metadata = {
-  ...pageMetadata({
-    title: "One job, start to finish: the films",
-    description:
-      "Short films of sample jobs in different fields. Each goes from the first entry to a draft email that a person reviews, signs and sends.",
-    path: workflowIndexPath,
-    image: {
-      url: previewFilm.socialImage,
-      width: previewFilm.width,
-      height: previewFilm.height,
-      alt: previewFilm.socialAlt,
-    },
-  }),
-  robots: { index: false, follow: true },
-};
+export const metadata = pageMetadata({
+  title: "One job, start to finish: the films",
+  description:
+    "Short films of sample jobs in different fields. Each goes from the first entry to a draft email that a person reviews, signs and sends.",
+  path: workflowIndexPath,
+  image: {
+    url: previewFilm.socialImage,
+    width: previewFilm.width,
+    height: previewFilm.height,
+    alt: previewFilm.socialAlt,
+  },
+});
 
 export default function WorkflowListPage() {
   return (
