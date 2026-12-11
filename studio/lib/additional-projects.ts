@@ -101,8 +101,6 @@ export const additionalProjects: Project[] = [
       "Published rules for the organism’s state",
       "What can and cannot change, in plain words",
     ],
-    url: "https://amoeba.family",
-    liveLink: { href: "https://amoeba.family", label: "Visit amoeba.family" },
     imageNote: "Home page · Pre-launch",
   },
   {
@@ -146,15 +144,13 @@ export const additionalProjects: Project[] = [
     context:
       "vPawHook ties a pet-racing game to one Uniswap v4 pool. Clans share a pet and burn or lock tokens during timed races, while pool fees are designed to fund prizes, so game rules, token actions, and claims all need to stay easy to follow.",
     approach:
-      "A pixel-art world, wardrobe, and clan pages carry the identity. A hook explainer shows where each swap fee goes, race formats are set out before each event, and an input-by-input replay shows how a pet earned its result. The game has not launched: the pool has not opened and nothing can be traded yet. vpawhook.com is open for clan pre-registration, and the race replay shown here comes from an earlier Sepolia test site.",
+      "A pixel-art world, wardrobe, and clan pages carry the identity. A hook explainer shows where each swap fee goes, race formats are set out before each event, and an input-by-input replay shows how a pet earned its result. The game has not launched: the pool has not opened and nothing can be traded yet. The race replay shown here comes from an earlier Sepolia test site.",
     details: [
       "Fee-routing hook explainer",
       "Race formats and pet progression",
       "Input-by-input race replay",
       "Pet wardrobe and pixel-art identity",
     ],
-    url: "https://vpawhook.com",
-    liveLink: { href: "https://vpawhook.com", label: "Visit vpawhook.com" },
     imageNote: "Hook and fee routing · Pre-launch",
   },
   {
@@ -198,9 +194,9 @@ export const additionalProjects: Project[] = [
     context:
       "Radiant heat between buildings and time equivalence are routine fire engineering calculations, and whoever reviews them needs to see how each number was reached. Emberline is our own product for that work: free calculators on the web, and a local pilot for preparing the evidence around them.",
     approach:
-      "Three calculators run in the browser: radiant heat from openings facing a wall, radiant heat on a wall at 90 degrees, and time equivalence to EN 1991-1-2 Annex F and the IFEG. Each shows its inputs, a heat map or chart, every step of the working, and a table and sentence ready for a report, and a validation page runs the site’s checks live. They are for checking and preliminary design: a result does not by itself establish compliance with the National Construction Code, and the engineer responsible for the design must review the inputs, the method and the results. The local drafting pilot turns Bluebeam markup exports into an opening register that an engineer reviews and approves before anything reaches a draft report. It does not apply building-code rules or make engineering judgments, and is shown with its built-in synthetic sample.",
+      "Four calculators run in the browser: radiant heat from openings facing a wall, radiant heat on a wall at 90 degrees, time equivalence to EN 1991-1-2 Annex F and the IFEG, and the surface temperature of a thin exposed part. Each shows its inputs, a heat map or chart, every step of the working, and a table and sentence ready for a report, and a validation page runs the site’s checks live. They are for checking and preliminary design: a result does not by itself establish compliance with the National Construction Code, and the engineer responsible for the design must review the inputs, the method and the results. The local drafting pilot turns Bluebeam markup exports into an opening register that an engineer reviews and approves before anything reaches a draft report. It does not apply building-code rules or make engineering judgments, and is shown with its built-in synthetic sample.",
     details: [
-      "Three calculators with the working shown",
+      "Four calculators with the working shown",
       "Heat maps, charts and report-ready wording",
       "Validation page with live checks",
       "Local drafting pilot with engineer review",

@@ -83,6 +83,21 @@ type ReelProps = {
   end?: { href: string; label: string };
 };
 
+// The address's hash as an id. A hash that does not decode (/work#100%) is not an address to a part of the
+// page: it gives "", and nothing is done for it.
+function hashId() {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
+// Where the browser puts the top of a part reached by an address: under the header, by the page's scroll padding
+function landingRoom(target: HTMLElement) {
+  return (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+}
+
 export function Reel({ projects, filters, filter, onFilter, status, end }: ReelProps) {
   const n = projects.length;
   const sectionRef = useRef<HTMLElement>(null);
@@ -93,6 +108,38 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
   // the entries the frame loop last drew: when a chip swaps them, the reel goes back to its first entry
   const drawnRef = useRef<ReelProject[] | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
+  // /work: whether an address to a part of the page below the reel has been brought back into view
+  const landedRef = useRef(false);
+  // /work, for an address to a part below the reel: the browser had already landed on it when the script
+  // started, the visitor has moved the page since (a wheel, a touch, a scroll key), or the page was put back
+  // where it was left (the back button)
+  const landedAtLoadRef = useRef(false);
+  const movedRef = useRef(false);
+  const restoredRef = useRef(false);
+  const hasFilters = !!filters;
+
+  useEffect(() => {
+    if (!hasFilters) return;
+    const target = document.getElementById(hashId());
+    restoredRef.current = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "back_forward";
+    const doc = document.documentElement;
+    const atEnd = window.scrollY + window.innerHeight >= doc.scrollHeight - 2;
+    landedAtLoadRef.current = !!target && (Math.abs(target.getBoundingClientRect().top - landingRoom(target)) <= 80 || (atEnd && target.getBoundingClientRect().top >= 0));
+    const moved = () => {
+      movedRef.current = true;
+    };
+    const key = (e: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) moved();
+    };
+    window.addEventListener("wheel", moved, { passive: true });
+    window.addEventListener("touchmove", moved, { passive: true });
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("wheel", moved);
+      window.removeEventListener("touchmove", moved);
+      window.removeEventListener("keydown", key);
+    };
+  }, [hasFilters]);
 
   // where the chips' row scrolls sideways (a narrow phone), the chip in use is kept in view
   useEffect(() => {
@@ -326,18 +373,55 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
     // a chip was pressed: the section is now its new length. A visitor inside it, or left past the end of a
     // shorter one, is put on its first entry, pinned; one above it stays where they are.
     if (swapped && section.getBoundingClientRect().top < pinTop - 0.5) jumpRef.current(0);
+    // /work: until it is live the band is only as tall as its title and chips (lobby.module.css), so going
+    // live pushes what is below it down. An address to a part below it (/work#collaborations) is brought back
+    // into view, once, unless the visitor has moved the page since it loaded: where the browser had already
+    // landed on it, now; otherwise once the browser's own landing has ended (it comes after, and to the old place).
+    let stopWatch = () => {};
+    if (hasFilters && !landedRef.current) {
+      landedRef.current = true;
+      const target = document.getElementById(hashId());
+      if (target && !movedRef.current && !restoredRef.current && section.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING && !section.contains(target)) {
+        const land = () => {
+          if (!movedRef.current && Math.abs(target.getBoundingClientRect().top - landingRoom(target)) > 40) target.scrollIntoView({ block: "start", behavior: "instant" });
+        };
+        if (landedAtLoadRef.current) land();
+        else {
+          let started = false;
+          let timer = 0;
+          const onLanding = () => {
+            started = true;
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => {
+              stopWatch();
+              land();
+            }, 150);
+          };
+          const giveUp = window.setTimeout(() => {
+            if (!started) stopWatch();
+          }, 1500);
+          window.addEventListener("scroll", onLanding, { passive: true });
+          stopWatch = () => {
+            window.clearTimeout(timer);
+            window.clearTimeout(giveUp);
+            window.removeEventListener("scroll", onLanding);
+          };
+        }
+      }
+    }
     v = raw();
     draw();
     kick();
     return () => {
       gone = true;
+      stopWatch();
       cancelAnimationFrame(frame);
       io.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       jumpRef.current = () => {};
     };
-  }, [live, n, projects]);
+  }, [live, n, projects, hasFilters]);
 
   const onFocusItem = useCallback((i: number) => jumpRef.current(i), []);
   // a press may leave the last place past the end of a shorter list until the frame loop draws again

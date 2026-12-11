@@ -1,38 +1,54 @@
-> The lobby (the home page since slice 1 of `docs/PLAN.md`, Dec 2026) replaces what this contradicts: its reel tilts passing pictures and has a counter. The rewrite of this doc is slice 4.
+# Motion on the site: the lobby, the reel, the cards
 
-# Portfolio motion, scope builder, and enquiry ticket
+How the site moves, as built in the revamp of December 2026 (`../docs/PLAN.md`). The picture rule in `README.md` holds everywhere below; where motion sets it aside, this says so.
 
-Reviewed the 25-second reel in [D's 10 October 2026 post](https://x.com/domdosu/status/2108608112345100455) directly in the browser. It shows a Dream trading flow: each step's decision becomes a chip in a running sentence ("I think HYPE will be above $98 by Dec 11 with $140"), values settle letter by letter, dial-style selectors answer each choice with movement, and the flow ends with a ticket printed from a slot. The reference's finance controls, scenery, branded assets, and the trading metaphor are not copied.
+Brand: paper `#f7f7f2`, ink `#39292d`, muted `#68615f`, wine `#69313e`, line `#deded5`, lime `#dcf59b`; Manrope for body text and the display type already in use. Game art supplies the extra colour. No second animated hero, no particles that keep running, no cursor replacement, no forced scrolling, no decorative counters, and no device mockups that hide an interface.
 
-Cavies applies three of its ideas: decisions become chips in a sentence, movement answers a decision, and the flow ends on one object the visitor can read back.
+## The lobby (`/`, `components/lobby/`)
 
-Keep the existing brand: paper `#f7f7f2`, ink `#39292d`, muted `#68615f`, wine `#69313e`, line `#deded5`, and lime `#dcf59b`; Manrope body text and the existing display typography. Game art supplies the additional color. Keep surrounding controls quiet; avoid a second animated hero, persistent particles, cursor replacement, forced scrolling, decorative counters, or device mockups that hide the interface.
+- **The headline and the directory.** On load the names rise out of their lines, the rules draw and the windows open, in about a second (`.rise`). The three department rows widen on hover or focus (`flex-grow`), and the row in play floods wine. Each row's window is a cropped, slightly scaled picture: a window into the department, not a portfolio screenshot.
+- **The department cards** (`card-stack.tsx`). Three sticky cards, one per department. As the next card covers one, the one below sinks back and dims. The stills on the Games and Websites and apps cards lean about one degree (Meow's pick 9a).
+- **The live window** (`live-window.tsx`). The Business systems card shows the real stage of `/in-action` drawn live in a dark pane: a floor plan, five room names, a lamp walking the rooms, a slow camera and a lean with the pointer. three.js and the scene are fetched only when the card nears the screen. Drawing stops when the pane leaves the screen, when the next card covers it, or when the tab is hidden. No sound.
+- **The work reel** (`reel.tsx`, `#work`), below.
 
-## Selecting work and game screens
+The directory windows and the leaning stills are not portfolio pictures in focus, so the picture rule does not cover them; they are noted here so no one reads them as a third exception.
 
-- Selected indicators move between controls. Arrow keys, Home, and End select without a mouse.
-- Full images fit a stable 16:10 stage. Full-resolution files remain one click away; no content is cover-cropped.
-- Image entrance follows user selection and loading. Movement is a few pixels with a short fade, not a zoom or rotation.
-- The showcase caption, counter, and game captions settle into their new text with `MorphText` after a selection.
-- No auto-advancing carousel or always-running animation is added. The reflective monogram retains its on-demand rendering.
+## The work reel (the lobby's `#work` and `/work`)
 
-## Scope builder (`/#scope`)
+A section of the page, never the whole page. The wheel always scrolls the page. While the section passes, its stage is pinned and the scroll drives it, one step per entry, then it lets go.
 
-Under the monthly plans, three option rows (help with, stage, timing) compose "We need [a new business website], [starting as soon as possible]." Each row is a native radio group with a wine indicator that slides to the choice; the lime chips settle into the new phrase. The sentence is a polite live region, so the composed result is announced after each choice.
+- The picture in focus sits flat and whole at its own shape and links to its page (a case study, or on `/work` a film). While it is held it drifts a few pixels.
+- The entries before and after pass as tilted cards: in from above on the right, flattening into focus, then tilting away to a pile beside the big counter, two deep. This is the first exception to the picture rule (10 December 2026). Their lane keeps clear of the title, the facts and the names. On a laptop or desktop the box in focus is also kept narrow enough that the pile and the cards at rest never cross the text.
+- On a phone the cards pass level with the picture, in from the right edge and out by the left.
+- When the scroll stops, the reel comes to rest on one entry. The scroll itself is never moved. The counter rolls to the new number.
+- Pictures are fetched only near focus, once within half a screen of the stage.
+- Only transforms and opacity change in the frame loop. At rest the card in focus is written exactly at `translate(-50%, -50%)`.
+- On `/work` the reel carries chips under its title. A press swaps the entries for that department's, and the counter, names, cards and the length of the pinned scroll follow. A visitor inside the reel is put back on its first entry: the one time the reel moves the scroll. The filter is kept in the address. "All work as a list" leads to the plain list below.
+- On `/work`, before the script runs, the reel's band is only as tall as its title and chips, so the plain page does not start with an empty screen. When the script takes over and the band grows, a visitor who came to an anchor further down (for example `/work#collaborations`) is put back on that heading once.
 
-"Discuss this scope" links to `/contact?help=…&stage=…&timing=…`. Plan cards and the primary calls to action pass only `help`, which preselects the service. `lib/project-scope.ts` holds every option, phrase, and the mapping to the enquiry service allowlist; `tests/project-scope.test.mjs` checks the mapping, the sentences, and query parsing.
+Without JavaScript, or with reduced motion, the reel is the plain list of links in the page's own order, rendered on the server.
 
-## Contact continuity and the ticket
+## The department pages (`/business-systems`, `/games`, `/apps`)
 
-A complete scope from the URL appears as a stub above the form, preselects the service radio group (the former select), and prefills the first line of the brief with the same sentence. The prefill is derived state until the visitor edits the brief or clears the form, so nothing is written to the URL or stored. Partial scopes only preselect the service. Unknown query values are ignored.
+- **The work grid.** Every picture sits in one 16:10 frame, and a taller one is cut from its foot. On a phone, in one column, each is whole again. This is the second exception to the picture rule (11 December 2026). The grid has no motion beyond hover and focus.
+- **The films' row** (`#films` on `/business-systems`). Five cards, each a whole poster with no motion. Posters load lazily. Films play only on their own pages under `/workflow`.
+- **The live window** on `/business-systems` is the lobby's, fetched at once there because it is the first screen's largest picture.
 
-After the server confirms delivery, the status line is unchanged and an enquiry ticket feeds out from under an "Enquiry sent" slot: service, the scope sentence when present, name, reply-to address, website, the brief (without repeating the sentence), and the sending address. It is a summary of what the visitor typed, held in memory only. "New enquiry" clears the form. The email-draft path keeps its selectable textarea.
+## Scope builder (`/#scope`) and the contact ticket
+
+Under the monthly plans, three option rows (help with, stage, timing) compose "We need [a new business website], [starting as soon as possible]." Each row is a native radio group with a wine indicator that slides to the choice, and the lime chips settle into the new phrase with `MorphText`. The sentence is a polite live region, so the result is announced after each choice. "Discuss this scope" links to `/contact?help=…&stage=…&timing=…`; `lib/project-scope.ts` holds the options and the mapping, and `tests/project-scope.test.mjs` checks them.
+
+On `/contact`, a complete scope from the address shows as a stub above the form, preselects the service and prefills the first line of the brief until the visitor edits it. After the server confirms delivery, an enquiry ticket feeds out from under an "Enquiry sent" slot with a summary of what was sent, held in memory only. "New enquiry" clears the form.
+
+The idea of decisions becoming chips in one sentence, and of the flow ending on one object the visitor can read back, came from a reel in [D's 10 October 2026 post](https://x.com/domdosu/status/2108608112345100455). Its controls, scenery, branded assets and trading theme are not copied.
 
 ## Motion rules
 
-- Transitions last 180–760 ms with the existing ease-out curve. The letter settle takes 220–460 ms depending on length.
-- Reduced motion disables the sliding indicators, the letter settle, and the ticket feed; content appears immediately.
-- `MorphText` renders the final text on the server, only animates after a user change, writes to the DOM inside animation frames, keeps the real text in a visually hidden span for assistive technology, and excludes that span from copy.
-- Initial content and all links are server-rendered. Without JavaScript the builder's link still opens the contact page with the default scope.
+- Transitions last 180 to 760 ms on the site's ease-out curve. The letter settle takes 220 to 460 ms, by length.
+- Reduced motion: the global rule in `app/globals.css` stops every animation and transition. The reel becomes the plain list. The cards stop sinking and dimming. The live window shows a still. The sliding indicators, the letter settle and the ticket feed are off, and content appears at once.
+- Everything a visitor reads, and every link, is rendered on the server. Without JavaScript each page reads in full, and the scope builder's link still opens the contact page with the default scope.
+- `MorphText` renders the final text on the server, animates only after a visitor's change, writes to the page inside animation frames, keeps the real text in a visually hidden span for screen readers, and leaves that span out of copy.
+- WebGL (the live window and `/in-action`): request frames only while something moves or is on screen; draw nothing hidden, covered or off screen; cap the pixel ratio at 2; with reduced motion, no WebGL 2 or a lost context, show the still; on cleanup remove observers and listeners and dispose of geometry, materials, textures and the renderer.
+- Check a change in a real browser: its look, its pointer and keyboard response, reduced motion, a phone, and the state without JavaScript or WebGL.
 
-See `portfolio-sources.md` for source revisions, development status, and artwork/prototype distinctions.
+See `portfolio-sources.md` for where every picture came from.

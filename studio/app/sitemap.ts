@@ -10,6 +10,7 @@ import {
 } from "@/lib/oddly-orderly";
 import { departmentPaths } from "@/lib/menu";
 import { absoluteUrl } from "@/lib/seo";
+import { workflowFilmPath, workflowFilms, workflowIndexPath } from "@/lib/workflow-demo";
 export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
@@ -19,6 +20,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absoluteUrl(departmentPaths.apps) },
     { url: absoluteUrl("/work") },
     { url: absoluteUrl("/in-action") },
+    // the workflow films: the list, then each film's page with its poster
+    { url: absoluteUrl(workflowIndexPath) },
+    ...workflowFilms.map((film) => ({
+      url: absoluteUrl(workflowFilmPath(film)),
+      images: [absoluteUrl(film.poster)],
+    })),
     { url: absoluteUrl("/services/business-websites") },
     { url: absoluteUrl("/playable-ads") },
     { url: absoluteUrl("/contact") },

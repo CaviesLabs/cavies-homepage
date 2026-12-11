@@ -36,6 +36,13 @@ When adding a project, update `lib/project-seo.ts` alongside its content. The si
 - `/games` is the Games department's page (since 11 Dec 2026; before, a temporary redirect to the homepage's games section). The navigation's Games item, "All games" on the game's pages and "Back to games" on the game case studies lead there. `/#games` stays the lobby's card.
 - The pages use their own contact address, `gameContactEmail` (`lib/contact.ts`), for support, privacy and press.
 
+## The films (`/workflow`)
+
+- `/workflow` (the list) and its five film pages, `/workflow/<slug>`, are public and in the sitemap since 11 Dec 2026 (slice 4 of `../docs/PLAN.md`); each film page lists its poster as its image. Before that they were noindex and out of the sitemap.
+- Each has its own title, description and canonical through `pageMetadata`, and one h1. The list is "One job, start to finish: the films" (`app/workflow/page.tsx`), and each film (`lib/workflow-demo.ts`) is named for its job, such as "One office job, start to finish" and "One fire engineering job, start to finish", with a description of that sample job. They do not use the site's social card: each film page shares its own picture (`socialImage` in `lib/workflow-demo.ts`, a `-og.jpg` of that film), and `/workflow` shares the office film's.
+- They are linked from the films' row on `/business-systems` (`#films`), from `/work` and from `/in-action`. The lobby's "Five films of a whole job" leads to that row, not to a film.
+- Every film runs on sample data with made-up names and values, and each film page says so.
+
 ## References
 
 - [Google SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)

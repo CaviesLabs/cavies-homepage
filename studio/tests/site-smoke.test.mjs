@@ -70,6 +70,10 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   for (const path of gamePages) {
     assert.ok(urls.includes(`${canonicalOrigin}${path}`), `${path} in sitemap`);
   }
+  // the workflow films' list and their five pages (slice 4: Meow's 4a, the films are indexable)
+  for (const path of ["/workflow", "/workflow/office", "/workflow/fire", "/workflow/fire-services", "/workflow/architectural", "/workflow/access"]) {
+    assert.ok(urls.includes(`${canonicalOrigin}${path}`), `${path} in sitemap`);
+  }
   assert.equal(urls.filter((url) => url.includes("/work/")).length, 26);
   for (const slug of removedProjects) {
     assert.ok(
@@ -150,6 +154,15 @@ await test("the home page is the lobby: its departments lead on, its plans stay,
   // every anchor the site links or redirects to lands on the lobby
   for (const id of ["main", "consulting", "games", "apps", "work", "pricing", "scope", "contact"]) {
     assert.match(html, new RegExp(`id="${id}"`), `#${id} is on the home page`);
+  }
+});
+
+await test("the pages this revamp touched carry no em-dash, their structured data included", () => {
+  const paths = ["/", "/work", "/business-systems", "/games", "/apps", "/workflow", "/workflow/office"];
+  for (const path of paths) {
+    const html = htmlByPath.get(path);
+    assert.ok(html, `${path} is in the sitemap`);
+    assert.ok(!html.includes("\u2014"), `${path} has no em-dash`);
   }
 });
 
@@ -244,6 +257,10 @@ await test("new cases keep live links and honest data labels", () => {
     !htmlByPath.get("/work/tender").includes("tender-by-hyperflow"),
     "Tender's site was taken down on 24 November 2026, so it is not linked",
   );
+  // amoeba.family and vpawhook.com had no address record on 11 Dec 2026 (slice 4, fault 7): not linked
+  for (const [path, address] of [["/work/amoeba", "amoeba.family"], ["/work/vpawhook", "vpawhook.com"]]) {
+    assert.ok(!htmlByPath.get(path).includes(`href="https://${address}`), `${path} does not link ${address}`);
+  }
   const expectations = {
     "/work/paperdash": [
       "Paperdash has shut down",
@@ -256,7 +273,6 @@ await test("new cases keep live links and honest data labels", () => {
       "in a trial",
     ],
     "/work/amoeba": [
-      'href="https://amoeba.family"',
       "Pre-launch",
       "not deployed yet",
     ],
@@ -268,13 +284,14 @@ await test("new cases keep live links and honest data labels", () => {
     ],
     "/work/browser-games": ["53 games", "YouTube Playables format"],
     "/work/vpawhook": [
-      'href="https://vpawhook.com"',
       "Sepolia testnet, October 2026",
       "The game has not launched",
     ],
     "/work/skew": ["Educational"],
     "/work/emberline": [
       'href="https://emberline.cavies.studio"',
+      // its public site lists four calculators and a model lab (checked 11 Dec 2026, slice 4, fault 8)
+      "Four calculators with the working shown",
       "Synthetic sample",
       "does not by itself establish compliance",
     ],
@@ -521,6 +538,8 @@ await test("the department pages: their own title, one h1, the social card, in t
     const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
     assert.deepEqual(h1s, [name], `${path}: one h1, the department's name`);
     assert.match(html, /<meta property="og:image" content="https:\/\/cavies\.studio\/brand\/social-card\.png"/, `${path} has the social card`);
+    const cardAlt = html.match(/<meta property="og:image:alt" content="([^"]*)"/)?.[1];
+    assert.ok(cardAlt && !/\u2014/.test(cardAlt), `${path}: the social card's alt text has no em-dash (${cardAlt})`);
     // the page's own words: the main element (the script payload carries the social card's alt text)
     const text = textOf(html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "");
     assert.ok(text.includes("Department"), `${path} says Department`);
@@ -580,6 +599,38 @@ await test("the department pages show their work, and every work link resolves",
     assert.match(systems, new RegExp(`href="/in-action"[^>]*>[\\s\\S]{0,400}?${field}`), `the ${field} row leads into In action`);
   assert.ok(!/Beigman/.test(systems), "no client on the business systems page");
   assert.ok(textOf(systems).includes("Sample data"), "the window's sample data is labelled");
+});
+
+// The films' row on /business-systems (slice 4, docs/PLAN.md "The seat's calls for slice 4"): between "How a
+// job runs." and "Selected work.", five cards in the order of lib/workflow-demo.ts, each to its film's page,
+// one link to the list, the made-up data said once, posters only and lazily. The lobby's line leads to it.
+const filmSlugs = ["office", "fire", "fire-services", "architectural", "access"];
+await test("/business-systems has the films' row: five cards in order, each linked, the note once, no film", () => {
+  const systems = htmlByPath.get("/business-systems");
+  const main = systems.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+  const ids = [...main.matchAll(/<section[^>]*id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id) => ["how", "films", "work"].includes(id)), ["how", "films", "work"], "the row sits between how a job runs and the work");
+  const row = main.match(/<section[^>]*id="films"[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.equal(textOf(row.match(/<h2[\s\S]*?<\/h2>/)?.[0] ?? ""), "Watch a whole job.", "its heading");
+  const cards = row.match(/<li[\s\S]*?<\/li>/g) ?? [];
+  assert.equal(cards.length, 5, "five cards");
+  cards.forEach((card, k) => {
+    const slug = filmSlugs[k];
+    assert.ok(card.includes(`href="/workflow/${slug}"`), `card ${k + 1} links /workflow/${slug}`);
+    const img = card.match(/<img[^>]*>/)?.[0] ?? "";
+    assert.ok(img.includes(`workflow-demo-${slug}-poster`), `card ${k + 1} shows its poster`);
+    assert.match(img, /loading="lazy"/, `card ${k + 1}'s poster is lazy`);
+    assert.ok(attribute(img, "width") === "1920" && attribute(img, "height") === "1080", `card ${k + 1}'s poster keeps its shape`);
+    assert.equal((card.match(/<h3[\s>]/g) ?? []).length, 1, `card ${k + 1} has its title`);
+  });
+  assert.ok(row.includes('href="/workflow"'), "one link to all the films");
+  const note = "Screen recordings of real tools, on sample data, with made-up names and values.";
+  assert.equal(textOf(row).split(note).length - 1, 1, "the made-up data is said once in the row");
+  assert.ok(!/\.mp4/.test(systems), "no film on the page");
+  assert.ok(!/<video/.test(systems), "no video on the page");
+  assert.ok(!/—/.test(textOf(row)), "no em-dash");
+  const lobby = htmlByPath.get("/");
+  assert.match(lobby, /href="\/business-systems#films"[^>]*>(?:(?!<\/a>)[\s\S])*Five films of a whole job/, "the lobby's line leads to the row");
 });
 
 await test("the department pages read without JavaScript: the live parts are stills and presses in the HTML", () => {
@@ -1069,6 +1120,114 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
     });
   }
 
+  // The films' row: the bar is the work grid after Meow's "better alignment" (slice 2c). Each row of cards
+  // fills the width, no card is alone on a row unless it is the whole width, and the cards beside each other
+  // have their parts (poster, label, title, line, link) on one line. Five across on a wide screen.
+  const filmRowJs = `(() => {
+    const list = document.querySelector("#films ul");
+    const box = list.getBoundingClientRect();
+    const cards = [...list.children].map((li) => {
+      const at = (sel) => li.querySelector(sel).getBoundingClientRect();
+      const pic = at("img"), r = li.getBoundingClientRect();
+      return { left: r.left, right: r.right, width: r.width, top: Math.round(pic.top + scrollY), parts: [pic.top, at("[data-film-label]").top, at("h3").top, at("[data-film-line]").top, at("[data-film-link]").top], whole: pic.width > 0 && li.querySelector("img").complete && li.querySelector("img").naturalWidth > 0, title: getComputedStyle(li.querySelector("h3")).fontSize };
+    });
+    const rows = [];
+    for (const c of cards) {
+      const row = rows.find((r) => Math.abs(r[0].top - c.top) < 2);
+      if (row) row.push(c); else rows.push([c]);
+    }
+    const problems = [];
+    cards.forEach((c, k) => { if (!c.whole) problems.push("card " + (k + 1) + ": the poster has not loaded"); });
+    rows.forEach((row, k) => {
+      if (Math.abs(row[0].left - box.left) > 1.5 || Math.abs(row[row.length - 1].right - box.right) > 1.5) problems.push("row " + (k + 1) + " does not fill the width");
+      if (row.length === 1 && rows.length > 1 && Math.abs(row[0].width - box.width) > 1.5) problems.push("row " + (k + 1) + " is one card alone");
+      if (new Set(row.map((c) => c.title)).size > 1) problems.push("row " + (k + 1) + ": the titles are not one size (" + row.map((c) => c.title).join(", ") + ")");
+      if (row.length > 1) for (let p = 1; p < 5; p++) {
+        const tops = row.map((c) => c.parts[p]);
+        if (Math.max(...tops) - Math.min(...tops) > 1.5) problems.push("row " + (k + 1) + ": part " + (p + 1) + " is not on one line (" + tops.map(Math.round).join(", ") + ")");
+      }
+    });
+    if (document.documentElement.scrollWidth > innerWidth + 1) problems.push("the page scrolls sideways");
+    return { perRow: rows.map((r) => r.length), problems };
+  })()`;
+  for (const [width, height, perRow] of [[1440, 900, [5]], [1920, 1080, [5]], [1100, 800, [1, 2, 2]], [820, 900, [1, 2, 2]], [390, 664, [1, 1, 1, 1, 1]], [360, 600, [1, 1, 1, 1, 1]]]) {
+    await t.test(`/business-systems at ${width}x${height}: the films' row lines up, ${perRow.join(" + ")}`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/business-systems#films", base).href);
+      await page.evaluate(settleJs);
+      // the posters wait until the row is near: the row's own loaded state, then the row is read
+      await page.waitFor(`[...document.querySelectorAll("#films img")].every((img) => img.complete && img.naturalWidth > 0)`);
+      const seen = await page.evaluate(filmRowJs);
+      assert.deepEqual(seen, { perRow, problems: [] });
+      assert.deepEqual(await page.evaluate(pageProblemsJs), [], "nothing cut off or off the side");
+      assert.deepEqual(await page.evaluate(coveredJs("#films h2, #films h3, #films p, #films a")), []);
+      // posters only, never a film, even with the row in view
+      const names = (await page.evaluate(bytesJs)).names;
+      assert.ok(!names.some((n) => /\\.mp4/.test(n)), "no film fetched");
+      assert.ok(names.some((n) => n.includes("workflow-demo-office-poster")), "the posters load once seen");
+      await page.close();
+    });
+  }
+  // The large first film card (701px to 1279px): its words are one block, in the other cards' order (field and
+  // length, title, line, link), the title just under the label, and the block's foot on the poster frame's foot.
+  for (const [width, height] of [[1100, 800], [820, 900]]) {
+    await t.test(`/business-systems at ${width}x${height}: the large film card's words are one block at the poster's foot`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/business-systems#films", base).href);
+      await page.evaluate(settleJs);
+      const seen = await page.evaluate(`(() => {
+        const li = document.querySelector("#films ul").firstElementChild;
+        const at = (sel) => li.querySelector(sel).getBoundingClientRect();
+        const label = at("[data-film-label]"), h3 = at("h3"), line = at("[data-film-line]"), link = at("[data-film-link]"), frame = at("a[aria-hidden]");
+        return { gap: h3.top - label.bottom, titleBelowLabel: h3.top > label.top, order: label.top < h3.top && h3.top < line.top && line.top < link.top, foot: Math.abs(link.bottom - frame.bottom) };
+      })()`);
+      assert.ok(seen.titleBelowLabel, "the title is below the field label, not beside the poster at the top");
+      assert.ok(seen.gap >= 0 && seen.gap < 40, `the label and the title are one block (gap ${Math.round(seen.gap)}px)`);
+      assert.ok(seen.order, "field, title, line, link run top to bottom");
+      assert.ok(seen.foot <= 4, `the block's foot is on the poster's foot (${Math.round(seen.foot)}px off)`);
+      await page.close();
+    });
+  }
+  await t.test("/business-systems: the films' posters wait until the row is near", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/business-systems", base).href);
+    // the page's own loaded state: loaded, hydrated, the first screen's pictures in
+    await page.waitFor(`document.readyState === "complete" && !!document.querySelector("main h1") && [...document.querySelectorAll("img")].filter((img) => img.getBoundingClientRect().top < innerHeight).every((img) => img.complete)`);
+    await page.evaluate(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`);
+    const seen = await page.evaluate(bytesJs);
+    assert.ok(seen.requests > 0, "requests were seen (the check measured something)");
+    assert.ok(seen.names.some((n) => n.includes("/_next/") || n.includes("/_img/")), "the page's own files were among them");
+    assert.ok(!seen.names.some((n) => n.includes("-poster")), "no poster fetched on the first screen");
+    await page.close();
+  });
+
+});
+
+// The header from 320 px up (slice 4, fault 2): "Let's talk" stays on one line and inside the header, on
+// every kind of page. It wrapped to two lines at 320 and stood taller than the header.
+await test("the header's Let's talk is one line, inside the header, from 320 px up", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  for (const width of [320, 340, 360, 390, 414, 700, 861]) {
+    const page = await browser.newPage({ width, height: 640 });
+    for (const path of ["/", "/business-systems", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
+      await page.goto(new URL(path, base).href);
+      const m = await page.evaluate(`(() => {
+        const header = document.querySelector("header").getBoundingClientRect();
+        const talk = [...document.querySelectorAll("header > a")].find((a) => a.getAttribute("href") === "/contact");
+        const r = talk.getBoundingClientRect();
+        // the words' own boxes, one per line they take; the arrow sits on the same line as the words
+        const range = document.createRange();
+        range.selectNodeContents([...talk.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()));
+        const words = [...range.getClientRects()];
+        const arrow = talk.querySelector("svg").getBoundingClientRect();
+        const lines = words.length + (arrow.top >= words[words.length - 1].bottom - 1 ? 1 : 0);
+        return { inside: r.top >= header.top - 0.5 && r.bottom <= header.bottom + 0.5 && r.right <= innerWidth + 0.5, lines, sideways: document.documentElement.scrollWidth > innerWidth + 1 };
+      })()`);
+      assert.deepEqual(m, { inside: true, lines: 1, sideways: false }, `${path} at ${width}`);
+    }
+    await page.close();
+  }
 });
 
 // /work is the whole reel (slice 3, 11 Dec 2026): every entry of the work list, the five films among them,
@@ -1123,6 +1282,17 @@ const workStateJs = `(() => {
   };
 })()`;
 const workReadyJs = `!!document.querySelector("#work[data-live]") && !!document.querySelector("#list[data-ready]")`;
+// The reel at rest: the picture in focus sits exactly in focus (the frame loop writes this transform only
+// when the reel has come to rest on it), and the name in focus is that picture's entry.
+const workSettledJs = `(() => {
+  const card = document.querySelector("#work [data-reel-card][data-focus]");
+  const item = document.querySelector("#work [data-reel-item][data-current] a");
+  return !!card && !!item && card.style.transform === "translate(-50%, -50%)" && card.getAttribute("href") === item.getAttribute("href");
+})()`;
+// The reel at rest on its entry number i (from 0).
+const workRestsOnJs = (i) => `(${workSettledJs} && [...document.querySelectorAll("#work [data-reel-item]")].findIndex((li) => li.hasAttribute("data-current")) === ${i})`;
+// Two frames of the page: the reel's frame loop has drawn at least once since the last scroll.
+const twoFramesJs = `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`;
 const pressChip = async (page, label) => {
   const at = await page.evaluate(`(() => {
     const b = [...document.querySelectorAll("main button[aria-pressed]")].find((x) => x.textContent.trim() === ${JSON.stringify(label)});
@@ -1130,7 +1300,8 @@ const pressChip = async (page, label) => {
     return [r.left + r.width / 2, r.top + r.height / 2];
   })()`);
   await page.click(...at);
-  await new Promise((r) => setTimeout(r, 700));
+  // the press has landed (the chip is pressed) and, with motion on, the reel has come to rest
+  await page.waitFor(`[...document.querySelectorAll("main button[aria-pressed='true']")].some((x) => x.textContent.trim() === ${JSON.stringify(label)}) && (!document.querySelector("#work[data-live]") || ${workSettledJs})`);
 };
 // Text the cards must never cross: the title, the chips, the facts, the name in focus and its line.
 const workClearJs = `(() => {
@@ -1233,7 +1404,9 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
             scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + ${k} * step * 0.5);
             return true;
           })()`);
-          await new Promise((r) => setTimeout(r, phone ? 700 : 90));
+          // a laptop is checked in the middle of the pass, once the frame loop has drawn there; a phone at rest
+          if (phone) await page.waitFor(workRestsOnJs(k / 2));
+          else await page.evaluate(twoFramesJs);
           const crossed = await page.evaluate(workClearJs);
           assert.deepEqual(crossed, [], `${query || "All"}, half step ${k}`);
         }
@@ -1253,7 +1426,7 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
         await page.waitFor(workReadyJs);
         // the reel pinned, at its first entry
         await page.evaluate(`(() => { const s = document.getElementById("work"); document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(s.firstElementChild).top)); return true; })()`);
-        await new Promise((r) => setTimeout(r, 900));
+        await page.waitFor(workRestsOnJs(0));
         const m = await page.evaluate(`(() => {
           const chips = [...document.querySelectorAll("#work button[aria-pressed]")].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), left: r.left, right: r.right, height: r.height }; });
           const row = document.querySelector("#work [role=group]");
@@ -1347,6 +1520,8 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       await page.goto(new URL("/work", base).href);
       const links = await page.evaluate(`[...document.querySelectorAll("main a")].filter((a) => a.getClientRects().length > 0 && /^\\/work(flow)?\\/[a-z0-9-]+$/.test(a.getAttribute("href"))).map((a) => a.getAttribute("href"))`);
       assert.deepEqual(links, workAll, `${width}x${height}: each entry once, in order`);
+      // the chips cannot work without the script: none is drawn (PR #71's review)
+      assert.equal(await page.evaluate(`[...document.querySelectorAll("main button")].filter((b) => b.getClientRects().length > 0).length`), 0, `${width}x${height}: no chip is drawn`);
       assert.deepEqual(await page.evaluate(pageProblemsJs), [], `${width}x${height}`);
       await page.close();
     }
@@ -1406,12 +1581,86 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     await page.close();
   });
 
+  // PR #71's review: an address to the past collaborations lands on their heading, once the page has settled
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await t.test(`${width}x${height}: /work#collaborations lands on its heading`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/work#collaborations", base).href);
+      await page.waitFor(`document.readyState === "complete" && ${workReadyJs}`);
+      await page.evaluate(settleJs);
+      const seen = await page.evaluate(`(() => {
+        const h = document.querySelector("#collaborations h2").getBoundingClientRect();
+        const header = document.querySelector("header").getBoundingClientRect().bottom;
+        return { top: Math.round(h.top), bottom: Math.round(h.bottom), header: Math.round(header), win: innerHeight };
+      })()`);
+      assert.ok(seen.top >= seen.header - 1 && seen.bottom <= seen.win, `the heading is in view under the header: ${JSON.stringify(seen)}`);
+      await page.close();
+    });
+  }
+
+  // Slice 4, pass c, item 1: an address whose hash does not decode must not take the page down
+  for (const hash of ["#100%", "#%E0"]) {
+    await t.test(`/work${hash}: a hash that does not decode leaves the page as it is`, async () => {
+      const page = await browser.newPage({ width: 1440, height: 900 });
+      const errors = [];
+      page.on("Runtime.exceptionThrown", (e) => errors.push(e.exceptionDetails?.exception?.description ?? e.exceptionDetails?.text));
+      await page.goto(new URL(`/work${hash}`, base).href);
+      await page.waitFor(`document.readyState === "complete" && ${workReadyJs}`);
+      await page.evaluate(settleJs);
+      assert.ok(await page.evaluate(`!!document.querySelector("main h1") && document.querySelectorAll("#list [data-work-row]").length > 0`), "the h1 and the list are on the page");
+      assert.deepEqual(errors, [], "no page error");
+      await page.close();
+    });
+  }
+
+  // Slice 4, pass c, item 2: the re-landing is once, and not for a visitor who has moved the page since it loaded
+  await t.test("/work#collaborations with the scripts held back: a visitor who scrolled to the top stays there", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    const held = [];
+    page.on("Fetch.requestPaused", (e) => held.push(e.requestId));
+    await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Script" }] });
+    page.send("Page.navigate", { url: new URL("/work#collaborations", base).href });
+    // the browser lands on the heading, and keeps landing on it while the page settles
+    await page.waitFor(`scrollY > 200`);
+    await page.evaluate(`new Promise((resolve) => { let last = -1, same = 0; const tick = () => { if (scrollY === last) same++; else { same = 0; last = scrollY; } if (same >= 6) resolve(scrollY); else setTimeout(tick, 100); }; tick(); })`);
+    assert.ok(held.length > 0, "the page's scripts are held back");
+    // a wheel, as a visitor would: all the way up
+    await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 400, y: 400, deltaX: 0, deltaY: -(await page.evaluate("scrollY")) - 500 });
+    await page.waitFor(`scrollY === 0`);
+    await page.send("Fetch.disable");
+    for (const requestId of held) await page.send("Fetch.continueRequest", { requestId }).catch(() => {});
+    await page.waitFor(`document.readyState === "complete" && ${workReadyJs}`);
+    await page.evaluate(settleJs);
+    assert.equal(await page.evaluate("scrollY"), 0, "the page stays where the visitor put it");
+    await page.close();
+  });
+
+  // Slice 4, fault 3: before the script runs (scripting on, the script not yet loaded or failed), the reel's
+  // band is only as tall as its title and chips, and the plain list follows close under it.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await t.test(`${width}x${height}: before its script runs, the reel's band is only as tall as its content`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.send("Network.setBlockedURLs", { urls: ["*.js"] });
+      await page.goto(new URL("/work", base).href);
+      const m = await page.evaluate(`(() => {
+        const reel = document.getElementById("work");
+        const top = reel.firstElementChild.firstElementChild.getBoundingClientRect();
+        return { live: reel.hasAttribute("data-live"), band: Math.round(reel.getBoundingClientRect().height), content: Math.round(top.height), list: Math.round(document.getElementById("list").getBoundingClientRect().top - reel.getBoundingClientRect().bottom) };
+      })()`);
+      assert.equal(m.live, false, "the reel is not live without its script");
+      assert.ok(m.band <= m.content + 200, `the band is ${m.band} px for ${m.content} px of title and chips`);
+      assert.ok(m.list <= 200, `the list starts ${m.list} px under the band`);
+      await page.close();
+    });
+  }
+
   await t.test("first load under 800 KB before lazy pictures; no film fetched, only posters", async () => {
     for (const [width, height] of [[1440, 900], [390, 844]]) {
       const page = await browser.newPage({ width, height });
       await page.send("Network.setCacheDisabled", { cacheDisabled: true });
       await page.goto(new URL("/work", base).href);
-      await new Promise((r) => setTimeout(r, 2500));
+      // the first load is done: the page has loaded, the reel is live and at rest on its first entry
+      await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
       const { bytes, requests, names } = await page.evaluate(bytesJs);
       t.diagnostic(`/work at ${width}x${height}: ${bytes} bytes in ${requests} requests`);
       assert.ok(bytes < 800_000, `/work at ${width}x${height}: ${formatBytes(bytes)}`);
@@ -1419,6 +1668,29 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       await page.close();
     }
   });
+
+  // Slice 4, fault 1 (and pass c, item 3: 820x1180, 1366x768 and 1440x960): from 1024 px wide up, no picture crosses the title, the facts or the names when the
+  // lobby's reel is at rest on any of its eight. At 1100 the picture in focus crossed the facts.
+  for (const [width, height] of [[820, 1180], [1024, 768], [1024, 1366], [1100, 800], [1100, 900], [1180, 820], [1280, 800], [1280, 1024], [1366, 768], [1440, 900], [1440, 960], [1920, 1080], [1902, 1425]]) {
+    await t.test(`${width}x${height}: the lobby's reel at rest, nothing crosses its text`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/", base).href);
+      await page.waitFor(hydratedJs);
+      for (let i = 0; i < 8; i++) {
+        await page.evaluate(`(() => {
+          const s = document.getElementById("work");
+          const stage = s.firstElementChild;
+          const step = (s.offsetHeight - stage.offsetHeight) / 7;
+          document.documentElement.style.scrollBehavior = "auto";
+          scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + ${i} * step);
+          return true;
+        })()`);
+        await page.waitFor(workRestsOnJs(i));
+        assert.deepEqual(await page.evaluate(workClearJs), [], `at rest on entry ${i + 1}`);
+      }
+      await page.close();
+    });
+  }
 
   await t.test("the lobby's reel keeps its eight and no chips", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
@@ -2225,8 +2497,8 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
 });
 
 // The workflow films (lib/workflow-demo.ts): each film's page at /workflow/<slug>, and /workflow, the list
-// that links to them. All are noindex and out of the sitemap; /work links each film; each gives its own
-// address as canonical. Each film page plays its own film on request and no other, and links back to the
+// that links to them. All are indexable (noindex only on a noindex build) and in the sitemap since slice 4;
+// /work and /business-systems link each film; each gives its own address as canonical. Each film page plays its own film on request and no other, and links back to the
 // list. Films are named here by hand, in the list's order; `/workflow` must link to these and no others.
 // No page names a product; `banned` holds the words each field's page must never use.
 const workflowProducts = /\b(Excel|Word|Outlook|Claude|GPT|Gemini|DeepSeek|PDF|Acrobat|Bluebeam|AutoCAD|Revit)\b|\u2014/;
@@ -2249,11 +2521,11 @@ const workflowSitemap = async () => {
   return response.text();
 };
 for (const { path, banned, film, poster, social } of workflowFilms) {
-  await test(`${path} is noindex, out of the sitemap, and plays its own film on request`, async () => {
+  await test(`${path} is indexable, in the sitemap, and plays its own film on request`, async () => {
     const response = await request(path);
     assert.equal(response.status, 200);
     const html = await response.text();
-    assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
+    assert.equal(/<meta name="robots" content="[^"]*noindex/.test(html), expectNoindex, "indexable, except on a noindex build");
     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
     const videos = html.match(/<video[^>]*>/g) ?? [];
     assert.equal(videos.length, 1, "one video");
@@ -2280,15 +2552,15 @@ for (const { path, banned, film, poster, social } of workflowFilms) {
     assert.equal(ogImage, `${canonicalOrigin}${social}`);
     const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)"/)?.[1];
     assert.equal(twitterImage, `${canonicalOrigin}${social}`);
-    assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
+    assert.ok((await workflowSitemap()).includes(`<loc>${canonicalOrigin}${path}</loc>`), "in the sitemap");
   });
 }
 
-await test("/workflow lists the films, links to each page, plays nothing, and is noindex", async () => {
+await test("/workflow lists the films, links to each page, plays nothing, and is indexable", async () => {
   const response = await request("/workflow");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
+  assert.equal(/<meta name="robots" content="[^"]*noindex/.test(html), expectNoindex, "indexable, except on a noindex build");
   assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
   assert.ok(!/<video/i.test(html), "no video");
   assert.ok(!/\.mp4/.test(html), "no film");
@@ -2321,10 +2593,10 @@ await test("/workflow lists the films, links to each page, plays nothing, and is
       await image.arrayBuffer();
     }
   }
-  assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
+  assert.ok((await workflowSitemap()).includes(`<loc>${canonicalOrigin}/workflow</loc>`), "in the sitemap");
 });
 
-await test("the workflow film files are served, and the home page links to none of the addresses", async () => {
+await test("the workflow film files are served, and the home page links to their row, not to a film", async () => {
   for (const { film, poster, social } of workflowFilms) {
     const head = await request(film, { method: "HEAD" });
     assert.equal(head.status, 200, film);
@@ -2338,7 +2610,8 @@ await test("the workflow film files are served, and the home page links to none 
     }
   }
   const home = await (await request("/")).text();
-  assert.ok(!/href="[^"]*\/workflow/.test(home), "home page links to none");
+  assert.ok(!/href="[^"]*\/workflow/.test(home), "the lobby links no film page");
+  assert.ok(home.includes('href="/business-systems#films"'), "the lobby links the films' row");
 });
 
 await test("missing routes are real noindex 404s", async () => {

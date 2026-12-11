@@ -3,7 +3,7 @@
 // the Workers runtime are caught. No network beyond localhost; nothing is sent.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import test, { after, before } from "node:test";
 import { cacheable, isVideoPath, parseRange, sliceBody } from "../worker/video-range.ts";
@@ -14,7 +14,9 @@ const workerPort = Number(process.env.CAVIES_GATE_PORT_BASE ?? 3101);
 const stubPort = workerPort + 1;
 const inspectorPort = workerPort + 2;
 const base = `http://127.0.0.1:${workerPort}`;
-// A fresh range each run: wrangler dev keeps Durable Object state between runs.
+// A fresh range each run: wrangler dev keeps Durable Object state between runs. The state itself is
+// cleared before each run too (below): the ledger also counts every enquiry for a day across all clients,
+// so about ten runs in a day filled it and the next run met 429s it did not expect.
 const run = Math.floor(Math.random() * 200) + 1;
 const ip = (n) => `198.51.${run}.${n}`;
 const endpoint = `${base}/api/enquiry`;
@@ -25,6 +27,8 @@ let worker;
 let stub;
 
 before(async () => {
+  // the git-ignored local state of tests/workerd/wrangler.jsonc: the ledger and the video cache
+  rmSync(new URL("./workerd/.wrangler/state", import.meta.url), { recursive: true, force: true });
   stub = createServer((req, res) => {
     let body = "";
     req.on("data", (chunk) => (body += chunk));

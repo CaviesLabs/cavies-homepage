@@ -13,24 +13,21 @@ import {
 } from "@/lib/workflow-demo";
 import styles from "./page.module.css";
 
-// One film's page, at /workflow/<slug> (app/workflow/[film]). Not indexed and out of the sitemap
-// until Meow decides where the page is linked from. The title, description and picture still give
-// the link a proper preview in emails and chats.
+// One film's page, at /workflow/<slug> (app/workflow/[film]). Indexable and in the sitemap since slice 4
+// of the revamp (Meow's 4a of 10 Dec 2026), linked from /business-systems, /work, /workflow and the In
+// action page. Its own title, description and picture (docs/seo.md).
 export function workflowFilmMetadata(film: WorkflowFilm): Metadata {
-  return {
-    ...pageMetadata({
-      title: film.title,
-      description: film.description,
-      path: workflowFilmPath(film),
-      image: {
-        url: film.socialImage,
-        width: film.width,
-        height: film.height,
-        alt: film.socialAlt,
-      },
-    }),
-    robots: { index: false, follow: true },
-  };
+  return pageMetadata({
+    title: film.title,
+    description: film.description,
+    path: workflowFilmPath(film),
+    image: {
+      url: film.socialImage,
+      width: film.width,
+      height: film.height,
+      alt: film.socialAlt,
+    },
+  });
 }
 
 export function WorkflowFilmPage({ film }: { film: WorkflowFilm }) {

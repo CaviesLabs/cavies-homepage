@@ -302,3 +302,21 @@ His to overrule before the page ships. Each is one list in the code.
   from `/work`. The In action page links them already.
 - **The filter is in the address** (`/work?department=games`), so a link can open the page
   filtered. No other page's link is changed to use it in this slice.
+
+Slice 3 went live on 11 Dec 2026 as production version `bca7a9eb`. The count under Websites and
+apps is 21.
+
+## The seat's calls for slice 4, 11 Dec 2026
+
+His to overrule before the pages ship.
+
+- **The films' row** sits on `/business-systems` between "How a job runs." and "Selected work.",
+  under the heading "Watch a whole job." Five cards, posters only, each to its film's page.
+- **The film pages become indexable in this slice** (his 4a of 10 Dec), with `/workflow`, and go
+  into the sitemap.
+- **The picture rule is rewritten as it now stands,** not loosened: a picture is whole and flat
+  in focus in the reel, on case study pages and as the large pictures on `/apps`. It may tilt and
+  overlap in passing in the reel (his "1. agree", 10 Dec), and it is cut to one frame shape in
+  the department pages' work grid (his words on alignment, 11 Dec).
+- **Not built:** links from the department pages into a filtered `/work`. Offered to him after
+  the slice.
