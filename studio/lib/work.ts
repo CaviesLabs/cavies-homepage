@@ -8,8 +8,9 @@ import { toReel, type ReelProject } from "./lobby";
 import { collaborations, projects } from "./projects";
 import { workflowFilmPath, workflowFilms } from "./workflow-demo";
 
-/** One entry of the work list: what the reel shows, and the departments it is in. */
-export type WorkEntry = ReelProject & { departments: string[] };
+/** One entry of the work list: what the reel shows, the departments it is in, and what it proves (the line
+ * under its name in the plain list; the reel does not show it). */
+export type WorkEntry = ReelProject & { departments: string[]; proves: string };
 
 /** A chip: its value in the address (`/work?department=<id>`, none for All), its name, and its entries in
  * order, as places in `workEntries`. */
@@ -49,11 +50,27 @@ for (const id of departmentIds)
   for (const key of workFilter[id])
     if (!keys.has(key)) throw new Error(`workFilter.${id} names ${key}, which is not on the work list`);
 
+// What each entry proves: a case study's `proves`, a film's own. The build stops on a line that does not
+// begin "We can", is longer than 110 characters, or is the same as another's (Meow's 12 Dec 2026 ask:
+// "Proves", from booleanandbean.com).
+export const provesMaxLength = 110;
+const provesOf = new Map<string, string>([
+  ...[...projects, ...collaborations].map((p) => [p.slug, p.proves] as const),
+  ...workflowFilms.map((f) => [`film/${f.slug}`, f.proves] as const),
+]);
+const provesSeen = new Set<string>();
+for (const e of all) {
+  const line = provesOf.get(e.slug) ?? "";
+  if (!line.startsWith("We can ") || line.length > provesMaxLength || provesSeen.has(line))
+    throw new Error(`${e.name}: its proves line must begin "We can", be at most ${provesMaxLength} characters and be its own`);
+  provesSeen.add(line);
+}
+
 export const workEntries: WorkEntry[] = all.map((e) => {
   const departments = departmentIds.filter((id) => workFilter[id].includes(e.slug)).map((id) => departmentNames[id]);
   // the build stops here: every entry is in at least one department
   if (!departments.length) throw new Error(`${e.name} (${e.slug}) is in no department: add it to workFilter in lib/departments.ts`);
-  return { ...e, departments };
+  return { ...e, departments, proves: provesOf.get(e.slug) as string };
 });
 
 const placeOf = (key: string) => workEntries.findIndex((e) => e.slug === key);

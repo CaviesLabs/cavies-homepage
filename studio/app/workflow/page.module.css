@@ -38,6 +38,12 @@
   font-size: 19px;
 }
 
+/* the "Proves" row: the case studies' fact row (globals.css, .case-sidebar), as wide as the lead */
+.proves {
+  max-width: 680px;
+  margin-top: 34px;
+}
+
 .filmSection {
   padding-bottom: 76px;
 }
@@ -181,6 +187,10 @@
   .lead {
     margin-top: 24px;
     font-size: 16px;
+  }
+
+  .proves {
+    margin-top: 24px;
   }
 
   .stage {

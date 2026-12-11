@@ -139,6 +139,9 @@ function Rows({ entries, from, under }: { entries: WorkEntry[]; from: number; un
             <span className={styles.text}>
               <span className={styles.kind}>{e.category}</span>
               <span className={styles.name}>{e.name}</span>
+              <span className={styles.proves}>
+                <span className={styles.provesLabel}>Proves</span> {e.proves}
+              </span>
               <span className={styles.line}>{e.description}</span>
               <span className={styles.labels}>{labelsOf(e)}</span>
             </span>

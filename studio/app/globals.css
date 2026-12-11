@@ -555,6 +555,14 @@ details[open] .faq-plus:after {
 .case-sidebar p {
   font-size: 14px;
 }
+/* a past collaboration has no other facts: its "Proves" row alone, above the link to the organisation */
+.case-sidebar-solo {
+  max-width: 560px;
+  padding-top: 56px;
+}
+.case-sidebar-solo > div {
+  margin-bottom: 0;
+}
 .case-sidebar ul {
   list-style: none;
   padding: 0;
@@ -781,6 +789,13 @@ details[open] .faq-plus:after {
   }
   .case-sidebar p {
     font-size: 12px;
+  }
+  /* the "Proves" sentence takes the row's whole width, over the two columns of facts */
+  .case-sidebar > .case-proves {
+    grid-column: 1 / -1;
+  }
+  .case-sidebar-solo {
+    padding-top: 32px;
   }
   .case-sidebar ul {
     font-size: 12px;

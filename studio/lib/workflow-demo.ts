@@ -23,6 +23,9 @@ export type WorkflowFilm = {
   slug: string;
   /** The field the sample job is in, as the list's card names it. */
   field: string;
+  /** What the film shows the studio can do for the next buyer, as a case study's `proves` (lib/projects.ts):
+   * the "Proves" row on the film's page and its line on /work's list. */
+  proves: string;
   /** One line for the list's card. */
   summary: string;
   src: string;
@@ -49,6 +52,7 @@ export const workflowFilms: WorkflowFilm[] = [
   {
     slug: "office",
     field: "Office work",
+    proves: "We can turn one enquiry, entered once, into a quote, an agreement and a draft email a person signs off.",
     summary:
       "From one enquiry to a quote, a service agreement, a plan comparison and a drafted section.",
     src: "/showcase/workflow-demo-office.mp4",
@@ -93,6 +97,7 @@ export const workflowFilms: WorkflowFilm[] = [
   {
     slug: "fire",
     field: "Fire engineering",
+    proves: "We can fill a fee proposal and a report from one register row, with a calculation that shows its working.",
     summary:
       "From one register row to a fee proposal, a report, a calculation and a drafted section.",
     src: "/showcase/workflow-demo-fire.mp4",
@@ -143,6 +148,7 @@ export const workflowFilms: WorkflowFilm[] = [
   {
     slug: "fire-services",
     field: "Fire services",
+    proves: "We can count devices off a marked-up drawing, zone by zone, and show where the designer's count differs.",
     summary:
       "Marked-up layouts become a device schedule, zone by zone, beside the fee proposal and the report.",
     src: "/showcase/workflow-demo-fire-services.mp4",
@@ -194,6 +200,7 @@ export const workflowFilms: WorkflowFilm[] = [
   {
     slug: "architectural",
     field: "Architectural",
+    proves: "We can turn a marked-up drawing into a room and area schedule that stops on an incomplete mark.",
     summary:
       "A marked-up drawing becomes a room and area schedule, beside the fee proposal and the report.",
     src: "/showcase/workflow-demo-architectural.mp4",
@@ -245,6 +252,7 @@ export const workflowFilms: WorkflowFilm[] = [
   {
     slug: "access",
     field: "Access",
+    proves: "We can check the doors and ramps on a drawing against limits the consultant sets, and do the sums.",
     summary:
       "A marked-up drawing becomes a schedule of doors and ramps, beside the fee proposal and the report.",
     src: "/showcase/workflow-demo-access.mp4",

@@ -8,6 +8,11 @@ export type Project = {
   status?: "In development";
   slug: string;
   name: string;
+  /** What this piece shows the studio can do for the next buyer: one sentence that begins "We can", at
+   * most 110 characters, true of the work as its records say, and like no other piece's. Shown as the
+   * "Proves" row on the case study and under the name on /work's list. lib/work.ts stops the build on a
+   * line that breaks these rules; tests/proves.test.mjs checks them too. */
+  proves: string;
   category: string;
   headline: string;
   description: string;
@@ -35,6 +40,7 @@ const existingProjects: Project[] = [
   {
     slug: "seitrace",
     name: "Seitrace",
+    proves: "We can make a whole blockchain network searchable, from a first lookup to a close look at one address.",
     category: "Blockchain explorer",
     headline: "Complex data. A clearer picture.",
     description: "A readable, searchable interface to the Sei ecosystem.",
@@ -60,6 +66,7 @@ const existingProjects: Project[] = [
   {
     slug: "captable",
     name: "Cap Table",
+    proves: "We can give a strategy game's many connected systems one world and one set of interaction patterns.",
     category: "Strategy game",
     headline: "Serious systems. Playful character.",
     description:
@@ -84,6 +91,7 @@ const existingProjects: Project[] = [
   {
     slug: "0dte",
     name: "0DTE",
+    proves: "We can give a new kind of market a bold identity and make its settlement rules legible.",
     category: "Expiry-market interface",
     headline: "Bold identity. Clear decisions.",
     description: "A distinctive interface for an onchain expiry market.",
@@ -115,6 +123,7 @@ const existingProjects: Project[] = [
   {
     slug: "pocket",
     name: "Pocket",
+    proves: "We can make recurring crypto purchases feel simple, with a friendly identity and a focused interface.",
     category: "Consumer finance",
     headline: "Make a complex habit feel simple.",
     description: "An approachable interface for recurring crypto purchases.",
@@ -138,6 +147,7 @@ const existingProjects: Project[] = [
   {
     slug: "pit",
     name: "Pit Finance",
+    proves: "We can turn a vault's strategy details into a dashboard that serves a quick look and a deep one.",
     category: "Vault dashboard",
     headline: "Clarity beneath the complexity.",
     description:

@@ -6,6 +6,7 @@ export const gameProjects: Project[] = [
     status: "In development",
     slug: "oddly-orderly",
     name: "Oddly Orderly",
+    proves: "We can design and build a puzzle game that plays the same by drag, tap, keyboard or gamepad.",
     category: "Cozy puzzle game",
     headline: "A place for every little thing.",
     description:
@@ -58,6 +59,7 @@ export const gameProjects: Project[] = [
     status: "In development",
     slug: "butterpaw",
     name: "Butterpaw",
+    proves: "We can turn a game idea into a playable Unity prototype with its own character and world.",
     category: "Cozy unpacking game",
     headline: "Unpack a life, one object at a time.",
     description:
@@ -104,6 +106,7 @@ export const gameProjects: Project[] = [
     status: "In development",
     slug: "all-brain-no-luck",
     name: "All Brain No Luck",
+    proves: "We can build puzzles that are generated from a seed and checked by a solver, so skill decides, not luck.",
     category: "Family puzzle game",
     headline: "Small puzzles. Clear feedback.",
     description:
@@ -151,6 +154,7 @@ export const gameProjects: Project[] = [
     status: "In development",
     slug: "browser-games",
     name: "Browser game collection",
+    proves: "We can build a whole collection of light browser games on one base for touch, saves and languages.",
     category: "Quick-play browser games",
     headline: "Many ways to play.",
     description:

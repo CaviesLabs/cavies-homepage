@@ -4,6 +4,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "paperdash",
     name: "Paperdash",
+    proves: "We can build a trading terminal, a Telegram bot and an arcade on one protocol, each placing real orders.",
     category: "Trading interface",
     headline: "Origami tables. Real positions.",
     description:
@@ -29,6 +30,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "reai",
     name: "Reai",
+    proves: "We can build an AI assistant that answers from an agent's own listings and leaves the decisions to the agent.",
     category: "AI property assistant",
     headline: "Quick to reply. Quick to hand over.",
     description:
@@ -56,6 +58,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "tender",
     name: "Tender",
+    proves: "We can build a client's trading site and the API behind it, from the order book to the price index.",
     category: "AI inference marketplace",
     headline: "AI compute, priced in the open.",
     description:
@@ -81,6 +84,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "amoeba",
     name: "Amoeba",
+    proves: "We can draw a token's contract rules as a live WebGL map, one arm for each thing its hook does.",
     category: "Token and Uniswap v4 hook",
     headline: "One pool, drawn as a living cell.",
     description:
@@ -106,6 +110,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "tyche",
     name: "Tyche",
+    proves: "We can put a market, a fee and a daily draw on one screen and keep it plain whose fee is whose.",
     category: "Trading terminal",
     headline: "One terminal. One daily pot.",
     description:
@@ -131,6 +136,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "vpawhook",
     name: "vPawHook",
+    proves: "We can tie a game to a Uniswap hook and show players where each fee goes and how each race was won.",
     category: "Onchain clan game",
     headline: "Pixel pets. Onchain races.",
     description:
@@ -156,6 +162,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "skew",
     name: "Skew",
+    proves: "We can turn a plain-language market view into an options contract that a person can read on a phone.",
     category: "Options trading app",
     headline: "Complex contracts. One plain sentence.",
     description:
@@ -181,6 +188,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "emberline",
     name: "Emberline",
+    proves: "We can build engineering calculators that show every step of the working, ready to go into a report.",
     category: "Fire engineering calculators",
     headline: "Calculations that show their working.",
     description:
@@ -211,6 +219,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "chat",
     name: "Chat",
+    proves: "We can give a creator platform a bold identity and a token launch form that guides each step.",
     category: "Creator platform",
     headline: "Creator support, clearly connected.",
     description:
@@ -236,6 +245,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "chirp",
     name: "Chirp",
+    proves: "We can make an unfamiliar way to pay, by sound between nearby phones, easy to follow.",
     category: "Payments app",
     headline: "A payment starts with a little sound.",
     description:
@@ -261,6 +271,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "beigman-engineering",
     name: "Beigman Engineering",
+    proves: "We can design and build a specialist firm's website, then keep it maintained and found in search.",
     category: "Business website",
     headline: "Technical expertise, clearly presented.",
     description:
@@ -305,6 +316,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "claimhq",
     name: "ClaimHQ",
+    proves: "We can make a reward claim and a bulk token distribution each read as a clear sequence of steps.",
     category: "Airdrop & rewards",
     headline: "A clearer path from eligible to claimed.",
     description:
@@ -343,6 +355,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "schlong",
     name: "Schlong",
+    proves: "We can give an onchain game a playful world and still keep each player's resources and status clear.",
     category: "Onchain game",
     headline: "A game with a personality of its own.",
     description:
@@ -375,6 +388,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "heavendash",
     name: "HeavenDash",
+    proves: "We can bring a protocol's prices, fees and liquidity into one structure so they are easy to compare.",
     category: "Protocol analytics",
     headline: "Revenue data, made readable.",
     description:
@@ -407,6 +421,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "brrr",
     name: "brrr",
+    proves: "We can break a complex cross-chain operation into clear steps inside one workspace.",
     category: "Cross-chain workspace",
     headline: "Complex operations. Clear next steps.",
     description: "Swaps, bridges, and token utilities in one Sei workspace.",
@@ -441,6 +456,7 @@ export const collaborations: Project[] = [
   {
     slug: "ancient8",
     name: "Ancient8",
+    proves: "We can advise a gaming platform's team on its product and work alongside them.",
     category: "Gaming ecosystem",
     kind: "collaboration",
     headline: "Alongside the next wave of gaming.",
@@ -471,6 +487,7 @@ export const collaborations: Project[] = [
   {
     slug: "solscan",
     name: "Solscan",
+    proves: "We can advise a blockchain explorer's team on making complex onchain data useful to many people.",
     category: "Blockchain explorer",
     kind: "collaboration",
     headline: "Experience in a world of onchain data.",
