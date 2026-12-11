@@ -66,7 +66,7 @@ const existingProjects: Project[] = [
   {
     slug: "captable",
     name: "Cap Table",
-    proves: "We can give a strategy game's many connected systems one world and one set of interaction patterns.",
+    proves: "We can make a strategy game's many connected systems feel like one world and one product.",
     category: "Strategy game",
     headline: "Serious systems. Playful character.",
     description:
@@ -91,7 +91,7 @@ const existingProjects: Project[] = [
   {
     slug: "0dte",
     name: "0DTE",
-    proves: "We can give a new kind of market a bold identity and make its settlement rules legible.",
+    proves: "We can give a new kind of market its own look and make its settlement rules easy to read.",
     category: "Expiry-market interface",
     headline: "Bold identity. Clear decisions.",
     description: "A distinctive interface for an onchain expiry market.",

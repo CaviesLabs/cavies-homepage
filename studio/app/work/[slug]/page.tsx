@@ -190,12 +190,12 @@ export default async function ProjectPage({
           </section>
         )}
         {isCollaboration && (
-          <aside className="case-sidebar case-sidebar-solo section-shell">
+          <div className="case-sidebar case-sidebar-solo section-shell">
             <div className="case-proves">
               <span>PROVES</span>
               <p>{project.proves}</p>
             </div>
-          </aside>
+          </div>
         )}
         {isCollaboration && project.url && (
           <p className="case-collaboration-link section-shell">

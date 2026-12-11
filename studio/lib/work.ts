@@ -51,7 +51,7 @@ for (const id of departmentIds)
     if (!keys.has(key)) throw new Error(`workFilter.${id} names ${key}, which is not on the work list`);
 
 // What each entry proves: a case study's `proves`, a film's own. The build stops on a line that does not
-// begin "We can", is longer than 110 characters, or is the same as another's (Meow's 12 Dec 2026 ask:
+// begin "We can", is longer than 110 characters, holds an em-dash or a digit, or is the same as another's (Meow's 12 Dec 2026 ask:
 // "Proves", from booleanandbean.com).
 export const provesMaxLength = 110;
 const provesOf = new Map<string, string>([
@@ -61,8 +61,10 @@ const provesOf = new Map<string, string>([
 const provesSeen = new Set<string>();
 for (const e of all) {
   const line = provesOf.get(e.slug) ?? "";
-  if (!line.startsWith("We can ") || line.length > provesMaxLength || provesSeen.has(line))
-    throw new Error(`${e.name}: its proves line must begin "We can", be at most ${provesMaxLength} characters and be its own`);
+  if (!line.startsWith("We can ") || line.length > provesMaxLength || /[\u2014\d]/.test(line) || provesSeen.has(line))
+    throw new Error(
+      `${e.name}: its proves line must begin "We can", be at most ${provesMaxLength} characters, hold no em-dash or digit and be its own`,
+    );
   provesSeen.add(line);
 }
 

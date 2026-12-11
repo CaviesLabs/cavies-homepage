@@ -97,7 +97,7 @@ export const workflowFilms: WorkflowFilm[] = [
   {
     slug: "fire",
     field: "Fire engineering",
-    proves: "We can fill a fee proposal and a report from one register row, with a calculation that shows its working.",
+    proves: "We can fill a fee proposal and a report from one line of a job register, with the working shown.",
     summary:
       "From one register row to a fee proposal, a report, a calculation and a drafted section.",
     src: "/showcase/workflow-demo-fire.mp4",
@@ -200,7 +200,7 @@ export const workflowFilms: WorkflowFilm[] = [
   {
     slug: "architectural",
     field: "Architectural",
-    proves: "We can turn a marked-up drawing into a room and area schedule that stops on an incomplete mark.",
+    proves: "We can turn a marked-up drawing into a room and area schedule that stops at an unfinished mark, never guesses.",
     summary:
       "A marked-up drawing becomes a room and area schedule, beside the fee proposal and the report.",
     src: "/showcase/workflow-demo-architectural.mp4",

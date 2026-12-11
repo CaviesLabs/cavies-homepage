@@ -271,7 +271,7 @@ export const additionalProjects: Project[] = [
   {
     slug: "beigman-engineering",
     name: "Beigman Engineering",
-    proves: "We can design and build a specialist firm's website, then keep it maintained and found in search.",
+    proves: "We can design and build a specialist firm's website, then maintain it and support its SEO.",
     category: "Business website",
     headline: "Technical expertise, clearly presented.",
     description:
@@ -487,7 +487,7 @@ export const collaborations: Project[] = [
   {
     slug: "solscan",
     name: "Solscan",
-    proves: "We can advise a blockchain explorer's team on making complex onchain data useful to many people.",
+    proves: "We can advise a blockchain explorer's team on its product and work alongside them.",
     category: "Blockchain explorer",
     kind: "collaboration",
     headline: "Experience in a world of onchain data.",

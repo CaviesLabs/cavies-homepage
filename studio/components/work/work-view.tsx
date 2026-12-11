@@ -129,7 +129,7 @@ function Rows({ entries, from, under }: { entries: WorkEntry[]; from: number; un
     <ol className={styles.rows}>
       {entries.map((e, k) => (
         <li key={e.slug} data-work-row="" data-in={under.get(e.slug)?.ids} style={under.get(e.slug)?.places as React.CSSProperties}>
-          <Link prefetch={false} href={e.href} className={styles.row}>
+          <Link prefetch={false} href={e.href} className={styles.row} aria-describedby={`proves-${e.slug}`}>
             <span className={styles.num} data-work-num="">
               {String(from + k + 1).padStart(2, "0")}
             </span>
@@ -139,7 +139,8 @@ function Rows({ entries, from, under }: { entries: WorkEntry[]; from: number; un
             <span className={styles.text}>
               <span className={styles.kind}>{e.category}</span>
               <span className={styles.name}>{e.name}</span>
-              <span className={styles.proves}>
+              {/* the link's description, not its name: aria-hidden keeps it out of the name and stays readable by aria-describedby */}
+              <span className={styles.proves} id={`proves-${e.slug}`} aria-hidden="true">
                 <span className={styles.provesLabel}>Proves</span> {e.proves}
               </span>
               <span className={styles.line}>{e.description}</span>
