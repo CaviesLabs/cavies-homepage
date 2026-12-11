@@ -2,7 +2,7 @@
 
 Published at https://cavies.studio/privacy (the page is built from `studio/lib/studio-privacy.ts`; this file holds the same words). This is the dated copy the studio template asks for (studio-os `ops/legal/PRIVACY-POLICY-TEMPLATE.md`, template version 1). Do not change its policy text: when the policy changes, add a new dated copy.
 
-Version 3 (25 November 2026) is kept in `privacy-policy-2026-11-25.md`, version 2 in `privacy-policy-2026-11-14.md`, version 1 in `privacy-policy-2026-11-10.md`. What changed in version 4: the site now counts visits with Cloudflare Web Analytics, so the short version, "What we collect", "Who handles it" and "How long we keep it" say so, and the old lines "It has no analytics, ads or tracking" and "We do not use analytics" are gone. What the page says about the count (no cookies or browser storage, no tracking over time by IP address or browser, the pages, referrer, country, browser, operating system and device type, query strings not recorded, the script not loaded for visitors in the EEA, UK and Switzerland, 7 days in full then about a tenth, six months of look-back) is taken from Cloudflare's own Web Analytics pages; the addresses are in `docs/HANDOFF.md`.
+Version 3 (25 November 2026) is kept in `privacy-policy-2026-11-25.md`, version 2 in `privacy-policy-2026-11-14.md`, version 1 in `privacy-policy-2026-11-10.md`. What changed in version 4: the site now counts visits with Cloudflare Web Analytics, so the short version, "What we collect", "Who handles it" and "How long we keep it" say so, and the old lines "It has no analytics, ads or tracking" and "We do not use analytics" are gone. What the page says about the count (no cookies or browser storage, no tracking over time by IP address or browser, the pages, referrer, country, browser, operating system and device type, query strings not recorded, the script not loaded for visitors in the EEA, UK and Switzerland, 7 days in full then about a tenth, six months of look-back) is taken from Cloudflare's own Web Analytics pages; the addresses are in `docs/HANDOFF.md` (older entries move to `docs/handoff/`).
 
 Status: the change Meow picked on 11 December 2026 (13a). Publish this version before Cloudflare Web Analytics is turned on for cavies.studio, never after. If the deploy happens on another day, correct the effective date in both files. Not legal advice; not reviewed by an adviser.
 
@@ -33,12 +33,13 @@ This policy covers this website (cavies.studio), enquiries and emails you send u
 - **Spam check.** The contact form uses Cloudflare Turnstile to tell people from bots. Cloudflare collects signals from your browser and device for this check, as its Turnstile privacy notice explains: https://www.cloudflare.com/turnstile-privacy-policy/
 - **Form limit.** To stop the form being flooded, we keep a one-way code made from your IP address (for IPv6, from its network part), with the time of each enquiry, in Cloudflare's storage. We do not keep the IP address itself.
 
-We count visits with Cloudflare Web Analytics. For this count Cloudflare does not use cookies or your browser's storage, and it does not track you over time by your IP address, browser or similar details. It tells us which pages were viewed, which site a visitor came from, and their country, browser, operating system and type of device, with how fast each page loaded. It does not record the part of an address after a question mark. Its script comes from Cloudflare and reports back to this site's own address. Cloudflare does not load it for visitors in the European Economic Area, the United Kingdom and Switzerland. We do not use advertising, tracking pixels or social media plugins. Our own code sets no cookies and stores nothing in your browser. Our fonts, images and videos are served from our own site. There are no accounts on this site and nothing to buy on it.
+We count visits with Cloudflare Web Analytics. For this count Cloudflare does not use cookies or your browser's storage, and it does not track you over time by your IP address, browser or similar details. It tells us which pages were viewed, which page or site a visitor came from, and their country, browser, operating system and type of device, with how fast each page loaded. It does not record the part of an address after a question mark. Its script comes from Cloudflare and reports back to this site's own address. Cloudflare does not load it for visitors in the European Economic Area, the United Kingdom and Switzerland. An ad or script blocker, or turning JavaScript off, stops the count. We do not use advertising, tracking pixels or social media plugins. Our own code sets no cookies and stores nothing in your browser. Our fonts, images and videos are served from our own site. There are no accounts on this site and nothing to buy on it.
 
 ## How we use it
 
 - To answer your enquiry and talk with you about your project.
 - To keep the site and the form working and safe from abuse.
+- To see which pages are read and how fast they load.
 - To meet our legal duties.
 
 We do not use your information for advertising, and we do not sell it.
@@ -62,7 +63,7 @@ We are based in Australia. Cloudflare and Google are based in the United States 
 - **Form-limit codes** stop counting after a day, and are deleted the next time an enquiry passes the spam check.
 - **Request data** is kept by Cloudflare for a limited time under its own terms.
 - **Spam check data** is handled by Cloudflare under its Turnstile privacy notice.
-- **Visit counts** are kept by Cloudflare. It keeps each report in full for 7 days, then reduces them to a sample of about a tenth. We can look back over the past six months.
+- **Visit counts** are kept by Cloudflare. It keeps each report in full for 7 days, then keeps a smaller sample. We can look back over the past six months. Cloudflare does not say when it deletes the sample.
 
 ## If we email you first
 
