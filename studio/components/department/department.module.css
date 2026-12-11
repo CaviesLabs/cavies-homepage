@@ -639,8 +639,18 @@ a.row:focus-visible {
   grid-column: 1;
   grid-row: 1 / -1;
 }
+/* the words: field and length, title, line, link, in the other cards' order, one block on the foot rows */
 .filmCard:first-child > .filmLabel {
   grid-row: 2;
+}
+.filmCard:first-child > h3 {
+  grid-row: 3;
+}
+.filmCard:first-child > [data-film-line] {
+  grid-row: 4;
+}
+.filmCard:first-child > [data-film-link] {
+  grid-row: 5;
 }
 @media (min-width: 1280px) {
   .films {
@@ -654,7 +664,10 @@ a.row:focus-visible {
   }
   .filmCard:first-child > *,
   .filmCard:first-child > .filmPicture,
-  .filmCard:first-child > .filmLabel {
+  .filmCard:first-child > .filmLabel,
+  .filmCard:first-child > h3,
+  .filmCard:first-child > [data-film-line],
+  .filmCard:first-child > [data-film-link] {
     grid-column: auto;
     grid-row: auto;
   }
@@ -1015,7 +1028,10 @@ a.row:focus-visible {
   }
   .filmCard:first-child > *,
   .filmCard:first-child > .filmPicture,
-  .filmCard:first-child > .filmLabel {
+  .filmCard:first-child > .filmLabel,
+  .filmCard:first-child > h3,
+  .filmCard:first-child > [data-film-line],
+  .filmCard:first-child > [data-film-link] {
     grid-column: auto;
     grid-row: auto;
   }
