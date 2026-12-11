@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## A `/work` smoke test waits for the first frame; production follows main: 12 December 2026
+
+- **What shipped:** PR #80 (`417d2d0`, squashed with `land.py`): in `studio/tests/site-smoke.test.mjs`, the "All work in ..." tests wait two frames between the wait for `/work` and the read of the frame counter. The page is unchanged. Live in production as version `fcf1336c-0c29-4f2d-b193-bf6b4f9dad7c`, after `gate.py run --full` on `417d2d0` and `deploy-ok` yes, with the enquiry form kept on. It carries PR #79 (the four unused pictures) too. Previous version `a451d229-91dd-447d-ab85-9cd264b5478a` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 200 of 200 on `fcf1336c` (12 Dec, about 8 minutes). The cause and the forced failure are in the studio's `output/showcase-2026-12/revamp/work-test-waits-report.md`.
+- **Not verified:** nobody has looked at the live pages since the deploy; no page was meant to change. The four removed pictures' old addresses were not asked for on production.
+- **Open:** "1440x900: no card crosses the title" failed once on 12 Dec for a cause this read did not name (row in `docs/FEEDBACK.md`, needs info). It passed in five runs of the `/work` browser tests and in the 200.
+- **Decisions (mine):** the cause of the failure on production after PR #78 is taken to be the same as the one on PR #79's crawl; its own message was not kept. No review: a test file only. Models: Opus 5.5 found the cause and fixed the test; Fable 5.2 briefed, read the diff, landed, deployed and ran the smoke check. Disk: the worktree `cavies-homepage-wt-revamp` and branch `revamp/work-test-waits` are removed after this entry.
+
+---
+
 ## Four pictures nothing uses come out: 12 December 2026
 
 - **What shipped:** Meow's word of 12 Dec 2026 ("pls clean up everything (imaegs/videos/media that are old/outdated)"). PR #79 (`60d6e13`, squashed with `land.py`): `studio/public/brand/sleeping-cavy.png`, `studio/public/work/seitrace.webp`, `studio/public/work/seitrace-header.webp` and `showcase/film/public/sleeping-cavy.png` are removed (259,230 bytes); one line of `studio/docs/seo.md` follows the home page's description. 215 of the 219 media files git tracks are in use and stay. On main only: no page changes, so it goes to production with the next deploy. Production is still version `a451d229-91dd-447d-ab85-9cd264b5478a`.
@@ -794,24 +804,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - Nothing new to run.
 
 **Disk:** removed the rejected music (ACE-Step takes and stems, 0.95 GB; four films of rounds 5 and 6; the two films and seven tracks not picked, about 0.3 GB). `output/showcase-2026-12/` is now 140 MB. Models: Fable 5.2 directed; a Haiku reader found references; ChatGPT's image tool made three roughs. Not verified: the film watched at speed or heard by an agent.
-
----
-
-## "One press": munch shot round 2 (paper to the mouth, paws that hold it); music laid under the film: 2 December 2026
-
-**What shipped**
-- Nothing on the site. Meow on round 1 (2 Dec): "cavy fur and legs look better now but agree the eating paws look a bit weak"; "the paper is going into their nose instead of mouth".
-- Round 2 (b9131f2, 962c98c): `feed()` in `showcase/film/src/main.js` aims every eaten card at the Blender cavy's mouth through the posed body, and the state carries the held card's width (`bite`); `blender/cavy_lib.py` and `cavy_film.py` put a paw at each side of the card, following its width, and hide the lips while a card is in the mouth. The still and `PAW` are unchanged. Files: `one-press-munch-blender-r2.mp4`, `one-press-munch-r2-eat.jpg`, `one-press-munch-r2-compare.jpg` in `Cavies Studio/output/showcase-2026-12/`.
-- Music: Meow shortlisted tracks 1 (Stylin'), 7 and 8. Each is laid under the old picture with `sound.mjs --launch`: `one-press-r7-*.mp4` (no code change; Stylin' cut to start at 9 s).
-
-**Open**
-- Meow's verdict on round 2 and his pick of the track. Meow and his partner want the film to show what the owner gets (time, family), not only what the system does: a new target, being agreed in the seat's thread; the whole-film Blender render waits for the new cut.
-- For the whole film: the enquiry shot's email is wider than the paws' spread; the sheet shot's number tape keeps its own aim; `sheets.py --align-numbers` needs a `nofur/` render.
-
-**How to verify**
-- The four steps in `showcase/film/README.md`, then `sheets.py --verify` (132 of 132 frames; centroid offset mean 8.25 px, max 9.5).
-
-**Disk:** the worker removed its 6.3 GB in `showcase/film/out/`. Added to `output/showcase-2026-12/`: three films with music, 105 MB (the two not picked go when Meow picks). Models: Fable 5.2 directed; Opus 5.5 made round 2. Simulated or waited: nothing. Not verified: the clip watched at speed by anyone; any sound heard by a person; the other eating shots with the new card aim.
 
 ---
 
