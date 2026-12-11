@@ -1278,6 +1278,42 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     }
   }
 
+  // Slice 3, pass c: a phone window under 640 px tall drops the facts, but a film in focus keeps its note on
+  // made-up data and a past collaboration keeps its label. A product in focus shows no facts there.
+  for (const [width, height] of [[360, 600], [390, 620]]) {
+    await t.test(`${width}x${height}: a film keeps "Sample data", a past collaboration keeps "Past collaboration", a product shows no facts`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/work", base).href);
+      await page.waitFor(workReadyJs);
+      for (const [href, words] of [["/workflow/office", "Sample data"], ["/work/ancient8", "Past collaboration"], ["/work/beigman-engineering", null]]) {
+        await page.evaluate(`(() => {
+          const s = document.getElementById("work");
+          const stage = s.firstElementChild;
+          const at = ${workAll.indexOf(href)};
+          const step = (s.offsetHeight - stage.offsetHeight) / Math.max(1, document.querySelectorAll("#work [data-reel-item]").length - 1);
+          document.documentElement.style.scrollBehavior = "auto";
+          scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + at * step);
+          return true;
+        })()`);
+        // the reel's own settled state: the entry in focus is this one, and its picture is the one in focus
+        await page.waitFor(`document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") === ${JSON.stringify(href)} && !!document.querySelector("#work [data-reel-card][data-focus]")?.href?.endsWith(${JSON.stringify(href)})`);
+        const seen = await page.evaluate(`(() => {
+          const drawn = [...document.querySelectorAll("#work dl dt, #work dl dd")].filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+          }).map((el) => el.textContent.trim());
+          const card = document.querySelector("#work [data-reel-card][data-focus]").getBoundingClientRect();
+          return { drawn, pic: card.width };
+        })()`);
+        if (words) assert.ok(seen.drawn.some((d) => d.includes(words)), `${href}: "${words}" is drawn inside the ${width}x${height} window (${JSON.stringify(seen.drawn)})`);
+        else assert.deepEqual(seen.drawn, [], `${href}: a product shows no facts in a short window`);
+        assert.ok(seen.pic >= 210, `${href}: the picture in focus is ${seen.pic.toFixed(0)} px wide, at least 210`);
+        assert.deepEqual(await page.evaluate(workClearJs), [], `${href}: nothing crosses the text`);
+      }
+      await page.close();
+    });
+  }
+
   await t.test("with reduced motion: one heading over the list, the chips under it, then the rows", async () => {
     for (const [width, height] of [[1440, 900], [390, 664]]) {
       const page = await browser.newPage({ width, height, reducedMotion: true });
