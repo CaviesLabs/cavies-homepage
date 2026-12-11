@@ -1295,27 +1295,30 @@
   /* /work only: a film keeps its note on made-up data and a past collaboration its label, one small line
      each, no "Picture" or "Kind" beside it; every other entry shows none. The line's height is kept for
      every entry, so the picture does not change size as the reel moves, and the room for it comes from
-     the gaps (under the counter, above the names, under the button) so the picture stays 210 px wide. */
+     the gaps (under the counter, above the names, under the button) and a tighter line so the picture stays 210 px wide. */
   .reel[data-filters] {
     --pic-top: calc(100px + var(--chips-extra) + var(--cnt) * 0.8 + 4px);
-    --facts-h: 20px;
+    --facts-h: 17px;
     --foot-h: calc(8px + 62px);
   }
   .reel[data-filters] .reelCard {
     --box-h: min(
       var(--stage-h) * 0.4,
-      max(80px, var(--stage-h) - var(--pic-top) - 8px - var(--list-h) - var(--facts-h) - var(--foot-h))
+      max(80px, var(--stage-h) - var(--pic-top) - 12px - var(--list-h) - var(--facts-h) - var(--foot-h))
     );
   }
   .reel[data-filters][data-live] .reelList {
-    top: calc(var(--pic-top) + 8px);
+    top: calc(var(--pic-top) + 12px);
   }
   .reel[data-filters][data-live] .allWork {
     bottom: 8px;
   }
   .reel[data-filters] .facts {
     display: flex;
-    top: calc(var(--pic-top) + 8px + var(--list-h) + 4px);
+    top: calc(var(--pic-top) + 12px + var(--list-h) + 3px);
+  }
+  .reel[data-filters] .facts dd {
+    line-height: 1.2;
   }
   .reel[data-filters] .facts div,
   .reel[data-filters] .facts dt {
