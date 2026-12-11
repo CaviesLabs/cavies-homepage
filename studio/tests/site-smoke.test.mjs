@@ -1162,6 +1162,33 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
 
 });
 
+// The header from 320 px up (slice 4, fault 2): "Let's talk" stays on one line and inside the header, on
+// every kind of page. It wrapped to two lines at 320 and stood taller than the header.
+await test("the header's Let's talk is one line, inside the header, from 320 px up", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  for (const width of [320, 340, 360, 390, 700, 861]) {
+    const page = await browser.newPage({ width, height: 640 });
+    for (const path of ["/", "/business-systems", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
+      await page.goto(new URL(path, base).href);
+      const m = await page.evaluate(`(() => {
+        const header = document.querySelector("header").getBoundingClientRect();
+        const talk = [...document.querySelectorAll("header > a")].find((a) => a.getAttribute("href") === "/contact");
+        const r = talk.getBoundingClientRect();
+        // the words' own boxes, one per line they take; the arrow sits on the same line as the words
+        const range = document.createRange();
+        range.selectNodeContents([...talk.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()));
+        const words = [...range.getClientRects()];
+        const arrow = talk.querySelector("svg").getBoundingClientRect();
+        const lines = words.length + (arrow.top >= words[words.length - 1].bottom - 1 ? 1 : 0);
+        return { inside: r.top >= header.top - 0.5 && r.bottom <= header.bottom + 0.5 && r.right <= innerWidth + 0.5, lines, sideways: document.documentElement.scrollWidth > innerWidth + 1 };
+      })()`);
+      assert.deepEqual(m, { inside: true, lines: 1, sideways: false }, `${path} at ${width}`);
+    }
+    await page.close();
+  }
+});
+
 // /work is the whole reel (slice 3, 11 Dec 2026): every entry of the work list, the five films among them,
 // with a filter by department that is in the address, then the same entries as a plain list. The lists
 // below are written out by hand, in the order of docs/PLAN.md ("The seat's calls for slice 3").
@@ -1214,6 +1241,17 @@ const workStateJs = `(() => {
   };
 })()`;
 const workReadyJs = `!!document.querySelector("#work[data-live]") && !!document.querySelector("#list[data-ready]")`;
+// The reel at rest: the picture in focus sits exactly in focus (the frame loop writes this transform only
+// when the reel has come to rest on it), and the name in focus is that picture's entry.
+const workSettledJs = `(() => {
+  const card = document.querySelector("#work [data-reel-card][data-focus]");
+  const item = document.querySelector("#work [data-reel-item][data-current] a");
+  return !!card && !!item && card.style.transform === "translate(-50%, -50%)" && card.getAttribute("href") === item.getAttribute("href");
+})()`;
+// The reel at rest on its entry number i (from 0).
+const workRestsOnJs = (i) => `(${workSettledJs} && [...document.querySelectorAll("#work [data-reel-item]")].findIndex((li) => li.hasAttribute("data-current")) === ${i})`;
+// Two frames of the page: the reel's frame loop has drawn at least once since the last scroll.
+const twoFramesJs = `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`;
 const pressChip = async (page, label) => {
   const at = await page.evaluate(`(() => {
     const b = [...document.querySelectorAll("main button[aria-pressed]")].find((x) => x.textContent.trim() === ${JSON.stringify(label)});
@@ -1221,7 +1259,8 @@ const pressChip = async (page, label) => {
     return [r.left + r.width / 2, r.top + r.height / 2];
   })()`);
   await page.click(...at);
-  await new Promise((r) => setTimeout(r, 700));
+  // the press has landed (the chip is pressed) and, with motion on, the reel has come to rest
+  await page.waitFor(`[...document.querySelectorAll("main button[aria-pressed='true']")].some((x) => x.textContent.trim() === ${JSON.stringify(label)}) && (!document.querySelector("#work[data-live]") || ${workSettledJs})`);
 };
 // Text the cards must never cross: the title, the chips, the facts, the name in focus and its line.
 const workClearJs = `(() => {
@@ -1324,7 +1363,9 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
             scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + ${k} * step * 0.5);
             return true;
           })()`);
-          await new Promise((r) => setTimeout(r, phone ? 700 : 90));
+          // a laptop is checked in the middle of the pass, once the frame loop has drawn there; a phone at rest
+          if (phone) await page.waitFor(workRestsOnJs(k / 2));
+          else await page.evaluate(twoFramesJs);
           const crossed = await page.evaluate(workClearJs);
           assert.deepEqual(crossed, [], `${query || "All"}, half step ${k}`);
         }
@@ -1344,7 +1385,7 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
         await page.waitFor(workReadyJs);
         // the reel pinned, at its first entry
         await page.evaluate(`(() => { const s = document.getElementById("work"); document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(s.firstElementChild).top)); return true; })()`);
-        await new Promise((r) => setTimeout(r, 900));
+        await page.waitFor(workRestsOnJs(0));
         const m = await page.evaluate(`(() => {
           const chips = [...document.querySelectorAll("#work button[aria-pressed]")].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), left: r.left, right: r.right, height: r.height }; });
           const row = document.querySelector("#work [role=group]");
@@ -1438,6 +1479,8 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       await page.goto(new URL("/work", base).href);
       const links = await page.evaluate(`[...document.querySelectorAll("main a")].filter((a) => a.getClientRects().length > 0 && /^\\/work(flow)?\\/[a-z0-9-]+$/.test(a.getAttribute("href"))).map((a) => a.getAttribute("href"))`);
       assert.deepEqual(links, workAll, `${width}x${height}: each entry once, in order`);
+      // the chips cannot work without the script: none is drawn (PR #71's review)
+      assert.equal(await page.evaluate(`[...document.querySelectorAll("main button")].filter((b) => b.getClientRects().length > 0).length`), 0, `${width}x${height}: no chip is drawn`);
       assert.deepEqual(await page.evaluate(pageProblemsJs), [], `${width}x${height}`);
       await page.close();
     }
@@ -1497,12 +1540,49 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     await page.close();
   });
 
+  // PR #71's review: an address to the past collaborations lands on their heading, once the page has settled
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await t.test(`${width}x${height}: /work#collaborations lands on its heading`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/work#collaborations", base).href);
+      await page.waitFor(`document.readyState === "complete" && ${workReadyJs}`);
+      await page.evaluate(settleJs);
+      const seen = await page.evaluate(`(() => {
+        const h = document.querySelector("#collaborations h2").getBoundingClientRect();
+        const header = document.querySelector("header").getBoundingClientRect().bottom;
+        return { top: Math.round(h.top), bottom: Math.round(h.bottom), header: Math.round(header), win: innerHeight };
+      })()`);
+      assert.ok(seen.top >= seen.header - 1 && seen.bottom <= seen.win, `the heading is in view under the header: ${JSON.stringify(seen)}`);
+      await page.close();
+    });
+  }
+
+  // Slice 4, fault 3: before the script runs (scripting on, the script not yet loaded or failed), the reel's
+  // band is only as tall as its title and chips, and the plain list follows close under it.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await t.test(`${width}x${height}: before its script runs, the reel's band is only as tall as its content`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.send("Network.setBlockedURLs", { urls: ["*.js"] });
+      await page.goto(new URL("/work", base).href);
+      const m = await page.evaluate(`(() => {
+        const reel = document.getElementById("work");
+        const top = reel.firstElementChild.firstElementChild.getBoundingClientRect();
+        return { live: reel.hasAttribute("data-live"), band: Math.round(reel.getBoundingClientRect().height), content: Math.round(top.height), list: Math.round(document.getElementById("list").getBoundingClientRect().top - reel.getBoundingClientRect().bottom) };
+      })()`);
+      assert.equal(m.live, false, "the reel is not live without its script");
+      assert.ok(m.band <= m.content + 200, `the band is ${m.band} px for ${m.content} px of title and chips`);
+      assert.ok(m.list <= 200, `the list starts ${m.list} px under the band`);
+      await page.close();
+    });
+  }
+
   await t.test("first load under 800 KB before lazy pictures; no film fetched, only posters", async () => {
     for (const [width, height] of [[1440, 900], [390, 844]]) {
       const page = await browser.newPage({ width, height });
       await page.send("Network.setCacheDisabled", { cacheDisabled: true });
       await page.goto(new URL("/work", base).href);
-      await new Promise((r) => setTimeout(r, 2500));
+      // the first load is done: the page has loaded, the reel is live and at rest on its first entry
+      await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
       const { bytes, requests, names } = await page.evaluate(bytesJs);
       t.diagnostic(`/work at ${width}x${height}: ${bytes} bytes in ${requests} requests`);
       assert.ok(bytes < 800_000, `/work at ${width}x${height}: ${formatBytes(bytes)}`);
