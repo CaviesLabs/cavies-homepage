@@ -1,6 +1,6 @@
 # Search and sharing
 
-The site presents the studio as three departments, Business systems, Games, and Websites and apps, serving businesses in Australia and clients worldwide. This describes the target market, not an Australian office address. Monthly engagements are quoted to scope and budget; do not reinstate old fixed rates or invent case-study budgets. Case-study metadata describes the actual work; visible pages retain concise copy and image galleries.
+The site presents the studio as three departments, Business systems, Games, and Websites and apps, for startups and businesses in Australia and worldwide, as the home page's description in `lib/seo.ts` says. This describes the target market, not an Australian office address. Monthly engagements are quoted to scope and budget; do not reinstate old fixed rates or invent case-study budgets. Case-study metadata describes the actual work; visible pages retain concise copy and image galleries.
 
 ## Maintained signals
 
