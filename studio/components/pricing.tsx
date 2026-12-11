@@ -29,8 +29,8 @@ const plans: {
       "Software and workflows built around how your business already runs.",
     items: [
       "Priorities agreed before kickoff",
-      "Drafts a person reviews and sends",
-      "A person keeps the step that matters",
+      "Reports, jobs, invoices and customer replies",
+      "You make the calls",
     ],
     action: "Discuss your business",
     detailsHref: departmentPaths.consulting,

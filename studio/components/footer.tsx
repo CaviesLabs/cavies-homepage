@@ -66,7 +66,7 @@ export function Footer({ current }: { current?: string } = {}) {
             <Link href="/playable-ads">Playable ads</Link>
             <Link href="/work">Work</Link>
             <Link href="/in-action">In action</Link>
-            <Link href="/#pricing">Plans</Link>
+            <Link href="/#pricing">Work with us</Link>
             <Link href="/privacy">Privacy</Link>
             <a href={linkedInUrl} target="_blank" rel="noopener noreferrer">
               LinkedIn

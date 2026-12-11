@@ -155,6 +155,13 @@ await test("the home page is the lobby: its departments lead on, its three offer
     assert.ok(card.includes(`href="${page}"`), `the card leads to ${page}`);
     assert.ok(card.includes(`href="/contact?help=${help}"`), `the card opens the enquiry with ${help}`);
   }
+  // the Business systems card's three lines follow the three steps of "How a job runs" (pass b, 11 Dec 2026)
+  assert.deepEqual(
+    [...cards[0].matchAll(/<li[\s\S]*?<\/li>/g)].map((m) => textOf(m[0]).replace(/^↳\s*/, "")),
+    ["Priorities agreed before kickoff", "Reports, jobs, invoices and customer replies", "You make the calls"],
+    "the Business systems card's three lines",
+  );
+  assert.match(html, /href="\/#pricing"[^>]*>Work with us<\/a>/, "the footer's link to the section reads Work with us");
   assert.doesNotMatch(textOf(html), /Monthly plans|Security audit|Product UI/i, "no old offer on the lobby");
   assert.ok(html.includes('href="/contact"'));
   assert.ok(html.includes('name="google-site-verification"'));
