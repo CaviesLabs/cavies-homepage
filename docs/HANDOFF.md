@@ -15,6 +15,18 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The plans section follows the three departments: 12 December 2026
+
+- **What shipped:** Meow's word of 11 Dec 2026 ("feel like we should update this part too to match with the new narrative") and his picks "15a 16a" (11 Dec) and "17a 18a" (12 Dec). PR #77 (`a00835d`, squashed with `land.py`): the home page's section is "Work with us.", three cards, Business systems and Websites and apps ("Monthly, tailored quote") and Playable ads ("Fixed price, quoted in a day"); the scope builder's first row and the enquiry form's list are those three and "Not sure yet"; Security audit leaves the offers; the home page's title is "Cavies Studio | Business systems, games, websites and apps"; the descriptions and link texts that named the old three follow. The Worker still accepts the three old service names, unseen, so an enquiry from a page opened before the change is not refused. Delivery, rate limits and the spam check have no diff. Live in production as version `6e54fc0d-0166-4e4d-b230-3a13cd13e711`, after `gate.py run --full` on `a00835d` and `deploy-ok` yes, with the enquiry form kept on. Previous version `846604a1-e0c5-49b8-b491-a9d404c76a0d` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, in a checkout with a built `studio/out/`: 200 of 200 after it went live. By eye: `https://cavies.studio/#pricing` shows the three cards; `https://cavies.studio/contact` lists four choices under "What can we help with?". `npm run test:enquiry` (47 tests) proves each new name and each old name is accepted and an unknown one refused, with delivery stubbed.
+- **Not verified:** no enquiry was sent to any system, so no real send with a new service name has been seen in the inbox. Not tried: a real phone, Safari, Firefox. Meow read the words on the test address before the title and four review rows went in; nobody has looked at the live page since.
+- **Open:** the social card's picture (`studio/public/brand/social-card.png`) still draws "Website design & frontend engineering for your business."; its alt text now names the three departments. A new card is a picture and Meow's to accept. A row in `docs/FEEDBACK.md`.
+- **Open:** `studio/docs/seo.md` line 3 still gives the old positioning. A row, planned.
+- **Open:** one smoke test ("1440x900: no card crosses the title") failed once on the test Worker and not again in three later runs. A row, needs info.
+- **Decisions (mine):** the cards' words, taken from the departments' own pages (he read them); the old service names kept as accepted; no enquiry sent even from the test Worker, which is a form-off build; "Ways to work with us" at the foot of `/apps` and `/business-systems` and "Work with us" in the footer; "Work: systems, websites, apps and games" as `/work`'s title. All his to overrule. One reviewer read (Opus 5.5) of the first four commits: nothing blocking, five findings, all fixed in the PR. Models: Opus 5.5 built the section and reviewed it; Sonnet 5.5 built the two small passes; Fable 5.2 briefed, read the pictures, landed and deployed. Disk: worktree `cavies-homepage-wt-plans` and branch `revamp/plans-section` removed after this entry.
+
+---
+
 ## Visit counts are on (Cloudflare Web Analytics): 11 December 2026
 
 - **What shipped:** Meow's "13a" of 11 Dec 2026 on the pick page (visit counts with Cloudflare Web Analytics, the privacy page changed first). PR #75 (`98592a7`, squashed with `land.py`): the privacy page is version 4, effective 11 December 2026, with a dated copy in `docs/legal/privacy-policy-2026-12-11.md`; `CLAUDE.md` and `studio/README.md` no longer say "no marketing analytics". Live in production as version `846604a1-e0c5-49b8-b491-a9d404c76a0d`, after `gate.py run --full` on `98592a7` and `deploy-ok` yes, with the enquiry form kept on. Previous version `ac530a21-e14c-4c5a-ba21-ef9e6118e9ad` (the rollback target). Then, in Cloudflare (the account the Worker is in, site tag `967c0d32...`), with the `cf` CLI: one configuration rule on the zone (`disable_rum`) that keeps the script off `/playable-ads/demos/*` and `/games/oddly-orderly/privacy`, and the Web Analytics site set to `auto_install` true, `enabled` true, `lite` true. No code in the repo adds the script: Cloudflare adds it at the edge. This entry replaces the builder's early one for part 1.
@@ -819,26 +831,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P showcase/film/blender/cavy_still.py -- --out <file.png> [--only teal --camx -1.75 --dist 4.4]`.
 
 **Disk:** removed the raw takes and stems of the two rejected cosy moods (about 0.75 GB), the test renders and the downloaded reference videos. Left: `C:/Users/Meow/ai/outputs/cavies-film/music` 0.96 GB (four launch takes, until Meow picks), `output/showcase-2026-12/` 214 MB, worktree `node_modules` about 150 MB. Models: Fable 5.2 directed and built; ACE-Step 1.5 made the beds. Not verified: any sound heard by a person; the film watched at speed.
-
----
-
-## "One press": real-hair cavies in Blender (first still), two new music beds; the seat handed over: 1 December 2026
-
-**What shipped**
-- Nothing on the site. Meow (1 Dec): "agree with 1. for real hair in blender go ahead"; "let's try to replace the music bed itself, the humming is quite painful still".
-- `showcase/film/blender/cavy_still.py`: the film's cavy shape with real particle hair in Blender 5.2 (Cycles), coat patches as separate hair systems, plush ears, a tuft, modelled eyes, nose, mouth and paws. One still, `Cavies Studio/output/showcase-2026-12/cavies-blender-r1.png`, to judge against `concepts/a-plush.png` (goal 3, round 1).
-- Two beds made for the film with ACE-Step 1.5 (MIT), prompts and seeds in `showcase/film/sound/moods.json`, written to have no held notes; cut to 77 and 87 s and laid under the picture with `sound.mjs --bedfile`: `one-press-r5-guitar.mp4` and `one-press-r5-musicbox.mp4`. Measured: their steadiest tones are 4 to 13 dB below the old bed's hum.
-- The seat moved to a fresh thread with `growth/showcase/SEAT.md` (studio repo) as its brief.
-
-**Open**
-- Meow's verdict on the Blender still and his pick of the bed. If the still is a yes: the film's cavies re-rendered in Blender and joined to the browser frames by depth (plan in `SEAT.md`).
-- His link to someone else's artifact could not be opened here; he was asked for a description or screenshots.
-- Draft PR #53 stays a draft.
-
-**How to verify**
-- `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P showcase/film/blender/cavy_still.py -- --out <file.png> --quick`.
-
-**Disk:** worktree `cavies-homepage-wt-film` kept (`node_modules` about 150 MB); `C:\Users\Meow\ai\outputs\cavies-film\music` about 0.5 GB (raw takes and stems of four takes; kept until Meow picks a bed); outputs about 175 MB in `output/showcase-2026-12/`. Models: Fable 5.2 directed and built; ACE-Step 1.5 made the beds. Not verified: any sound heard by a person; the film watched at speed.
 
 ---
 

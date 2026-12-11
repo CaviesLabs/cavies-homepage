@@ -332,3 +332,15 @@ The open items went live on 11 Dec as production version `ac530a21` (PRs #73 and
 were, `20 / 26` for the project number line. His picks of 11 Dec: 13a (visit counts with
 Cloudflare Web Analytics, the privacy page changed first) and 14a (a Search Console property
 for `cavies.xyz`, read only).
+
+The plans section changed on 12 Dec, on his word of 11 Dec ("feel like we should update this
+part too to match with the new narrative") and his picks "15a 16a" and "17a 18a": production
+version `6e54fc0d` (PR #77, main at `a00835d`). The section is "Work with us.", one card for
+each department's offer: Business systems and Websites and apps ("Monthly, tailored quote"),
+Playable ads ("Fixed price, quoted in a day"). The scope builder's first row and the enquiry
+form's list are those three and "Not sure yet". Security audit is no longer offered on the
+site. The home page's title is "Cavies Studio | Business systems, games, websites and apps".
+No price was added, and how an enquiry is delivered did not change. The seat's calls in it:
+the cards' words (he read them on the test address), the Worker still accepting the three old
+service names unseen, "Ways to work with us" for the links at the foot of `/apps` and
+`/business-systems`, "Work with us" in the footer.
