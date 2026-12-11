@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readdirSync, readFileSync } from "node:fs";
 import { launchBrowser } from "./browser.mjs";
 
 const base = process.env.SITE_TEST_URL || "http://127.0.0.1:3100";
@@ -164,6 +165,19 @@ await test("the pages this revamp touched carry no em-dash, their structured dat
     assert.ok(html, `${path} is in the sitemap`);
     assert.ok(!html.includes("\u2014"), `${path} has no em-dash`);
   }
+});
+
+// Every page of the export (out/), where the check above reads only some. Left out, on purpose: /in-action
+// (the showcase seat's page and data) and the three demo ads under playable-ads/demos/, which are dropped-in
+// bundles whose script holds a dash in a pattern, not copy.
+await test("no HTML file of the export holds an em-dash, apart from /in-action and the demo ads", () => {
+  const exportRoot = new URL("../out/", import.meta.url);
+  const found = readdirSync(exportRoot, { recursive: true })
+    .map((rel) => rel.replaceAll("\\", "/"))
+    .filter((rel) => rel.endsWith(".html") && !rel.startsWith("in-action") && !rel.startsWith("playable-ads/demos/"));
+  assert.ok(found.length > 30, "the export is built (run npm run build:cf first)");
+  const dirty = found.filter((rel) => readFileSync(new URL(rel, exportRoot), "utf8").includes("\u2014"));
+  assert.deepEqual(dirty, [], "pages with an em-dash");
 });
 
 await test("the lobby's reel is the short cut of eight, in order, then All work", () => {

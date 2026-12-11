@@ -35,7 +35,7 @@ export async function generateMetadata({
       url: project.image,
       width: project.imageWidth ?? 1440,
       height: project.imageHeight ?? 960,
-      alt: `${project.name} — ${project.imageNote}`,
+      alt: `${project.name}: ${project.imageNote}`,
     },
   });
 }
@@ -82,7 +82,7 @@ export default async function ProjectPage({
               )}
             </div>
             <span>
-              {projectNumber(index)} —{" "}
+              {projectNumber(index)} /{" "}
               {String(allProjects.length).padStart(2, "0")}
             </span>
           </div>
@@ -110,7 +110,7 @@ export default async function ProjectPage({
               width={project.imageWidth ?? 1440}
               height={project.imageHeight ?? 960}
               sizes="90vw"
-              alt={`${project.name} — ${project.imageNote.toLowerCase()}`}
+              alt={`${project.name}: ${project.imageNote.toLowerCase()}`}
               priority
             />
           </a>
@@ -223,7 +223,7 @@ export default async function ProjectPage({
                     width={item.width ?? 1440}
                     height={item.height ?? 900}
                     sizes="90vw"
-                    alt={`${project.name} — ${item.caption}`}
+                    alt={`${project.name}: ${item.caption}`}
                   />
                 </a>
                 <figcaption>
