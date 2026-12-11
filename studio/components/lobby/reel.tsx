@@ -93,6 +93,9 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
   // the entries the frame loop last drew: when a chip swaps them, the reel goes back to its first entry
   const drawnRef = useRef<ReelProject[] | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
+  // /work: whether an address to a part of the page below the reel has been brought back into view
+  const landedRef = useRef(false);
+  const hasFilters = !!filters;
 
   // where the chips' row scrolls sideways (a narrow phone), the chip in use is kept in view
   useEffect(() => {
@@ -326,6 +329,16 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
     // a chip was pressed: the section is now its new length. A visitor inside it, or left past the end of a
     // shorter one, is put on its first entry, pinned; one above it stays where they are.
     if (swapped && section.getBoundingClientRect().top < pinTop - 0.5) jumpRef.current(0);
+    // /work: until it is live the band is only as tall as its title and chips (lobby.module.css), so going
+    // live pushes what is below it down. An address to a part below it (/work#collaborations), where the
+    // browser already scrolled, is brought back into view, once.
+    if (hasFilters && !landedRef.current) {
+      landedRef.current = true;
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      const target = id ? document.getElementById(id) : null;
+      if (target && section.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING && !section.contains(target))
+        target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
     v = raw();
     draw();
     kick();
@@ -337,7 +350,7 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
       window.removeEventListener("resize", onResize);
       jumpRef.current = () => {};
     };
-  }, [live, n, projects]);
+  }, [live, n, projects, hasFilters]);
 
   const onFocusItem = useCallback((i: number) => jumpRef.current(i), []);
   // a press may leave the last place past the end of a shorter list until the frame loop draws again

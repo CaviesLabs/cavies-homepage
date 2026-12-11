@@ -735,6 +735,14 @@
     margin-block: clamp(32px, 6svh, 80px);
     overflow: clip;
   }
+  /* /work holds no plain list in its reel: until the script makes it live, its band is only as tall as its
+     title and chips, and the page's own list follows close under it (slice 4, PR #71's review). */
+  .reel[data-filters]:not([data-live]) {
+    height: auto;
+    padding: clamp(32px, 6svh, 80px) var(--gut) 0;
+    margin-block: 0;
+    overflow: visible;
+  }
 }
 .reel[data-live] {
   height: calc(var(--stage-h) + (var(--count) - 1) * var(--step));
