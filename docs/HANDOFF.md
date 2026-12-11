@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Four pictures nothing uses come out: 12 December 2026
+
+- **What shipped:** Meow's word of 12 Dec 2026 ("pls clean up everything (imaegs/videos/media that are old/outdated)"). PR #79 (`60d6e13`, squashed with `land.py`): `studio/public/brand/sleeping-cavy.png`, `studio/public/work/seitrace.webp`, `studio/public/work/seitrace-header.webp` and `showcase/film/public/sleeping-cavy.png` are removed (259,230 bytes); one line of `studio/docs/seo.md` follows the home page's description. 215 of the 219 media files git tracks are in use and stay. On main only: no page changes, so it goes to production with the next deploy. Production is still version `a451d229-91dd-447d-ab85-9cd264b5478a`.
+- **How to verify:** build the site and check that every local address in `studio/out/` points to a file that is there: 1,197 addresses, 0 missing, before and after (the builder's checker, tested once by moving a picture away). The table of all 219 files is in the studio's `output/showcase-2026-12/revamp/media-cleanup-report.md`.
+- **Not verified:** the test Worker's crawl was 198 of 200 (version `8ee215fe-0b45-471b-85c9-bf80d93cb82b`): "All work in Websites and apps" at 1440x900 and its parent, the test's frame counter saw 0 rows where it expects 21. It was not run again. Text drawn very small in a picture may have been missed by the builder's OCR pass for old words.
+- **Open:** that `/work` browser test has now failed once on three unrelated changes in one day; a read of its waits is briefed (the studio's `growth/showcase/revamp/briefs/work-test-waits-brief.md`), row in `docs/FEEDBACK.md`. Two pictures on `/work/brrr` show "By Cavies Labs" in Brrr's own header; left as they are, told to Meow, row in `docs/FEEDBACK.md`.
+- **Decisions (mine):** his word is read, for the site, as "media no page uses comes out"; pictures still shown are not touched. No review: no page, form or data changes. Models: Opus 5.5 found and removed the files; Fable 5.2 briefed, read the diff and landed. Disk: the worktree `cavies-homepage-wt-revamp` stays for the test read, on branch `revamp/work-test-waits`; branch `revamp/media-cleanup` is deleted.
+
+---
+
 ## The sharing card, redrawn for the three departments: 12 December 2026
 
 - **What shipped:** Meow's word of 12 Dec 2026 ("yep pls go ahead with the redrawn, give me somethin for linkedin banner and X as well thanks.") and his pick "19a" the same day (version A). PR #78 (`854f5a6`, squashed with `land.py`): `studio/public/brand/social-card.png` now draws "We build the systems. You make the calls." with Business systems, Games, Websites and apps under it; a row for it in `docs/PROVENANCE.md`; `studio/docs/seo.md` names the three departments. Drawn by code, no image model (the studio's `output/social-2026-12/source/build_social.py`). Live in production as version `a451d229-91dd-447d-ab85-9cd264b5478a`, after `gate.py run --full` on `854f5a6` and `deploy-ok` yes, with the enquiry form kept on. Previous version `6e54fc0d-0166-4e4d-b230-3a13cd13e711` (the rollback target).
@@ -802,25 +812,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - The four steps in `showcase/film/README.md`, then `sheets.py --verify` (132 of 132 frames; centroid offset mean 8.25 px, max 9.5).
 
 **Disk:** the worker removed its 6.3 GB in `showcase/film/out/`. Added to `output/showcase-2026-12/`: three films with music, 105 MB (the two not picked go when Meow picks). Models: Fable 5.2 directed; Opus 5.5 made round 2. Simulated or waited: nothing. Not verified: the clip watched at speed by anyone; any sound heard by a person; the other eating shots with the new card aim.
-
----
-
-## "One press": the Blender cavies joined into one shot ('munch'), put to Meow: 2 December 2026
-
-**What shipped**
-- Nothing on the site. Meow accepted the cavy still (goal 3, round 3, 2 Dec: "yep, looks good now").
-- The pipeline that puts those cavies in the film, proved on the 'munch' shot (132 frames, 4.4 s): `showcase/film/passes.mjs` and `src/passes.js` (the set without cavies, depth, captions, mask, state), `blender/cavy_lib.py` and `blender/cavy_film.py` (the cavies alone with depth, 128 samples), `blender/join.py` (join by depth, tone mapping, a 0.3 share of the tilt-shift for the cavies, captions, encode), `blender/sheets.py` (sheets and checks). Commands: `showcase/film/README.md`, "The Blender cavies in the film".
-- For Meow, in `Cavies Studio/output/showcase-2026-12/`: `one-press-munch-blender.mp4`, `one-press-munch-compare.jpg`, `one-press-munch-fur.jpg`, `one-press-munch-align.jpg` (goal 5, round 1 of 3; target and log in studio-os `growth/showcase/`).
-
-**Open**
-- Meow's verdict on the shot, and his pick of a music track. Known weak point: the eating paws sit under the mouth and do not grip the paper.
-- After his yes: the whole film in Blender (about 3 to 4 hours of GPU at 128 samples, extrapolated from 6.4 s a frame over 1,746 frames), the night shot's light, the wide and end shots, the cut moved to the beat. The browser cavy in `src/cavy.js` still has six legs (it is only a mask now).
-- Draft PR #53 stays a draft. No provenance rows yet: nothing is picked or shipped.
-
-**How to verify**
-- The four steps in `showcase/film/README.md`; `sheets.py --verify` prints the alignment numbers (with fur: centroid offset mean 7.2 px, max 9.6 px over 385 cavy-frames; captions within 2 of 255 of the film's).
-
-**Disk:** the worker removed its 7.2 GB of passes and EXRs from `showcase/film/out/` (a change to the shot means rendering it again, about 25 minutes). Left: `output/showcase-2026-12/` about 220 MB, `C:/Users/Meow/ai/outputs/cavies-film/music` 0.96 GB (until Meow picks), worktree `node_modules` about 150 MB. Models: Fable 5.2 directed (two seats); Opus 5.5 built the pipeline; Sonnet 5.5 made the sharper join and the eating pose. Simulated or waited: nothing waited on. Not verified: the clip watched at speed by anyone (checks were 30 stills, the sheets, and two frame pairs measured for flicker); any sound heard by a person. The still was rendered again after `cavy_lib.py` changed and matches the accepted one (mean difference 0.03 of 255).
 
 ---
 
