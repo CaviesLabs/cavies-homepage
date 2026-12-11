@@ -133,9 +133,29 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   }
 });
 
-await test("the home page is the lobby: its departments lead on, its plans stay, it keeps verification", () => {
+await test("the home page is the lobby: its departments lead on, its three offers follow, it keeps verification", () => {
   const html = htmlByPath.get("/");
-  assert.ok(html.includes("Discuss your website"));
+  // Work with us (#pricing): one card for each department's offer, in order, each paid as its page says
+  // and each leading to its page (Meow's 15a and 16a, 11 Dec 2026)
+  const pricing = html.match(/<section[^>]*id="pricing"[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.equal(textOf(pricing.match(/<h2[\s\S]*?<\/h2>/)?.[0] ?? ""), "Work with us.", "the section's title");
+  const cards = [...pricing.matchAll(/<article[\s\S]*?<\/article>/g)].map((m) => m[0]);
+  assert.deepEqual(
+    cards.map((card) => textOf(card.match(/<h3[\s\S]*?<\/h3>/)?.[0] ?? "")),
+    ["Business systems", "Websites and apps", "Playable ads"],
+    "the three cards, in order",
+  );
+  for (const [card, paid, page, help] of [
+    [cards[0], "Monthly Tailored quote", "/business-systems", "systems"],
+    [cards[1], "Monthly Tailored quote", "/apps", "apps"],
+    [cards[2], "Fixed price Quoted in a day", "/playable-ads", "ads"],
+  ]) {
+    const price = card.match(/<div class="plan-price">[\s\S]*?<\/div>/)?.[0] ?? "";
+    assert.equal([...price.matchAll(/<span>([\s\S]*?)<\/span>/g)].map((m) => textOf(m[1])).join(" "), paid, `${page}: paid`);
+    assert.ok(card.includes(`href="${page}"`), `the card leads to ${page}`);
+    assert.ok(card.includes(`href="/contact?help=${help}"`), `the card opens the enquiry with ${help}`);
+  }
+  assert.doesNotMatch(textOf(html), /Monthly plans|Security audit|Product UI/i, "no old offer on the lobby");
   assert.ok(html.includes('href="/contact"'));
   assert.ok(html.includes('name="google-site-verification"'));
   // one h1, the line
@@ -208,16 +228,28 @@ await test("the target page's addresses are gone", async () => {
 await test("scope builder renders its sentence and carries choices to the contact page", () => {
   const home = htmlByPath.get("/");
   assert.ok(home.includes('id="scope"'), "scope builder is server-rendered");
-  assert.ok(home.includes("a new business website"), "default sentence");
+  assert.ok(home.includes("a new system for our business"), "default sentence");
   assert.match(
     home,
-    /href="\/contact\?help=website(?:&amp;|&)stage=new(?:&amp;|&)timing=soon"/,
+    /href="\/contact\?help=systems(?:&amp;|&)stage=new(?:&amp;|&)timing=soon"/,
     "default scope link without JavaScript",
   );
-  assert.ok(home.includes('href="/contact?help=product"'), "plan card scope");
+  const scope = home.match(/<div[^>]*id="scope"[\s\S]*?Discuss this scope/)?.[0] ?? "";
+  const helpRow = [...scope.matchAll(/<input[^>]*name="scope-help"[^>]*>[\s\S]*?<\/label>/g)].map((m) => textOf(m[0]));
+  assert.deepEqual(helpRow, ["Business systems", "Websites and apps", "Playable ads", "Not sure yet"], "the first row");
+  assert.ok(home.includes('href="/contact?help=apps"'), "plan card scope");
   const contact = htmlByPath.get("/contact");
   assert.ok(contact.includes('role="radiogroup"'), "service choices");
-  assert.ok(contact.includes("Business website &amp; support"));
+  for (const service of ["Business systems", "Websites and apps", "Playable ads", "Not sure yet"]) {
+    assert.ok(contact.includes(service), service);
+  }
+  for (const old of ["Business website &amp; support", "Product UI &amp; frontend", "Security audit"]) {
+    assert.ok(!contact.includes(old), `${old} is not listed`);
+  }
+  // No page names the old plans any more
+  for (const [path, html] of htmlByPath) {
+    assert.doesNotMatch(textOf(html), /monthly plans/i, `${path} says "Monthly plans"`);
+  }
 });
 
 await test("work index lists every case study and is linked from every page", () => {

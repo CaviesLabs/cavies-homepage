@@ -38,7 +38,7 @@ Without JavaScript, or with reduced motion, the reel is the plain list of links 
 
 ## Scope builder (`/#scope`) and the contact ticket
 
-Under the monthly plans, three option rows (help with, stage, timing) compose "We need [a new business website], [starting as soon as possible]." Each row is a native radio group with a wine indicator that slides to the choice, and the lime chips settle into the new phrase with `MorphText`. The sentence is a polite live region, so the result is announced after each choice. "Discuss this scope" links to `/contact?help=…&stage=…&timing=…`; `lib/project-scope.ts` holds the options and the mapping, and `tests/project-scope.test.mjs` checks them.
+Under the cards of "Work with us", three option rows (help with, stage, timing) compose "We need [a new system for our business], [starting as soon as possible]." Each row is a native radio group with a wine indicator that slides to the choice, and the lime chips settle into the new phrase with `MorphText`. The sentence is a polite live region, so the result is announced after each choice. "Discuss this scope" links to `/contact?help=…&stage=…&timing=…`; `lib/project-scope.ts` holds the options and the mapping, and `tests/project-scope.test.mjs` checks them. A link with a choice from before 11 Dec 2026 lands on the nearest new one (`website` and `product` on Websites and apps, `audit` on Not sure yet).
 
 On `/contact`, a complete scope from the address shows as a stub above the form, preselects the service and prefills the first line of the brief until the visitor edits it. After the server confirms delivery, an enquiry ticket feeds out from under an "Enquiry sent" slot with a summary of what was sent, held in memory only. "New enquiry" clears the form.
 
