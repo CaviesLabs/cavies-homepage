@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Privacy page ready for visit counts (Cloudflare Web Analytics, part 1): 11 December 2026
+
+- **What shipped:** branch `revamp/web-analytics`, not pushed, no PR yet. `studio/lib/studio-privacy.ts` is version 4 (effective 11 Dec 2026): the summary, the "What we collect" paragraph, Cloudflare's line under "Who handles it" and a new retention line say the site counts visits with Cloudflare Web Analytics (no cookies or browser storage for the count, no tracking over time by IP address or browser, pages, referrer, country, browser, operating system and device type, no query strings, script not loaded for visitors in the EEA, UK and Switzerland, full reports 7 days then about a tenth, six months of look-back). Every statement is from Cloudflare's own pages: blog.cloudflare.com/privacy-first-web-analytics, and developers.cloudflare.com/web-analytics/ (about, faq, get-started, limits, data-metrics/dimensions, data-metrics/data-origin-and-collection) and /rules/configuration-rules/settings. Dated copy `docs/legal/privacy-policy-2026-12-11.md`. `CLAUDE.md` and `studio/README.md` no longer say "no marketing analytics". `docs/PLAN.md` is the studio's current copy. New smoke test "the privacy page says the site counts visits...", which failed on the old build and passes on the new one.
+- **Decision (Meow, 11 Dec 2026):** "13a" on the pick page: turn Cloudflare Web Analytics on, privacy page changed in the same piece of work.
+- **How to verify:** `npm run build:cf`, `npx wrangler dev --port 3100`, `npm run test:smoke` from `studio/`; then read `/privacy`.
+- **Not verified:** the wording has not been read by an adviser or a person; Cloudflare's pages do not say when the long-term sample is deleted, so the page gives none. Nothing was changed in Cloudflare.
+- **Open:** part 2 (turn it on) only after this is merged, deployed and `https://cavies.studio/privacy` carries "We count visits with Cloudflare Web Analytics." Commands: `output/showcase-2026-12/revamp/web-analytics-report.md` in the studio folder. The script must be kept off `/playable-ads/demos/*` with a Configuration Rule (`disable_rum`), since Web Analytics rules are not available on the Free plan.
+
+---
+
 ## The revamp's open rows and the department links: 11 December 2026
 
 - **What shipped:** PR #73 (`05f227c`) and PR #74 (`bb9a1f2`), both squashed with `land.py`, after Meow's "pls work on any other open items" of 11 Dec. PR #73: GitHub's four dependency alerts are closed (`cross-spawn`, a nested `minimatch`, build tools only), and no em-dash is left on the case study pages or in their structured data. PR #74: `/work?department=...` paints its own department from the first frame (layout shift from first paint at 1440x900 was 0.59, now 0); a screen reader and the Tab key meet each `/work` entry once; on phones a passing card keeps clear of the kind label; each department page has one link at the foot of its work into its cut of `/work` ("All work in Business systems", "All work in Games", "All work in Websites and apps"); the lobby reel no longer can stop after its first entry. Live in production as version `ac530a21-e14c-4c5a-ba21-ef9e6118e9ad`, after `gate.py run --full` on `bb9a1f2` and `deploy-ok` yes, with the enquiry form kept on. Previous version `baaf8c01-5711-4b17-a692-07b8d3f0e1a4` (the rollback target).
@@ -827,24 +837,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P showcase/film/blender/cavy_still.py -- --out <file.png> --quick`.
 
 **Disk:** worktree `cavies-homepage-wt-film` kept (`node_modules` about 150 MB); `C:\Users\Meow\ai\outputs\cavies-film\music` about 0.5 GB (raw takes and stems of four takes; kept until Meow picks a bed); outputs about 175 MB in `output/showcase-2026-12/`. Models: Fable 5.2 directed and built; ACE-Step 1.5 made the beds. Not verified: any sound heard by a person; the film watched at speed.
-
----
-
-## "One press": the fur stopped after three rounds; the hum taken out of the mix: 1 December 2026
-
-**What shipped**
-- Nothing on the site. Meow on round 3 of goal 2 (1 Dec): "i like warm version"; "the background huum/humm(?) is quite hurtful to the ears"; "the fur is still not great. Cant we achieve what's shown in a-plush.png concept?"
-- The hum, measured: the bed `cosy-92/take0` holds a pad note at about 196 Hz and 250 Hz for 90% of its length, and the first warm mix lifted the low end under it. `sound.mjs --cosy --notch 196,250` takes those two notes out of the bed, drops the low lift and turns the bed down 3 dB. In the new mix the 120 to 250 Hz band is 7.7 dB lower and those notes are no longer among its steady tones. Output: `Cavies Studio/output/showcase-2026-12/one-press-r4-warm.mp4` (replaced).
-- The fur: three rounds on goal 2 with no accept, so the work on it has stopped (Art rounds) and Meow has the choices in the thread: real hair rendered in Blender and composited in (recommended, starting with one still against `concepts/a-plush.png`), picture-tool cut-outs as sprites, the camera kept further back, or the smooth toy of concept D.
-
-**Open**
-- Meow's choice for the fur. Everything else in the picture is accepted in his words ("rest looks good to me", 1 Dec); the warm mix needs his ear on the hum.
-- Then the cavies.studio page and the short cuts. Draft PR #53 stays a draft.
-
-**How to verify**
-- `cd showcase/film && node sound.mjs --video <picture.mp4> --bed cosy-92/take0 --cosy --notch 196,250 --out out/x.mp4`.
-
-**Disk:** worktree `cavies-homepage-wt-film` kept (`node_modules` about 150 MB); outputs about 105 MB in `output/showcase-2026-12/`; the slower-bed version and scratch wavs removed. Models: Fable 5.2. Not verified: the mix heard by a person; the film watched at speed.
 
 ---
 

@@ -1,7 +1,7 @@
 /**
  * The studio's privacy policy for cavies.studio, as published at /privacy.
  * A dated copy of each published version is kept in the repository's
- * docs/legal/ folder (docs/legal/privacy-policy-2026-11-25.md for this one; the 10 and 14 November copies stay as published).
+ * docs/legal/ folder (docs/legal/privacy-policy-2026-12-11.md for this one; the earlier copies stay as published).
  * When the text changes, change both, bump the version and the date, and add
  * a new dated copy rather than editing the old one.
  *
@@ -9,11 +9,11 @@
  * lines that each start with "- " is a list, anything else is a paragraph.
  * "**words**" is bold. Web and email addresses become links on the page.
  */
-export const studioPrivacyVersion = "Version 3. Effective 25 November 2026.";
+export const studioPrivacyVersion = "Version 4. Effective 11 December 2026.";
 
 export const studioPrivacyText = `## The short version
 
-- This site collects only what you choose to send us, such as an enquiry, and the request data that any website host sees. It has no analytics, ads or tracking.
+- This site collects only what you choose to send us, such as an enquiry, the request data that any website host sees, and a count of visits made without cookies. It has no ads and does not follow you to other sites.
 - Your enquiry goes to our email at Google Workspace. Cloudflare hosts the site, runs the form's server code and the spam check, sends your enquiry on to our email, and keeps the form-limit codes. We do not sell your information.
 - To see, correct or delete what we hold about you, email contact@cavies.studio.
 
@@ -33,12 +33,13 @@ This policy covers this website (cavies.studio), enquiries and emails you send u
 - **Spam check.** The contact form uses Cloudflare Turnstile to tell people from bots. Cloudflare collects signals from your browser and device for this check, as its Turnstile privacy notice explains: https://www.cloudflare.com/turnstile-privacy-policy/
 - **Form limit.** To stop the form being flooded, we keep a one-way code made from your IP address (for IPv6, from its network part), with the time of each enquiry, in Cloudflare's storage. We do not keep the IP address itself.
 
-We do not use analytics, advertising, tracking pixels or social media plugins. Our own code sets no cookies and stores nothing in your browser. Our fonts, images and videos are served from our own site. There are no accounts on this site and nothing to buy on it.
+We count visits with Cloudflare Web Analytics. For this count Cloudflare does not use cookies or your browser's storage, and it does not track you over time by your IP address, browser or similar details. It tells us which pages were viewed, which page or site a visitor came from, and their country, browser, operating system and type of device, with how fast each page loaded. It does not record the part of an address after a question mark. Its script comes from Cloudflare and reports back to this site's own address. Cloudflare does not load it for visitors in the European Economic Area, the United Kingdom and Switzerland. An ad or script blocker, or turning JavaScript off, stops the count. We do not use advertising, tracking pixels or social media plugins. Our own code sets no cookies and stores nothing in your browser. Our fonts, images and videos are served from our own site. There are no accounts on this site and nothing to buy on it.
 
 ## How we use it
 
 - To answer your enquiry and talk with you about your project.
 - To keep the site and the form working and safe from abuse.
+- To see which pages are read and how fast they load.
 - To meet our legal duties.
 
 We do not use your information for advertising, and we do not sell it.
@@ -47,7 +48,7 @@ We do not use your information for advertising, and we do not sell it.
 
 These providers handle information for us:
 
-- **Cloudflare** hosts this site, runs the contact form's server code (Cloudflare Workers), sends each enquiry to our mailbox by email (Cloudflare Email Service), keeps the form-limit codes and runs the spam check (Turnstile). Its privacy policy: https://www.cloudflare.com/privacypolicy/
+- **Cloudflare** hosts this site, runs the contact form's server code (Cloudflare Workers), sends each enquiry to our mailbox by email (Cloudflare Email Service), keeps the form-limit codes, runs the spam check (Turnstile) and counts visits (Web Analytics). Its privacy policy: https://www.cloudflare.com/privacypolicy/
 - **Google** runs our email (Google Workspace), where each enquiry arrives. Its privacy policy: https://policies.google.com/privacy
 
 We may also share information if the law requires it.
@@ -62,6 +63,7 @@ We are based in Australia. Cloudflare and Google are based in the United States 
 - **Form-limit codes** stop counting after a day, and are deleted the next time an enquiry passes the spam check.
 - **Request data** is kept by Cloudflare for a limited time under its own terms.
 - **Spam check data** is handled by Cloudflare under its Turnstile privacy notice.
+- **Visit counts** are kept by Cloudflare. It keeps each report in full for 7 days, then keeps a smaller sample. We can look back over the past six months. Cloudflare does not say when it deletes the sample.
 
 ## If we email you first
 
