@@ -246,6 +246,14 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
       // only once the reel is within half a screen: the first load fetches none of its pictures
       if (near) fetchNear(v);
       const keys = tall ? TALL : WIDE;
+      // on a phone the names' window sits this far under the line the pictures' tops share: the foot of the
+      // picture in focus, or between two feet as one gives way to the next
+      let foot = 0;
+      if (tall && heights.length) {
+        const a = Math.max(0, Math.min(n - 1, Math.floor(v)));
+        const b = Math.min(n - 1, a + 1);
+        foot = heights[a] + (heights[b] - heights[a]) * (v - a);
+      }
       for (let i = 0; i < n; i++) {
         const d = i - v;
         const card = cards[i];
@@ -262,9 +270,18 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
           const p = mixPose(keys, d);
           // a slight arc: rising into focus and dipping away
           const arc = tall ? 0 : Math.sin(Math.min(1, Math.abs(d)) * Math.PI) * (d > 0 ? -0.08 : 0.03) * H;
+          let s = p.s;
+          let lift = 0;
+          // on a phone a passing card hangs from the pictures' top line, and is never taller than the room
+          // above the names' window, so it never crosses the kind label (open items B): a taller picture
+          // passing a shorter one shrinks a little more
+          if (tall && foot && heights[i]) {
+            s = Math.min(s, (foot + 4) / heights[i]);
+            lift = -(heights[i] / 2) * (1 - s);
+          }
           card.style.transform =
-            `translate(-50%, -50%) translate3d(${(p.x * W).toFixed(1)}px, ${(p.y * H + arc).toFixed(1)}px, ${p.z.toFixed(1)}px) ` +
-            `rotateZ(${p.rz.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) scale(${p.s.toFixed(4)})`;
+            `translate(-50%, -50%) translate3d(${(p.x * W).toFixed(1)}px, ${(p.y * H + arc + lift).toFixed(1)}px, ${p.z.toFixed(1)}px) ` +
+            `rotateZ(${p.rz.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateX(${p.rx.toFixed(2)}deg) scale(${s.toFixed(4)})`;
           card.style.opacity = String(Math.max(0, Math.min(1, 3 - Math.abs(d))).toFixed(3));
         }
         const z = String(100 - Math.round(Math.abs(d) * 10));
@@ -302,11 +319,8 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
       }
       // on a phone the names and the facts follow the picture's foot, so no gap opens under a short one
       if (tall && list && heights.length) {
-        const a = Math.max(0, Math.min(n - 1, Math.floor(v)));
-        const b = Math.min(n - 1, a + 1);
-        const h = heights[a] + (heights[b] - heights[a]) * (v - a);
         // transforms on the two blocks only: a variable on the stage would restyle all of it each frame
-        const t = `translate3d(0, ${h.toFixed(1)}px, 0)`;
+        const t = `translate3d(0, ${foot.toFixed(1)}px, 0)`;
         list.style.transform = t;
         const facts = stage.querySelector<HTMLElement>("dl");
         if (facts) facts.style.transform = t;

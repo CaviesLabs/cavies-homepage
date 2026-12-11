@@ -1865,6 +1865,56 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     });
   }
 
+  // Open items B, item 3: on a phone a passing card never meets the kind label while the label shows, on
+  // /work and on the lobby. The scroll is stepped through every pass in eighths of a step, and each step is
+  // read on three frames as the reel moves.
+  const kindClearJs = `(() => {
+    const stage = document.querySelector("#work > div");
+    const win = stage.querySelector("ol").getBoundingClientRect();
+    const hits = [];
+    for (const li of stage.querySelectorAll("[data-reel-item]")) {
+      if (+li.style.opacity === 0) continue;
+      const kind = li.querySelector("a > span:nth-of-type(2)").getBoundingClientRect();
+      // the part of the label the names' window lets show
+      const top = Math.max(kind.top, win.top), bottom = Math.min(kind.bottom, win.bottom);
+      if (bottom - top < 1 || +getComputedStyle(li.querySelector("a > span:nth-of-type(2)")).opacity === 0) continue;
+      for (const card of stage.querySelectorAll("[data-reel-card]")) {
+        if (+card.style.opacity <= 0.05) continue;
+        const c = card.getBoundingClientRect();
+        if (c.left < kind.right - 0.5 && c.right > kind.left + 0.5 && c.top < bottom - 0.5 && c.bottom > top + 0.5)
+          hits.push(li.querySelector("[data-name]").textContent.trim() + "'s kind under " + card.getAttribute("href") + " (" + Math.round(c.bottom - top) + " px)");
+      }
+    }
+    return hits;
+  })()`;
+  for (const [width, height] of [[390, 844], [390, 664], [360, 600]]) {
+    for (const path of ["/work", "/work?department=business-systems", "/"]) {
+      await t.test(`${width}x${height}: ${path}, through every pass, no passing card meets the kind label`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL(path, base).href);
+        await page.waitFor(path === "/" ? hydratedJs : workReadyJs);
+        const steps = await page.evaluate(`document.querySelectorAll("#work [data-reel-item]").length`);
+        const hits = [];
+        for (let k = 0; k <= (steps - 1) * 8; k++) {
+          await page.evaluate(`(() => {
+            const s = document.getElementById("work");
+            const stage = s.firstElementChild;
+            const step = (s.offsetHeight - stage.offsetHeight) / Math.max(1, ${steps} - 1);
+            document.documentElement.style.scrollBehavior = "auto";
+            scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + ${k} * step / 8);
+            return true;
+          })()`);
+          for (let f = 0; f < 3; f++) {
+            await page.evaluate(twoFramesJs);
+            for (const h of await page.evaluate(kindClearJs)) hits.push(`eighth ${k}: ${h}`);
+          }
+        }
+        assert.deepEqual(hits.slice(0, 8), [], `${hits.length} frames with a card on the kind label`);
+        await page.close();
+      });
+    }
+  }
+
   await t.test("the lobby's reel keeps its eight and no chips", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
     await page.goto(new URL("/", base).href);

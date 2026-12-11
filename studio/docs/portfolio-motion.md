@@ -19,7 +19,7 @@ A section of the page, never the whole page. The wheel always scrolls the page. 
 
 - The picture in focus sits flat and whole at its own shape and links to its page (a case study, or on `/work` a film). While it is held it drifts a few pixels.
 - The entries before and after pass as tilted cards: in from above on the right, flattening into focus, then tilting away to a pile beside the big counter, two deep. This is the first exception to the picture rule (10 December 2026). Their lane keeps clear of the title, the facts and the names. On a laptop or desktop the box in focus is also kept narrow enough that the pile and the cards at rest never cross the text.
-- On a phone the cards pass level with the picture, in from the right edge and out by the left.
+- On a phone the cards pass level with the picture, in from the right edge and out by the left. Each hangs from the line the pictures' tops share and is never taller than the room above the names, so a passing card never crosses the kind label.
 - When the scroll stops, the reel comes to rest on one entry. The scroll itself is never moved. The counter rolls to the new number.
 - Pictures are fetched only near focus, once within half a screen of the stage.
 - Only transforms and opacity change in the frame loop. At rest the card in focus is written exactly at `translate(-50%, -50%)`.
