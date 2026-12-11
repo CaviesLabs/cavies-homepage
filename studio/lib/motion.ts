@@ -10,8 +10,4 @@ export const onMotionChange = (change: () => void) => {
 };
 export const motionAllowed = () => !window.matchMedia(reduceQuery).matches;
 export const motionReduced = () => window.matchMedia(reduceQuery).matches;
-
-/** For a value that never changes once in the browser. */
-export const never = () => () => {};
-export const inBrowser = () => true;
 export const onServer = () => false;

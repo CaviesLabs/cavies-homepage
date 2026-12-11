@@ -10,32 +10,32 @@
 // The HTML is All's. Before the first paint the page's own small script marks the document with the
 // department in the address, and styles follow the mark (lib/work.ts); the hydrating render draws All, as
 // the HTML has it, and the render after it draws the department, and takes the mark away in the same
-// commit. Reached by a link inside the site, the page draws the department from its first render.
+// commit. The address is read in a layout effect: reached by a link inside the site, the page's first render
+// comes before the router has written the new address, and a layout effect comes after it and before the
+// first paint, so no frame shows All.
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Reel } from "@/components/lobby/reel";
 import reelStyles from "@/components/lobby/lobby.module.css";
-import { inBrowser, motionReduced, never, onMotionChange, onServer } from "@/lib/motion";
+import { motionReduced, onMotionChange, onServer } from "@/lib/motion";
 import type { WorkEntry, WorkFilter } from "@/lib/work";
 import styles from "./work.module.css";
 
 const listId = "list";
 
 export function WorkView({ entries, filters }: { entries: WorkEntry[]; filters: WorkFilter[] }) {
-  // the department in the address when the page was opened ("all" for none or an unknown one)
-  const asked = useSyncExternalStore(
-    never,
-    () => {
-      const q = new URLSearchParams(window.location.search).get("department");
-      return filters.some((f) => f.id !== "all" && f.id === q) ? (q as string) : "all";
-    },
-    () => "all",
-  );
+  // the department in the address when the page was opened ("all" for none or an unknown one); null until read
+  const [asked, setAsked] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("department");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser, and only after the router has written it
+    setAsked(filters.some((f) => f.id !== "all" && f.id === q) ? (q as string) : "all");
+  }, [filters]);
   // a chip pressed since
   const [pressed, setPressed] = useState<string | null>(null);
-  const filter = pressed ?? asked;
-  const ready = useSyncExternalStore(never, inBrowser, onServer);
+  const filter = pressed ?? asked ?? "all";
+  const ready = asked !== null;
   const [status, setStatus] = useState("");
   // reduced motion: the page has no stage (the reel hides itself in CSS before this is known)
   const calm = useSyncExternalStore(onMotionChange, motionReduced, onServer);

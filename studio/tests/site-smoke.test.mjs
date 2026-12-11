@@ -1539,6 +1539,37 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     }
   }
 
+  // Open items B: a department page's link into /work is a navigation inside the site (no new document). The
+  // page it opens draws the department from its first frame: no frame shows more rows than the department has.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const { query, chip, hrefs } of workFilters.slice(1)) {
+      await t.test(`${width}x${height}: from its department page, "All work in ${chip}" opens /work on ${chip}, no frame showing more`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL(`/${query}`, base).href);
+        await page.waitFor(`document.readyState === "complete"`);
+        // every frame from here: the most rows /work's list has on show
+        await page.evaluate(`(() => {
+          window.__most = 0;
+          const frame = () => { const rows = [...document.querySelectorAll("#list [data-work-row]")].filter((r) => r.getClientRects().length); window.__most = Math.max(window.__most, rows.length); requestAnimationFrame(frame); };
+          requestAnimationFrame(frame);
+          document.documentElement.style.scrollBehavior = "auto";
+          document.querySelector('main a[href="/work?department=${query}"]').scrollIntoView({ block: "center" });
+          return true;
+        })()`);
+        await page.evaluate(twoFramesJs);
+        const at = await page.evaluate(`(() => { const r = document.querySelector('main a[href="/work?department=${query}"]').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; })()`);
+        await page.click(...at);
+        await page.waitFor(`location.pathname === "/work" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+        const state = await page.evaluate(workStateJs);
+        assert.equal(state.search, `?department=${query}`);
+        assert.deepEqual(state.list, hrefs, "the list");
+        assert.deepEqual(state.pressed, [chip], "the chip");
+        assert.equal(await page.evaluate("window.__most"), hrefs.length, "no frame showed more rows than the department has");
+        await page.close();
+      });
+    }
+  }
+
   await t.test("a chip press filters, changes the total, keeps one history entry, and is announced", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
     await page.goto(new URL("/work", base).href);
