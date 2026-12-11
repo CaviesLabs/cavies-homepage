@@ -1129,7 +1129,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
     const cards = [...list.children].map((li) => {
       const at = (sel) => li.querySelector(sel).getBoundingClientRect();
       const pic = at("img"), r = li.getBoundingClientRect();
-      return { left: r.left, right: r.right, width: r.width, top: Math.round(pic.top + scrollY), parts: [pic.top, at("[data-film-label]").top, at("h3").top, at("[data-film-line]").top, at("[data-film-link]").top], whole: pic.width > 0 && li.querySelector("img").complete };
+      return { left: r.left, right: r.right, width: r.width, top: Math.round(pic.top + scrollY), parts: [pic.top, at("[data-film-label]").top, at("h3").top, at("[data-film-line]").top, at("[data-film-link]").top], whole: pic.width > 0 && li.querySelector("img").complete, title: getComputedStyle(li.querySelector("h3")).fontSize };
     });
     const rows = [];
     for (const c of cards) {
@@ -1140,6 +1140,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
     rows.forEach((row, k) => {
       if (Math.abs(row[0].left - box.left) > 1.5 || Math.abs(row[row.length - 1].right - box.right) > 1.5) problems.push("row " + (k + 1) + " does not fill the width");
       if (row.length === 1 && rows.length > 1 && Math.abs(row[0].width - box.width) > 1.5) problems.push("row " + (k + 1) + " is one card alone");
+      if (new Set(row.map((c) => c.title)).size > 1) problems.push("row " + (k + 1) + ": the titles are not one size (" + row.map((c) => c.title).join(", ") + ")");
       if (row.length > 1) for (let p = 1; p < 5; p++) {
         const tops = row.map((c) => c.parts[p]);
         if (Math.max(...tops) - Math.min(...tops) > 1.5) problems.push("row " + (k + 1) + ": part " + (p + 1) + " is not on one line (" + tops.map(Math.round).join(", ") + ")");

@@ -688,8 +688,11 @@ a.row:focus-visible {
   letter-spacing: -0.05em;
   line-height: 1.1;
 }
-.filmCard:first-child h3 {
-  font-size: clamp(24px, 2.4vw, 36px);
+/* the first film's title is larger only while it is the large card (under 1280px; the phone resets it) */
+@media (max-width: 1279.98px) {
+  .filmCard:first-child h3 {
+    font-size: clamp(24px, 2.4vw, 36px);
+  }
 }
 .filmCard p:not(.filmLabel) {
   font-size: 14px;
