@@ -11,10 +11,11 @@ import { StructuredData } from "@/components/structured-data";
 import { contactHref } from "@/lib/contact";
 import { type Capability, departmentSeo, filmsRow, othersTitle } from "@/lib/departments";
 import { departments } from "@/lib/lobby";
-import { departmentPaths, type DepartmentId } from "@/lib/menu";
+import { departmentNames, departmentPaths, type DepartmentId } from "@/lib/menu";
 import { pictureAt, srcSetOf } from "@/lib/pictures";
 import { allProjects, type Project } from "@/lib/projects";
 import { absoluteUrl, siteName, siteUrl } from "@/lib/seo";
+import { workDepartmentHref } from "@/lib/work";
 import {
   workflowFilmLength,
   workflowFilmPath,
@@ -277,6 +278,17 @@ export function WorkGrid({ slugs, pair = false }: { slugs: readonly string[]; pa
         );
       })}
     </ul>
+  );
+}
+
+/** The foot of a department's work: one link into its own cut of /work, the address its chip there makes. */
+export function WorkFoot({ id }: { id: DepartmentId }) {
+  return (
+    <div className={styles.workFoot}>
+      <Link prefetch={false} href={workDepartmentHref(id)} className={styles.link}>
+        {`All work in ${departmentNames[id]}`} <ArrowUpRight size={16} />
+      </Link>
+    </div>
   );
 }
 

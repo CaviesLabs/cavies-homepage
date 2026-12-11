@@ -712,11 +712,14 @@ a.row:focus-visible {
   line-height: 1.5;
 }
 .filmCard a:focus-visible,
-.filmsFoot a:focus-visible {
+.filmsFoot a:focus-visible,
+.workFoot a:focus-visible {
   outline: 3px solid var(--wine);
   outline-offset: 3px;
 }
-.filmsFoot {
+/* the foot of the films' row, and of the work grid (its one link, into the department's cut of /work) */
+.filmsFoot,
+.workFoot {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;

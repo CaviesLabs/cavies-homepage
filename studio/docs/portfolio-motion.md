@@ -32,7 +32,7 @@ Without JavaScript, or with reduced motion, the reel is the plain list of links 
 
 ## The department pages (`/business-systems`, `/games`, `/apps`)
 
-- **The work grid.** Every picture sits in one 16:10 frame, and a taller one is cut from its foot. On a phone, in one column, each is whole again. This is the second exception to the picture rule (11 December 2026). The grid has no motion beyond hover and focus.
+- **The work grid.** Every picture sits in one 16:10 frame, and a taller one is cut from its foot. On a phone, in one column, each is whole again. This is the second exception to the picture rule (11 December 2026). The grid has no motion beyond hover and focus. At its foot one link leads into the department's cut of `/work`: "All work in Games" opens `/work?department=games`, the address the chip there makes.
 - **The films' row** (`#films` on `/business-systems`). Five cards, each a whole poster with no motion. Posters load lazily. Films play only on their own pages under `/workflow`.
 - **The live window** on `/business-systems` is the lobby's, fetched at once there because it is the first screen's largest picture.
 

@@ -2,7 +2,7 @@
 // window onto the In action stage, large (loaded when it comes into view; a still with reduced motion,
 // without WebGL 2 or without JavaScript). Then the twelve fields of the stage, how a job runs, the five
 // workflow films (posters only, each to its page), its work.
-import { DepartmentPage, departmentStyles as styles, FilmRow, Rows, Section, Start, WorkGrid } from "@/components/department/department-page";
+import { DepartmentPage, departmentStyles as styles, FilmRow, Rows, Section, Start, WorkFoot, WorkGrid } from "@/components/department/department-page";
 import { LiveWindow } from "@/components/lobby/live-window";
 import { capabilitiesTitle, departmentSeo, departmentWork, filmsRow, jobSteps } from "@/lib/departments";
 import { inActionPath } from "@/lib/in-action";
@@ -52,6 +52,7 @@ export default function BusinessSystemsPage() {
       </Section>
       <Section id="work" title="Selected " accent="work.">
         <WorkGrid slugs={departmentWork.consulting} pair />
+        <WorkFoot id="consulting" />
       </Section>
       <Start title="Tell us about" accent="your work." links={[{ href: "/#pricing", label: "Monthly plans" }]} />
     </DepartmentPage>

@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { DemoPlayer } from "@/components/department/demo-player";
-import { DepartmentPage, departmentStyles as styles, Rows, Section, Start, WorkGrid } from "@/components/department/department-page";
+import { DepartmentPage, departmentStyles as styles, Rows, Section, Start, WorkFoot, WorkGrid } from "@/components/department/department-page";
 import { capabilitiesTitle, departmentSeo, departmentWork, gamesCapabilities } from "@/lib/departments";
 import { departmentPaths } from "@/lib/menu";
 import { playableAdsPath, playableDemoCaption, playableDemos, quoteSectionId } from "@/lib/playable-ads";
@@ -36,6 +36,7 @@ export default function GamesPage() {
       </Section>
       <Section id="work" title="Games in " accent="development.">
         <WorkGrid slugs={departmentWork.games} pair />
+        <WorkFoot id="games" />
       </Section>
       <section className={styles.section} aria-labelledby="playable-title">
         <div className={styles.band}>

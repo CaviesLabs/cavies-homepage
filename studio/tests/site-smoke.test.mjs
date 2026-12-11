@@ -615,6 +615,29 @@ await test("the department pages show their work, and every work link resolves",
   assert.ok(textOf(systems).includes("Sample data"), "the window's sample data is labelled");
 });
 
+// Open items B, item 4: each department page links once to its own cut of /work, at the foot of its work,
+// with the address /work's chip for it makes ("/work?department=games"), in the words the seat chose. The
+// address opens /work on that department (the browser test of /work opens each of these addresses).
+await test("each department page links once to its cut of /work, at the foot of its work", async () => {
+  const query = { consulting: "business-systems", games: "games", apps: "apps" };
+  for (const { path, id, name } of departmentPages) {
+    const main = htmlByPath.get(path).match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+    const href = `/work?department=${query[id]}`;
+    const links = [...main.matchAll(/<a[^>]*href="(\/work\?[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
+    assert.deepEqual(links.map((m) => m[1]), [href], `${path}: one link into /work with a department`);
+    assert.equal(textOf(links[0][2]).trim(), `All work in ${name}`, `${path}: its words`);
+    const work = main.match(/<section[^>]*id="work"[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.ok(work.lastIndexOf("</ul>") >= 0 && work.indexOf(`href="${href}"`) > work.lastIndexOf("</ul>"), `${path}: the link is in its work section, after the grid`);
+    const response = await request(href);
+    assert.equal(response.status, 200, `${href} answers`);
+    const html = await response.text();
+    assert.match(html, /id="list"/, `${href} is /work`);
+    assert.match(html, /<link rel="canonical" href="https:\/\/cavies\.studio\/work"/, `${href}: its canonical address is /work`);
+    // the value is the one /work's chip for this department carries
+    assert.match(html, new RegExp(`<button[^>]*data-filter="${query[id]}"[^>]*>${name}</button>`), `${query[id]} is the value of /work's ${name} chip`);
+  }
+});
+
 // The films' row on /business-systems (slice 4, docs/PLAN.md "The seat's calls for slice 4"): between "How a
 // job runs." and "Selected work.", five cards in the order of lib/workflow-demo.ts, each to its film's page,
 // one link to the list, the made-up data said once, posters only and lazily. The lobby's line leads to it.
