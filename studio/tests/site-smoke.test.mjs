@@ -157,6 +157,15 @@ await test("the home page is the lobby: its departments lead on, its plans stay,
   }
 });
 
+await test("the pages this revamp touched carry no em-dash, their structured data included", () => {
+  const paths = ["/", "/work", "/business-systems", "/games", "/apps", "/workflow", "/workflow/office"];
+  for (const path of paths) {
+    const html = htmlByPath.get(path);
+    assert.ok(html, `${path} is in the sitemap`);
+    assert.ok(!html.includes("\u2014"), `${path} has no em-dash`);
+  }
+});
+
 await test("the lobby's reel is the short cut of eight, in order, then All work", () => {
   const html = htmlByPath.get("/");
   const reel = html.match(/<section[^>]*id="work"[\s\S]*?<\/section>/)?.[0] ?? "";
