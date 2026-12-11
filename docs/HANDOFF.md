@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The sharing card, redrawn for the three departments: 12 December 2026
+
+- **What shipped:** Meow's word of 12 Dec 2026 ("yep pls go ahead with the redrawn, give me somethin for linkedin banner and X as well thanks.") and his pick "19a" the same day (version A). PR #78 (`854f5a6`, squashed with `land.py`): `studio/public/brand/social-card.png` now draws "We build the systems. You make the calls." with Business systems, Games, Websites and apps under it; a row for it in `docs/PROVENANCE.md`; `studio/docs/seo.md` names the three departments. Drawn by code, no image model (the studio's `output/social-2026-12/source/build_social.py`). Live in production as version `a451d229-91dd-447d-ab85-9cd264b5478a`, after `gate.py run --full` on `854f5a6` and `deploy-ok` yes, with the enquiry form kept on. Previous version `6e54fc0d-0166-4e4d-b230-3a13cd13e711` (the rollback target).
+- **How to verify:** the SHA-256 of `https://cavies.studio/brand/social-card.png` equals that of `studio/public/brand/social-card.png` (checked after the deploy, 104,723 bytes); the home page's `og:image` tags still say 1200 by 630 and the alt text of PR #77.
+- **Not verified:** how X, LinkedIn and chat apps show a shared link now: each keeps its own copy of the old card for a while, and nobody has shared a link since. The full smoke run after the deploy was 198 of 200: one `/work` browser test and its parent failed once ("All work in Websites and apps" at 1440x900) and passed in a run of the `/work` browser tests minutes later (91 of 91). A clean 200 of 200 on this version was not seen.
+- **Open:** two `/work` browser tests have now each failed once and passed on the next run, on 12 Dec. Rows in `docs/FEEDBACK.md`, needs info.
+- **Decisions (mine):** none on the site. Outside the repo, the same design went up as the X header of @CaviesStudio and as the owner's own LinkedIn banner (his "20a"); the company page's cover waits on him. Models: Sonnet 5.5 drew the pictures and built the PR; Fable 5.2 briefed, read the pictures, landed and deployed. Disk: worktree `cavies-homepage-wt-card` and branch `revamp/social-card` removed after this entry.
+
+---
+
 ## The plans section follows the three departments: 12 December 2026
 
 - **What shipped:** Meow's word of 11 Dec 2026 ("feel like we should update this part too to match with the new narrative") and his picks "15a 16a" (11 Dec) and "17a 18a" (12 Dec). PR #77 (`a00835d`, squashed with `land.py`): the home page's section is "Work with us.", three cards, Business systems and Websites and apps ("Monthly, tailored quote") and Playable ads ("Fixed price, quoted in a day"); the scope builder's first row and the enquiry form's list are those three and "Not sure yet"; Security audit leaves the offers; the home page's title is "Cavies Studio | Business systems, games, websites and apps"; the descriptions and link texts that named the old three follow. The Worker still accepts the three old service names, unseen, so an enquiry from a page opened before the change is not refused. Delivery, rate limits and the spam check have no diff. Live in production as version `6e54fc0d-0166-4e4d-b230-3a13cd13e711`, after `gate.py run --full` on `a00835d` and `deploy-ok` yes, with the enquiry form kept on. Previous version `846604a1-e0c5-49b8-b491-a9d404c76a0d` (the rollback target).
@@ -811,26 +821,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - The four steps in `showcase/film/README.md`; `sheets.py --verify` prints the alignment numbers (with fur: centroid offset mean 7.2 px, max 9.6 px over 385 cavy-frames; captions within 2 of 255 of the film's).
 
 **Disk:** the worker removed its 7.2 GB of passes and EXRs from `showcase/film/out/` (a change to the shot means rendering it again, about 25 minutes). Left: `output/showcase-2026-12/` about 220 MB, `C:/Users/Meow/ai/outputs/cavies-film/music` 0.96 GB (until Meow picks), worktree `node_modules` about 150 MB. Models: Fable 5.2 directed (two seats); Opus 5.5 built the pipeline; Sonnet 5.5 made the sharper join and the eating pose. Simulated or waited: nothing waited on. Not verified: the clip watched at speed by anyone (checks were 30 stills, the sheets, and two frame pairs measured for flicker); any sound heard by a person. The still was rendered again after `cavy_lib.py` changed and matches the accepted one (mean difference 0.03 of 255).
-
----
-
-## "One press": fur placed fibre by fibre and accepted; legs and eyes fixed (round 3); music search: 1 December 2026
-
-**What shipped**
-- Nothing on the site. Meow on the first Blender still (1 Dec): "it's getting there, about 40% ... finer, fluffier". On the two cosy beds: "still not great, i think it needs to have a 'launch video' vibe", closest to the Claude Design film.
-- `showcase/film/blender/cavy_still.py` rewritten: the fur is no longer Blender particle hair (it only grows straight out) but about 1.4 million fibres a cavy placed in code, flowing away from the nose, in clumps, with patch colours by fibre, a crest, and fuzz on ears and paws. About 40 s a still. Sheets for Meow: `Cavies Studio/output/showcase-2026-12/cavies-blender-r2-vs-concept.jpg` and `cavies-blender-r2-close-vs-concept.jpg` (goal 3, round 2 of 3).
-- Meow on round 2: "yep the fur looks decent now"; the smiling eyes "look unattached"; each cavy had six legs. Round 3 (same file): four legs (front feet on the floor, or lifted to hold the paper; hind feet behind), closed eyes as a soft seam lying in the fur, smaller open eyes. Sheets: `cavies-blender-r3-vs-concept.jpg`, `cavies-blender-r3-close.jpg`.
-- `sound/moods.json`: two launch moods (104 bpm G major, 120 bpm D major), written from the measured Claude Design soundtrack. `sound.mjs --launch` mixes a beat-led bed. Films for his ear: `one-press-r6-launch-104.mp4`, `one-press-r6-launch-120.mp4` (goal 4, round 1 of 3). Meow: "both aren't super great"; he asked for open-licence recorded tracks instead. A Sonnet agent searched and measured; its shortlist is in `output/showcase-2026-12/music-candidates/`.
-
-**Open**
-- Meow's verdict on round 3 (the last round of goal 3) and his pick of a track. A yes to the still starts the composited shot (plan in studio-os `growth/showcase/SEAT.md`). The browser cavy in `src/cavy.js` still has six legs.
-- Agreed by Meow, not done: move the cut to the picked track's beat grid at the re-render; the interactive film on the site and the short clips (draft targets in studio-os `growth/showcase/page/` and `clips/`, waiting for his yes).
-- Draft PR #53 stays a draft. No provenance rows yet: nothing is picked or shipped; prompts and seeds are in `sound/moods.json`.
-
-**How to verify**
-- `python C:/Users/Meow/oo-ml/gpu_lock.py --who "cavies-film blender" -- "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P showcase/film/blender/cavy_still.py -- --out <file.png> [--only teal --camx -1.75 --dist 4.4]`.
-
-**Disk:** removed the raw takes and stems of the two rejected cosy moods (about 0.75 GB), the test renders and the downloaded reference videos. Left: `C:/Users/Meow/ai/outputs/cavies-film/music` 0.96 GB (four launch takes, until Meow picks), `output/showcase-2026-12/` 214 MB, worktree `node_modules` about 150 MB. Models: Fable 5.2 directed and built; ACE-Step 1.5 made the beds. Not verified: any sound heard by a person; the film watched at speed.
 
 ---
 
