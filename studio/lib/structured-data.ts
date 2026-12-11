@@ -48,7 +48,7 @@ export function homeStructuredData(projects: Project[]) {
         "@type": "WebPage",
         "@id": `${siteUrl}/#webpage`,
         url: `${siteUrl}/`,
-        name: `${siteName}: website design and frontend engineering`,
+        name: `${siteName}: business systems, games, websites and apps`,
         description: homeDescription,
         isPartOf: { "@id": websiteId },
         about: { "@id": organizationId },

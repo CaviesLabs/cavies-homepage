@@ -5,7 +5,7 @@ export const siteName = "Cavies Studio";
 export const linkedInUrl = "https://www.linkedin.com/company/caviesstudio/";
 export const xUrl = "https://x.com/CaviesStudio";
 export const homeTitle =
-  "Cavies Studio | Website Design & Frontend Engineering";
+  "Cavies Studio | Business systems, games, websites and apps";
 export const homeDescription =
   "Business systems, websites and apps, and playable ads for startups and businesses in Australia and worldwide. Each shaped around your scope and budget.";
 export const absoluteUrl = (path: string) => new URL(path, `${siteUrl}/`).href;
@@ -27,7 +27,7 @@ export function pageMetadata({
     url: "/brand/social-card.png",
     width: 1200,
     height: 630,
-    alt: "Cavies Studio: website design and frontend engineering for businesses",
+    alt: "Cavies Studio: business systems, games, websites and apps",
   },
 }: PageMetadataInput): Metadata {
   const fullTitle = isHome ? title : `${title} | ${siteName}`;

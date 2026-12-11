@@ -22,12 +22,20 @@ const {
   parseScope,
   scopeContactHref,
   scopeHelpOptions,
+  scopeNote,
   scopeSentence,
   scopeService,
   scopeStageOptions,
   scopeTimingOptions,
 } = await import("../lib/project-scope.ts");
 hooks.deregister();
+
+test("the note under the buttons says how each choice is paid", () => {
+  assert.equal(scopeNote("ads"), "Fixed price, quoted in a day.");
+  assert.equal(scopeNote("unsure"), "Scope, fee, and delivery capacity agreed before kickoff.");
+  assert.equal(scopeNote("systems"), "Scope, monthly fee, and delivery capacity agreed before kickoff.");
+  assert.equal(scopeNote("apps"), "Scope, monthly fee, and delivery capacity agreed before kickoff.");
+});
 
 test("the first row offers the three cards and Not sure yet, in order", () => {
   assert.deepEqual(

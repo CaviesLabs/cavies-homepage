@@ -14,7 +14,7 @@ import { pageMetadata } from "@/lib/seo";
 import { workStructuredData } from "@/lib/structured-data";
 import { workEntries, workFilters, workFirstPaintScript, workFirstPaintStyle } from "@/lib/work";
 
-const title = "Work: business systems, websites and apps, and games";
+const title = "Work: systems, websites, apps and games";
 const description =
   "Every Cavies Studio case study: business systems, websites and apps, and original games in development, with past advisory relationships listed separately.";
 

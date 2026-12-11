@@ -95,7 +95,9 @@ export const scopeService = (help: HelpId): EnquiryService => services[help];
 export const scopeNote = (help: HelpId) =>
   help === "ads"
     ? "Fixed price, quoted in a day."
-    : "Scope, monthly fee, and delivery capacity agreed before kickoff.";
+    : help === "unsure"
+      ? "Scope, fee, and delivery capacity agreed before kickoff."
+      : "Scope, monthly fee, and delivery capacity agreed before kickoff.";
 
 export function isCompleteScope(
   selection: ScopeSelection | null,

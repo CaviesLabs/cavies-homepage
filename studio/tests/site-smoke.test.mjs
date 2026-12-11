@@ -247,9 +247,9 @@ await test("scope builder renders its sentence and carries choices to the contac
   assert.ok(home.includes('href="/contact?help=apps"'), "plan card scope");
   const contact = htmlByPath.get("/contact");
   assert.ok(contact.includes('role="radiogroup"'), "service choices");
-  for (const service of ["Business systems", "Websites and apps", "Playable ads", "Not sure yet"]) {
-    assert.ok(contact.includes(service), service);
-  }
+  // inside the services' radio group only: the header prints three of the names on every page
+  const services = [...contact.matchAll(/<input[^>]*name="enquiry-service"[^>]*>[\s\S]*?<\/label>/g)].map((m) => textOf(m[0]));
+  assert.deepEqual(services, ["Business systems", "Websites and apps", "Playable ads", "Not sure yet"], "the services");
   for (const old of ["Business website &amp; support", "Product UI &amp; frontend", "Security audit"]) {
     assert.ok(!contact.includes(old), `${old} is not listed`);
   }
@@ -581,6 +581,13 @@ await test("the case study counts pages, names the showpieces and links the game
   assert.ok(text.includes("Four showpieces"));
   assert.ok(casePage.includes('href="/games/oddly-orderly"'));
   assert.ok(htmlByPath.get("/games").includes('href="/games/oddly-orderly"'), "the games page links the game");
+});
+
+await test("the home page and the work page carry their titles (Meow, 12 Dec 2026)", () => {
+  const titleOf = (path) => htmlByPath.get(path)?.match(/<title>(.*?)<\/title>/)?.[1].replace(/&amp;/g, "&");
+  assert.equal(titleOf("/"), "Cavies Studio | Business systems, games, websites and apps", "home title");
+  assert.equal(titleOf("/work"), "Work: systems, websites, apps and games | Cavies Studio", "work title");
+  assert.ok(!/frontend engineering/i.test(htmlByPath.get("/")), "the old home title, card text and page name are gone");
 });
 
 await test("the department pages: their own title, one h1, the social card, in the sitemap", () => {
