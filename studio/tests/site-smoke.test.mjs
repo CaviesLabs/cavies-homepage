@@ -790,6 +790,21 @@ await test("contact route renders honest email and Telegram fallbacks without Ja
   assert.ok(html.includes("<noscript"));
 });
 
+// Slice 6 of the revamp (12 Dec 2026): beside the form, what it asks, how long it takes and who replies
+// when, then what comes next. The reply time is Meow's 24a: one business day.
+await test("the contact page says what happens after you enquire", () => {
+  const html = htmlByPath.get("/contact");
+  const block = html.match(/<section[^>]*aria-labelledby="after-title"[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.equal(textOf(block.match(/<h2[\s\S]*?<\/h2>/)?.[0] ?? ""), "After you enquire", "the heading");
+  const facts = [...block.matchAll(/<dt>([\s\S]*?)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g)].map((m) => [textOf(m[1]), textOf(m[2])]);
+  assert.deepEqual(facts, [
+    ["The form asks", "Your name and email, what you need help with, and a few lines on what you want to build or improve. Your website, if you want to add it."],
+    ["Time to fill in", "About two minutes."],
+    ["Who replies", "A person replies within one business day."],
+  ], "the three facts");
+  assert.match(textOf(block), /Next: a reply in writing\. A call or a quick demo if you want one\. All free\.$/, "what comes next");
+});
+
 await test("the privacy page says the site counts visits with Cloudflare Web Analytics, and no longer says it has no analytics", () => {
   const html = htmlByPath.get("/privacy");
   assert.ok(html, "/privacy is in the sitemap");
