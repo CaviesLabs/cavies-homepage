@@ -557,10 +557,10 @@ details[open] .faq-plus:after {
 }
 /* a past collaboration has no other facts: its "Proves" row alone, above the link to the organisation */
 .case-sidebar-solo {
-  max-width: 560px;
   padding-top: 56px;
 }
 .case-sidebar-solo > div {
+  max-width: 560px;
   margin-bottom: 0;
 }
 .case-sidebar ul {
