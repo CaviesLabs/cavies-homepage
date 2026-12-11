@@ -1662,9 +1662,9 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     }
   });
 
-  // Slice 4, fault 1: from 1024 px wide up, no picture crosses the title, the facts or the names when the
+  // Slice 4, fault 1 (and pass c, item 3: 820x1180, 1366x768 and 1440x960): from 1024 px wide up, no picture crosses the title, the facts or the names when the
   // lobby's reel is at rest on any of its eight. At 1100 the picture in focus crossed the facts.
-  for (const [width, height] of [[1024, 768], [1024, 1366], [1100, 800], [1100, 900], [1180, 820], [1280, 800], [1280, 1024], [1366, 768], [1440, 900], [1920, 1080], [1902, 1425]]) {
+  for (const [width, height] of [[820, 1180], [1024, 768], [1024, 1366], [1100, 800], [1100, 900], [1180, 820], [1280, 800], [1280, 1024], [1366, 768], [1440, 900], [1440, 960], [1920, 1080], [1902, 1425]]) {
     await t.test(`${width}x${height}: the lobby's reel at rest, nothing crosses its text`, async () => {
       const page = await browser.newPage({ width, height });
       await page.goto(new URL("/", base).href);

@@ -777,8 +777,10 @@
 }
 .reelCard {
   /* the picture in focus sits centred at 48.5%, so its half width must end short of the facts' column on
-     the left (the facts' own width, below): from 1024 to about 1280 px wide that, not 44vw, is the limit */
-  --clear-w: calc(2 * (48.5vw - var(--gut) - min(22vw, 300px) - 24px));
+     the left (the facts' own width, below). That limit is only set from 1000 px wide, and only bites where
+     44vw or 54vw would come within 20 px of the facts (1024 to about 1280 wide, and 1440 x 960); elsewhere
+     the picture keeps its own size */
+  --clear-w: 9999px;
   --box-w: min(44vw, var(--clear-w));
   --box-h: calc(var(--stage-h) * 0.6);
   position: absolute;
@@ -795,6 +797,11 @@
   will-change: transform, opacity;
   backface-visibility: hidden;
   pointer-events: auto;
+}
+@media (min-width: 1000px) {
+  .reelCard {
+    --clear-w: calc(2 * (48.5vw - var(--gut) - min(22vw, 300px) - 20px));
+  }
 }
 @media (min-width: 1000px) and (max-aspect-ratio: 3 / 2) {
   /* a taller window (1902 x 1425): the picture in focus takes more of it, up to the names' column */
