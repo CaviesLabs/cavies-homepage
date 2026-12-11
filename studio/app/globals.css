@@ -908,6 +908,34 @@ details[open] .faq-plus:after {
 .pricing-heading > p {
   max-width: 355px;
 }
+/* Start small: the smaller first step, before the three cards. Its title sits over the first card,
+   its words over the other two. */
+.pricing-start {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: baseline;
+  margin-bottom: 38px;
+}
+.pricing-start h3 {
+  font-size: 25px;
+  font-weight: 550;
+  letter-spacing: -0.05em;
+}
+.pricing-start-body {
+  grid-column: 2 / 4;
+  min-width: 0;
+}
+.pricing-start-body > p {
+  font-size: 16px;
+  line-height: 1.75;
+  max-width: 640px;
+}
+.pricing-start .pricing-start-action {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 20px;
+}
 .pricing-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1056,6 +1084,14 @@ details[open] .faq-plus:after {
   .pricing-grid {
     grid-template-columns: 1fr;
   }
+  .pricing-start {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+  .pricing-start-body {
+    grid-column: auto;
+  }
   .pricing-plan {
     padding: 27px;
   }
@@ -1088,6 +1124,9 @@ details[open] .faq-plus:after {
   }
   .pricing-heading {
     margin-bottom: 27px;
+  }
+  .pricing-start-body > p {
+    font-size: 15px;
   }
   .pricing-grid {
     gap: 20px;

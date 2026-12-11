@@ -82,6 +82,22 @@ export function Pricing() {
           </h2>
         </div>
       </div>
+      {/* A smaller first step, before the three cards (Meow's 25a with 27a, 12 Dec 2026): a free reply in
+          writing through the enquiry form as it is, and a call or a quick demo if the visitor asks. */}
+      <div className="pricing-start">
+        <h3>Start small.</h3>
+        <div className="pricing-start-body">
+          <p>
+            Send what you have. A person reads it and replies in writing with
+            what we would build first, and why. Rather talk? Ask for a call or a
+            quick demo. All of it is free, and the reply is yours to keep.
+          </p>
+          <Link href="/contact" className="plan-action pricing-start-action">
+            Send what you have
+            <ArrowUpRight size={18} />
+          </Link>
+        </div>
+      </div>
       <div className="pricing-grid">
         {plans.map((plan) => (
           <article

@@ -32,7 +32,10 @@ export default function ContactPage() {
           </h1>
           <p>
             Business systems, a website or app, or a playable ad for your game.
-            Share a little context so we can discuss a useful next step.
+          </p>
+          <p className={styles.promise}>
+            Start small. Send what you have, and a person replies in writing
+            with what we would build first, and why. All free.
           </p>
         </header>
         <div className={styles.layout}>

@@ -805,6 +805,29 @@ await test("the contact page says what happens after you enquire", () => {
   assert.match(textOf(block), /Next: a reply in writing\. A call or a quick demo if you want one\. All free\.$/, "what comes next");
 });
 
+// Slice 7 of the revamp (12 Dec 2026): a smaller first step opens Work with us, before the three cards,
+// and the same promise sits in one line at the top of /contact (Meow's 25a with 27a).
+await test("Work with us opens with a smaller first step, and /contact says it at the top", () => {
+  const home = htmlByPath.get("/");
+  const pricing = home.match(/<section[^>]*id="pricing"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const start = pricing.match(/<div class="pricing-start">([\s\S]*?)<div class="pricing-grid">/)?.[1] ?? "";
+  assert.ok(start, "the block comes before the three cards");
+  assert.equal(textOf(start.match(/<h3[\s\S]*?<\/h3>/)?.[0] ?? ""), "Start small.", "its title");
+  assert.equal(
+    textOf(start.match(/<p[\s\S]*?<\/p>/)?.[0] ?? ""),
+    "Send what you have. A person reads it and replies in writing with what we would build first, and why. Rather talk? Ask for a call or a quick demo. All of it is free, and the reply is yours to keep.",
+    "its words",
+  );
+  assert.match(start, /href="\/contact"[^>]*>Send what you have/, "one link, to the enquiry form");
+  assert.doesNotMatch(textOf(start), /\$|\d|audit|consultation|book/i, "no price, number, audit, consultation or booking");
+  const contact = htmlByPath.get("/contact");
+  const heading = contact.match(/<main[\s\S]*?<\/header>/)?.[0] ?? "";
+  assert.ok(
+    textOf(heading).endsWith("Start small. Send what you have, and a person replies in writing with what we would build first, and why. All free."),
+    "the promise at the top of /contact",
+  );
+});
+
 await test("the privacy page says the site counts visits with Cloudflare Web Analytics, and no longer says it has no analytics", () => {
   const html = htmlByPath.get("/privacy");
   assert.ok(html, "/privacy is in the sitemap");
