@@ -12,7 +12,7 @@ import { contactHref } from "@/lib/contact";
 import { allProjects } from "@/lib/projects";
 import { pageMetadata } from "@/lib/seo";
 import { workStructuredData } from "@/lib/structured-data";
-import { workEntries, workFilters } from "@/lib/work";
+import { workEntries, workFilters, workFirstPaintScript, workFirstPaintStyle } from "@/lib/work";
 
 const title = "Work: websites, product interfaces, and games";
 const description =
@@ -23,6 +23,9 @@ export const metadata = pageMetadata({ title, description, path: "/work" });
 export default function WorkPage() {
   return (
     <div className={styles.page}>
+      {/* the department in the address, and a reel about to go live, before the first paint (lib/work.ts) */}
+      <script dangerouslySetInnerHTML={{ __html: workFirstPaintScript }} />
+      <style dangerouslySetInnerHTML={{ __html: workFirstPaintStyle }} />
       <StructuredData data={workStructuredData(allProjects, description)} />
       <Navigation />
       <main id="main">

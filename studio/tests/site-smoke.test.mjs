@@ -1338,6 +1338,48 @@ const workClearJs = `(() => {
   return out;
 })()`;
 
+// Open items B, item 1: a /work page whose scripts are held back until its first paint is on screen. Its
+// layout shifts from the start are kept in window.__shift; release() lets the scripts run. window.__from is
+// when the first paint was on screen with its fonts: the site's fonts swap in at the first frames on a wide
+// window (a shift of about 0.33 at 1440x900 before any script, the same with or without this change; see
+// the report of open items B), and that is not this check's.
+const heldWorkPage = async (browser, width, height, path, options = {}) => {
+  const page = await browser.newPage({ width, height, ...options });
+  // a first visit: nothing in the browser's cache
+  await page.send("Network.setCacheDisabled", { cacheDisabled: true });
+  const errors = [];
+  page.on("Runtime.exceptionThrown", (e) => errors.push(e.exceptionDetails?.exception?.description ?? e.exceptionDetails?.text));
+  await page.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `window.__shift = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__shift.push({ value: e.value, at: Math.round(e.startTime), from: e.sources.map((s) => s.node ? (s.node.id || s.node.nodeName) : "?") }); }).observe({ type: "layout-shift", buffered: true });`,
+  });
+  const held = [];
+  page.on("Fetch.requestPaused", (e) => held.push(e.requestId));
+  await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Script" }] });
+  page.send("Page.navigate", { url: new URL(path, base).href });
+  // the first paint is on screen, and the page's own scripts have not run
+  await page.waitFor(`document.readyState !== "loading" && performance.getEntriesByType("paint").some((e) => e.name === "first-contentful-paint") && !document.querySelector("#list[data-ready]")`);
+  await page.waitFor(`document.fonts.status === "loaded"`);
+  await page.evaluate(twoFramesJs);
+  await page.evaluate(`window.__from = performance.now(); true`);
+  assert.ok(held.length > 0, "the page's scripts are held back");
+  assert.ok(!(await page.evaluate(`!!document.querySelector("#list[data-ready]")`)), "the page's scripts have not run");
+  const release = async () => {
+    await page.send("Fetch.disable");
+    for (const requestId of held) await page.send("Fetch.continueRequest", { requestId }).catch(() => {});
+  };
+  return { page, release, errors };
+};
+// What a /work page shows before its scripts: the rows on show, and the chips drawn as the chosen one
+// (ink on paper turned round: the chip in use is filled with the ink, #39292d).
+const workFirstPaintJs = `(() => {
+  const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  return {
+    // in the order they are drawn, top to bottom
+    rows: [...document.querySelectorAll("#list [data-work-row]")].filter(shown).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((r) => r.querySelector("a").getAttribute("href")),
+    chosen: [...document.querySelectorAll("main button")].filter(shown).filter((b) => getComputedStyle(b).backgroundColor === "rgb(57, 41, 45)").map((b) => b.textContent.trim()),
+  };
+})()`;
+
 await test("/work in a browser: the filters, the address, the pinned scroll, no JavaScript, reduced motion, keyboard, weight", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
@@ -1355,6 +1397,75 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       assert.equal(state.current, hrefs[0], "the reel rests on the filter's first entry");
       await page.close();
     });
+  }
+
+  // Open items B, item 1 (PR #71's review): /work?department=... paints its own department first. The page's
+  // scripts are held back until the first paint is on screen, as on a slow line. That paint shows the
+  // department's rows only, and its chip as the one chosen. Then the scripts run: the page's layout shifts
+  // score under 0.02 from load to rest. An unknown value paints All, and no error is thrown.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    for (const { query, chip, hrefs } of [workFilters[2], workFilters[1], workFilters[3], workFilters[0], { query: "nope", chip: "All", hrefs: workAll }]) {
+      await t.test(`${width}x${height}: /work${query ? `?department=${query}` : ""} paints ${chip} first, and its layout shifts score under 0.02`, async () => {
+        const { page, release, errors } = await heldWorkPage(browser, width, height, `/work${query ? `?department=${query}` : ""}`);
+        const first = await page.evaluate(workFirstPaintJs);
+        assert.deepEqual(first.rows, hrefs, "the first paint shows the department's rows, no others");
+        assert.deepEqual(first.chosen, [chip], "the first paint shows its chip as the one chosen");
+        await release();
+        await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+        await page.evaluate(settleJs);
+        const state = await page.evaluate(workStateJs);
+        assert.deepEqual(state.list, hrefs, "after the scripts, the list agrees");
+        assert.deepEqual(state.reel, hrefs, "after the scripts, the reel agrees");
+        assert.deepEqual(state.pressed, [chip], "after the scripts, the chips agree");
+        const all = await page.evaluate(`window.__shift.reduce((n, e) => n + e.value, 0)`);
+        const shift = await page.evaluate(`window.__shift.filter((e) => e.at >= window.__from).reduce((n, e) => n + e.value, 0)`);
+        t.diagnostic(`/work?department=${query} at ${width}x${height}: layout shift ${shift.toFixed(4)} from the first paint with its fonts, ${all.toFixed(4)} from load`);
+        assert.ok(shift < 0.02, `the layout shift score is ${shift.toFixed(4)}: ${JSON.stringify(await page.evaluate("window.__shift"))}`);
+        assert.deepEqual(errors, [], "no page error");
+        await page.close();
+      });
+    }
+    // and back: from an entry's page, the page returns to the place it was left, in the list and in the reel
+    for (const where of ["the list", "the reel"]) {
+      await t.test(`${width}x${height}: /work?department=games, to an entry from ${where} and back, returns to its place`, async () => {
+        const page = await browser.newPage({ width, height });
+        await page.goto(new URL("/work?department=games", base).href);
+        await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+        let href;
+        if (where === "the list") {
+          href = workGames[2];
+          await page.evaluate(`(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector('#list a[href="${href}"]').scrollIntoView({ block: "center" }); document.documentElement.style.scrollBehavior = ""; return true; })()`);
+          await page.evaluate(settleJs);
+        } else {
+          href = workGames[2];
+          await page.evaluate(`(() => {
+            const s = document.getElementById("work");
+            const stage = s.firstElementChild;
+            const step = (s.offsetHeight - stage.offsetHeight) / Math.max(1, document.querySelectorAll("#work [data-reel-item]").length - 1);
+            document.documentElement.style.scrollBehavior = "auto";
+            scrollTo(0, Math.round(s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + 2 * step));
+            return true;
+          })()`);
+          await page.waitFor(workRestsOnJs(2));
+        }
+        const left = await page.evaluate("scrollY");
+        const at = await page.evaluate(`(() => {
+          const el = ${where === "the list" ? `document.querySelector('#list a[href="${href}"] [class*=name]')` : `document.querySelector("#work [data-reel-card][data-focus]")`};
+          const r = el.getBoundingClientRect();
+          return [r.left + Math.min(40, r.width / 2), r.top + r.height / 2];
+        })()`);
+        await page.click(...at);
+        await page.waitFor(`location.pathname === ${JSON.stringify(href)} && document.readyState === "complete"`);
+        await page.evaluate("history.back()");
+        await page.waitFor(`location.pathname === "/work" && ${workReadyJs}`);
+        await page.evaluate(settleJs);
+        const back = await page.evaluate(`({ y: scrollY, search: location.search, current: document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") ?? null })`);
+        assert.equal(back.search, "?department=games", "the address keeps the department");
+        assert.ok(Math.abs(back.y - left) <= 2, `left at ${left}, back at ${back.y}`);
+        if (where === "the reel") assert.equal(back.current, href, "the reel is on the entry it was left on");
+        await page.close();
+      });
+    }
   }
 
   await t.test("a chip press filters, changes the total, keeps one history entry, and is announced", async () => {

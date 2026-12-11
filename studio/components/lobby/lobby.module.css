@@ -736,21 +736,25 @@
     overflow: clip;
   }
   /* /work holds no plain list in its reel: until the script makes it live, its band is only as tall as its
-     title and chips, and the page's own list follows close under it (slice 4, PR #71's review). */
-  .reel[data-filters]:not([data-live]) {
+     title and chips, and the page's own list follows close under it (slice 4, PR #71's review). Not while
+     the page's first-paint mark says the reel is about to go live (lib/work.ts, open items B): then the band
+     has its live height and shape from the first paint, and nothing moves when it goes live. */
+  :global(html:not([data-reel="pending"])) .reel[data-filters]:not([data-live]) {
     height: auto;
     padding: clamp(32px, 6svh, 80px) var(--gut) 0;
     margin-block: 0;
     overflow: visible;
   }
 }
-.reel[data-live] {
+.reel[data-live],
+:global(html[data-reel="pending"]) .reel[data-filters] {
   height: calc(var(--stage-h) + (var(--count) - 1) * var(--step));
   padding: 0;
   margin-block: clamp(32px, 6svh, 80px);
   overflow: visible;
 }
-.reel[data-live] .reelStage {
+.reel[data-live] .reelStage,
+:global(html[data-reel="pending"]) .reel[data-filters] .reelStage {
   position: sticky;
   top: var(--hd);
   height: var(--stage-h);
@@ -759,7 +763,8 @@
   perspective-origin: 50% 40%;
 }
 /* the title sits at the top left, so the cards' lane down the middle stays clear of it */
-.reel[data-live] .reelTop {
+.reel[data-live] .reelTop,
+:global(html[data-reel="pending"]) .reel[data-filters] .reelTop {
   position: absolute;
   left: var(--gut);
   top: clamp(16px, 3svh, 36px);
@@ -1184,7 +1189,8 @@
     left: 50%;
     top: calc(var(--pic-top) + min(var(--box-w), var(--box-h) * var(--ar)) / var(--ar) / 2);
   }
-  .reel[data-live] .reelTop {
+  .reel[data-live] .reelTop,
+  :global(html[data-reel="pending"]) .reel[data-filters] .reelTop {
     right: var(--gut);
     top: 12px;
     gap: 10px;

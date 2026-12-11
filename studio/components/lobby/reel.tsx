@@ -20,11 +20,12 @@
 // without JavaScript or with reduced motion gets. With motion allowed the same list becomes the moving
 // list of names, and the cards and the counter are drawn beside it. Only transforms and opacity change in
 // the frame loop. Only the pictures near focus are fetched.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { ReelProject } from "@/lib/lobby";
+import { motionAllowed, onMotionChange, onServer } from "@/lib/motion";
 import { pictureAt, srcSetOf } from "@/lib/pictures";
 import styles from "./lobby.module.css";
 
@@ -102,7 +103,9 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
   const n = projects.length;
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [live, setLive] = useState(false);
+  // motion allowed: the hydrating render is the plain list, as the HTML has it; a page reached by a link
+  // inside the site is live from its first render (lib/motion.ts)
+  const live = useSyncExternalStore(onMotionChange, motionAllowed, onServer);
   const [current, setCurrent] = useState(0);
   const jumpRef = useRef<(i: number) => void>(() => {});
   // the entries the frame loop last drew: when a chip swaps them, the reel goes back to its first entry
@@ -150,13 +153,11 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
     else if (on.offsetLeft < row.scrollLeft + 8) row.scrollLeft = Math.max(0, on.offsetLeft - 8);
   }, [filter]);
 
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const set = () => setLive(!motion.matches);
-    set();
-    motion.addEventListener("change", set);
-    return () => motion.removeEventListener("change", set);
-  }, []);
+  // /work: the page's first-paint mark that the reel is about to go live (lib/work.ts) goes in the commit
+  // that makes it live
+  useLayoutEffect(() => {
+    if (live && hasFilters) document.documentElement.removeAttribute("data-reel");
+  }, [live, hasFilters]);
 
   useEffect(() => {
     if (!live) return;
@@ -373,8 +374,9 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
     // a chip was pressed: the section is now its new length. A visitor inside it, or left past the end of a
     // shorter one, is put on its first entry, pinned; one above it stays where they are.
     if (swapped && section.getBoundingClientRect().top < pinTop - 0.5) jumpRef.current(0);
-    // /work: until it is live the band is only as tall as its title and chips (lobby.module.css), so going
-    // live pushes what is below it down. An address to a part below it (/work#collaborations) is brought back
+    // /work: where the page's first-paint mark was dropped (its scripts failed or were slow, lib/work.ts), the
+    // band was only as tall as its title and chips (lobby.module.css), so going live pushes what is below it
+    // down. An address to a part below it (/work#collaborations) is brought back
     // into view, once, unless the visitor has moved the page since it loaded: where the browser had already
     // landed on it, now; otherwise once the browser's own landing has ended (it comes after, and to the old place).
     let stopWatch = () => {};
@@ -457,7 +459,7 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
           {filters && (
             <div ref={chipsRef} className={styles.filters} role="group" aria-label="Filter by department">
               {filters.map((f) => (
-                <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => onFilter?.(f.id)}>
+                <button key={f.id} type="button" data-filter={f.id} aria-pressed={f.id === filter} onClick={() => onFilter?.(f.id)}>
                   {f.label}
                 </button>
               ))}
