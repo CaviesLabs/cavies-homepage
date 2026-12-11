@@ -1366,7 +1366,9 @@ const workClearJs = `(() => {
 // when the first paint was on screen with its fonts: the site's fonts swap in at the first frames on a wide
 // window (a shift of about 0.33 at 1440x900 before any script, the same with or without this change; see
 // the report of open items B), and that is not this check's.
-const heldWorkPage = async (browser, width, height, path, options = {}) => {
+// With `clock`, the page's own timers are kept in window.__timers, and window.__advance(ms) runs the ones due
+// within ms as if that time had passed (the test moves the page's clock, it does not wait).
+const heldWorkPage = async (browser, width, height, path, options = {}, clock = false) => {
   const page = await browser.newPage({ width, height, ...options });
   // a first visit: nothing in the browser's cache
   await page.send("Network.setCacheDisabled", { cacheDisabled: true });
@@ -1375,6 +1377,12 @@ const heldWorkPage = async (browser, width, height, path, options = {}) => {
   await page.send("Page.addScriptToEvaluateOnNewDocument", {
     source: `window.__shift = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__shift.push({ value: e.value, at: Math.round(e.startTime), from: e.sources.map((s) => s.node ? (s.node.id || s.node.nodeName) : "?") }); }).observe({ type: "layout-shift", buffered: true });`,
   });
+  if (clock)
+    await page.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `(() => { const real = window.setTimeout; const kept = new Map(); let n = 0; window.__timers = kept;
+        window.setTimeout = function (fn, ms, ...args) { const id = real.call(window, (...a) => { kept.delete(id); if (typeof fn === "function") fn(...a); }, ms, ...args); kept.set(id, { fn, ms: +ms || 0, args }); return id; };
+        window.__advance = (ms) => { for (const [id, t] of [...kept]) if (t.ms <= ms) { clearTimeout(id); kept.delete(id); if (typeof t.fn === "function") t.fn(...t.args); } return true; }; })();`,
+    });
   const held = [];
   page.on("Fetch.requestPaused", (e) => held.push(e.requestId));
   await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Script" }] });
@@ -1520,6 +1528,34 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
       });
     }
   }
+
+  // Open items B, pass 2: the fallback when the scripts are slow. The mark that gives the band the live reel's
+  // height is dropped 8 seconds after the inline script ran, whether or not the page has loaded: with the
+  // scripts held back and not failed, the band is short by then and the list is within a screen of the top.
+  // Then the scripts run, and the reel, the chips and the list agree.
+  await t.test("1440x900: /work?department=games, scripts slow, not failed: after 8 seconds the band is short and the first row near the top", async () => {
+    const { page, release, errors } = await heldWorkPage(browser, 1440, 900, "/work?department=games", {}, true);
+    const before = await page.evaluate(`({ reel: document.documentElement.getAttribute("data-reel"), band: document.getElementById("work").offsetHeight })`);
+    assert.equal(before.reel, "pending", "the first paint holds the band at the live reel's height");
+    assert.ok(before.band > 900 * 2, `the held band is tall (${before.band}px)`);
+    await page.evaluate(`window.__advance(8000)`);
+    const after = await page.evaluate(`(() => {
+      const row = [...document.querySelectorAll("#list [data-work-row]")].find((r) => r.getClientRects().length);
+      return { reel: document.documentElement.getAttribute("data-reel"), band: document.getElementById("work").offsetHeight, row: row.getBoundingClientRect().top + scrollY };
+    })()`);
+    assert.equal(after.reel, null, "the mark is gone");
+    assert.ok(after.band < 900, `the band is short (${after.band}px)`);
+    assert.ok(after.row <= 900 * 2, `the department's first row is within a screen of the first (${Math.round(after.row)}px down)`);
+    await release();
+    await page.waitFor(`document.readyState === "complete" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+    await page.evaluate(settleJs);
+    const state = await page.evaluate(workStateJs);
+    assert.deepEqual(state.list, workGames, "after the scripts, the list agrees");
+    assert.deepEqual(state.reel, workGames, "after the scripts, the reel agrees");
+    assert.deepEqual(state.pressed, [workFilters[2].chip], "after the scripts, the chips agree");
+    assert.deepEqual(errors, [], "no page error");
+    await page.close();
+  });
 
   // Open items B, item 2: a screen reader meets each entry once, as a link with its name, under All and each
   // department, with motion on and with reduced motion; the Tab key reaches each entry once.

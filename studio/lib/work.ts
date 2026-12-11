@@ -79,11 +79,12 @@ export const workDepartmentHref = (id: DepartmentId) => `/work?department=${depa
 // department's length. lobby.module.css follows the second: the band takes the stage's
 // full height and shape from the first paint, so nothing moves when the reel goes live. The app takes both
 // marks away once it has drawn the same (components/work/work-view.tsx, components/lobby/reel.tsx). If the
-// app's scripts fail (a script that does not load, or no live reel four seconds after the page has
-// loaded), the second mark goes, and the band is only as tall as its title and chips.
+// app's scripts fail (a script that does not load), or are slow (no live reel eight seconds after this
+// script ran, whether or not the page has loaded), the second mark goes, and the band is only as tall as its
+// title and chips.
 const departmentFilters = workFilters.filter((f) => f.id !== "all");
 
-export const workFirstPaintScript = `(function(){try{var d=document.documentElement,q=new URLSearchParams(location.search).get("department");if(${JSON.stringify(departmentFilters.map((f) => f.id))}.indexOf(q)>=0)d.setAttribute("data-department",q);if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;d.setAttribute("data-reel","pending");var drop=function(){if(!document.querySelector("#work[data-live]"))d.removeAttribute("data-reel")};addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT")drop()},true);addEventListener("load",function(){setTimeout(drop,4000)})}catch(e){}})()`;
+export const workFirstPaintScript = `(function(){try{var d=document.documentElement,q=new URLSearchParams(location.search).get("department");if(${JSON.stringify(departmentFilters.map((f) => f.id))}.indexOf(q)>=0)d.setAttribute("data-department",q);if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;d.setAttribute("data-reel","pending");var drop=function(){if(!document.querySelector("#work[data-live]"))d.removeAttribute("data-reel")};addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT")drop()},true);setTimeout(drop,8000)}catch(e){}})()`;
 
 export const workFirstPaintStyle = [
   ...departmentFilters.map((f) => {
