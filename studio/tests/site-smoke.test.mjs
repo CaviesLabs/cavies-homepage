@@ -70,6 +70,10 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   for (const path of gamePages) {
     assert.ok(urls.includes(`${canonicalOrigin}${path}`), `${path} in sitemap`);
   }
+  // the workflow films' list and their five pages (slice 4: Meow's 4a, the films are indexable)
+  for (const path of ["/workflow", "/workflow/office", "/workflow/fire", "/workflow/fire-services", "/workflow/architectural", "/workflow/access"]) {
+    assert.ok(urls.includes(`${canonicalOrigin}${path}`), `${path} in sitemap`);
+  }
   assert.equal(urls.filter((url) => url.includes("/work/")).length, 26);
   for (const slug of removedProjects) {
     assert.ok(
@@ -521,6 +525,8 @@ await test("the department pages: their own title, one h1, the social card, in t
     const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
     assert.deepEqual(h1s, [name], `${path}: one h1, the department's name`);
     assert.match(html, /<meta property="og:image" content="https:\/\/cavies\.studio\/brand\/social-card\.png"/, `${path} has the social card`);
+    const cardAlt = html.match(/<meta property="og:image:alt" content="([^"]*)"/)?.[1];
+    assert.ok(cardAlt && !/\u2014/.test(cardAlt), `${path}: the social card's alt text has no em-dash (${cardAlt})`);
     // the page's own words: the main element (the script payload carries the social card's alt text)
     const text = textOf(html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "");
     assert.ok(text.includes("Department"), `${path} says Department`);
@@ -580,6 +586,38 @@ await test("the department pages show their work, and every work link resolves",
     assert.match(systems, new RegExp(`href="/in-action"[^>]*>[\\s\\S]{0,400}?${field}`), `the ${field} row leads into In action`);
   assert.ok(!/Beigman/.test(systems), "no client on the business systems page");
   assert.ok(textOf(systems).includes("Sample data"), "the window's sample data is labelled");
+});
+
+// The films' row on /business-systems (slice 4, docs/PLAN.md "The seat's calls for slice 4"): between "How a
+// job runs." and "Selected work.", five cards in the order of lib/workflow-demo.ts, each to its film's page,
+// one link to the list, the made-up data said once, posters only and lazily. The lobby's line leads to it.
+const filmSlugs = ["office", "fire", "fire-services", "architectural", "access"];
+await test("/business-systems has the films' row: five cards in order, each linked, the note once, no film", () => {
+  const systems = htmlByPath.get("/business-systems");
+  const main = systems.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+  const ids = [...main.matchAll(/<section[^>]*id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id) => ["how", "films", "work"].includes(id)), ["how", "films", "work"], "the row sits between how a job runs and the work");
+  const row = main.match(/<section[^>]*id="films"[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.equal(textOf(row.match(/<h2[\s\S]*?<\/h2>/)?.[0] ?? ""), "Watch a whole job.", "its heading");
+  const cards = row.match(/<li[\s\S]*?<\/li>/g) ?? [];
+  assert.equal(cards.length, 5, "five cards");
+  cards.forEach((card, k) => {
+    const slug = filmSlugs[k];
+    assert.ok(card.includes(`href="/workflow/${slug}"`), `card ${k + 1} links /workflow/${slug}`);
+    const img = card.match(/<img[^>]*>/)?.[0] ?? "";
+    assert.ok(img.includes(`workflow-demo-${slug}-poster`), `card ${k + 1} shows its poster`);
+    assert.match(img, /loading="lazy"/, `card ${k + 1}'s poster is lazy`);
+    assert.ok(attribute(img, "width") === "1920" && attribute(img, "height") === "1080", `card ${k + 1}'s poster keeps its shape`);
+    assert.equal((card.match(/<h3[\s>]/g) ?? []).length, 1, `card ${k + 1} has its title`);
+  });
+  assert.ok(row.includes('href="/workflow"'), "one link to all the films");
+  const note = "Screen recordings of real tools, on sample data, with made-up names and values.";
+  assert.equal(textOf(row).split(note).length - 1, 1, "the made-up data is said once in the row");
+  assert.ok(!/\.mp4/.test(systems), "no film on the page");
+  assert.ok(!/<video/.test(systems), "no video on the page");
+  assert.ok(!/—/.test(textOf(row)), "no em-dash");
+  const lobby = htmlByPath.get("/");
+  assert.match(lobby, /href="\/business-systems#films"[^>]*>(?:(?!<\/a>)[\s\S])*Five films of a whole job/, "the lobby's line leads to the row");
 });
 
 await test("the department pages read without JavaScript: the live parts are stills and presses in the HTML", () => {
@@ -1068,6 +1106,59 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       await page.close();
     });
   }
+
+  // The films' row: the bar is the work grid after Meow's "better alignment" (slice 2c). Each row of cards
+  // fills the width, no card is alone on a row unless it is the whole width, and the cards beside each other
+  // have their parts (poster, label, title, line, link) on one line. Five across on a wide screen.
+  const filmRowJs = `(() => {
+    const list = document.querySelector("#films ul");
+    const box = list.getBoundingClientRect();
+    const cards = [...list.children].map((li) => {
+      const at = (sel) => li.querySelector(sel).getBoundingClientRect();
+      const pic = at("img"), r = li.getBoundingClientRect();
+      return { left: r.left, right: r.right, width: r.width, top: Math.round(pic.top + scrollY), parts: [pic.top, at("[data-film-label]").top, at("h3").top, at("[data-film-line]").top, at("[data-film-link]").top], whole: pic.width > 0 && li.querySelector("img").complete };
+    });
+    const rows = [];
+    for (const c of cards) {
+      const row = rows.find((r) => Math.abs(r[0].top - c.top) < 2);
+      if (row) row.push(c); else rows.push([c]);
+    }
+    const problems = [];
+    rows.forEach((row, k) => {
+      if (Math.abs(row[0].left - box.left) > 1.5 || Math.abs(row[row.length - 1].right - box.right) > 1.5) problems.push("row " + (k + 1) + " does not fill the width");
+      if (row.length === 1 && rows.length > 1 && Math.abs(row[0].width - box.width) > 1.5) problems.push("row " + (k + 1) + " is one card alone");
+      if (row.length > 1) for (let p = 1; p < 5; p++) {
+        const tops = row.map((c) => c.parts[p]);
+        if (Math.max(...tops) - Math.min(...tops) > 1.5) problems.push("row " + (k + 1) + ": part " + (p + 1) + " is not on one line (" + tops.map(Math.round).join(", ") + ")");
+      }
+    });
+    if (document.documentElement.scrollWidth > innerWidth + 1) problems.push("the page scrolls sideways");
+    return { perRow: rows.map((r) => r.length), problems };
+  })()`;
+  for (const [width, height, perRow] of [[1440, 900, [5]], [1920, 1080, [5]], [1100, 800, [1, 2, 2]], [820, 900, [1, 2, 2]], [390, 664, [1, 1, 1, 1, 1]], [360, 600, [1, 1, 1, 1, 1]]]) {
+    await t.test(`/business-systems at ${width}x${height}: the films' row lines up, ${perRow.join(" + ")}`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/business-systems#films", base).href);
+      await page.evaluate(settleJs);
+      const seen = await page.evaluate(filmRowJs);
+      assert.deepEqual(seen, { perRow, problems: [] });
+      assert.deepEqual(await page.evaluate(pageProblemsJs), [], "nothing cut off or off the side");
+      assert.deepEqual(await page.evaluate(coveredJs("#films h2, #films h3, #films p, #films a")), []);
+      // posters only, never a film, even with the row in view
+      const names = (await page.evaluate(bytesJs)).names;
+      assert.ok(!names.some((n) => /\\.mp4/.test(n)), "no film fetched");
+      assert.ok(names.some((n) => n.includes("workflow-demo-office-poster")), "the posters load once seen");
+      await page.close();
+    });
+  }
+  await t.test("/business-systems: the films' posters wait until the row is near", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/business-systems", base).href);
+    await new Promise((r) => setTimeout(r, 2500));
+    const names = (await page.evaluate(bytesJs)).names;
+    assert.ok(!names.some((n) => n.includes("-poster")), "no poster fetched on the first screen");
+    await page.close();
+  });
 
 });
 
@@ -2225,8 +2316,8 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
 });
 
 // The workflow films (lib/workflow-demo.ts): each film's page at /workflow/<slug>, and /workflow, the list
-// that links to them. All are noindex and out of the sitemap; /work links each film; each gives its own
-// address as canonical. Each film page plays its own film on request and no other, and links back to the
+// that links to them. All are indexable (noindex only on a noindex build) and in the sitemap since slice 4;
+// /work and /business-systems link each film; each gives its own address as canonical. Each film page plays its own film on request and no other, and links back to the
 // list. Films are named here by hand, in the list's order; `/workflow` must link to these and no others.
 // No page names a product; `banned` holds the words each field's page must never use.
 const workflowProducts = /\b(Excel|Word|Outlook|Claude|GPT|Gemini|DeepSeek|PDF|Acrobat|Bluebeam|AutoCAD|Revit)\b|\u2014/;
@@ -2249,11 +2340,11 @@ const workflowSitemap = async () => {
   return response.text();
 };
 for (const { path, banned, film, poster, social } of workflowFilms) {
-  await test(`${path} is noindex, out of the sitemap, and plays its own film on request`, async () => {
+  await test(`${path} is indexable, in the sitemap, and plays its own film on request`, async () => {
     const response = await request(path);
     assert.equal(response.status, 200);
     const html = await response.text();
-    assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
+    assert.equal(/<meta name="robots" content="[^"]*noindex/.test(html), expectNoindex, "indexable, except on a noindex build");
     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
     const videos = html.match(/<video[^>]*>/g) ?? [];
     assert.equal(videos.length, 1, "one video");
@@ -2280,15 +2371,15 @@ for (const { path, banned, film, poster, social } of workflowFilms) {
     assert.equal(ogImage, `${canonicalOrigin}${social}`);
     const twitterImage = html.match(/<meta name="twitter:image" content="([^"]*)"/)?.[1];
     assert.equal(twitterImage, `${canonicalOrigin}${social}`);
-    assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
+    assert.ok((await workflowSitemap()).includes(`<loc>${canonicalOrigin}${path}</loc>`), "in the sitemap");
   });
 }
 
-await test("/workflow lists the films, links to each page, plays nothing, and is noindex", async () => {
+await test("/workflow lists the films, links to each page, plays nothing, and is indexable", async () => {
   const response = await request("/workflow");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /<meta name="robots" content="noindex[^"]*"/);
+  assert.equal(/<meta name="robots" content="[^"]*noindex/.test(html), expectNoindex, "indexable, except on a noindex build");
   assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, "one H1");
   assert.ok(!/<video/i.test(html), "no video");
   assert.ok(!/\.mp4/.test(html), "no film");
@@ -2321,10 +2412,10 @@ await test("/workflow lists the films, links to each page, plays nothing, and is
       await image.arrayBuffer();
     }
   }
-  assert.ok(!(await workflowSitemap()).includes("/workflow"), "not in the sitemap");
+  assert.ok((await workflowSitemap()).includes(`<loc>${canonicalOrigin}/workflow</loc>`), "in the sitemap");
 });
 
-await test("the workflow film files are served, and the home page links to none of the addresses", async () => {
+await test("the workflow film files are served, and the home page links to their row, not to a film", async () => {
   for (const { film, poster, social } of workflowFilms) {
     const head = await request(film, { method: "HEAD" });
     assert.equal(head.status, 200, film);
@@ -2338,7 +2429,8 @@ await test("the workflow film files are served, and the home page links to none 
     }
   }
   const home = await (await request("/")).text();
-  assert.ok(!/href="[^"]*\/workflow/.test(home), "home page links to none");
+  assert.ok(!/href="[^"]*\/workflow/.test(home), "the lobby links no film page");
+  assert.ok(home.includes('href="/business-systems#films"'), "the lobby links the films' row");
 });
 
 await test("missing routes are real noindex 404s", async () => {
