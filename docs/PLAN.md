@@ -142,8 +142,9 @@ smoke checked.
   the department pages by Wed 23 Dec; the rest by Fri 8 Jan 2027.
 - **The one number** (his 5a): enquiries through the site's form in the 30 days after the lobby
   ships, against the 30 days before. The count before is one search of his mailbox, his to give.
-  Search Console's clicks are read beside it. No tracking is added. The counts are small, so the
-  number is a floor, not a proof.
+  Search Console's clicks are read beside it. No tracking was added with the plan; on 11 Dec
+  he picked cookieless visit counts (Cloudflare Web Analytics, his 13a), read beside the number
+  from then on. The counts are small, so the number is a floor, not a proof.
 - **Stop rule:**
   - The target is not accepted in three rounds: the work stops and he gets the three sheets, why
     each failed and the choices.
@@ -163,7 +164,7 @@ content passes and sheets, Haiku 5.5 for checks. It moves this plan to cavies-ho
 
 ## Not in this plan
 
-New scenes or fields for the stage, new films, new case studies, on-site analytics, any change to prices or to how the enquiry form works.
+New scenes or fields for the stage, new films, new case studies, on-site analytics beyond the cookieless visit counts of his 13a (11 Dec), any change to prices or to how the enquiry form works.
 
 ## Not verified
 
@@ -320,3 +321,14 @@ His to overrule before the pages ship.
   the department pages' work grid (his words on alignment, 11 Dec).
 - **Not built:** links from the department pages into a filtered `/work`. Offered to him after
   the slice.
+
+Slice 4 went live on 11 Dec as production version `baaf8c01` (PR #72, main at `951a035`). One
+more call of the seat in it: the fire film is titled "One fire engineering job, start to
+finish", as the other four name their field. The four slices of this plan are live.
+
+The open items went live on 11 Dec as production version `ac530a21` (PRs #73 and #74, main at
+`bb9a1f2`). The seat's calls in them: the three links' words ("All work in Business systems",
+"All work in Games", "All work in Websites and apps"), colons and a bar where the em-dashes
+were, `20 / 26` for the project number line. His picks of 11 Dec: 13a (visit counts with
+Cloudflare Web Analytics, the privacy page changed first) and 14a (a Search Console property
+for `cavies.xyz`, read only).
