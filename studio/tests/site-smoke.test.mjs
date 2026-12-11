@@ -1295,8 +1295,9 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
           scrollTo(0, s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top) + at * step);
           return true;
         })()`);
-        // the reel's own settled state: the entry in focus is this one, and its picture is the one in focus
-        await page.waitFor(`document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") === ${JSON.stringify(href)} && !!document.querySelector("#work [data-reel-card][data-focus]")?.href?.endsWith(${JSON.stringify(href)})`);
+        // the reel's own settled state: the entry in focus is this one, and its picture sits exactly in focus
+        // (the frame loop writes this transform only when the reel has come to rest on it)
+        await page.waitFor(`document.querySelector("#work [data-reel-item][data-current] a")?.getAttribute("href") === ${JSON.stringify(href)} && document.querySelector("#work [data-reel-card][data-focus]")?.getAttribute("href") === ${JSON.stringify(href)} && document.querySelector("#work [data-reel-card][data-focus]").style.transform === "translate(-50%, -50%)"`);
         const seen = await page.evaluate(`(() => {
           const drawn = [...document.querySelectorAll("#work dl dt, #work dl dd")].filter((el) => {
             const r = el.getBoundingClientRect();
