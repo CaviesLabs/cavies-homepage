@@ -1606,6 +1606,28 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     });
   }
 
+  // Slice 4, pass c, item 2: the re-landing is once, and not for a visitor who has moved the page since it loaded
+  await t.test("/work#collaborations with the scripts held back: a visitor who scrolled to the top stays there", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    const held = [];
+    page.on("Fetch.requestPaused", (e) => held.push(e.requestId));
+    await page.send("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Script" }] });
+    page.send("Page.navigate", { url: new URL("/work#collaborations", base).href });
+    // the browser lands on the heading, and keeps landing on it while the page settles
+    await page.waitFor(`scrollY > 200`);
+    await page.evaluate(`new Promise((resolve) => { let last = -1, same = 0; const tick = () => { if (scrollY === last) same++; else { same = 0; last = scrollY; } if (same >= 6) resolve(scrollY); else setTimeout(tick, 100); }; tick(); })`);
+    assert.ok(held.length > 0, "the page's scripts are held back");
+    // a wheel, as a visitor would: all the way up
+    await page.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 400, y: 400, deltaX: 0, deltaY: -(await page.evaluate("scrollY")) - 500 });
+    await page.waitFor(`scrollY === 0`);
+    await page.send("Fetch.disable");
+    for (const requestId of held) await page.send("Fetch.continueRequest", { requestId }).catch(() => {});
+    await page.waitFor(`document.readyState === "complete" && ${workReadyJs}`);
+    await page.evaluate(settleJs);
+    assert.equal(await page.evaluate("scrollY"), 0, "the page stays where the visitor put it");
+    await page.close();
+  });
+
   // Slice 4, fault 3: before the script runs (scripting on, the script not yet loaded or failed), the reel's
   // band is only as tall as its title and chips, and the plain list follows close under it.
   for (const [width, height] of [[1440, 900], [390, 844]]) {
