@@ -281,6 +281,8 @@ await test("new cases keep live links and honest data labels", () => {
     "/work/skew": ["Educational"],
     "/work/emberline": [
       'href="https://emberline.cavies.studio"',
+      // its public site lists four calculators and a model lab (checked 11 Dec 2026, slice 4, fault 8)
+      "Four calculators with the working shown",
       "Synthetic sample",
       "does not by itself establish compliance",
     ],
