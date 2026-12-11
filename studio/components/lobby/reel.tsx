@@ -83,6 +83,16 @@ type ReelProps = {
   end?: { href: string; label: string };
 };
 
+// The address's hash as an id. A hash that does not decode (/work#100%) is not an address to a part of the
+// page: it gives "", and nothing is done for it.
+function hashId() {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return "";
+  }
+}
+
 export function Reel({ projects, filters, filter, onFilter, status, end }: ReelProps) {
   const n = projects.length;
   const sectionRef = useRef<HTMLElement>(null);
@@ -334,7 +344,7 @@ export function Reel({ projects, filters, filter, onFilter, status, end }: ReelP
     // browser already scrolled, is brought back into view, once.
     if (hasFilters && !landedRef.current) {
       landedRef.current = true;
-      const id = decodeURIComponent(window.location.hash.slice(1));
+      const id = hashId();
       const target = id ? document.getElementById(id) : null;
       if (target && section.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING && !section.contains(target))
         target.scrollIntoView({ block: "start", behavior: "instant" });

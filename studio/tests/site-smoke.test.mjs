@@ -1591,6 +1591,21 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
     });
   }
 
+  // Slice 4, pass c, item 1: an address whose hash does not decode must not take the page down
+  for (const hash of ["#100%", "#%E0"]) {
+    await t.test(`/work${hash}: a hash that does not decode leaves the page as it is`, async () => {
+      const page = await browser.newPage({ width: 1440, height: 900 });
+      const errors = [];
+      page.on("Runtime.exceptionThrown", (e) => errors.push(e.exceptionDetails?.exception?.description ?? e.exceptionDetails?.text));
+      await page.goto(new URL(`/work${hash}`, base).href);
+      await page.waitFor(`document.readyState === "complete" && ${workReadyJs}`);
+      await page.evaluate(settleJs);
+      assert.ok(await page.evaluate(`!!document.querySelector("main h1") && document.querySelectorAll("#list [data-work-row]").length > 0`), "the h1 and the list are on the page");
+      assert.deepEqual(errors, [], "no page error");
+      await page.close();
+    });
+  }
+
   // Slice 4, fault 3: before the script runs (scripting on, the script not yet loaded or failed), the reel's
   // band is only as tall as its title and chips, and the plain list follows close under it.
   for (const [width, height] of [[1440, 900], [390, 844]]) {

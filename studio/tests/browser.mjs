@@ -164,6 +164,12 @@ export async function launchBrowser() {
       },
       /** Any other DevTools protocol call on this tab. */
       send: call,
+      /** Calls `handler(params)` for each DevTools event of this tab with this method name. */
+      on(method, handler) {
+        listeners.add((message) => {
+          if (message.sessionId === sessionId && message.method === method) handler(message.params);
+        });
+      },
       close: () => send("Target.closeTarget", { targetId }),
     };
   }
