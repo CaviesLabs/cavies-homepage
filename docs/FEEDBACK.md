@@ -15,7 +15,7 @@ Every piece of feedback goes here with its source and date, even if we decide to
 
 | Source | Date | Text | Classification | Outcome | Link |
 |---|---|---|---|---|---|
-| Reviewer (PR #71) | 2026-12-11 | In a phone window under 640 px tall the reel on `/work` hides its facts, so a film in focus has no "Sample data" note and a past collaboration has no label there. The list below still labels both. | bug | planned: pass c of this PR, before it lands. | #71 |
+| Reviewer (PR #71) | 2026-12-11 | In a phone window under 640 px tall the reel on `/work` hides its facts, so a film in focus has no "Sample data" note and a past collaboration has no label there. The list below still labels both. | bug | fixed in the same PR (pass c): in that window a film keeps "Sample data, with made-up names and values" and a past collaboration keeps "Past collaboration", one small line each. The smoke test failed at 360x600 and passes. | #71 |
 | Reviewer (PR #71) | 2026-12-11 | Until the script loads (or if it fails), `/work` shows a blank band about 31 steps tall with the title and chips that do nothing yet; the plain list sits under it. | design | planned: with slice 4, draw the reel's plain rows until it is live, or accept it. | #71 |
 | Reviewer (PR #71) | 2026-12-11 | `/work?department=games` paints as All first, then shrinks after the script runs: a layout shift, and a restored scroll may land elsewhere. | bug | planned: with slice 4. | #71 |
 | Reviewer (PR #71) | 2026-12-11 | The test for `/work#collaborations` only checks that the id is in the HTML. No browser step opens the address and checks the heading is in view. | bug | planned: with slice 4. | #71 |
