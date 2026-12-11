@@ -1,59 +1,70 @@
-import { ArrowUpRight, Braces, Layers2, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Gamepad2, Layers2, Workflow } from "lucide-react";
 import Link from "next/link";
-import { businessWebsitesHref } from "@/lib/contact";
+import { departmentPaths } from "@/lib/menu";
 import { scopeContactHref, type HelpId } from "@/lib/project-scope";
 import { ScopeBuilder } from "./scope-builder";
 
+/**
+ * Work with us: one card for what each department offers a client (Meow's 15a and 16a, 11 Dec 2026).
+ * The words are the departments' own pages' (lib/lobby.ts, lib/departments.ts, /playable-ads).
+ */
 const plans: {
   name: string;
   icon: typeof Layers2;
   help: HelpId;
+  /** How it is paid: the large word, then the small line beside it. */
+  paid: [string, string];
   description: string;
   items: string[];
   action: string;
-  detailsHref?: string;
+  detailsHref: string;
   featured?: boolean;
 }[] = [
   {
-    name: "Websites",
-    icon: Layers2,
-    help: "website",
+    name: "Business systems",
+    icon: Workflow,
+    help: "systems",
+    paid: ["Monthly", "Tailored quote"],
     description:
-      "Business websites, landing pages, and redesigns, with a focused monthly scope.",
+      "Software and workflows built around how your business already runs.",
     items: [
-      "Responsive website design",
-      "Frontend build & launch",
-      "Ongoing improvements",
+      "Priorities agreed before kickoff",
+      "Reports, jobs, invoices and customer replies",
+      "You make the calls",
     ],
-    action: "Discuss your website",
-    detailsHref: businessWebsitesHref,
+    action: "Discuss your business",
+    detailsHref: departmentPaths.consulting,
   },
   {
-    name: "Product interfaces",
-    icon: Braces,
-    help: "product",
+    name: "Websites and apps",
+    icon: Layers2,
+    help: "apps",
+    paid: ["Monthly", "Tailored quote"],
     description:
-      "Design and frontend development for apps, dashboards, and customer portals.",
+      "Websites, product interfaces and apps, designed and built.",
     items: [
-      "UI design or full implementation",
-      "API & authentication integration",
-      "QA, refinement & release support",
+      "Website and interface design",
+      "Frontend build & integration",
+      "Launch and ongoing improvements",
     ],
-    action: "Discuss your product",
+    action: "Discuss your website or app",
+    detailsHref: departmentPaths.apps,
     featured: true,
   },
   {
-    name: "Security audit",
-    icon: ShieldCheck,
-    help: "audit",
+    name: "Playable ads",
+    icon: Gamepad2,
+    help: "ads",
+    paid: ["Fixed price", "Quoted in a day"],
     description:
-      "Security review with prioritized findings and remediation guidance.",
+      "A short piece of your mobile game that a person can play inside an ad.",
     items: [
-      "Code and application review",
-      "Targeted security testing",
-      "Fix verification",
+      "Made from your game’s art",
+      "Exported for the networks you choose",
+      "One round of changes",
     ],
-    action: "Scope an audit",
+    action: "Ask for a quote",
+    detailsHref: "/playable-ads",
   },
 ];
 
@@ -67,7 +78,7 @@ export function Pricing() {
       <div className="section-heading pricing-heading">
         <div>
           <h2 id="pricing-title">
-            Monthly <em>plans.</em>
+            Work <em>with us.</em>
           </h2>
         </div>
       </div>
@@ -82,8 +93,8 @@ export function Pricing() {
               <plan.icon size={26} strokeWidth={1.3} />
             </div>
             <div className="plan-price">
-              <span>Monthly</span>
-              <span>Tailored quote</span>
+              <span>{plan.paid[0]}</span>
+              <span>{plan.paid[1]}</span>
             </div>
             <p className="plan-description">{plan.description}</p>
             <span className="plan-divider" />
@@ -102,11 +113,9 @@ export function Pricing() {
               {plan.action}
               <ArrowUpRight size={18} />
             </Link>
-            {plan.detailsHref && (
-              <Link href={plan.detailsHref} className="plan-details">
-                What’s included <ArrowUpRight size={15} />
-              </Link>
-            )}
+            <Link href={plan.detailsHref} className="plan-details">
+              What’s included <ArrowUpRight size={15} />
+            </Link>
           </article>
         ))}
       </div>

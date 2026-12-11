@@ -9,7 +9,7 @@ import styles from "@/components/enquiry-form.module.css";
 export const metadata = pageMetadata({
   title: "Contact us about your project",
   description:
-    "Discuss a website, product interface or security audit with Cavies Studio. Share your project enquiry, or contact us by email or Telegram.",
+    "Discuss business systems, a website or app, or playable ads with Cavies Studio. Share your project enquiry, or contact us by email or Telegram.",
   path: "/contact",
 });
 
@@ -31,7 +31,7 @@ export default function ContactPage() {
             Tell us what you’re <em>building.</em>
           </h1>
           <p>
-            A new website, a better product interface, or a security review.
+            Business systems, a website or app, or a playable ad for your game.
             Share a little context so we can discuss a useful next step.
           </p>
         </header>

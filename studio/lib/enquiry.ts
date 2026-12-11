@@ -1,10 +1,26 @@
+/** The services the form lists: the home page's three cards, then Not sure yet (11 Dec 2026). */
 export const enquiryServices = [
-  "Business website & support",
-  "Product UI & frontend",
-  "Security audit",
+  "Business systems",
+  "Websites and apps",
   "Playable ads",
   "Not sure yet",
 ] as const;
+
+/**
+ * The names the form listed before 11 Dec 2026. They are never shown, but the Worker still accepts each
+ * and delivers it under its own name, so a visitor who had the old page open when the new Worker went
+ * live loses nothing.
+ */
+export const retiredEnquiryServices = [
+  "Business website & support",
+  "Product UI & frontend",
+  "Security audit",
+] as const;
+
+const acceptedServices: readonly string[] = [
+  ...enquiryServices,
+  ...retiredEnquiryServices,
+];
 
 export const enquiryLimits = {
   name: 80,
@@ -65,7 +81,7 @@ export function prepareEnquiry(
   ) {
     errors.email = "Enter a valid email address, such as you@example.com.";
   }
-  if (!enquiryServices.some((service) => service === fields.service)) {
+  if (!acceptedServices.includes(fields.service)) {
     errors.service = "Choose a service, or select Not sure yet.";
   }
   if (input.website.length > enquiryLimits.website) {

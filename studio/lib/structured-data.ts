@@ -19,7 +19,7 @@ export const organization = {
   alternateName: "Cavies",
   url: `${siteUrl}/`,
   description:
-    "Website and product design, frontend engineering, integration, and scoped security audits for startups and businesses in Australia and worldwide.",
+    "Business systems, websites and apps, and playable ads, designed and built for startups and businesses in Australia and worldwide.",
   email: contactEmail,
   logo: {
     "@type": "ImageObject",
@@ -48,7 +48,7 @@ export function homeStructuredData(projects: Project[]) {
         "@type": "WebPage",
         "@id": `${siteUrl}/#webpage`,
         url: `${siteUrl}/`,
-        name: `${siteName}: website design and frontend engineering`,
+        name: `${siteName}: business systems, games, websites and apps`,
         description: homeDescription,
         isPartOf: { "@id": websiteId },
         about: { "@id": organizationId },

@@ -368,6 +368,34 @@ test("durable quota rejects with Retry-After and never sends", async () => {
   assert.equal(run.sends.length, 0);
 });
 
+test("the Worker delivers each listed service and each old name, and refuses an unknown one", async () => {
+  // Delivery is stubbed: run.sends holds what would have been sent. Nothing leaves the test.
+  for (const service of [
+    "Business systems",
+    "Websites and apps",
+    "Playable ads",
+    "Not sure yet",
+    "Business website & support",
+    "Product UI & frontend",
+    "Security audit",
+  ]) {
+    const run = setup();
+    const response = await run.handler(request({ ...valid, service }));
+    assert.equal(response.status, 200, service);
+    assert.equal(run.sends.length, 1, service);
+    assert.equal(run.sends[0].subject, `Project enquiry: ${service}`);
+    assert.match(run.sends[0].text, new RegExp(`^Service: ${service}$`, "m"));
+  }
+  for (const service of ["Monthly plans", "Websites", "playable ads"]) {
+    const run = setup();
+    const response = await run.handler(request({ ...valid, service }));
+    assert.equal(response.status, 400, service);
+    assert.ok((await response.json()).errors.service, service);
+    assert.equal(run.calls.length, 0, service);
+    assert.equal(run.sends.length, 0, service);
+  }
+});
+
 test("only a binding message id succeeds; the message is fixed except Reply-To and the body", async () => {
   const run = setup();
   const data = {

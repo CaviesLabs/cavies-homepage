@@ -7,18 +7,29 @@ import { enquiryServices } from "./enquiry";
  * into one sentence; the contact page receives the same choices in the URL and
  * carries them into the enquiry.
  */
-export type HelpId = "website" | "product" | "audit" | "unsure";
+export type HelpId = "systems" | "apps" | "ads" | "unsure";
 export type StageId = "new" | "existing";
 export type TimingId = "soon" | "months" | "open";
 
 export type ScopeOption<Id extends string> = { id: Id; label: string };
 
+/** The home page's three cards, then Not sure yet (11 Dec 2026). Each label is its enquiry service. */
 export const scopeHelpOptions: ScopeOption<HelpId>[] = [
-  { id: "website", label: "Business website" },
-  { id: "product", label: "Product interface" },
-  { id: "audit", label: "Security audit" },
+  { id: "systems", label: "Business systems" },
+  { id: "apps", label: "Websites and apps" },
+  { id: "ads", label: "Playable ads" },
   { id: "unsure", label: "Not sure yet" },
 ];
+
+/**
+ * Choices from before 11 Dec 2026, which links and bookmarks may still carry. Each lands on the nearest
+ * new choice; the old ones are never shown.
+ */
+const retiredHelp: Record<string, HelpId> = {
+  website: "apps",
+  product: "apps",
+  audit: "unsure",
+};
 
 export const scopeStageOptions: ScopeOption<StageId>[] = [
   { id: "new", label: "Starting fresh" },
@@ -35,23 +46,23 @@ export type ProjectScope = { help: HelpId; stage: StageId; timing: TimingId };
 export type ScopeSelection = Partial<ProjectScope>;
 
 export const defaultScope: ProjectScope = {
-  help: "website",
+  help: "systems",
   stage: "new",
   timing: "soon",
 };
 
 const phrases: Record<HelpId, Record<StageId, string>> = {
-  website: {
-    new: "a new business website",
-    existing: "improvements to our website",
+  systems: {
+    new: "a new system for our business",
+    existing: "work on how our systems run",
   },
-  product: {
-    new: "a new product interface",
-    existing: "work on our existing interface",
+  apps: {
+    new: "a new website or app",
+    existing: "improvements to our website or app",
   },
-  audit: {
-    new: "a security audit before launch",
-    existing: "a security audit of what’s live",
+  ads: {
+    new: "a playable ad for our game",
+    existing: "better playable ads for our game",
   },
   unsure: {
     new: "advice on a new build",
@@ -68,9 +79,9 @@ const clauses: Record<TimingId, string> = {
 type EnquiryService = (typeof enquiryServices)[number];
 
 const services: Record<HelpId, EnquiryService> = {
-  website: "Business website & support",
-  product: "Product UI & frontend",
-  audit: "Security audit",
+  systems: "Business systems",
+  apps: "Websites and apps",
+  ads: "Playable ads",
   unsure: "Not sure yet",
 };
 
@@ -80,6 +91,13 @@ export const scopeClause = (scope: ProjectScope) => clauses[scope.timing];
 export const scopeSentence = (scope: ProjectScope) =>
   `We need ${scopePhrase(scope)}, ${scopeClause(scope)}.`;
 export const scopeService = (help: HelpId): EnquiryService => services[help];
+/** The line under the sentence: how the choice is paid, in the words of its card. */
+export const scopeNote = (help: HelpId) =>
+  help === "ads"
+    ? "Fixed price, quoted in a day."
+    : help === "unsure"
+      ? "Scope, fee, and delivery capacity agreed before kickoff."
+      : "Scope, monthly fee, and delivery capacity agreed before kickoff.";
 
 export function isCompleteScope(
   selection: ScopeSelection | null,
@@ -106,7 +124,12 @@ const pick = <Id extends string>(
 export function parseScope(search: string): ScopeSelection | null {
   const params = new URLSearchParams(search);
   const selection: ScopeSelection = {};
-  const help = pick(scopeHelpOptions, params.get("help"));
+  const helpValue = params.get("help");
+  const help =
+    pick(scopeHelpOptions, helpValue) ??
+    (helpValue && Object.hasOwn(retiredHelp, helpValue)
+      ? retiredHelp[helpValue]
+      : undefined);
   const stage = pick(scopeStageOptions, params.get("stage"));
   const timing = pick(scopeTimingOptions, params.get("timing"));
   if (help) selection.help = help;
