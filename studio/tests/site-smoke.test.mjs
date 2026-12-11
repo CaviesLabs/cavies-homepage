@@ -1655,6 +1655,10 @@ await test("/work in a browser: the filters, the address, the pinned scroll, no 
         const at = await page.evaluate(`(() => { const r = document.querySelector('main a[href="/work?department=${query}"]').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; })()`);
         await page.click(...at);
         await page.waitFor(`location.pathname === "/work" && ${workReadyJs} && ${workRestsOnJs(0)}`);
+        // The page is ready and at rest within one task, before any frame of /work (the reel draws its rest in
+        // its effect, not in a frame): the counter has counted nothing yet. Two frames, so it has counted
+        // /work's first frame.
+        await page.evaluate(twoFramesJs);
         const state = await page.evaluate(workStateJs);
         assert.equal(state.search, `?department=${query}`);
         assert.deepEqual(state.list, hrefs, "the list");
