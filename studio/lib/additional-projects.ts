@@ -101,8 +101,6 @@ export const additionalProjects: Project[] = [
       "Published rules for the organism’s state",
       "What can and cannot change, in plain words",
     ],
-    url: "https://amoeba.family",
-    liveLink: { href: "https://amoeba.family", label: "Visit amoeba.family" },
     imageNote: "Home page · Pre-launch",
   },
   {
@@ -146,15 +144,13 @@ export const additionalProjects: Project[] = [
     context:
       "vPawHook ties a pet-racing game to one Uniswap v4 pool. Clans share a pet and burn or lock tokens during timed races, while pool fees are designed to fund prizes, so game rules, token actions, and claims all need to stay easy to follow.",
     approach:
-      "A pixel-art world, wardrobe, and clan pages carry the identity. A hook explainer shows where each swap fee goes, race formats are set out before each event, and an input-by-input replay shows how a pet earned its result. The game has not launched: the pool has not opened and nothing can be traded yet. vpawhook.com is open for clan pre-registration, and the race replay shown here comes from an earlier Sepolia test site.",
+      "A pixel-art world, wardrobe, and clan pages carry the identity. A hook explainer shows where each swap fee goes, race formats are set out before each event, and an input-by-input replay shows how a pet earned its result. The game has not launched: the pool has not opened and nothing can be traded yet. The race replay shown here comes from an earlier Sepolia test site.",
     details: [
       "Fee-routing hook explainer",
       "Race formats and pet progression",
       "Input-by-input race replay",
       "Pet wardrobe and pixel-art identity",
     ],
-    url: "https://vpawhook.com",
-    liveLink: { href: "https://vpawhook.com", label: "Visit vpawhook.com" },
     imageNote: "Hook and fee routing · Pre-launch",
   },
   {

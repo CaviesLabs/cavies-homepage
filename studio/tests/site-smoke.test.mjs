@@ -248,6 +248,10 @@ await test("new cases keep live links and honest data labels", () => {
     !htmlByPath.get("/work/tender").includes("tender-by-hyperflow"),
     "Tender's site was taken down on 24 November 2026, so it is not linked",
   );
+  // amoeba.family and vpawhook.com had no address record on 11 Dec 2026 (slice 4, fault 7): not linked
+  for (const [path, address] of [["/work/amoeba", "amoeba.family"], ["/work/vpawhook", "vpawhook.com"]]) {
+    assert.ok(!htmlByPath.get(path).includes(`href="https://${address}`), `${path} does not link ${address}`);
+  }
   const expectations = {
     "/work/paperdash": [
       "Paperdash has shut down",
@@ -260,7 +264,6 @@ await test("new cases keep live links and honest data labels", () => {
       "in a trial",
     ],
     "/work/amoeba": [
-      'href="https://amoeba.family"',
       "Pre-launch",
       "not deployed yet",
     ],
@@ -272,7 +275,6 @@ await test("new cases keep live links and honest data labels", () => {
     ],
     "/work/browser-games": ["53 games", "YouTube Playables format"],
     "/work/vpawhook": [
-      'href="https://vpawhook.com"',
       "Sepolia testnet, October 2026",
       "The game has not launched",
     ],
