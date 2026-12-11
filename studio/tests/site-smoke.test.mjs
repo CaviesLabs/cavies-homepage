@@ -1165,6 +1165,26 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       await page.close();
     });
   }
+  // The large first film card (701px to 1279px): its words are one block, in the other cards' order (field and
+  // length, title, line, link), the title just under the label, and the block's foot on the poster frame's foot.
+  for (const [width, height] of [[1100, 800], [820, 900]]) {
+    await t.test(`/business-systems at ${width}x${height}: the large film card's words are one block at the poster's foot`, async () => {
+      const page = await browser.newPage({ width, height });
+      await page.goto(new URL("/business-systems#films", base).href);
+      await page.evaluate(settleJs);
+      const seen = await page.evaluate(`(() => {
+        const li = document.querySelector("#films ul").firstElementChild;
+        const at = (sel) => li.querySelector(sel).getBoundingClientRect();
+        const label = at("[data-film-label]"), h3 = at("h3"), line = at("[data-film-line]"), link = at("[data-film-link]"), frame = at("a[aria-hidden]");
+        return { gap: h3.top - label.bottom, titleBelowLabel: h3.top > label.top, order: label.top < h3.top && h3.top < line.top && line.top < link.top, foot: Math.abs(link.bottom - frame.bottom) };
+      })()`);
+      assert.ok(seen.titleBelowLabel, "the title is below the field label, not beside the poster at the top");
+      assert.ok(seen.gap >= 0 && seen.gap < 40, `the label and the title are one block (gap ${Math.round(seen.gap)}px)`);
+      assert.ok(seen.order, "field, title, line, link run top to bottom");
+      assert.ok(seen.foot <= 4, `the block's foot is on the poster's foot (${Math.round(seen.foot)}px off)`);
+      await page.close();
+    });
+  }
   await t.test("/business-systems: the films' posters wait until the row is near", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
     await page.goto(new URL("/business-systems", base).href);
