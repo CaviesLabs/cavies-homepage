@@ -19,7 +19,7 @@ export const organization = {
   alternateName: "Cavies",
   url: `${siteUrl}/`,
   description:
-    "Website and product design, frontend engineering, integration, and scoped security audits for startups and businesses in Australia and worldwide.",
+    "Business systems, websites and apps, and playable ads, designed and built for startups and businesses in Australia and worldwide.",
   email: contactEmail,
   logo: {
     "@type": "ImageObject",

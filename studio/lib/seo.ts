@@ -7,7 +7,7 @@ export const xUrl = "https://x.com/CaviesStudio";
 export const homeTitle =
   "Cavies Studio | Website Design & Frontend Engineering";
 export const homeDescription =
-  "Website design and frontend engineering for startups and businesses in Australia and worldwide. Monthly plans shaped around your scope and budget.";
+  "Business systems, websites and apps, and playable ads for startups and businesses in Australia and worldwide. Each shaped around your scope and budget.";
 export const absoluteUrl = (path: string) => new URL(path, `${siteUrl}/`).href;
 
 type PageMetadataInput = {

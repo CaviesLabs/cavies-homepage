@@ -54,7 +54,7 @@ export default function BusinessSystemsPage() {
         <WorkGrid slugs={departmentWork.consulting} pair />
         <WorkFoot id="consulting" />
       </Section>
-      <Start title="Tell us about" accent="your work." links={[{ href: "/#pricing", label: "Monthly plans" }]} />
+      <Start title="Tell us about" accent="your work." links={[{ href: "/#pricing", label: "Ways to work with us" }]} />
     </DepartmentPage>
   );
 }
