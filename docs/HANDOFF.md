@@ -15,6 +15,18 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The films' row, public film pages, true docs (site revamp, slice 4, the last): 11 December 2026
+
+- **What shipped:** PR #72 (branch `revamp/films-docs`), slice 4 of `docs/PLAN.md`. `/business-systems` has a films' row, "Watch a whole job.", between "How a job runs." and "Selected work.": five poster cards to `/workflow/<slug>`, the made-up-data note once, a link to `/workflow`. `/workflow` and the five film pages are indexable and in the sitemap (Meow's 4a of 10 Dec); the test build stays noindex. The fire film is titled "One fire engineering job, start to finish". The picture rule is rewritten as it stands (README and root `CLAUDE.md`), `portfolio-motion.md` is rewritten, `hero-motion.md` is deleted, `enquiry-delivery.md` describes today's path. Faults fixed: the lobby reel's picture crossing its facts (now held clear from 1000 px wide, only where it touched), the header's "Let's talk" at 320 px, the blank band on `/work` before its script, a hash that does not decode taking `/work` down, PR #71's test gaps, dead links to amoeba.family and vpawhook.com, Emberline's "Four calculators", unused `ProjectCard` and `ProjectIndex`, the workerd test's 429. Landed as `951a035` (squash, `land.py`) and live in production as version `baaf8c01-5711-4b17-a692-07b8d3f0e1a4`, after `gate.py run --full` on `951a035` and `deploy-ok` yes, with the enquiry form kept on. Previous version `bca7a9eb-ad50-4887-a879-e0310e7e3f4b` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/` (158 of 158 after it went live, with `NODE_OPTIONS="--no-network-family-autoselection --dns-result-order=ipv4first"` from this PC). By eye: on `/business-systems`, under "Watch a whole job.", five film cards, each opening its film page. `https://cavies.studio/sitemap.xml` lists `/workflow` and the five film pages.
+- **Not verified:** no person has looked at the live pages. They were read on pictures from a local build in headless Chrome (`slice4-*.jpg`, `slice4b-proof.jpg`, `slice4c-proof.jpg` in the studio's `output/showcase-2026-12/revamp/`). Not tried: a real phone, Safari, Firefox, a screen reader, touch scrolling for the anchor re-landing on `/work`, and what search engines make of the newly indexable pages. Two tightened tests (the poster assert, the lazy-poster wait) were not seen failing first.
+- **Open:** the font error once seen on `/contact` did not reproduce on a local build and is not fixed; it most likely comes from Turnstile's frame with the form on (a row in `docs/FEEDBACK.md`, needs info).
+- **Open:** GitHub reports 4 dependency vulnerabilities on the default branch (1 critical, 2 high, 1 low). Not read yet; a row in `docs/FEEDBACK.md`.
+- **Open:** rows left planned in `docs/FEEDBACK.md`: `/work?department=` paints All first, a screen reader meets each `/work` entry twice, a card grazes the kind label mid-pass on phones, em-dashes on case study pages, the unused `.project-card` styles, one smoke test that failed once and passed twice. Two calls still wait for Meow's word with no hold: "Selected work" over all 31 on `/work`, and vPawHook and Cap Table in Websites and apps.
+- **Decisions (mine):** where the films' row sits and its words, the fire film's new title, the reel's picture made smaller where it touched its facts (15% to 22% between 1024 and 1280 px wide and at 1440x960), the lobby's cropped directory windows and one-degree card tilt left outside the picture rule's wording; all his to overrule. One reviewer read (Opus 5.5) of `2e6939e..ba78808`: nothing blocking, nine findings, all fixed in the PR. Models: Opus 5.5 built the slice and reviewed it; Sonnet 5.5 built passes b and c; Fable 5.2 briefed, read the pictures, landed and deployed.
+
+---
+
 ## The whole reel on /work, with filters (site revamp, slice 3): 11 December 2026
 
 - **What shipped:** PR #71 (branch `revamp/work-reel`), slice 3 of `docs/PLAN.md`. `/work` is the lobby's reel, whole: 31 entries (26 case studies and the five workflow films), with four filter chips by department (All 31, Business systems 7, Games 5, Websites and apps 21), the filter kept in the address (`/work?department=games`), and every entry once as a plain row under it, past collaborations under their own heading. The lobby's reel does not change. The four planned rows of PR #69 are fixed. Landed as `9d48dcc` (squash, `land.py`) and live in production as version `bca7a9eb-ad50-4887-a879-e0310e7e3f4b`, after `gate.py run --full` on `9d48dcc` and `deploy-ok` yes, with the enquiry form kept on. Previous version `329d56ab-1052-4937-8b68-3c97b25fe4bc` (the rollback target).
@@ -840,26 +852,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `cd showcase/film && pnpm install && node render.mjs --page char.html --q "&zoom=1" --stills 0`; `bash sheet.sh 13.6 34.0 50.6 71.2`.
 
 **Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs about 140 MB in `output/showcase-2026-12/`; round 3's three films removed (its sheet is kept). Models: Fable 5.2 directed and built. Not verified: the film or its sound heard or watched at speed by a person; a phone.
-
----
-
-## "One press", goal 2 round 2: plush cavies, the Won sequence, a sign-off, first sound: 1 December 2026
-
-**What shipped**
-- Nothing on the site. Meow on the round 3 draft (1 Dec): fur concept A (plush); the pace "looks good"; show the "client says yes, you press Won" moment in more detail; the end line should say "boring"; the report beat should read as consulting work with a sign-off.
-- In `showcase/film/`: plush details from concept A (tuft, bigger ears, pink paws); a `won` shot (the reply lands, a Won card, the press, confetti, the tile moves to Won) and chips that tick in the job shot; the report is an assessment report that the person signs off; the end card reads "We build the systems that do the boring work. You make the calls."; 20 shots, 72.6 s.
-- First sound: `sound.mjs` lays a house-library bed and 138 effect cues under a rendered picture, timed from `src/shots.js`, at -16 LUFS. Two versions for Meow's ear: `one-press-r3-playful.mp4` (bed `playful-104/take0`) and `one-press-r3-cosy.mp4` (bed `cosy-92/take0`); the cue list is `one-press-r3-playful.cues.json`. All in `Cavies Studio/output/showcase-2026-12/`.
-- Sound provenance: beds by ACE-Step 1.5 (MIT), effects by Stable Audio 3 small-SFX (Stability Community License), all from `studio-os/design/library`, picked or kept by Meow on 8 and 9 Nov 2026. The mix is accepted by nobody yet: no agent can hear it, and the music is Meow's to accept.
-
-**Open**
-- Meow's verdict on the picture, his pick of the bed, and whether the effects sit right. Then the cavies.studio page and the short cuts.
-- A sound-model check of 1 Dec found nothing to switch to; MMAudio (sound that follows a silent video) is worth a trial once its licence is settled. The pitch wording and the words dropped are in the studio repo, `growth/showcase/PITCH.md`.
-- Draft PR #53 stays a draft until a round is accepted.
-
-**How to verify**
-- `cd showcase/film && pnpm install && bash sheet.sh 33.4 38.9 50.6 70.6`; `node sound.mjs --video <picture.mp4> --bed cosy-92/take0 --out out/x.mp4`.
-
-**Disk:** worktree `cavies-homepage-wt-film` kept while rounds run (`node_modules` about 150 MB); outputs about 135 MB in `output/showcase-2026-12/` (rounds 1 to 3, two sound versions, four concepts); the draft and work-in-progress files of round 3 removed. Models: Fable 5.2 directed and built; a Haiku 5.5 reader did the sound-model check; ChatGPT's image tool made the four concepts. Not verified: the film or its sound heard or watched at speed by a person; a phone.
 
 ---
 
