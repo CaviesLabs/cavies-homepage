@@ -8,12 +8,12 @@ import { scopeContactHref } from "@/lib/project-scope";
 import { absoluteUrl, pageMetadata, siteName, siteUrl } from "@/lib/seo";
 import styles from "./page.module.css";
 
-const websiteEnquiryHref = scopeContactHref({ help: "website" });
+const websiteEnquiryHref = scopeContactHref({ help: "apps" });
 
 const path = "/services/business-websites";
 const title = "Website Design for Australian Businesses";
 const description =
-  "Website design, redesigns and ongoing support for Australian businesses and professional services. Monthly plans with a tailored scope and quote.";
+  "Website design, redesigns and ongoing support for Australian businesses and professional services. Monthly, with a tailored scope and quote.";
 
 export const metadata = pageMetadata({ title, description, path });
 
@@ -95,7 +95,7 @@ const faqs = [
   {
     question: "How much does a business website cost?",
     answer:
-      "We work on monthly plans with a tailored quote. The fee depends on the agreed scope and delivery capacity. Share your priorities and budget so we can suggest a manageable starting point; the scope, monthly fee and capacity are agreed before kickoff.",
+      "We work monthly, with a tailored quote. The fee depends on the agreed scope and delivery capacity. Share your priorities and budget so we can suggest a manageable starting point; the scope, monthly fee and capacity are agreed before kickoff.",
   },
   {
     question: "What should we send to get started?",
@@ -175,7 +175,7 @@ export default function BusinessWebsitesPage() {
                 Discuss your website
                 <ArrowUpRight size={18} aria-hidden="true" />
               </Link>
-              <span>Monthly plans. Tailored scope and quote.</span>
+              <span>Monthly, tailored quote.</span>
             </div>
           </div>
         </section>

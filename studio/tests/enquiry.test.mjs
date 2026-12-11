@@ -6,6 +6,7 @@ import {
   enquiryServices,
   maxMailtoLength,
   prepareEnquiry,
+  retiredEnquiryServices,
 } from "../lib/enquiry.ts";
 
 const recipient = "tin@cavies.studio";
@@ -57,6 +58,33 @@ test("the Playable ads service is accepted and names itself in the subject", () 
   );
   assert.equal(result.ok, true);
   assert.equal(result.draft.subject, "Project enquiry: Playable ads");
+});
+
+test("the form lists the three cards and Not sure yet, and each is accepted", () => {
+  assert.deepEqual(
+    [...enquiryServices],
+    ["Business systems", "Websites and apps", "Playable ads", "Not sure yet"],
+  );
+  for (const service of enquiryServices) {
+    const result = prepareEnquiry({ ...valid, service }, recipient);
+    assert.equal(result.ok, true, service);
+    assert.equal(result.draft.subject, `Project enquiry: ${service}`);
+  }
+});
+
+test("the three old names are still accepted and named as before, but never listed", () => {
+  // A visitor may have a page from before 11 Dec 2026 open when the new Worker goes live.
+  assert.deepEqual(
+    [...retiredEnquiryServices],
+    ["Business website & support", "Product UI & frontend", "Security audit"],
+  );
+  for (const service of retiredEnquiryServices) {
+    assert.ok(!enquiryServices.includes(service), service);
+    const result = prepareEnquiry({ ...valid, service }, recipient);
+    assert.equal(result.ok, true, service);
+    assert.equal(result.draft.subject, `Project enquiry: ${service}`);
+    assert.match(result.draft.body, new RegExp(`^Service: ${service}$`, "m"));
+  }
 });
 
 test("trims boundary whitespace and preserves ordinary Unicode and brief line breaks", () => {
@@ -115,6 +143,11 @@ test("rejects unknown service, malformed email and email header injection", () =
     const result = prepareEnquiry({ ...valid, email }, recipient);
     assert.equal(result.ok, false);
     assert.ok(result.errors.email);
+  }
+  for (const unknown of ["Other", "Website", "security audit", "Monthly plans"]) {
+    const refused = prepareEnquiry({ ...valid, service: unknown }, recipient);
+    assert.equal(refused.ok, false, unknown);
+    assert.ok(refused.errors.service, unknown);
   }
   const service = prepareEnquiry(
     { ...valid, service: "Other\nBcc:someone@example.com" },

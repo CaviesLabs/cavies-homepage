@@ -29,9 +29,18 @@ const {
 } = await import("../lib/project-scope.ts");
 hooks.deregister();
 
-test("every help option maps to an allowed enquiry service", () => {
+test("the first row offers the three cards and Not sure yet, in order", () => {
+  assert.deepEqual(
+    scopeHelpOptions.map((option) => option.label),
+    ["Business systems", "Websites and apps", "Playable ads", "Not sure yet"],
+  );
+  assert.equal(defaultScope.help, scopeHelpOptions[0].id);
+});
+
+test("each help option maps to the enquiry service of the same name", () => {
   for (const option of scopeHelpOptions) {
     assert.ok(enquiryServices.includes(scopeService(option.id)), option.id);
+    assert.equal(scopeService(option.id), option.label, option.id);
   }
 });
 
@@ -53,7 +62,7 @@ test("every combination composes one short readable sentence", () => {
 
 test("contact links carry only the chosen decisions and parse back", () => {
   assert.equal(scopeContactHref({}), "/contact");
-  assert.equal(scopeContactHref({ help: "product" }), "/contact?help=product");
+  assert.equal(scopeContactHref({ help: "apps" }), "/contact?help=apps");
   const href = scopeContactHref(defaultScope);
   const parsed = parseScope(new URL(href, "https://cavies.studio").search);
   assert.deepEqual(parsed, defaultScope);
@@ -63,7 +72,23 @@ test("contact links carry only the chosen decisions and parse back", () => {
 test("unknown or partial query values are ignored safely", () => {
   assert.equal(parseScope(""), null);
   assert.equal(parseScope("?help=%3Cscript%3E&stage=1&timing="), null);
-  assert.deepEqual(parseScope("?help=audit&timing=never"), { help: "audit" });
-  assert.equal(isCompleteScope({ help: "audit" }), false);
+  assert.deepEqual(parseScope("?help=ads&timing=never"), { help: "ads" });
+  assert.equal(isCompleteScope({ help: "ads" }), false);
   assert.equal(isCompleteScope(null), false);
+});
+
+test("links with an old choice land on the nearest new one", () => {
+  // Links made before 11 Dec 2026 name website, product or audit.
+  assert.deepEqual(parseScope("?help=website"), { help: "apps" });
+  assert.deepEqual(parseScope("?help=product&stage=existing"), {
+    help: "apps",
+    stage: "existing",
+  });
+  assert.deepEqual(parseScope("?help=audit&stage=new&timing=soon"), {
+    help: "unsure",
+    stage: "new",
+    timing: "soon",
+  });
+  assert.equal(scopeService(parseScope("?help=website").help), "Websites and apps");
+  assert.equal(scopeService(parseScope("?help=audit").help), "Not sure yet");
 });

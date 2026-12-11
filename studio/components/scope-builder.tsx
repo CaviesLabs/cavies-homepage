@@ -8,6 +8,7 @@ import {
   scopeClause,
   scopeContactHref,
   scopeHelpOptions,
+  scopeNote,
   scopePhrase,
   scopeStageOptions,
   scopeTimingOptions,
@@ -76,7 +77,7 @@ export function ScopeBuilder() {
         <Link className="button" href={scopeContactHref(scope)}>
           Discuss this scope <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
-        <p>Scope, monthly fee, and delivery capacity agreed before kickoff.</p>
+        <p>{scopeNote(scope.help)}</p>
       </div>
     </div>
   );
