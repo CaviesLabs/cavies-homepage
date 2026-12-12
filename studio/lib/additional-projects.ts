@@ -197,7 +197,7 @@ export const additionalProjects: Project[] = [
     imageWidth: 1920,
     imageHeight: 1200,
     color: "#f5efe3",
-    tags: ["Engineering calculators", "Data visualization"],
+    tags: ["Engineering calculators", "Data visualisation"],
     role: "From our product portfolio",
     context:
       "Radiant heat between buildings and time equivalence are routine fire engineering calculations, and whoever reviews them needs to see how each number was reached. Emberline is our own product for that work: free calculators on the web, and a local pilot for preparing the evidence around them.",
@@ -236,7 +236,7 @@ export const additionalProjects: Project[] = [
       "Chat pairs a bold identity with a guided token-launch form, an animated fee-flow explanation, and concise product documentation. These original interfaces are shown as local previews with live data disconnected.",
     details: [
       "Guided token-launch interface",
-      "Creator-fee flow visualization",
+      "Creator-fee flow visualisation",
       "Product branding and documentation",
     ],
     url: "https://usechat.live/",
@@ -397,7 +397,7 @@ export const additionalProjects: Project[] = [
     imageWidth: 1600,
     imageHeight: 1000,
     color: "#eedb8c",
-    tags: ["Data visualization", "Dashboard design"],
+    tags: ["Data visualisation", "Dashboard design"],
     role: "Cavies Labs product development",
     context:
       "HeavenDash brings the Heaven ecosystem’s pool data into one place. Token prices, fees, volume, liquidity, and creator economics need a common structure before they become easy to compare.",
@@ -471,7 +471,7 @@ export const collaborations: Project[] = [
     context:
       "The Cavies team supported Ancient8 as product advisors and collaborators during its earlier journey. That relationship is part of the product experience we bring to the studio today.",
     approach:
-      "Ancient8’s current website presents its gaming ecosystem, infrastructure, and developer resources. These screenshots show the organization today, providing context for our past advisory and collaboration work.",
+      "Ancient8’s current website presents its gaming ecosystem, infrastructure, and developer resources. These screenshots show the organisation today, providing context for our past advisory and collaboration work.",
     details: ["Product advisory", "Product collaboration"],
     url: "https://ancient8.gg/",
     imageNote: "Current website",
@@ -502,7 +502,7 @@ export const collaborations: Project[] = [
     context:
       "Our team worked with Solscan as product advisors and collaborators. It is part of our experience working alongside teams making complex blockchain products useful to a broad audience.",
     approach:
-      "The current Solscan website brings together Solana network activity, transaction and account search, and explorer data. These screenshots show the organization today, providing context for our past advisory and collaboration work.",
+      "The current Solscan website brings together Solana network activity, transaction and account search, and explorer data. These screenshots show the organisation today, providing context for our past advisory and collaboration work.",
     details: ["Product advisory", "Product collaboration"],
     url: "https://solscan.io/",
     imageNote: "Current website",

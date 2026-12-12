@@ -12,7 +12,7 @@ export default function NotFound() {
           <br />
           <em>Plenty to explore.</em>
         </h1>
-        <p>Let’s get you back to the work.</p>
+        <p>No dramas. Let’s get you back to the work.</p>
         <Link href="/work" className="button">
           Explore our work ↗
         </Link>

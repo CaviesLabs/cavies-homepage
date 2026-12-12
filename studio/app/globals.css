@@ -474,6 +474,11 @@ details[open] .faq-plus:after {
   gap: 24px;
   align-items: center;
 }
+.footer-legal {
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+}
 .case-header {
   padding-block: 50px 60px;
 }
@@ -746,7 +751,12 @@ details[open] .faq-plus:after {
   }
   .footer-bottom > div {
     width: 100%;
+    flex-wrap: wrap;
+    gap: 14px 24px;
     justify-content: space-between;
+  }
+  .footer-bottom > div > .footer-nav {
+    flex: 1 1 100%;
   }
   .case-header {
     padding-block: 25px 35px;

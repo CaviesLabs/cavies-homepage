@@ -256,7 +256,7 @@ export function EnquiryForm({
           }),
         );
         announce(
-          "Your enquiry has been sent. A person will reply to the email address you provided within one business day.",
+          "Cheers, your enquiry has been sent. A person will reply to the email address you provided within one business day.",
         );
         return;
       }

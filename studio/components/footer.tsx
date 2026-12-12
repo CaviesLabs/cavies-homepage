@@ -75,7 +75,10 @@ export function Footer({ current }: { current?: string } = {}) {
               X
             </a>
           </nav>
-          <span>© {new Date().getFullYear()} Cavies</span>
+          <span className="footer-legal">
+            <span>© {new Date().getFullYear()} Cavies</span>
+            <span>Made in Australia.</span>
+          </span>
         </div>
       </div>
     </footer>
