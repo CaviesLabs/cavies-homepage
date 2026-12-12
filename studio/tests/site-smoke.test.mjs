@@ -828,6 +828,14 @@ await test("Work with us opens with a smaller first step, and /contact says it a
   );
 });
 
+// 12 Dec 2026: Meow had the house rules section taken off the home page ("it looks a bit out of place").
+await test("the home page has no House rules section", () => {
+  const home = htmlByPath.get("/");
+  assert.ok(home, "/ is in the sitemap");
+  assert.doesNotMatch(textOf(home.replace(/<script[\s\S]*?<\/script>/g, "")), /House rules/i, "no House rules heading");
+  assert.doesNotMatch(home.replace(/<script[\s\S]*?<\/script>/g, ""), /house-rule/, "no house-rule class");
+});
+
 await test("the privacy page says the site counts visits with Cloudflare Web Analytics, and no longer says it has no analytics", () => {
   const html = htmlByPath.get("/privacy");
   assert.ok(html, "/privacy is in the sitemap");
