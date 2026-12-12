@@ -31,6 +31,17 @@ export const planStills = {
 export const statement = "We build the systems. You make the calls.";
 export const kicker = "Cavies Studio";
 
+/** The top's one sentence under the headline, and its two actions (Meow, 12 Dec 2026: "straight into the point"). */
+export const lead =
+  "Business systems, games, websites and apps, for businesses in Australia and worldwide. Tell us what you need and a person replies within one business day.";
+
+/** The top's card, "Ways to start", smallest first: lines the site already says, no price. */
+export const waysToStart: { name: string; value: string; line: string }[] = [
+  { name: "A written reply", value: "Free", line: "Send what you have. A person replies within one business day." },
+  { name: "A call or a quick demo", value: "Free", line: "Ask for one in your message." },
+  { name: "A scoped job", value: "Quoted up front", line: "The scope and the fee are agreed before kickoff." },
+];
+
 export const departments: Department[] = [
   {
     id: "consulting",

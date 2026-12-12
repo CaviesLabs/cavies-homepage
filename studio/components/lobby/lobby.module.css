@@ -13,16 +13,24 @@
   flex-direction: column;
   padding: clamp(14px, 2.4svh, 34px) var(--gut) clamp(14px, 2svh, 28px);
 }
+/* The top: what we do and for whom, one sentence, Send what you have, and the card of ways to start beside
+   it (under it below 900 px wide). Then "Pick a department" and the three rows. */
 .intro {
   display: grid;
-  gap: clamp(8px, 1.6svh, 22px);
-  padding-bottom: clamp(12px, 2.2svh, 30px);
+  gap: clamp(24px, 3svh, 40px) clamp(32px, 5vw, 120px);
+  align-items: center;
+  padding-bottom: clamp(24px, 4.4svh, 56px);
 }
-.introTop {
+@media (min-width: 900px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 540px);
+  }
+}
+.lead {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24px;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 .kicker,
 .kickerTitle {
@@ -34,7 +42,10 @@
   text-transform: uppercase;
   color: var(--wine);
 }
-/* version A's headline: a line of its own above the rows, as wide as the page allows on one line */
+.lead .kicker {
+  margin-bottom: clamp(8px, 1.6svh, 22px);
+}
+/* the headline: on a wide screen it shares the width with the card, so it takes two lines */
 .headline {
   font-size: clamp(30px, min(4.55vw, 7.2svh), 112px);
   font-weight: 650;
@@ -46,10 +57,112 @@
   color: var(--wine);
   letter-spacing: -0.04em;
 }
+.leadLine {
+  margin: clamp(14px, 2.6svh, 32px) 0 0;
+  max-width: 38em;
+  font-size: clamp(16px, 1.2vw, 21px);
+  line-height: 1.55;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 30px;
+  margin-top: clamp(18px, 3.4svh, 40px);
+}
+.send {
+  gap: 16px;
+}
+.seeWork {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: color 0.2s;
+}
+.seeWork:hover {
+  color: var(--wine);
+}
+/* the card: in the family of the cards under "Work with us." (an ink hairline, the same radius) */
+.ways {
+  min-width: 0;
+  max-width: 560px;
+  padding: clamp(20px, 2vw, 32px);
+  border: 1.5px solid var(--ink);
+  border-radius: clamp(14px, 1.4vw, 22px);
+  background: var(--paper);
+}
+.waysTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: clamp(12px, 1.6svh, 18px);
+  border-bottom: 1.5px solid var(--ink);
+}
+.waysTitle {
+  margin: 0;
+  font-size: clamp(22px, 1.8vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+}
+.waysLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.waysList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.way {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-block: clamp(12px, 1.7svh, 20px);
+  border-bottom: 1px solid var(--line);
+}
+.way:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.wayName {
+  font-size: clamp(16px, 1.2vw, 20px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.wayValue {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--wine);
+  text-align: right;
+  white-space: nowrap;
+}
+.wayLine {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: pretty;
+}
 .pick {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin: 0 0 10px;
   font-size: 13px;
   font-weight: 600;
   color: var(--muted);
@@ -61,6 +174,8 @@
   margin: 0;
   padding: 0;
   flex: 1;
+  /* the rows keep the height they had when only the headline sat above them, so they open as before */
+  min-height: calc(100svh - var(--hd) - clamp(130px, 17svh, 260px));
   display: flex;
   flex-direction: column;
   border-top: 1.5px solid var(--ink);
@@ -262,6 +377,18 @@
 }
 .headline .rise {
   animation-delay: 0ms;
+}
+.leadLine,
+.actions,
+.ways {
+  animation: fade 0.6s ease-out both;
+  animation-delay: 160ms;
+}
+.actions {
+  animation-delay: 240ms;
+}
+.ways {
+  animation-delay: 320ms;
 }
 .rowItem {
   animation: rule 0.8s var(--ease) both;
