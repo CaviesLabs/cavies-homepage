@@ -941,57 +941,6 @@ details[open] .faq-plus:after {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
-/* House rules: five lines, each with its verdict as a word. Title over the first card, list over the
-   other two, like Start small above the cards. */
-.house-rules {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  align-items: baseline;
-  margin-top: 46px;
-  margin-bottom: 24px;
-}
-.house-rules h3 {
-  font-size: 25px;
-  font-weight: 550;
-  letter-spacing: -0.05em;
-}
-.house-rules ul {
-  grid-column: 2 / 4;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  min-width: 0;
-}
-.house-rules li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 24px;
-  padding-block: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.house-rules li > p {
-  font-size: 15px;
-  line-height: 1.65;
-  max-width: 640px;
-  min-width: 0;
-}
-.house-rules li strong {
-  font-weight: 650;
-}
-.house-rule-verdict {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--wine);
-}
-.house-rule-verdict[data-verdict="false"] {
-  color: var(--muted);
-}
 .pricing-plan {
   background: #edeee6;
   border: 1px solid #dddfd4;
@@ -1143,14 +1092,6 @@ details[open] .faq-plus:after {
   .pricing-start-body {
     grid-column: auto;
   }
-  .house-rules {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    margin-top: 36px;
-  }
-  .house-rules ul {
-    grid-column: auto;
-  }
   .pricing-plan {
     padding: 27px;
   }
@@ -1186,12 +1127,6 @@ details[open] .faq-plus:after {
   }
   .pricing-start-body > p {
     font-size: 15px;
-  }
-  .house-rules li {
-    gap: 16px;
-  }
-  .house-rules li > p {
-    font-size: 14px;
   }
   .pricing-grid {
     gap: 20px;

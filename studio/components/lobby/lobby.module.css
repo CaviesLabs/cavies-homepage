@@ -1042,17 +1042,13 @@
   border-color: var(--wine);
 }
 .plans :global(.pricing-plan) h3,
-.plans :global(.pricing-start) h3,
-.plans :global(.house-rules) h3 {
+.plans :global(.pricing-start) h3 {
   font-size: clamp(24px, 2vw, 32px);
   font-weight: 700;
   letter-spacing: -0.055em;
 }
-.plans :global(.pricing-start),
-.plans :global(.house-rules) {
-  gap: clamp(12px, 1.4vw, 22px);
-}
 .plans :global(.pricing-start) {
+  gap: clamp(12px, 1.4vw, 22px);
   margin-bottom: clamp(24px, 4svh, 48px);
 }
 .plans :global(.plan-price) > span:first-child {

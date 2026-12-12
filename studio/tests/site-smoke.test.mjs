@@ -828,31 +828,6 @@ await test("Work with us opens with a smaller first step, and /contact says it a
   );
 });
 
-// Slice 8 of the revamp (12 Dec 2026): five house rules near "You make the calls", each with its verdict
-// as a word (Meow's 26: line 6 dropped). After the three cards, before the scope builder.
-await test("the home page lists five house rules, each true or false in words", () => {
-  const home = htmlByPath.get("/");
-  const pricing = home.match(/<section[^>]*id="pricing"[\s\S]*?<\/section>/)?.[0] ?? "";
-  const rules = pricing.match(/<div class="house-rules">([\s\S]*?)<div[^>]*id="scope"/)?.[1] ?? "";
-  assert.ok(rules, "the list sits before the scope builder");
-  assert.ok(pricing.indexOf('class="house-rules"') > pricing.lastIndexOf("</article>"), "and after the three cards");
-  assert.equal(textOf(rules.match(/<h3[\s\S]*?<\/h3>/)?.[0] ?? ""), "House rules", "its heading");
-  assert.deepEqual(
-    [...rules.matchAll(/<li[\s\S]*?<\/li>/g)].map((m) => [
-      textOf(m[0].match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ""),
-      textOf(m[0].match(/class="house-rule-verdict"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? ""),
-    ]),
-    [
-      ["You make the calls. We build the system; a person keeps the step that matters.", "True"],
-      ["Scope and fee agreed before kickoff.", "True"],
-      ["You own the code and designs we make for you.", "True"],
-      ["Invented numbers, logos or testimonials.", "False"],
-      ["Sample data passed off as real. A capture that shows sample data says so.", "False"],
-    ],
-    "five lines, each with its verdict as a word",
-  );
-});
-
 await test("the privacy page says the site counts visits with Cloudflare Web Analytics, and no longer says it has no analytics", () => {
   const html = htmlByPath.get("/privacy");
   assert.ok(html, "/privacy is in the sitemap");
