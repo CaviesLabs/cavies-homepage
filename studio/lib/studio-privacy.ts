@@ -1,7 +1,7 @@
 /**
  * The studio's privacy policy for cavies.studio, as published at /privacy.
  * A dated copy of each published version is kept in the repository's
- * docs/legal/ folder (docs/legal/privacy-policy-2026-12-11.md for this one; the earlier copies stay as published).
+ * docs/legal/ folder (docs/legal/privacy-policy-2026-12-13.md for this one; the earlier copies stay as published).
  * When the text changes, change both, bump the version and the date, and add
  * a new dated copy rather than editing the old one.
  *
@@ -9,7 +9,7 @@
  * lines that each start with "- " is a list, anything else is a paragraph.
  * "**words**" is bold. Web and email addresses become links on the page.
  */
-export const studioPrivacyVersion = "Version 4. Effective 11 December 2026.";
+export const studioPrivacyVersion = "Version 5. Effective 13 December 2026.";
 
 export const studioPrivacyText = `## The short version
 
@@ -19,7 +19,7 @@ export const studioPrivacyText = `## The short version
 
 ## Who we are
 
-Cavies Studio is the trading name of Tin Tran, in Australia. In this policy "we" and "us" mean Tin Tran, trading as Cavies Studio.
+Cavies Studio is the trading name of Tin Tran, a sole trader in Australia (ABN 34 606 128 810). In this policy "we" and "us" mean Tin Tran, trading as Cavies Studio.
 
 You can reach us at contact@cavies.studio.
 

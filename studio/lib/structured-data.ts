@@ -21,6 +21,7 @@ export const organization = {
   description:
     "Business systems, websites and apps, and playable ads, designed and built for startups and businesses in Australia and worldwide.",
   email: contactEmail,
+  taxID: "34 606 128 810",
   logo: {
     "@type": "ImageObject",
     url: absoluteUrl("/brand/organization-logo.png"),

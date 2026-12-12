@@ -15,6 +15,14 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The ABN on the privacy page and in the site data: 13 December 2026
+
+- **What shipped:** privacy policy version 5 (effective 13 December 2026): "Who we are" now reads "Cavies Studio is the trading name of Tin Tran, a sole trader in Australia (ABN 34 606 128 810)." Dated copy `docs/legal/privacy-policy-2026-12-13.md`; the older copies stay as published. The Organization data in `studio/lib/structured-data.ts` gains `taxID`. This replaces the 10 Nov 2026 line "no ABN" (`docs/handoff/2026-11.md`). Owner's word, 13 Dec 2026. No footer, game page, address or other copy changed.
+- **How to verify:** open https://cavies.studio/privacy and read "Who we are" and the version line ("Version 5. Effective 13 December 2026."); the home page source has `"taxID":"34 606 128 810"` in the Organization block.
+- **Not verified:** that the policy wording was read by an adviser; the footer and the game privacy pages still name no ABN, by the owner's instruction.
+
+---
+
 ## A light Australian voice, and "Made in Australia." in the footer (site revamp, item 12): 13 December 2026
 
 - **What shipped:** PR #86 (`781d1d1`, squashed with `land.py`), live as production version `55486609-95a9-4479-8700-13d9f5931bdf` (rollback target `26027c18`), with the enquiry form kept on. Six lines changed where a person talks: in the home questions "what we reckon should be built first", "No worries." and "Too easy." (`studio/components/home-questions.tsx`); "Rather have a chat?" there and in "Start small." (`pricing.tsx`); "Cheers, your enquiry has been sent." (`enquiry-form.tsx`); "No dramas." on the 404 page (`app/not-found.tsx`). The footer of every page says "Made in Australia." beside the copyright line; on a phone the two sit on their own row under the links (`footer.tsx`, `.footer-legal` in `app/globals.css`). Fifteen words in the project and game descriptions spell the Australian way (`lib/projects.ts`, `project-seo.ts`, `game-projects.ts`, `additional-projects.ts`); no product name, quote or identifier changed. The site still names no city.
