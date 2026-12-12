@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The home page's list follows the reel; two stronger asserts: 12 December 2026
+
+- **What shipped:** PR #84 (`49cc0bd`, squashed with `land.py`). On main, not released: no page a visitor sees changes, so it rides with the next release. The home page's structured-data `ItemList` is the reel's eight in the reel's order (`lobbyReel`), not the `/work` list of 26. The smoke test for "Good questions." asserts that `id="pricing"` is found, the block is after it and before the footer, `id="questions"` is on the page, and the home page has no `FAQPage`.
+- **How to verify:** `python ~/.cavies/gate.py run` (9 of 9 on `52a9540`, the branch's commit). The names in the built `studio/out/index.html` list, beside `lobbyReel` in `studio/lib/lobby.ts`.
+- **Not verified:** the full smoke suite on a served build; each new assert was seen to fail on a doctored copy of the built home page only.
+- **Open:** one row of PR #83 stays planned in `docs/FEEDBACK.md` (two documents list the home page's order without the questions block); it goes with the branch `revamp/top-ways-to-start`, which changes that order. A read of the In action page's open rows (12 Dec): 12 of 14 are still open, the table is in the studio's `output/showcase-2026-12/revamp/showcase-rows-read.md`.
+- **Decisions:** the revamp seat's: the home page's list is the eight the page shows. Six rows closed in `docs/FEEDBACK.md`; two of them on the owner's words of 12 Dec 2026, "agree with your two calls" ("Selected work" stays; vPawHook and Cap Table stay in Websites and apps).
+
+---
+
 ## Good questions: six first questions on the home page (site revamp, item 10): 12 December 2026
 
 - **What shipped:** PR #83 (`5151075`, squashed with `land.py`). A block titled "Good questions." on the home page, after "Work with us." and its scope builder, before the footer: six closed questions (cost, how long, not technical, a rough idea, after launch, who owns the code and designs) and a "Send what you have" link to `/contact`. `studio/components/home-questions.tsx` is new and reuses the `faq-section` block of `/services/business-websites`; `studio/components/lobby/lobby-page.tsx` places it; eleven lines in `studio/components/lobby/lobby.module.css` set its width and give the title the size of "Work with us.". One new smoke check reads the section. Every answer is made from lines the site already says: no price, no length of time. Live in production as version `861434f7-04f9-4373-b744-bc19e0ee40b5`, after `gate.py run --full` on `5151075` and `deploy-ok` yes, with the enquiry form kept on. Previous version `cadc711c-f483-48df-93fa-4f3d9e70101f` (the rollback target).
@@ -761,27 +771,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: the workers cleared `showcase/film/out/` (16 GB of plates, EXRs and frames) and their scratch. In the output folder the seat moved 32 old sheets to `old-rounds/` and deleted seven superseded renders (154 MB), on Meow's word.
 
 **Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (both workers). No agent has watched the film or any clip at speed, or heard it. The stills other than breakfast and the bench were joined before the contact-shadow fix.
-
----
-
-## "One press": the real sets, the family library, the puppy and the poses, all put to Meow: 2 December 2026
-
-**What shipped**
-- Nothing on the site. Meow, 2 Dec: "family still - accept, thanks. animatic pass 2 - good now, btw the 'new proposal' should be centered in the button". The cut (26 shots, 90.43 s) is now the plan; the family's look is accepted.
-- Sets round 1 in three.js (66ac117, b782100, 6a2b8e7, e5d6494, be41376): the real home, office and bench; the label centred on the button; every press a paw from the frame edge; stand-ins sized from the Blender family; `film.state()` gains `family` and `light`; the stand-ins are treated in plate, depth and mask as the helpers are. The contract is the README section "The family's state".
-- Blender (61bb853, c5cc852, 6141b15): `blender/family_lib.py` builds each member once and poses it by parameters (the accepted still comes out 0.464 of 255 from the original); the puppy (`puppy_still.py`), round 1; nine poses (`family_poses.py`), round 1.
-
-**Open**
-- Meow's verdict on three sheets in `Cavies Studio/output/showcase-2026-12/`: `one-press-sets-r1*`, `puppy-blender-r1*`, `family-poses-r1*`. The seat's read: the wave and the throw do not read, and the press paw's fur is coarse close up.
-- To settle before a shot is rendered: the arm's reach (the contract says 1.12 from the shoulder's surface, the library clamps at 1.25 from its root) and the puppy stand-in's size (longer than the Blender puppy).
-- Then `family_film.py`: read the state, render one breakfast shot, join it to the set, and put the clip to Meow.
-
-**How to verify**
-- `node render.mjs --stills 3,14,74` in `showcase/film/`; the Blender stills by the commands in the README's Blender section (under the GPU lock).
-
-**Disk**: the workers removed about 340 MB of scratch from `showcase/film/out/` and their temporary folders. Left: an empty folder `C:/out/fam` (a Blender path slip; the removal check refuses it). Kept: the 16 handback files in the output folder.
-
-**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (both workers). No agent has watched the film at speed or heard it. The join of the Blender family with the three.js sets has not been tried. Timings: all three at the table about 23 s a frame at 128 samples, the owner alone about 11 s, the puppy about 6 s.
 
 ---
 
