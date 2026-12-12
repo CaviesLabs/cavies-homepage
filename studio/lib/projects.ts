@@ -78,7 +78,7 @@ const existingProjects: Project[] = [
     tags: ["Product interface", "Design engineering"],
     role: "From our product portfolio",
     context:
-      "A strategy game brings together hiring, progression, actions, and rewards. Cap Table gives these connected systems a recognizable world of their own.",
+      "A strategy game brings together hiring, progression, actions, and rewards. Cap Table gives these connected systems a recognisable world of their own.",
     approach:
       "A pixel-art cast and a playful corporate identity connect the launch experience to a dashboard of game actions. Reusable interaction patterns make the many states feel like one product.",
     details: [
@@ -104,7 +104,7 @@ const existingProjects: Project[] = [
     context:
       "An expiry market introduces its own decisions, from selecting a market mood to understanding bonds and settlement. The interface needs to make that product model legible.",
     approach:
-      "A bold editorial visual language extends from the landing page into market selection and settlement flows. High-contrast surfaces and progressive disclosure organize the details.",
+      "A bold editorial visual language extends from the landing page into market selection and settlement flows. High-contrast surfaces and progressive disclosure organise the details.",
     details: [
       "Distinctive product art direction",
       "Market selection and settlement flows",

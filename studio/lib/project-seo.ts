@@ -67,7 +67,7 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
   chat: {
     title: "Chat: Creator Platform Interface Design",
     description:
-      "Explore Chat (usechat.live) from the Cavies portfolio: token-launch interfaces, creator-fee flow visualization, product documentation, and branding.",
+      "Explore Chat (usechat.live) from the Cavies portfolio: token-launch interfaces, creator-fee flow visualisation, product documentation, and branding.",
   },
   chirp: {
     title: "Chirp: Payments App Interface Design",
@@ -82,12 +82,12 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
   seitrace: {
     title: "Seitrace: Blockchain Explorer Design",
     description:
-      "Explore Seitrace, the Sei blockchain explorer by Cavies: search, network statistics, and transaction details, now archived with labeled sample data.",
+      "Explore Seitrace, the Sei blockchain explorer by Cavies: search, network statistics, and transaction details, now archived with labelled sample data.",
   },
   heavendash: {
     title: "HeavenDash: Protocol Analytics Dashboard",
     description:
-      "See Cavies' HeavenDash analytics dashboard, with token rankings, liquidity charts, and creator portfolios. Screenshots use labeled sample data.",
+      "See Cavies' HeavenDash analytics dashboard, with token rankings, liquidity charts, and creator portfolios. Screenshots use labelled sample data.",
   },
   claimhq: {
     title: "ClaimHQ: Airdrop & Rewards Interface",
@@ -117,7 +117,7 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
   pocket: {
     title: "Pocket: Recurring Crypto Purchase UI",
     description:
-      "See Pocket's recurring crypto purchase interface by Cavies, with token selection and scheduling screens. Captures include labeled sample data.",
+      "See Pocket's recurring crypto purchase interface by Cavies, with token selection and scheduling screens. Captures include labelled sample data.",
   },
   schlong: {
     title: "Schlong: Pixel-Art Game Interface",
@@ -132,6 +132,6 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
   solscan: {
     title: "Solscan: Past Product Advisory",
     description:
-      "Learn about Cavies' past product advisory and collaboration with Solscan. Current explorer screenshots provide context for the organization today.",
+      "Learn about Cavies' past product advisory and collaboration with Solscan. Current explorer screenshots provide context for the organisation today.",
   },
 };

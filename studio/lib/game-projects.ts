@@ -18,7 +18,7 @@ export const gameProjects: Project[] = [
     tags: ["Game design", "Interaction design", "Godot development"],
     role: "Original game design & development",
     context:
-      "An unreleased organizing game about two people moving in together, told through their belongings, with two sea otters for company.",
+      "An unreleased organising game about two people moving in together, told through their belongings, with two sea otters for company.",
     approach:
       "Drag, tap, keyboard, and gamepad controls share one object-placement system, and nothing requires holding a button. Pencil-sketch hints, undo, and alternate solutions keep the puzzles approachable, while a room-by-room journal ties over a hundred pages across 20 rooms together. Four showpieces close their rooms: a bookcase of 24 books, a kitchen dresser of 27 pieces of china, a tool wall with an outline for every tool, and a dressing table of 24 things.",
     details: [
@@ -168,11 +168,11 @@ export const gameProjects: Project[] = [
     context:
       "A collection in development, built for the YouTube Playables format.",
     approach:
-      "Each game has its own visual identity and interaction loop, with shared support for touch, keyboard controls, saved progress, audio, and localization. The newest, Lantern Burst, adds a festival-night run with route choices, three bosses, and a daily challenge, balanced with simulated players. The collection is built for the YouTube Playables format and is still in development.",
+      "Each game has its own visual identity and interaction loop, with shared support for touch, keyboard controls, saved progress, audio, and localisation. The newest, Lantern Burst, adds a festival-night run with route choices, three bosses, and a daily challenge, balanced with simulated players. The collection is built for the YouTube Playables format and is still in development.",
     details: [
       "53 games across multiple genres",
       "Touch and keyboard interaction",
-      "Shared platform integration and localization",
+      "Shared platform integration and localisation",
     ],
     imageNote: "Lantern Burst title screen · Development build",
     gallery: [
