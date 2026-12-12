@@ -474,6 +474,11 @@ details[open] .faq-plus:after {
   gap: 24px;
   align-items: center;
 }
+.footer-legal {
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+}
 .case-header {
   padding-block: 50px 60px;
 }

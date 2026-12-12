@@ -89,7 +89,7 @@ export function Pricing() {
         <div className="pricing-start-body">
           <p>
             Send what you have. A person reads it and replies in writing with
-            what we would build first, and why. Rather talk? Ask for a call or a
+            what we would build first, and why. Rather have a chat? Ask for a call or a
             quick demo. All of it is free, and the reply is yours to keep.
           </p>
           <Link href="/contact" className="plan-action pricing-start-action">

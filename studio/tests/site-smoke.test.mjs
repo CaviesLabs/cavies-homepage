@@ -843,7 +843,7 @@ await test("Work with us opens with a smaller first step, and /contact says it a
   assert.equal(textOf(start.match(/<h3[\s\S]*?<\/h3>/)?.[0] ?? ""), "Start small.", "its title");
   assert.equal(
     textOf(start.match(/<p[\s\S]*?<\/p>/)?.[0] ?? ""),
-    "Send what you have. A person reads it and replies in writing with what we would build first, and why. Rather talk? Ask for a call or a quick demo. All of it is free, and the reply is yours to keep.",
+    "Send what you have. A person reads it and replies in writing with what we would build first, and why. Rather have a chat? Ask for a call or a quick demo. All of it is free, and the reply is yours to keep.",
     "its words",
   );
   assert.match(start, /href="\/contact"[^>]*>Send what you have/, "one link, to the enquiry form");
@@ -869,6 +869,7 @@ await test("the home page has Good questions, six closed questions, after Work w
   assert.ok(home.includes('id="questions"'), "the block's own anchor is on the page");
   assert.ok(questionsAt > pricingAt, "it follows Work with us");
   assert.ok(footerAt > questionsAt, "it comes before the footer");
+  assert.equal(textOf(home.slice(footerAt)).split("Made in Australia.").length - 1, 1, "the footer says Made in Australia. once");
   assert.ok(!/FAQPage/.test(htmlByPath.get("/")), "the home page carries no FAQPage structured data");
   assert.match(section, /href="\/contact"[^>]*>Send what you have/, "one link, to the enquiry form");
   const items = [...section.matchAll(/<details[\s\S]*?<\/details>/g)].map((m) => m[0]);
@@ -877,9 +878,9 @@ await test("the home page has Good questions, six closed questions, after Work w
   const text = textOf(section);
   for (const [question, answer] of [
     ["How much will it cost?", "It depends on what you need built. Business systems, websites and apps are monthly, with a tailored quote. A playable ad is a fixed price, quoted in a day. The first reply is free, and the scope and fee are agreed before kickoff."],
-    ["How long will it take?", "It depends on the scope. Send what you have, and the first reply says what we would build first and why. The timing is agreed with the scope, before kickoff."],
-    ["I’m not technical. Is that a problem?", "No. Tell us how your business runs today, in your own words. We build the system around that, and you make the calls."],
-    ["What if I only have a rough idea?", "That is enough to start. Send what you have. A person reads it and replies in writing with what we would build first, and why. Rather talk? Ask for a call or a quick demo. All of it is free."],
+    ["How long will it take?", "It depends on the scope. Send what you have, and the first reply says what we reckon should be built first, and why. The timing is agreed with the scope, before kickoff."],
+    ["I’m not technical. Is that a problem?", "No worries. Tell us how your business runs today, in your own words. We build the system around that, and you make the calls."],
+    ["What if I only have a rough idea?", "Too easy. A rough idea is enough to start. Send what you have. A person reads it and replies in writing with what we would build first, and why. Rather have a chat? Ask for a call or a quick demo. All of it is free."],
     ["What happens after launch?", "We keep improving it with you. Updates, fixes and new priorities go into the monthly scope we agree. A playable ad comes with one round of changes."],
     ["Who owns the code and designs?", "You do. You own the code and designs we make for you."],
   ]) {
