@@ -103,7 +103,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   padding-bottom: clamp(12px, 1.6svh, 18px);
   border-bottom: 1.5px solid var(--ink);
 }
@@ -128,7 +129,7 @@
 }
 .way {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(min-content, 1fr) auto;
   align-items: baseline;
   gap: 4px 16px;
   padding-block: clamp(12px, 1.7svh, 20px);
@@ -149,7 +150,7 @@
   font-weight: 700;
   color: var(--wine);
   text-align: right;
-  white-space: nowrap;
+  /* wraps by words only when the row has no room (text-only zoom on a narrow phone); at normal sizes it stays on one line */
 }
 .wayLine {
   grid-column: 1 / -1;
@@ -174,7 +175,10 @@
   margin: 0;
   padding: 0;
   flex: 1;
-  /* the rows keep the height they had when only the headline sat above them, so they open as before */
+  /* the rows keep the height they had when only the headline sat above them, so they open as before.
+     clamp(130px, 17svh, 260px) stands for what the old top held above the rows: the "Pick a department"
+     line with its margin, the headline's block and the gaps around it. It is a fixed estimate, good to about
+     20px at 1440x900, 390x844 and 1440x600. If the headline's size changes, check this number. */
   min-height: calc(100svh - var(--hd) - clamp(130px, 17svh, 260px));
   display: flex;
   flex-direction: column;

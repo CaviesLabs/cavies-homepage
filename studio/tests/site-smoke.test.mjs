@@ -198,9 +198,15 @@ await test("the home page's top goes straight to the point: the sentence, two ac
   const ways = top.match(/<h2[^>]*>Ways to start<\/h2>[\s\S]*?<\/ol>/)?.[0] ?? "";
   assert.ok(ways, "the heading Ways to start, with its list");
   assert.deepEqual(
-    [...ways.matchAll(/<li[\s\S]*?<\/li>/g)].map((m) => textOf(m[0].match(/<span[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? "")),
-    ["A written reply", "A call or a quick demo", "A scoped job"],
-    "three rows, smallest first",
+    [...ways.matchAll(/<li[\s\S]*?<\/li>/g)].map((m) =>
+      [...m[0].matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((s) => textOf(s[1])).join(" | "),
+    ),
+    [
+      "A written reply | Free | What we would build first, and why.",
+      "A call or a quick demo | Free | Ask for one in your message.",
+      "A scoped job | Quoted up front | The scope and the fee are agreed before kickoff.",
+    ],
+    "three rows, smallest first: name, value and line together",
   );
   const firstRow = top.search(/<a[^>]*data-dept=/);
   assert.ok(firstRow > 0 && top.indexOf("Ways to start") < firstRow, "the ways to start come before the first department row");

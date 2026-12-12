@@ -72,7 +72,7 @@ export function LobbyPage() {
           <p className={styles.pick} aria-hidden="true">
             Pick a department <ArrowDownRight size={16} />
           </p>
-          <ol className={styles.rows} style={{ "--chars": Math.max(...departments.map((d) => d.name.length)) } as React.CSSProperties}>
+          <ol aria-label="Departments" className={styles.rows} style={{ "--chars": Math.max(...departments.map((d) => d.name.length)) } as React.CSSProperties}>
             {departments.map((d, k) => (
               <li key={d.id} className={styles.rowItem} style={{ "--k": k } as React.CSSProperties}>
                 <DirectoryRow d={d} />

@@ -37,7 +37,7 @@ export const lead =
 
 /** The top's card, "Ways to start", smallest first: lines the site already says, no price. */
 export const waysToStart: { name: string; value: string; line: string }[] = [
-  { name: "A written reply", value: "Free", line: "Send what you have. A person replies within one business day." },
+  { name: "A written reply", value: "Free", line: "What we would build first, and why." },
   { name: "A call or a quick demo", value: "Free", line: "Ask for one in your message." },
   { name: "A scoped job", value: "Quoted up front", line: "The scope and the fee are agreed before kickoff." },
 ];
