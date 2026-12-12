@@ -903,7 +903,8 @@ await test("the privacy page says the site counts visits with Cloudflare Web Ana
   const text = textOf(html.replace(/<script[\s\S]*?<\/script>/g, ""));
   assert.ok(text.includes("We count visits with Cloudflare Web Analytics."), "the new sentence");
   assert.ok(text.includes("a count of visits made without cookies"), "the summary names the count");
-  assert.ok(text.includes("Effective 11 December 2026."), "the version line is dated");
+  assert.ok(text.includes("Effective 13 December 2026."), "the version line is dated");
+  assert.ok(text.includes("a sole trader in Australia (ABN 34 606 128 810)"), "the operator line gives the ABN");
   assert.ok(!/We do not use analytics/i.test(text), "the old paragraph is gone");
   assert.ok(!/It has no analytics/i.test(text), "the old summary line is gone");
   assert.ok(!/small business/i.test(text), "businesses, never small businesses");
