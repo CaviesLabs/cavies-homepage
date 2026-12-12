@@ -30,7 +30,8 @@ export const organization = {
   sameAs: [linkedInUrl, xUrl],
 };
 
-export function homeStructuredData(projects: Project[]) {
+/** The home page lists what its reel shows, in the reel's order (`lobbyReel`), not the whole /work list. */
+export function homeStructuredData(projects: Pick<Project, "name" | "slug">[]) {
   return {
     "@context": "https://schema.org",
     "@graph": [

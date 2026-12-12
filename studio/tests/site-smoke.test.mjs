@@ -834,7 +834,14 @@ await test("the home page has Good questions, six closed questions, after Work w
   const section = home.match(/<section[^>]*aria-labelledby="home-questions-title"[\s\S]*?<\/section>/)?.[0] ?? "";
   assert.ok(section, "the questions section is on the page");
   assert.equal(textOf(section.match(/<h2[\s\S]*?<\/h2>/)?.[0] ?? ""), "Good questions.", "its title");
-  assert.ok(home.indexOf('id="pricing"') < home.indexOf('id="home-questions-title"'), "it follows Work with us");
+  const pricingAt = home.indexOf('id="pricing"');
+  const questionsAt = home.indexOf('id="home-questions-title"');
+  const footerAt = home.indexOf("<footer");
+  assert.ok(pricingAt >= 0, "Work with us is on the page");
+  assert.ok(home.includes('id="questions"'), "the block's own anchor is on the page");
+  assert.ok(questionsAt > pricingAt, "it follows Work with us");
+  assert.ok(footerAt > questionsAt, "it comes before the footer");
+  assert.ok(!/FAQPage/.test(htmlByPath.get("/")), "the home page carries no FAQPage structured data");
   assert.match(section, /href="\/contact"[^>]*>Send what you have/, "one link, to the enquiry form");
   const items = [...section.matchAll(/<details[\s\S]*?<\/details>/g)].map((m) => m[0]);
   assert.equal(items.length, 6, "six questions");
