@@ -433,3 +433,31 @@ He read the six answers (pick 30) and said "30a". The block was built as drafted
 shown three pictures of it on the test address (pick 31, pick page
 `picks/2026-12-12-home-questions-built.html`): "31a". Item 10 landed as PR #83 (`5151075`),
 12 Dec 2026.
+
+## The top and the voice (Meow, 13 Dec 2026)
+
+In the seat's seventh thread he asked what was still open, then: "yep go. also do you think
+it's worth "aussie"-fy our website? nothing crazy, just in some wording/text so that it's less
+boring. i also like their top section that goes straight into the point [a picture of the top
+of booleanandbean.com with its "Ways to start" card] potential clients can just get straight
+into it. perhaps we should do sthg like that or switch thinsg around a wee bit."
+
+Item 11, the top of the home page. Under the headline: one sentence ("Business systems, games,
+websites and apps, for businesses in Australia and worldwide. Tell us what you need and a
+person replies within one business day."), "Send what you have" to `/contact`, "See the work"
+to `/work`, and a card "Ways to start, smallest first": a written reply, free ("What we would
+build first, and why."); a call or a quick demo, free ("Ask for one in your message."); a
+scoped job, quoted up front ("The scope and the fee are agreed before kickoff."). Then the
+three department rows, unchanged. Their structure, our look; every word is a line the site
+already said; no price.
+
+Item 12, a light Australian voice. Only where a person is talking; not in the facts, the case
+studies or the legal pages; no word an overseas buyer has to look up. The site says "in
+Australia and worldwide" and names no city.
+
+He was shown the top as built on the test address and the voice lines before and after (picks
+32 to 34, pick page `picks/2026-12-13-top-and-voice.html`) and said "32a 33a 34a". So: the top
+ships as built and "Start small." stays under "Work with us."; the light set of lines goes
+in ("No worries.", "Too easy.", "reckon", "have a chat", "Cheers,", "No dramas.", and one pass
+so every page spells the Australian way), without the three louder ones; the footer says
+"Made in Australia.". He sees the voice lines on the test address before they go live.

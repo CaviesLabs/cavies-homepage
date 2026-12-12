@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The top of the home page goes straight to the point (site revamp, item 11): 13 December 2026
+
+- **What shipped:** PR #85 (`b1b06ea`, squashed with `land.py`), live as production version `26027c18` (rollback target `861434f7`), with PR #84. Under the headline the home page now has one sentence ("Business systems, games, websites and apps, for businesses in Australia and worldwide. Tell us what you need and a person replies within one business day."), "Send what you have" to `/contact`, "See the work" to `/work`, and a card "Ways to start, smallest first" (a written reply, free; a call or a quick demo, free; a scoped job, quoted up front). The three department rows follow, unchanged, their list named "Departments" for a screen reader. Words in `studio/lib/lobby.ts`, markup in `studio/components/lobby/lobby-page.tsx`, styles in `lobby.module.css`. `studio/README.md` and `studio/docs/seo.md` give the home page's order as it now is; `seo.md` says what `/contact` does now.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 205 of 205 on `26027c18` (13 Dec, first run, with `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000`). The live `/` has "Ways to start"; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. Pictures of the test address at eight sizes: `top-01..11-*.jpg` in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** text-only zoom at 320 px (the fix rests on the CSS). Reduced motion on a picture. The keyboard, a screen reader, a real phone, Safari, Firefox. Nobody has looked at the live page since the release; the owner saw pictures of the test address.
+- **Open:** the Australian voice (the owner's "33a 34a") is being built on the branch `revamp/aussie-voice` and is not live. The wide gap between the sentence and the card at 1920 px was shown to the owner and left.
+- **Decisions:** the owner, 13 Dec 2026: "i also like their top section that goes straight into the point ... perhaps we should do sthg like that or switch thinsg around a wee bit", then "32a" on the built top (ship it, "Start small." stays under "Work with us."). The revamp seat's: the words, all lines the site already said; the first row's line is "What we would build first, and why." so the reply time stands once on the first screen; one review (Opus 5.5), nothing blocking, its four findings fixed in the PR.
+
+---
+
 ## The home page's list follows the reel; two stronger asserts: 12 December 2026
 
 - **What shipped:** PR #84 (`49cc0bd`, squashed with `land.py`). On main, not released: no page a visitor sees changes, so it rides with the next release. The home page's structured-data `ItemList` is the reel's eight in the reel's order (`lobbyReel`), not the `/work` list of 26. The smoke test for "Good questions." asserts that `id="pricing"` is found, the block is after it and before the footer, `id="questions"` is on the page, and the home page has no `FAQPage`.
@@ -749,28 +759,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: the worker cleared 142 MB from `showcase/film/out/`. In the output folder the seat deleted `one-press-sets-r2.mp4` (replaced by `one-press-sets-r3.mp4`) and filed round 2's sheets in `old-rounds/`.
 
 **Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). Single frames of the clay stand-ins only. No agent has watched the film at speed or heard it.
-
----
-
-## "One press": the family in fur in the film's own frames, poses round 2 put to Meow: 3 December 2026
-
-**What shipped**
-- Nothing on the site. Meow, 2 Dec: "puppy: accept / poses: go ahead, thanks! / sets: good, thanks!".
-- Sets round 2 in three.js (39de421, 8ce14f5, a2f38a2, 00d1b42, 277f6a6): the wave and the throw as whole-body moves; a floor lamp in place of the pendant; the stand-ins at the Blender bodies' sizes; `check-reach.mjs` keeps every hand inside the Blender arm's reach (1.35 from the shoulder's root).
-- Blender (a436426, 68beadb, 86c86ad, 80af953, 8d7e51e, cf75ff7, 1788d22, f4bb006): `blender/family_film.py` draws everything with fur in one scene from `film.state()`, in the set's own light, lamps and night included; `join.py` lays contact shadows on up-facing surfaces only; the press paw in fine fur.
-- Made: 11 joined film frames (`family-poses-r2-*`) and three clips in fur (`one-press-breakfast-r1.mp4`, `one-press-wave-r1.mp4`, `one-press-throw-r1.mp4`), in `Cavies Studio/output/showcase-2026-12/`.
-
-**Open**
-- Meow's verdict on poses round 2 (round 2 of 3).
-- Owed in three.js: the paws on Send and the sign-off come from below again (from the top they cover the card's heading); the owner turns less at breakfast so its face stays; the ball's arc clear of the owner's face; the lamp shade off the owner's face in the wave.
-- Then every shot in fur: about 25 s a frame for family shots, about 4 hours of GPU for the 600 family frames (extrapolated from three clips).
-
-**How to verify**
-- The README's Blender section: `passes.mjs` for a shot, `family_film.py` under the GPU lock, then `join.py`; `node check-reach.mjs` in `showcase/film/`.
-
-**Disk**: the workers cleared `showcase/film/out/` (16 GB of plates, EXRs and frames) and their scratch. In the output folder the seat moved 32 old sheets to `old-rounds/` and deleted seven superseded renders (154 MB), on Meow's word.
-
-**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (both workers). No agent has watched the film or any clip at speed, or heard it. The stills other than breakfast and the bench were joined before the contact-shadow fix.
 
 ---
 
