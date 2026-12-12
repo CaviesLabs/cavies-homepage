@@ -185,6 +185,34 @@ await test("the home page is the lobby: its departments lead on, its three offer
   }
 });
 
+await test("the home page's top goes straight to the point: the sentence, two actions, the ways to start, then the departments", () => {
+  // the first section only (Meow, 12 Dec 2026): the top, then the three department rows
+  const top = htmlByPath.get("/").match(/<section[^>]*aria-labelledby="lobby-title"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const text = textOf(top);
+  assert.ok(
+    text.includes("Business systems, games, websites and apps, for businesses in Australia and worldwide. Tell us what you need and a person replies within one business day."),
+    "the sentence",
+  );
+  assert.match(top, /<a[^>]*href="\/contact"[^>]*>Send what you have/, "Send what you have leads to /contact");
+  assert.match(top, /<a[^>]*href="\/work"[^>]*>See the work/, "See the work leads to /work");
+  const ways = top.match(/<h2[^>]*>Ways to start<\/h2>[\s\S]*?<\/ol>/)?.[0] ?? "";
+  assert.ok(ways, "the heading Ways to start, with its list");
+  assert.deepEqual(
+    [...ways.matchAll(/<li[\s\S]*?<\/li>/g)].map((m) =>
+      [...m[0].matchAll(/<span[^>]*>([\s\S]*?)<\/span>/g)].map((s) => textOf(s[1])).join(" | "),
+    ),
+    [
+      "A written reply | Free | What we would build first, and why.",
+      "A call or a quick demo | Free | Ask for one in your message.",
+      "A scoped job | Quoted up front | The scope and the fee are agreed before kickoff.",
+    ],
+    "three rows, smallest first: name, value and line together",
+  );
+  const firstRow = top.search(/<a[^>]*data-dept=/);
+  assert.ok(firstRow > 0 && top.indexOf("Ways to start") < firstRow, "the ways to start come before the first department row");
+  assert.ok(top.indexOf("Send what you have") < firstRow, "the actions come before the first department row");
+});
+
 await test("the pages this revamp touched carry no em-dash, their structured data included", () => {
   const paths = ["/", "/work", "/business-systems", "/games", "/apps", "/workflow", "/workflow/office"];
   for (const path of paths) {
@@ -1107,12 +1135,19 @@ await test("the lobby's rows and first loads land on their card; the menu enters
     const phone = await page.evaluate(`getComputedStyle(document.querySelector('nav[aria-label="Main navigation"]')).display === "none"`);
     const centre = (selector) =>
       page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-    // the directory's rows (the first screen) still lead to the cards
+    // the directory's rows still lead to the cards. They sit under the top (the ways to start), so a row
+    // below the window is first brought to its middle, as a visitor scrolls to it
     for (const id of departmentIds) {
-      await t.test(`${width}x${height}: the ${id} row from the top`, async () => {
+      await t.test(`${width}x${height}: the ${id} row from the directory`, async () => {
+        const row = `ol a[data-dept][href="#${id}"]`;
         await page.evaluate(`(() => { const root = document.documentElement; root.style.scrollBehavior = "auto"; window.scrollTo(0, 0); root.style.scrollBehavior = ""; })()`);
         await page.evaluate(settleJs);
-        await page.click(...(await centre(`#lobby-title ~ ol a[href="#${id}"], ol a[href="#${id}"]`)));
+        await page.evaluate(`(() => {
+          const r = document.querySelector(${JSON.stringify(row)}).getBoundingClientRect();
+          if (r.bottom > innerHeight) window.scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: "instant" });
+        })()`);
+        await page.evaluate(settleJs);
+        await page.click(...(await centre(row)));
         await page.evaluate(settleJs);
         assert.equal(await page.evaluate(landedJs(id)), "ok");
       });
