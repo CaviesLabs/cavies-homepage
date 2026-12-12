@@ -1134,13 +1134,11 @@ await test("the lobby's rows and first loads land on their card; the menu enters
     for (const id of departmentIds) {
       await t.test(`${width}x${height}: the ${id} row from the directory`, async () => {
         const row = `ol a[data-dept][href="#${id}"]`;
+        await page.evaluate(`(() => { const root = document.documentElement; root.style.scrollBehavior = "auto"; window.scrollTo(0, 0); root.style.scrollBehavior = ""; })()`);
+        await page.evaluate(settleJs);
         await page.evaluate(`(() => {
-          const root = document.documentElement;
-          root.style.scrollBehavior = "auto";
-          window.scrollTo(0, 0);
           const r = document.querySelector(${JSON.stringify(row)}).getBoundingClientRect();
-          if (r.bottom > innerHeight) window.scrollTo(0, r.top + r.height / 2 - innerHeight / 2);
-          root.style.scrollBehavior = "";
+          if (r.bottom > innerHeight) window.scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: "instant" });
         })()`);
         await page.evaluate(settleJs);
         await page.click(...(await centre(row)));
