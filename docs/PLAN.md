@@ -414,3 +414,7 @@ page `picks/2026-12-12-clear-words-built.html`) and said "29a": the words and th
 go live as built. Slices 5 to 8 landed as one PR (#81, `9fd8192`) and are live, ahead of
 the date of Fri 18 Dec. He was offered a shorter rule 5 and the form first on phones, and
 told the playable ads card says "Quoted in a day"; he asked for none of them.
+
+Then, 12 Dec 2026, in the sixth thread, with a picture of the live section: "let's delete
+the House rules section, it looks a bit out of place." Slice 8 comes off the home page;
+slices 5 to 7 stay.

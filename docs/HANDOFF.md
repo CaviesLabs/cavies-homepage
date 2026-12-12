@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The house rules section comes off the home page: 12 December 2026
+
+- **What shipped:** PR #82 (`bd80f5e`, squashed with `land.py`). The "House rules" list under the three cards of "Work with us." is gone: the `houseRules` array and list in `studio/components/pricing.tsx`, its styles in `studio/app/globals.css` and `studio/components/lobby/lobby.module.css`, its smoke check. One new smoke check: the home page has no "House rules" heading and no `house-rule` class. "Start small.", the cards, the scope builder, `/contact` and the "Proves" lines are unchanged. Live in production as version `cadc711c-f483-48df-93fa-4f3d9e70101f`, after `gate.py run --full` on `bd80f5e` and `deploy-ok` yes, with the enquiry form kept on. Previous version `195e7268-cda4-4b09-9fbc-cb19b6a26024` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 203 of 203 on `cadc711c` (12 Dec, the second run). The first run was 193 of 203: one connection reset from the studio's PC during the sitemap crawl, and nine checks that had no pages to read after it. `git diff 4a9d913 bd80f5e -- studio/ gate.toml` prints only the new smoke check (`4a9d913` is the commit before slice 8 on PR #81's branch). Pictures: the studio's `output/showcase-2026-12/revamp/drop-rules-1440.jpg` and `drop-rules-390.jpg`.
+- **Not verified:** the new smoke check was not run against a build that still had the section. A real phone, Safari, Firefox. Nobody has looked at the live page since the release.
+- **Open:** none new. Two rows of PR #81 in `docs/FEEDBACK.md` are closed by this (rule 5's verdict, the verdicts' smoke check).
+- **Decisions:** the owner, 12 Dec 2026, with a picture of the live section: "let's delete the House rules section, it looks a bit out of place." Mine: no review, since the diff is the reverse of a commit a reviewer read; no read by him before the release, since he asked for the deletion. On a lossy line the smoke check ran with `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000`. Models: Sonnet 5.5 made the change and the check; Fable 5.2 briefed, read the diff and the pictures, landed, released and ran the smoke check. Disk: the worktree `cavies-homepage-wt-revamp` and branch `revamp/drop-house-rules` are removed after this entry.
+
+---
+
 ## Clearer words: a Proves line on 31 pieces, after you enquire, Start small, house rules (site revamp, slices 5 to 8): 12 December 2026
 
 - **What shipped:** PR #81 (`9fd8192`, squashed with `land.py`). Each of the 31 pieces of work has a "Proves" line (`proves`, a required field in `studio/lib/projects.ts`, `additional-projects.ts`, `workflow-demo.ts`): first among the facts on case study and film pages, under each name in the plain list on `/work`. `/contact` has "After you enquire" (three facts and a "Next:" line) and a first line that starts "Start small."; the sent line and the ticket's foot say "within one business day". The home page's "Work with us." opens with "Start small." and ends with "House rules", five lines, each "True" or "False" as a word (`studio/components/pricing.tsx`). The gate's "workflow film lengths" check no longer skips content changes. Live in production as version `195e7268-cda4-4b09-9fbc-cb19b6a26024`, after `gate.py run --full` on `9fd8192` and `deploy-ok` yes, with the enquiry form kept on. Previous version `fcf1336c-0c29-4f2d-b193-bf6b4f9dad7c` (the rollback target).
@@ -780,24 +790,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `node render.mjs --stills 66.6,71.4,74.1,85.5` in `showcase/film/` (empty chair, the wave, the dinner, the photo); the family still by the command in the README's Blender section.
 
 **Disk:** both workers removed their scratch and `showcase/film/out/`. Added to `output/showcase-2026-12/`: about 55 MB. Models: Fable 5.2 directed; Opus 5.5 built both. Simulated or waited: nothing waited on. Not verified: the animatic watched at speed or heard by anyone; `cavy_still.py` was not rendered again this round (its library file is byte-identical).
-
----
-
-## "One press": the new cut as an animatic (the owner's day); the family as big cavies, first still: 2 December 2026
-
-**What shipped**
-- Nothing on the site. Meow, 2 Dec: the family are big cavies ("yep let's go with A"), "shot list - agree", and a third line on the end card (the seat chose "Get your day back.").
-- The new cut, rough, in the film's own code (60051d3, 2b0c569, 8e471f3, 2f81684, 83a6c84): 25 shots, 88.17 s, every cut on a beat of Stylin' (105.0 bpm measured; the grid is in `showcase/film/src/shots.js`). New: `src/family.js` (clay stand-ins for the owner, partner, child and puppy), `src/day.js` and `src/tex3.js` (the owner's desk, the home table, the bench outside, clock, phone, photo frame), scenes in place of the three type cards, the paw on the button, `sound.mjs` cues for the new shot names. Files: `one-press-animatic-r1.mp4`, `-sheet.jpg`, `-pairs.jpg` in `Cavies Studio/output/showcase-2026-12/`.
-- The family's look, round 1 (65afe25): `showcase/film/blender/family_still.py`, an upright body with the helpers' fur at 2.2 times the scale; `cavy_lib.py` untouched. Files: `family-blender-r1*.png/jpg`.
-
-**Open**
-- Meow's verdict on both. The seat's own notes for the next pass are in studio-os `growth/showcase/SEAT.md`.
-- The munch shot is now frames 553 to 689 (137 frames). The usage line in `blender/cavy_film.py` still says 333 to 465. The Blender passes were not run on the new cut.
-
-**How to verify**
-- `pnpm dev` in `showcase/film/`, `?t=` to jump; `node render.mjs --stills 2,4.8,7,68.8,71.5,80.6` for the before and after pairs.
-
-**Disk:** both workers removed their scratch and `showcase/film/out/`. Added to `output/showcase-2026-12/`: 52 MB (the animatic, its sheets, the family pictures). Models: Fable 5.2 directed; Opus 5.5 built the animatic and the family still. Simulated or waited: nothing waited on (the render ran at 0.17 s a frame). Not verified: the animatic watched at speed or heard by anyone; the gate on these commits until this push.
 
 ---
 
