@@ -418,3 +418,18 @@ told the playable ads card says "Quoted in a day"; he asked for none of them.
 Then, 12 Dec 2026, in the sixth thread, with a picture of the live section: "let's delete
 the House rules section, it looks a bit out of place." Slice 8 comes off the home page;
 slices 5 to 7 stay.
+
+Then he asked, 12 Dec 2026: "have we adopted what we could from booleanandbean?" He was told
+what was left (their questions block, the steps of a job with real lengths, a ladder of sizes,
+the who-did-what table) and that the seat would take the questions block next. His answer:
+"agree, please og" and "go*". Item 10: a questions block on the home page, under "Work with
+us.", titled "Good questions.", six answers made from lines the site already says, in the
+look of the block on `/services/business-websites`. The words are his to read first (pick 30,
+pick page `picks/2026-12-12-home-questions.html`); he sees one picture of the built block
+before it goes live. The other three are not planned: lengths and a paid middle step are his
+to give, and the seat advised against the table.
+
+He read the six answers (pick 30) and said "30a". The block was built as drafted and he was
+shown three pictures of it on the test address (pick 31, pick page
+`picks/2026-12-12-home-questions-built.html`): "31a". Item 10 landed as PR #83 (`5151075`),
+12 Dec 2026.

@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Good questions: six first questions on the home page (site revamp, item 10): 12 December 2026
+
+- **What shipped:** PR #83 (`5151075`, squashed with `land.py`). A block titled "Good questions." on the home page, after "Work with us." and its scope builder, before the footer: six closed questions (cost, how long, not technical, a rough idea, after launch, who owns the code and designs) and a "Send what you have" link to `/contact`. `studio/components/home-questions.tsx` is new and reuses the `faq-section` block of `/services/business-websites`; `studio/components/lobby/lobby-page.tsx` places it; eleven lines in `studio/components/lobby/lobby.module.css` set its width and give the title the size of "Work with us.". One new smoke check reads the section. Every answer is made from lines the site already says: no price, no length of time. Live in production as version `861434f7-04f9-4373-b744-bc19e0ee40b5`, after `gate.py run --full` on `5151075` and `deploy-ok` yes, with the enquiry form kept on. Previous version `cadc711c-f483-48df-93fa-4f3d9e70101f` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 204 of 204 on `861434f7` (12 Dec, first run, with `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000`). Pictures of the test address at 1440, 1902 and 390 wide, closed and with question 4 open: the studio's `output/showcase-2026-12/revamp/questions-1..5-*.jpg`.
+- **Not verified:** dark mode. Opening and closing a question by keyboard. The title's wrap in its narrow left column between 701 and 1000 px wide. A real phone, Safari, Firefox, a screen reader. Nobody has looked at the live page since the release; the pictures are of the test address.
+- **Open:** three rows of the reviewer in `docs/FEEDBACK.md`, all planned, none blocking: two gaps in the new smoke check, and two documents that list the home page's order without the block.
+- **Decisions:** the owner, 12 Dec 2026: asked "have we adopted what we could from booleanandbean?", was told a questions block was what was left worth taking, and said "agree, please og", "go*"; read the six answers and said "30a"; saw three pictures of the built block and said "31a". Mine: the title's size (the builder's step past the brief, kept); the handoff entry is written on main after the landing, not in the PR. One review (Opus 5.5): nothing blocking. Models: Sonnet 5.5 built the block and the check; Opus 5.5 reviewed; Fable 5.2 drafted the answers, briefed, read the diff and the pictures, landed, released and ran the smoke check. Disk: the worktree `cavies-homepage-wt-revamp` and branch `revamp/home-questions` are removed after this entry.
+
+---
+
 ## The house rules section comes off the home page: 12 December 2026
 
 - **What shipped:** PR #82 (`bd80f5e`, squashed with `land.py`). The "House rules" list under the three cards of "Work with us." is gone: the `houseRules` array and list in `studio/components/pricing.tsx`, its styles in `studio/app/globals.css` and `studio/components/lobby/lobby.module.css`, its smoke check. One new smoke check: the home page has no "House rules" heading and no `house-rule` class. "Start small.", the cards, the scope builder, `/contact` and the "Proves" lines are unchanged. Live in production as version `cadc711c-f483-48df-93fa-4f3d9e70101f`, after `gate.py run --full` on `bd80f5e` and `deploy-ok` yes, with the enquiry form kept on. Previous version `195e7268-cda4-4b09-9fbc-cb19b6a26024` (the rollback target).
@@ -772,24 +782,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: the workers removed about 340 MB of scratch from `showcase/film/out/` and their temporary folders. Left: an empty folder `C:/out/fam` (a Blender path slip; the removal check refuses it). Kept: the 16 handback files in the output folder.
 
 **Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (both workers). No agent has watched the film at speed or heard it. The join of the Blender family with the three.js sets has not been tried. Timings: all three at the table about 23 s a frame at 128 samples, the owner alone about 11 s, the puppy about 6 s.
-
----
-
-## "One press": animatic pass 2 and the family still round 2, both put to Meow: 2 December 2026
-
-**What shipped**
-- Nothing on the site. Meow agreed the seat's comments on pass 1 of each and asked for round 2 of both.
-- Animatic pass 2 (ca1647e, 05ab356, 5cb032b, 2f63082): 26 shots, 90.43 s, 2,713 frames, every cut on the beat. The evening is two shots (`after-evening`, `after-dinner`), the lunch break is uneven (2 beats on the empty chair, 5 outside), `end` opens close on the photo frame, the opening caption sits on clear wall, one paw does every press, `sound.mjs` pads the mix to the picture's length (no `-shortest`). Munch is still frames 553 to 689.
-- The family's look, round 2 (b655996, fac9899): `blender/family_still.py` with the muzzle and cheeks in the body's shape, one-piece arms, a real knit scarf, a dressed table framed tight; new trial flags `--view`, `--only`, `--nohelpers`, `--noprops`. `cavy_film.py`'s usage line no longer names a frame range (ae59587).
-
-**Open**
-- Meow's verdict on both (files `one-press-animatic-r2*` and `family-blender-r2*` in `Cavies Studio/output/showcase-2026-12/`). The family goal is at round 2 of 3.
-- Then: the puppy's look, the real sets, and the family in motion (arms and poses), none started.
-
-**How to verify**
-- `node render.mjs --stills 66.6,71.4,74.1,85.5` in `showcase/film/` (empty chair, the wave, the dinner, the photo); the family still by the command in the README's Blender section.
-
-**Disk:** both workers removed their scratch and `showcase/film/out/`. Added to `output/showcase-2026-12/`: about 55 MB. Models: Fable 5.2 directed; Opus 5.5 built both. Simulated or waited: nothing waited on. Not verified: the animatic watched at speed or heard by anyone; `cavy_still.py` was not rendered again this round (its library file is byte-identical).
 
 ---
 
