@@ -211,6 +211,23 @@ await test("the home page's top goes straight to the point: the sentence, two ac
   const firstRow = top.search(/<a[^>]*data-dept=/);
   assert.ok(firstRow > 0 && top.indexOf("Ways to start") < firstRow, "the ways to start come before the first department row");
   assert.ok(top.indexOf("Send what you have") < firstRow, "the actions come before the first department row");
+  // the big rows are an index (Meow, 13 Dec 2026, "36a"): number, name and arrow. The sentence and the picture
+  // are said once, in the card.
+  const html = htmlByPath.get("/");
+  const list = top.match(/<ol[^>]*aria-label="Departments"[\s\S]*?<\/ol>/)?.[0] ?? "";
+  assert.ok(list, 'the list named "Departments"');
+  assert.ok(!/<img/.test(list), "the department rows hold no picture");
+  assert.equal((list.match(/<li[\s>]/g) ?? []).length, 3, "three rows");
+  const lines = {
+    consulting: "Software and workflows built around how your business already runs.",
+    games: "Our own games, and playable ads for other studios' games.",
+    apps: "Websites, product interfaces and apps, designed and built.",
+  };
+  for (const [id, line] of Object.entries(lines)) {
+    assert.ok(!textOf(list).includes(line), `the ${id} row holds no sentence`);
+    const card = html.match(new RegExp(`<article[^>]*data-tone="${id}"[\\s\\S]*?</article>`))?.[0] ?? "";
+    assert.ok(textOf(card).includes(line), `the ${id} sentence is still in its card`);
+  }
 });
 
 await test("the pages this revamp touched carry no em-dash, their structured data included", () => {

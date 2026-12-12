@@ -8,7 +8,6 @@
 
 /* ---------- the directory: which department ---------- */
 .directory {
-  min-height: calc(100svh - var(--hd));
   display: flex;
   flex-direction: column;
   padding: clamp(14px, 2.4svh, 34px) var(--gut) clamp(14px, 2svh, 28px);
@@ -174,41 +173,17 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  flex: 1;
-  /* the rows keep the height they had when only the headline sat above them, so they open as before.
-     clamp(130px, 17svh, 260px) stands for what the old top held above the rows: the "Pick a department"
-     line with its margin, the headline's block and the gaps around it. It is a fixed estimate, good to about
-     20px at 1440x900, 390x844 and 1440x600. If the headline's size changes, check this number. */
-  min-height: calc(100svh - var(--hd) - clamp(130px, 17svh, 260px));
-  display: flex;
-  flex-direction: column;
   border-top: 1.5px solid var(--ink);
 }
 .rowItem {
-  flex: 1 1 0;
-  display: flex;
   border-bottom: 1.5px solid var(--ink);
-  transition: flex-grow 0.7s var(--ease);
-}
-@media (hover: hover) {
-  .rows:has(.rowItem:hover) .rowItem:not(:hover),
-  .rows:has(.row:focus-visible) .rowItem:not(:focus-within) {
-    flex-grow: 0.35;
-  }
-  .rowItem:hover,
-  .rowItem:has(.row:focus-visible) {
-    flex-grow: 2.4;
-  }
 }
 .row {
   position: relative;
-  flex: 1;
   display: grid;
   grid-template-columns: clamp(44px, 5.2vw, 96px) minmax(0, 1fr) auto;
-  grid-template-rows: auto minmax(0, 1fr);
-  column-gap: 0;
-  row-gap: clamp(12px, 2svh, 30px);
-  padding: clamp(10px, 1.6svh, 22px) 0;
+  align-items: center;
+  padding: clamp(12px, 2.2svh, 28px) 0;
   isolation: isolate;
   outline-offset: -4px;
 }
@@ -225,7 +200,7 @@
 }
 .rowNum {
   grid-column: 1;
-  grid-row: 1;
+  align-self: start;
   font-size: clamp(12px, 1vw, 16px);
   font-weight: 700;
   padding-top: 0.6em;
@@ -234,7 +209,6 @@
 }
 .rowName {
   grid-column: 2;
-  grid-row: 1;
   /* as large as the longest name allows on one line (--chars: its letters), and no taller than a share
      of the screen: the three rows are the picture */
   font-size: clamp(
@@ -250,7 +224,6 @@
 }
 .rowArrow {
   grid-column: 3;
-  grid-row: 1;
   align-self: center;
   display: grid;
   place-items: center;
@@ -267,69 +240,6 @@
 .rowArrow svg {
   width: 48%;
   height: 48%;
-}
-.rowLine {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: start;
-  max-width: 30ch;
-  font-size: clamp(14px, 1.1vw, 18px);
-  line-height: 1.45;
-  font-weight: 500;
-  transition: color 0.3s;
-}
-/* The window: a slot that sits right of the line and fills what the row has left. On a tall screen it
-   is open at rest; pointing at a row opens it wide, the row floods with wine and the pictures slide in. */
-.rowWindow {
-  grid-column: 2 / 4;
-  grid-row: 2;
-  justify-self: end;
-  position: relative;
-  width: min(62%, calc(100% - 32ch));
-  min-height: 0;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--dark);
-  container-type: size;
-  clip-path: inset(0 0 0 0 round 10px);
-}
-.windowPicture {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  /* a window onto the department: its picture fills it (a crop, here only) */
-  object-fit: cover;
-  object-position: 50% 42%;
-  transform: scale(1.08);
-  transition: transform 1.6s var(--ease);
-}
-/* each crop on the picture's subject: the otter, and the heat map */
-.rowWindow[data-dept="games"] .windowPicture {
-  object-position: 50% 72%;
-}
-.rowWindow[data-dept="apps"] .windowPicture {
-  object-position: 50% 82%;
-}
-/* the caption: on a ground of its own, never on the plan's lines; shown once the window has room */
-.windowTag {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  padding: 5px 10px;
-  border-radius: 100px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.2;
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-@container (min-height: 96px) {
-  .windowTag {
-    opacity: 1;
-  }
 }
 @media (hover: hover) {
   .row:hover .flood,
@@ -351,23 +261,9 @@
     color: var(--ink);
     border-color: var(--lime);
   }
-  .row:hover .windowPicture,
-  .row:focus-visible .windowPicture {
-    transform: none;
-  }
-  /* a row that gives way to the open one hides its window: it is never squashed to a sliver */
-  .rowWindow {
-    transition: opacity 0.35s ease, visibility 0s linear 0s;
-  }
-  .rows:has(.rowItem:hover) .rowItem:not(:hover) .rowWindow,
-  .rows:has(.row:focus-visible) .rowItem:not(:focus-within) .rowWindow {
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
-  }
 }
 
-/* the reveal: the names rise out of their lines, the rules draw, the windows open; about a second */
+/* the reveal: the names rise out of their lines, the rules draw; about a second */
 .riseMask {
   display: block;
   overflow: hidden;
@@ -398,11 +294,6 @@
   animation: rule 0.8s var(--ease) both;
   animation-delay: calc(var(--k) * 90ms);
 }
-.rowWindow {
-  animation: slot 0.9s var(--ease) both;
-  animation-delay: calc(var(--k) * 90ms + 300ms);
-}
-.rowLine,
 .rowNum,
 .rowArrow {
   animation: fade 0.6s ease-out both;
@@ -416,11 +307,6 @@
 @keyframes rule {
   from {
     border-bottom-color: transparent;
-  }
-}
-@keyframes slot {
-  from {
-    clip-path: inset(50% 0 50% 0 round 10px);
   }
 }
 @keyframes fade {
@@ -1206,12 +1092,9 @@
   }
   .row {
     grid-template-columns: 26px minmax(0, 1fr) auto;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    row-gap: 8px;
     padding: 12px 0;
   }
   .rowName {
-    grid-column: 2 / 4;
     font-size: clamp(28px, min(8.2vw, 5svh), 60px);
     line-height: 0.95;
   }
@@ -1220,27 +1103,8 @@
     font-size: 12px;
   }
   .rowArrow {
-    grid-column: 3;
-    grid-row: 2;
     width: 36px;
-    align-self: center;
     margin-left: 10px;
-  }
-  .rowLine {
-    grid-column: 2;
-    grid-row: 2;
-    font-size: 14px;
-    line-height: 1.4;
-    max-width: none;
-  }
-  .rowWindow {
-    grid-column: 1 / 4;
-    grid-row: 3;
-    width: 100%;
-    min-height: 72px;
-  }
-  .windowPicture {
-    transform: none;
   }
 
   .stack {
@@ -1528,14 +1392,9 @@
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .rowItem,
-  .rowWindow,
-  .rowLine,
   .rowNum,
   .rowArrow,
-  .rowItem,
   .flood,
-  .windowPicture,
-  .rowArrow,
   .liveHost {
     transition: none;
   }
