@@ -216,7 +216,7 @@ await test("the home page's top goes straight to the point: the sentence, two ac
   const html = htmlByPath.get("/");
   const list = top.match(/<ol[^>]*aria-label="Departments"[\s\S]*?<\/ol>/)?.[0] ?? "";
   assert.ok(list, 'the list named "Departments"');
-  assert.ok(!/<img/.test(list), "the department rows hold no picture");
+  assert.ok(!/<img|<picture|<video|background-image/.test(list), "the department rows hold no picture");
   assert.equal((list.match(/<li[\s>]/g) ?? []).length, 3, "three rows");
   const lines = {
     consulting: "Software and workflows built around how your business already runs.",

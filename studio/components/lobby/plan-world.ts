@@ -40,7 +40,7 @@ const ROOMS = [
   { x: X(3600), y: Y(4100), r: 3.2 },
 ];
 
-/** The words of a window: a phone's are larger. A strip (the directory's still) has none. */
+/** The words of a window: a phone's are larger. A window more than twice as wide as it is tall (a strip of the plan) has none. */
 type Words = "wide" | "tall" | "none";
 const wordsFor = (w: number, h: number): Words => (w / h > 2.2 ? "none" : w / h < 1.2 && w < 560 ? "tall" : "wide");
 
