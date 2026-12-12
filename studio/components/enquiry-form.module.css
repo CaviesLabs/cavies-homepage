@@ -14,16 +14,60 @@
   max-width: 650px;
   font-size: 17px;
 }
+/* the smaller first step, in one line under the heading's first */
+.heading > .promise {
+  color: var(--ink);
+  margin-top: 10px;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(240px, 0.65fr) minmax(0, 1.35fr);
   gap: clamp(35px, 7vw, 110px);
   align-items: start;
 }
+/* The left column: after you enquire (what the form asks, how long, who replies), then the direct ways in. */
+.side {
+  display: grid;
+  gap: 50px;
+  min-width: 0;
+}
+.after {
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+}
+.facts {
+  margin: 0;
+}
+.facts > div {
+  border-bottom: 1px solid var(--line);
+  padding-block: 12px;
+}
+.facts > div:first-child {
+  padding-top: 0;
+}
+.facts dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.facts dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.after > .afterNext {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
 .contactOptions {
   border-top: 1px solid var(--line);
   padding-top: 26px;
 }
+.after h2,
 .contactOptions h2,
 .composer h2 {
   font-size: 29px;
@@ -293,6 +337,9 @@
   }
   .contactOptions > .nextStep {
     margin-block: 22px 0;
+  }
+  .side {
+    gap: 30px;
   }
 }
 @media (max-width: 500px) {

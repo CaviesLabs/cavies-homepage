@@ -126,6 +126,10 @@ export default async function ProjectPage({
         {!isCollaboration && (
           <section className="case-body section-shell">
             <aside className="case-sidebar">
+              <div className="case-proves">
+                <span>PROVES</span>
+                <p>{project.proves}</p>
+              </div>
               <div>
                 <span>ROLE</span>
                 <p>{project.role}</p>
@@ -184,6 +188,14 @@ export default async function ProjectPage({
               )}
             </div>
           </section>
+        )}
+        {isCollaboration && (
+          <div className="case-sidebar case-sidebar-solo section-shell">
+            <div className="case-proves">
+              <span>PROVES</span>
+              <p>{project.proves}</p>
+            </div>
+          </div>
         )}
         {isCollaboration && project.url && (
           <p className="case-collaboration-link section-shell">

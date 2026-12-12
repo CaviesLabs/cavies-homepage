@@ -47,6 +47,12 @@ export function WorkflowFilmPage({ film }: { film: WorkflowFilm }) {
             One job, <em>start to finish.</em>
           </h1>
           <p className={styles.lead}>{film.lead}</p>
+          <div className={`case-sidebar ${styles.proves}`}>
+            <div className="case-proves">
+              <span>PROVES</span>
+              <p>{film.proves}</p>
+            </div>
+          </div>
         </section>
 
         <section

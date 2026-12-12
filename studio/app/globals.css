@@ -555,6 +555,14 @@ details[open] .faq-plus:after {
 .case-sidebar p {
   font-size: 14px;
 }
+/* a past collaboration has no other facts: its "Proves" row alone, above the link to the organisation */
+.case-sidebar-solo {
+  padding-top: 56px;
+}
+.case-sidebar-solo > div {
+  max-width: 560px;
+  margin-bottom: 0;
+}
 .case-sidebar ul {
   list-style: none;
   padding: 0;
@@ -782,6 +790,13 @@ details[open] .faq-plus:after {
   .case-sidebar p {
     font-size: 12px;
   }
+  /* the "Proves" sentence takes the row's whole width, over the two columns of facts */
+  .case-sidebar > .case-proves {
+    grid-column: 1 / -1;
+  }
+  .case-sidebar-solo {
+    padding-top: 32px;
+  }
   .case-sidebar ul {
     font-size: 12px;
   }
@@ -893,10 +908,89 @@ details[open] .faq-plus:after {
 .pricing-heading > p {
   max-width: 355px;
 }
+/* Start small: the smaller first step, before the three cards. Its title sits over the first card,
+   its words over the other two. */
+.pricing-start {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: baseline;
+  margin-bottom: 38px;
+}
+.pricing-start h3 {
+  font-size: 25px;
+  font-weight: 550;
+  letter-spacing: -0.05em;
+}
+.pricing-start-body {
+  grid-column: 2 / 4;
+  min-width: 0;
+}
+.pricing-start-body > p {
+  font-size: 16px;
+  line-height: 1.75;
+  max-width: 640px;
+}
+.pricing-start .pricing-start-action {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 20px;
+}
 .pricing-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
+}
+/* House rules: five lines, each with its verdict as a word. Title over the first card, list over the
+   other two, like Start small above the cards. */
+.house-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: baseline;
+  margin-top: 46px;
+  margin-bottom: 24px;
+}
+.house-rules h3 {
+  font-size: 25px;
+  font-weight: 550;
+  letter-spacing: -0.05em;
+}
+.house-rules ul {
+  grid-column: 2 / 4;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.house-rules li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.house-rules li > p {
+  font-size: 15px;
+  line-height: 1.65;
+  max-width: 640px;
+  min-width: 0;
+}
+.house-rules li strong {
+  font-weight: 650;
+}
+.house-rule-verdict {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--wine);
+}
+.house-rule-verdict[data-verdict="false"] {
+  color: var(--muted);
 }
 .pricing-plan {
   background: #edeee6;
@@ -1041,6 +1135,22 @@ details[open] .faq-plus:after {
   .pricing-grid {
     grid-template-columns: 1fr;
   }
+  .pricing-start {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+  .pricing-start-body {
+    grid-column: auto;
+  }
+  .house-rules {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 36px;
+  }
+  .house-rules ul {
+    grid-column: auto;
+  }
   .pricing-plan {
     padding: 27px;
   }
@@ -1073,6 +1183,15 @@ details[open] .faq-plus:after {
   }
   .pricing-heading {
     margin-bottom: 27px;
+  }
+  .pricing-start-body > p {
+    font-size: 15px;
+  }
+  .house-rules li {
+    gap: 16px;
+  }
+  .house-rules li > p {
+    font-size: 14px;
   }
   .pricing-grid {
     gap: 20px;

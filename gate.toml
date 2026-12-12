@@ -33,10 +33,12 @@ docs = ["*.md", "docs/**", "studio/docs/**"]
 # plan G9). Checked 7 Dec 2026.
 film = ["showcase/**"]
 # Content: the case studies' data files (plain data only: scripts/ship-content.mjs refuses a data file that
-# holds anything else) and the pictures and trailer they show. Only `types` reads them: the build and the
-# deploy step (deploy-cf.mjs test, which crawls the test Worker) read them again before anything ships.
-# No test here imports them (enquiry and scope tests read lib/enquiry.ts, lib/project-scope.ts and
-# worker/; workerd's own fixtures are in tests/workerd/). Plan G9: a content change runs `types` only.
+# holds anything else) and the pictures and trailer they show. `types` reads them, and so does one test: the
+# proves test (tests/proves.test.mjs, run by `test:workflow`) reads every piece's `proves` line from the
+# two data files, so "workflow film lengths" does not skip content. The build and the deploy step
+# (deploy-cf.mjs test, which crawls the test Worker) read them again before anything ships. No other test
+# imports them (enquiry and scope tests read lib/enquiry.ts, lib/project-scope.ts and worker/; workerd's own
+# fixtures are in tests/workerd/). Plan G9: a content change runs `types` and `workflow film lengths`.
 content = [
   "studio/lib/additional-projects.ts", "studio/lib/game-projects.ts", "studio/lib/project-galleries.ts",
   "studio/public/work/**", "studio/public/brand/**",
@@ -105,7 +107,9 @@ beside = true
 [[check]]
 name = "workflow film lengths"
 run = "cd studio && npm run test:workflow"
-# Each card's stated length in lib/workflow-demo.ts against its mp4's own header in public/showcase/. It
-# reads those two and writes nothing; gate.toml is not among them.
-skip = ["docs", "film", "content", "gate.toml"]
+# Each card's stated length in lib/workflow-demo.ts against its mp4's own header in public/showcase/, and
+# (tests/proves.test.mjs) each piece's Proves line, read through lib/work.ts: the case studies' data files,
+# which are the content paths above, so "content" is not skipped. It writes nothing; gate.toml is not among
+# the files it reads.
+skip = ["docs", "film", "gate.toml"]
 beside = true

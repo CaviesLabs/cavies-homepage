@@ -790,6 +790,69 @@ await test("contact route renders honest email and Telegram fallbacks without Ja
   assert.ok(html.includes("<noscript"));
 });
 
+// Slice 6 of the revamp (12 Dec 2026): beside the form, what it asks, how long it takes and who replies
+// when, then what comes next. The reply time is Meow's 24a: one business day.
+await test("the contact page says what happens after you enquire", () => {
+  const html = htmlByPath.get("/contact");
+  const block = html.match(/<section[^>]*aria-labelledby="after-title"[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.equal(textOf(block.match(/<h2[\s\S]*?<\/h2>/)?.[0] ?? ""), "After you enquire", "the heading");
+  const facts = [...block.matchAll(/<dt>([\s\S]*?)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g)].map((m) => [textOf(m[1]), textOf(m[2])]);
+  assert.deepEqual(facts, [
+    ["The form asks", "Your name and email, what you need help with, and a few lines on what you want to build or improve. Your website, if you want to add it."],
+    ["Time to fill in", "About two minutes."],
+    ["Who replies", "A person replies within one business day."],
+  ], "the three facts");
+  assert.match(textOf(block), /Next: a reply in writing\. A call or a quick demo if you want one\. All free\.$/, "what comes next");
+});
+
+// Slice 7 of the revamp (12 Dec 2026): a smaller first step opens Work with us, before the three cards,
+// and the same promise sits in one line at the top of /contact (Meow's 25a with 27a).
+await test("Work with us opens with a smaller first step, and /contact says it at the top", () => {
+  const home = htmlByPath.get("/");
+  const pricing = home.match(/<section[^>]*id="pricing"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const start = pricing.match(/<div class="pricing-start">([\s\S]*?)<div class="pricing-grid">/)?.[1] ?? "";
+  assert.ok(start, "the block comes before the three cards");
+  assert.equal(textOf(start.match(/<h3[\s\S]*?<\/h3>/)?.[0] ?? ""), "Start small.", "its title");
+  assert.equal(
+    textOf(start.match(/<p[\s\S]*?<\/p>/)?.[0] ?? ""),
+    "Send what you have. A person reads it and replies in writing with what we would build first, and why. Rather talk? Ask for a call or a quick demo. All of it is free, and the reply is yours to keep.",
+    "its words",
+  );
+  assert.match(start, /href="\/contact"[^>]*>Send what you have/, "one link, to the enquiry form");
+  assert.doesNotMatch(textOf(start), /\$|\d|audit|consultation|book/i, "no price, number, audit, consultation or booking");
+  const contact = htmlByPath.get("/contact");
+  const heading = contact.match(/<main[\s\S]*?<\/header>/)?.[0] ?? "";
+  assert.ok(
+    textOf(heading).endsWith("Start small. Send what you have, and a person replies in writing with what we would build first, and why. All free."),
+    "the promise at the top of /contact",
+  );
+});
+
+// Slice 8 of the revamp (12 Dec 2026): five house rules near "You make the calls", each with its verdict
+// as a word (Meow's 26: line 6 dropped). After the three cards, before the scope builder.
+await test("the home page lists five house rules, each true or false in words", () => {
+  const home = htmlByPath.get("/");
+  const pricing = home.match(/<section[^>]*id="pricing"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const rules = pricing.match(/<div class="house-rules">([\s\S]*?)<div[^>]*id="scope"/)?.[1] ?? "";
+  assert.ok(rules, "the list sits before the scope builder");
+  assert.ok(pricing.indexOf('class="house-rules"') > pricing.lastIndexOf("</article>"), "and after the three cards");
+  assert.equal(textOf(rules.match(/<h3[\s\S]*?<\/h3>/)?.[0] ?? ""), "House rules", "its heading");
+  assert.deepEqual(
+    [...rules.matchAll(/<li[\s\S]*?<\/li>/g)].map((m) => [
+      textOf(m[0].match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ""),
+      textOf(m[0].match(/class="house-rule-verdict"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? ""),
+    ]),
+    [
+      ["You make the calls. We build the system; a person keeps the step that matters.", "True"],
+      ["Scope and fee agreed before kickoff.", "True"],
+      ["You own the code and designs we make for you.", "True"],
+      ["Invented numbers, logos or testimonials.", "False"],
+      ["Sample data passed off as real. A capture that shows sample data says so.", "False"],
+    ],
+    "five lines, each with its verdict as a word",
+  );
+});
+
 await test("the privacy page says the site counts visits with Cloudflare Web Analytics, and no longer says it has no analytics", () => {
   const html = htmlByPath.get("/privacy");
   assert.ok(html, "/privacy is in the sitemap");

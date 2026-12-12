@@ -79,7 +79,8 @@ export function EnquiryTicket({
             </div>
           ) : null}
           <p className={styles.foot}>
-            Sent to {contactEmail}. We’ll reply to the address above.
+            Sent to {contactEmail}. A person will reply to the address above
+            within one business day.
           </p>
         </article>
       </div>
