@@ -1,10 +1,11 @@
 // The lobby, the home page (/): the site's menu, the directory (which department, under the headline),
-// the three department cards that stack as the page scrolls, the work reel (a short cut), the plans, and
+// the three department cards that stack as the page scrolls, the work reel (a short cut), the plans, the questions, and
 // the footer with "Let's talk". Everything is rendered on the server; the scripts only add motion. The
 // words and the cut are in lib/lobby.ts.
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
+import { HomeQuestions } from "@/components/home-questions";
 import { Navigation } from "@/components/navigation";
 import { Pricing } from "@/components/pricing";
 import { departments, kicker, lobbyReel, planStills, statement, type Department } from "@/lib/lobby";
@@ -63,6 +64,10 @@ export function LobbyPage() {
 
         <div className={styles.plans}>
           <Pricing />
+        </div>
+
+        <div className={styles.questions}>
+          <HomeQuestions />
         </div>
       </main>
       <Footer />
