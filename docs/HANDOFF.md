@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## A light Australian voice, and "Made in Australia." in the footer (site revamp, item 12): 13 December 2026
+
+- **What shipped:** PR #86 (`781d1d1`, squashed with `land.py`), live as production version `55486609-95a9-4479-8700-13d9f5931bdf` (rollback target `26027c18`), with the enquiry form kept on. Six lines changed where a person talks: in the home questions "what we reckon should be built first", "No worries." and "Too easy." (`studio/components/home-questions.tsx`); "Rather have a chat?" there and in "Start small." (`pricing.tsx`); "Cheers, your enquiry has been sent." (`enquiry-form.tsx`); "No dramas." on the 404 page (`app/not-found.tsx`). The footer of every page says "Made in Australia." beside the copyright line; on a phone the two sit on their own row under the links (`footer.tsx`, `.footer-legal` in `app/globals.css`). Fifteen words in the project and game descriptions spell the Australian way (`lib/projects.ts`, `project-seo.ts`, `game-projects.ts`, `additional-projects.ts`); no product name, quote or identifier changed. The site still names no city.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 205 of 205 on `55486609` (13 Dec, first run, with `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000`). The live `/` has "Made in Australia.", "No worries." and "Too easy."; an unknown address answers 404 with "No dramas."; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. Pictures of the test address: `voice-01..09-*.jpg` in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** the "Cheers" line on a page: no enquiry was sent anywhere, so it was read in the code and in the smoke test only. A real phone, Safari, Firefox, a screen reader. Nobody has looked at the live page since the release; the owner saw pictures of the test address.
+- **Open:** the 404 page's browser tab shows the home page's title (a row in `docs/FEEDBACK.md`, planned). It is marked noindex, so no search result shows it.
+- **Decisions:** the owner, 13 Dec 2026: "do you think it's worth "aussie"-fy our website? nothing crazy, just in some wording/text so that it's less boring.", then "33a 34a" on the lines before and after, then "35a" on the lines as built. The revamp seat's: no reviewer, since the change is words the owner read, a spelling pass and one footer line; no slang an overseas buyer must look up; none of it in facts, case studies or the legal pages.
+
+---
+
 ## The top of the home page goes straight to the point (site revamp, item 11): 13 December 2026
 
 - **What shipped:** PR #85 (`b1b06ea`, squashed with `land.py`), live as production version `26027c18` (rollback target `861434f7`), with PR #84. Under the headline the home page now has one sentence ("Business systems, games, websites and apps, for businesses in Australia and worldwide. Tell us what you need and a person replies within one business day."), "Send what you have" to `/contact`, "See the work" to `/work`, and a card "Ways to start, smallest first" (a written reply, free; a call or a quick demo, free; a scoped job, quoted up front). The three department rows follow, unchanged, their list named "Departments" for a screen reader. Words in `studio/lib/lobby.ts`, markup in `studio/components/lobby/lobby-page.tsx`, styles in `lobby.module.css`. `studio/README.md` and `studio/docs/seo.md` give the home page's order as it now is; `seo.md` says what `/contact` does now.
@@ -740,25 +750,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/final/` holds 294 finished PNGs (637 MB) and is kept until the film is assembled; EXRs and plates are deleted frame by frame. The worker removed 240 MB of scratch.
 
 **Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). About 24 s a frame for the home shots. No agent has watched the film or a clip at speed, or heard it.
-
----
-
-## "One press": sets round 3, five staging fixes in the stand-ins: 3 December 2026
-
-**What shipped**
-- Nothing on the site. Five fixes the seat owed from its read of poses round 2, all in the stand-ins' movement (ee1d103, 963d3da, 652916b, b1769e4, b6039a3, a8e3f60): the paws on Send and the sign-off come from below again, so the card's heading stays readable; the owner keeps its face at breakfast (the body turns 0.06 rad, the look does the rest); the throw is with the paw on the camera's side and the ball never crosses the face; the desk lamp sits further left in every office shot, off the owner's face in the wave; the owner leaves by turning on the chair and leaping toward the door.
-
-**Open**
-- Meow's verdict on poses round 2 is still open; these fixes are not yet rendered in fur.
-- `family_film.py` reads a high, empty paw as a wave (open palm, head half-turned), so the owner's paw does that for about five frames after the throw's release. The state should say "wave" outright.
-- The exit's last frames: the owner's head passes behind the lamp, and the turn peaks at about 12 degrees a frame. To judge in fur.
-
-**How to verify**
-- `node render.mjs --stills 32.77,54.4,81.33,67.6,71.53,72.6` and `node check-reach.mjs` in `showcase/film/` (the reach check passes; the furthest hand is 1.328 of 1.35).
-
-**Disk**: the worker cleared 142 MB from `showcase/film/out/`. In the output folder the seat deleted `one-press-sets-r2.mp4` (replaced by `one-press-sets-r3.mp4`) and filed round 2's sheets in `old-rounds/`.
-
-**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). Single frames of the clay stand-ins only. No agent has watched the film at speed or heard it.
 
 ---
 
