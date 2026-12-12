@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Clearer words: a Proves line on 31 pieces, after you enquire, Start small, house rules (site revamp, slices 5 to 8): 12 December 2026
+
+- **What shipped:** PR #81 (`9fd8192`, squashed with `land.py`). Each of the 31 pieces of work has a "Proves" line (`proves`, a required field in `studio/lib/projects.ts`, `additional-projects.ts`, `workflow-demo.ts`): first among the facts on case study and film pages, under each name in the plain list on `/work`. `/contact` has "After you enquire" (three facts and a "Next:" line) and a first line that starts "Start small."; the sent line and the ticket's foot say "within one business day". The home page's "Work with us." opens with "Start small." and ends with "House rules", five lines, each "True" or "False" as a word (`studio/components/pricing.tsx`). The gate's "workflow film lengths" check no longer skips content changes. Live in production as version `195e7268-cda4-4b09-9fbc-cb19b6a26024`, after `gate.py run --full` on `9fd8192` and `deploy-ok` yes, with the enquiry form kept on. Previous version `fcf1336c-0c29-4f2d-b193-bf6b4f9dad7c` (the rollback target).
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 202 of 203 on `195e7268` (12 Dec, about 10 minutes). The one failure, "the in-action page is public", was a connection timeout from the studio's PC (30% of pings to the site's address were lost then; the page and its films answered 200 and 206 by curl). It passed when run again beside "public sitemap retains" with `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000`. By hand: `/` shows "Start small." and "House rules"; `/contact` shows "After you enquire" and a "Send enquiry" button; `/work/solscan` shows a "Proves" row. The lines and their records: the studio's `output/showcase-2026-12/revamp/proves-lines.md`; pictures `proves-*.jpg` and `clear-*.jpg` beside it.
+- **Not verified:** the sent line and the ticket's foot on a real page: no enquiry was sent anywhere, and the test Worker's form is off. A clean 203 of 203 in one run on `195e7268`. A real phone, Safari, Firefox, a screen reader. The four 1920x1080 frames of the slices 6 to 8 sheet were not read. Nobody has looked at the live pages since the release; the owner read the words on the test address.
+- **Open:** eight rows in `docs/FEEDBACK.md` (PR #81): two planned (form-off words for "After you enquire", one more smoke assert for the verdicts), one planned for a later tidy (two block shapes for the Proves line), two needs info (the posters check that failed once, the `/work` link's description in an accessibility tree), three no change on the owner's pick.
+- **Decisions:** the owner, 12 Dec 2026: "28a 27a" (the 31 lines stand; the first step is a free written reply and a free call or quick demo if wanted, no booking page, no new field) and "29a" (the words go live as built; he was offered a shorter rule 5 and the form first on phones, and told of "Quoted in a day" beside "within one business day"). Mine: slices 5 to 8 in one PR; "within one business day" stays, since he did not say "within 24 hours" holds on weekends; six lines reworded for truth and plain words before he read them; the crypto terms a checker flagged stay. Reviews: one `reviewer` read of slice 5 and one of slices 6 to 8, nothing blocking in either. Models: Opus 5.5 built slice 5 and slices 6 to 8 and reviewed both; Sonnet 5.5 built the review fixes; Haiku 5.5 ran the copy checklist; Fable 5.2 briefed, read the diffs and sheets, wrote the pick pages, landed, released and ran the smoke check. Disk: the worktree `cavies-homepage-wt-revamp` and branch `revamp/proves-lines` are removed after this entry.
+
+---
+
 ## A `/work` smoke test waits for the first frame; production follows main: 12 December 2026
 
 - **What shipped:** PR #80 (`417d2d0`, squashed with `land.py`): in `studio/tests/site-smoke.test.mjs`, the "All work in ..." tests wait two frames between the wait for `/work` and the read of the frame counter. The page is unchanged. Live in production as version `fcf1336c-0c29-4f2d-b193-bf6b4f9dad7c`, after `gate.py run --full` on `417d2d0` and `deploy-ok` yes, with the enquiry form kept on. It carries PR #79 (the four unused pictures) too. Previous version `a451d229-91dd-447d-ab85-9cd264b5478a` (the rollback target).
@@ -788,22 +798,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - `pnpm dev` in `showcase/film/`, `?t=` to jump; `node render.mjs --stills 2,4.8,7,68.8,71.5,80.6` for the before and after pairs.
 
 **Disk:** both workers removed their scratch and `showcase/film/out/`. Added to `output/showcase-2026-12/`: 52 MB (the animatic, its sheets, the family pictures). Models: Fable 5.2 directed; Opus 5.5 built the animatic and the family still. Simulated or waited: nothing waited on (the render ran at 0.17 s a frame). Not verified: the animatic watched at speed or heard by anyone; the gate on these commits until this push.
-
----
-
-## "One press": the munch shot and the music accepted; the story is being reworked: 2 December 2026
-
-**What shipped**
-- Nothing on the site. Meow, 2 Dec: "munch shot - good now" (goal 5 accepted at round 2) and "i like stylin'. let's lock it in" (goal 4 accepted). The track's licence and credit line are in `docs/PROVENANCE.md`.
-- No code changed since the last entry.
-
-**Open**
-- The film's target has changed (goal 6): one day shown twice, before and after, with the owner and family as characters and scenes in place of the three type-only cards. Treatment, shot list and the family's three directions: studio-os `growth/showcase/TREATMENT.md`. Waiting for Meow's yes to the shot list and his pick of the family's look. Nothing is built before it; the whole-film Blender render waits for the new cut.
-
-**How to verify**
-- Nothing new to run.
-
-**Disk:** removed the rejected music (ACE-Step takes and stems, 0.95 GB; four films of rounds 5 and 6; the two films and seven tracks not picked, about 0.3 GB). `output/showcase-2026-12/` is now 140 MB. Models: Fable 5.2 directed; a Haiku reader found references; ChatGPT's image tool made three roughs. Not verified: the film watched at speed or heard by an agent.
 
 ---
 

@@ -347,3 +347,70 @@ No price was added, and how an enquiry is delivered did not change. The seat's c
 the cards' words (he read them on the test address), the Worker still accepting the three old
 service names unseen, "Ways to work with us" for the links at the foot of `/apps` and
 `/business-systems`, "Work with us" in the footer.
+
+## After the four slices: clearer words, from a reference (Meow, 12 Dec 2026)
+
+His words, in the seat's fourth thread, on https://www.booleanandbean.com/: "just found this
+... it's very very cool imo. What do you reckon anything we could learn?" He was offered four
+things and what to leave. Then: "all of them please, thanks! i like it. Their writing and
+structure are very very clear."
+
+The bar is the clarity of their writing and structure, not their look. Stills and the page's
+text: `Cavies Studio/output/showcase-2026-12/revamp/ref-booleanandbean/` (look at `d1.jpg`,
+`d4.jpg`, `d6.jpg`, `d8.jpg` and read `text.txt` before a brief). Left alone, as he was told:
+their loud flat colour and slab type, a metaphor carried through the whole site (a new look
+needs a target page and his yes), their lines and their coffee idea. They sell one thing; we
+have three departments.
+
+Four more slices, each inside the present look, each one PR, each read by him on the test
+address before it ships, because the words are new and public:
+
+5. **A "Proves" line on our work.** Each of the 31 pieces on `/work` gets one sentence that
+   says what it shows we can do for the next buyer. True of the work as it was, from the
+   repo's own records; our part only where the work was advisory or a past collaboration. No
+   pick needed. Box: 2 hours.
+6. **What happens after you enquire.** The contact block says what the form asks, how long it
+   takes to fill in and when a person replies. Waits on his pick 24 (the reply time he will
+   keep). The form and how an enquiry is delivered do not change. Box: 2 hours.
+7. **A smaller first step.** The "Work with us." section opens with it. Waits on his pick 25
+   (what the step is, and that it is free). No price goes on the site. Box: 2 hours.
+8. **House rules, true or false.** "You make the calls" becomes a short list of what we do
+   and do not do. Waits on his pick 26 (which lines are true of how he works). Box: 2 hours.
+
+Slices 6, 7 and 8 change public page structure: one `reviewer` read each. Slice 5 is read
+once too if it adds a row to the reel or the case study pages.
+
+- **Ship date:** slice 5 on the test address by Sun 13 Dec; all four live by Fri 18 Dec 2026
+  if his picks come by Tue 15 Dec.
+- **The one number:** unchanged. Enquiries through the form in the 30 days from 11 Dec,
+  against 0 before, read on 11 Jan 2027.
+- **Stop rule:** a slice's words are not accepted in three reads: it stops and he gets the
+  three versions and the choices. A slice passes twice its box: its builder stops and
+  reports. Not all live by Wed 23 Dec: what is live stays, the rest goes to him as a list.
+- **Not in this:** a new look, a booking tool or any new account, a price on the site, a
+  change to how an enquiry is delivered, a promise the site cannot show is true.
+
+His picks, 12 Dec 2026, in the seat's fifth thread (pick page
+`picks/2026-12-12-clear-words.html`): "24a 25a 5 true, drop 6." 24a: "A person replies within
+one business day." 25a: the smaller first step is a free first reply in writing, through the
+enquiry form as it is. 26: the house rules are lines 1 to 5 of the pick page, with "You own
+the code and designs we make for you" true on his word; line 6 (account managers) is
+dropped. The seat's call: slices 5 to 8 go in one PR, so he reads all four once on the test
+address.
+
+His later words, 12 Dec 2026. In the seat's fourth thread, three minutes after "24a 25a":
+"within 24h" and "i think a call or quick demo for free should do." Asked which of the two
+answers stands (pick 27) and shown the 31 lines (pick 28, pick page
+`picks/2026-12-12-proves-lines.html`), in the sixth thread: "28a 27a". So the 31 "Proves"
+lines stand as written. The smaller first step is both together: a free first reply in
+writing, and a free call or a quick demo if the visitor wants one, asked for in the message
+or when we reply; no booking page, no new field in the form. The reply time stays "within
+one business day": he did not say "within 24 hours" holds on weekends. The seat's reading
+of "quick demo": we show a working example close to the visitor's job; the site says "a
+quick demo" and no more.
+
+Shipped, 12 Dec 2026. He read the three blocks' words on the test address (pick 29, pick
+page `picks/2026-12-12-clear-words-built.html`) and said "29a": the words and the 31 lines
+go live as built. Slices 5 to 8 landed as one PR (#81, `9fd8192`) and are live, ahead of
+the date of Fri 18 Dec. He was offered a shorter rule 5 and the form first on phones, and
+told the playable ads card says "Quoted in a day"; he asked for none of them.
