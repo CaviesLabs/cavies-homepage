@@ -1415,3 +1415,16 @@
     display: none;
   }
 }
+
+/* ---------- the questions: the business websites page's FAQ (.faq-section), set to the lobby's width and title ---------- */
+.questions :global(.faq-section) {
+  max-width: none;
+  padding-inline: var(--gut);
+}
+.questions :global(.faq-section) h2 {
+  font-size: clamp(34px, 4vw, 64px);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+

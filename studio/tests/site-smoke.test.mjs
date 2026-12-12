@@ -828,6 +828,31 @@ await test("Work with us opens with a smaller first step, and /contact says it a
   );
 });
 
+// 12 Dec 2026: the home page ends with six first questions (Meow's 30a), the block the business websites page uses.
+await test("the home page has Good questions, six closed questions, after Work with us", () => {
+  const home = htmlByPath.get("/").replace(/<script[\s\S]*?<\/script>/g, "");
+  const section = home.match(/<section[^>]*aria-labelledby="home-questions-title"[\s\S]*?<\/section>/)?.[0] ?? "";
+  assert.ok(section, "the questions section is on the page");
+  assert.equal(textOf(section.match(/<h2[\s\S]*?<\/h2>/)?.[0] ?? ""), "Good questions.", "its title");
+  assert.ok(home.indexOf('id="pricing"') < home.indexOf('id="home-questions-title"'), "it follows Work with us");
+  assert.match(section, /href="\/contact"[^>]*>Send what you have/, "one link, to the enquiry form");
+  const items = [...section.matchAll(/<details[\s\S]*?<\/details>/g)].map((m) => m[0]);
+  assert.equal(items.length, 6, "six questions");
+  assert.ok(items.every((item) => !/<details[^>]*\bopen\b/.test(item)), "all six start closed");
+  const text = textOf(section);
+  for (const [question, answer] of [
+    ["How much will it cost?", "It depends on what you need built. Business systems, websites and apps are monthly, with a tailored quote. A playable ad is a fixed price, quoted in a day. The first reply is free, and the scope and fee are agreed before kickoff."],
+    ["How long will it take?", "It depends on the scope. Send what you have, and the first reply says what we would build first and why. The timing is agreed with the scope, before kickoff."],
+    ["I’m not technical. Is that a problem?", "No. Tell us how your business runs today, in your own words. We build the system around that, and you make the calls."],
+    ["What if I only have a rough idea?", "That is enough to start. Send what you have. A person reads it and replies in writing with what we would build first, and why. Rather talk? Ask for a call or a quick demo. All of it is free."],
+    ["What happens after launch?", "We keep improving it with you. Updates, fixes and new priorities go into the monthly scope we agree. A playable ad comes with one round of changes."],
+    ["Who owns the code and designs?", "You do. You own the code and designs we make for you."],
+  ]) {
+    assert.ok(text.includes(`${question}${answer}`), `the questions say: ${question}`);
+  }
+  assert.ok(!/—/.test(text), "no em-dash");
+});
+
 // 12 Dec 2026: Meow had the house rules section taken off the home page ("it looks a bit out of place").
 await test("the home page has no House rules section", () => {
   const home = htmlByPath.get("/");
