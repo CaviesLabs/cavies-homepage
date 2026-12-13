@@ -6,6 +6,7 @@ import { Navigation } from "@/components/navigation";
 import { StructuredData } from "@/components/structured-data";
 import { scopeContactHref } from "@/lib/project-scope";
 import { absoluteUrl, pageMetadata, siteName, siteUrl } from "@/lib/seo";
+import { darkReady } from "@/lib/theme";
 import styles from "./page.module.css";
 
 const websiteEnquiryHref = scopeContactHref({ help: "apps" });
@@ -16,6 +17,7 @@ const description =
   "Website design, redesigns and ongoing support for Australian businesses and professional services. Monthly, with a tailored scope and quote.";
 
 export const metadata = pageMetadata({ title, description, path });
+export const viewport = darkReady;
 
 const services = [
   {

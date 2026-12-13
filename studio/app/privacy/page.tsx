@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
 import { pageMetadata, siteUrl } from "@/lib/seo";
+import { darkReady } from "@/lib/theme";
 import {
   studioPrivacySections,
   studioPrivacyVersion,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/studio-privacy";
 // The game pages' policy layout, so both privacy pages look the same.
 import styles from "../games/oddly-orderly/game.module.css";
+import own from "./page.module.css";
 
 const path = "/privacy";
 const title = "Privacy policy";
@@ -16,6 +18,7 @@ const description =
   "How Cavies Studio handles your information: enquiries, our host and spam check, our YouTube upload tool, and how to ask us to see or delete your data.";
 
 export const metadata = pageMetadata({ title, description, path });
+export const viewport = darkReady;
 
 // Bold words, web addresses (without the punctuation that ends a sentence)
 // and email addresses.
@@ -73,7 +76,7 @@ export default function StudioPrivacyPage() {
   return (
     <>
       <Navigation />
-      <main id="main">
+      <main id="main" className={own.page}>
         <header className={`${styles.pageHeader} section-shell`}>
           <span className="eyebrow">CAVIES STUDIO</span>
           <h1>Privacy policy</h1>

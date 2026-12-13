@@ -10,8 +10,10 @@ import { fields } from "@/lib/in-action/fields";
 import { planStills } from "@/lib/lobby";
 import { departmentPaths } from "@/lib/menu";
 import { pageMetadata } from "@/lib/seo";
+import { darkReady } from "@/lib/theme";
 
 export const metadata = pageMetadata({ ...departmentSeo.consulting, path: departmentPaths.consulting });
+export const viewport = darkReady;
 
 // The stage opens on its menu, where the visitor picks a field: it cannot open on one from an address
 // today, so every row leads to the page.

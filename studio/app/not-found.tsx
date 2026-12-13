@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
+import { darkReady } from "@/lib/theme";
+
+export const viewport = darkReady;
+
 export default function NotFound() {
   return (
     <>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
 import { pageMetadata } from "@/lib/seo";
+import { darkReady } from "@/lib/theme";
 import {
   workflowFilmLength,
   workflowFilmSpokenLength,
@@ -18,6 +19,7 @@ import styles from "./list.module.css";
 // The list's link preview shows the first card's film (office), not the site's default card.
 const previewFilm = workflowFilms[0];
 
+export const viewport = darkReady;
 export const metadata = pageMetadata({
   title: "One job, start to finish: the films",
   description:

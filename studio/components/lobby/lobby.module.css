@@ -1,5 +1,6 @@
-/* The lobby, the home page. Tokens only from globals.css: paper, ink, muted, wine, line, lime; Manrope and
-   DM Serif Display italic. Lime is a fill behind ink or a light on dark, never pale text on paper. */
+/* The lobby, the home page. Colours only from globals.css: its role tokens (--ground, --text, --accent and
+   the rest), and paper, ink, wine and lime as fills and as words on a fill. Manrope and DM Serif Display
+   italic. Lime is a fill behind ink or a light on dark, never pale text on paper. */
 .page {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dark: #060507;
@@ -18,7 +19,6 @@
   display: grid;
   gap: clamp(24px, 3svh, 40px) clamp(32px, 5vw, 120px);
   align-items: center;
-  padding-bottom: clamp(24px, 4.4svh, 56px);
 }
 @media (min-width: 900px) {
   .intro {
@@ -199,7 +199,7 @@
   color: var(--ink);
 }
 .intro .send:hover {
-  background: #eafaaf;
+  background: var(--lime-hover);
 }
 .intro .lead a:focus-visible {
   outline-color: var(--lime);

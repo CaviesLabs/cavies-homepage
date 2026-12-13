@@ -20,6 +20,8 @@ function fixture(gateSource) {
   mkdirSync(join(home, ".cavies"), { recursive: true });
   mkdirSync(join(studio, "scripts"), { recursive: true });
   mkdirSync(join(studio, "out"), { recursive: true });
+  mkdirSync(join(studio, "lib"), { recursive: true });
+  writeFileSync(join(studio, "lib", "theme.ts"), "export const darkThemeInProduction = false;\n");
   mkdirSync(join(studio, "node_modules", "wrangler", "bin"), { recursive: true });
   writeFileSync(join(home, ".cavies", "gate.py"), gateSource);
   cpSync(join(scripts, "deploy-cf.mjs"), join(studio, "scripts", "deploy-cf.mjs"));
@@ -75,6 +77,26 @@ test("a gate that says yes lets the production deploy go on to the build and wra
     const result = f.run("production");
     assert.equal(result.status, 0, result.stderr);
     assert.match(f.calls(), /^build\nwrangler deploy -c wrangler\.production\.jsonc\n$/);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test("a production build that opts in to dark while darkThemeInProduction is false is refused before wrangler", () => {
+  const f = fixture(gate(0, "deploy-ok: yes"));
+  try {
+    writeFileSync(
+      join(f.studio, "out", "index.html"),
+      '<html><head><meta name="color-scheme" content="light dark"></head></html>',
+    );
+    const result = f.run("production");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Refusing: out\/index\.html opts in to the dark theme, but darkThemeInProduction/);
+    assert.equal(f.calls(), "build\n", "the build ran, wrangler did not");
+    // with the switch on, the same build goes on to wrangler
+    writeFileSync(join(f.studio, "lib", "theme.ts"), "export const darkThemeInProduction = true;\n");
+    assert.equal(f.run("production").status, 0);
+    assert.match(f.calls(), /wrangler deploy -c wrangler\.production\.jsonc\n$/);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }

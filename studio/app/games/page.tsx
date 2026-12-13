@@ -11,8 +11,10 @@ import { capabilitiesTitle, departmentSeo, departmentWork, gamesCapabilities } f
 import { departmentPaths } from "@/lib/menu";
 import { playableAdsPath, playableDemoCaption, playableDemos, quoteSectionId } from "@/lib/playable-ads";
 import { pageMetadata } from "@/lib/seo";
+import { darkReady } from "@/lib/theme";
 
 export const metadata = pageMetadata({ ...departmentSeo.games, path: departmentPaths.games });
+export const viewport = darkReady;
 
 const demo = playableDemos.find((d) => d.id === "lantern-burst")!;
 /** The demo's own first screen, captured from the demo at the phone frame's shape (docs/portfolio-sources.md). */

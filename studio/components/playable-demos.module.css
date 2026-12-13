@@ -124,7 +124,7 @@
 }
 
 .genre {
-  color: var(--wine);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.09em;
@@ -132,7 +132,7 @@
 }
 
 .caption p {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -144,7 +144,7 @@
   min-height: 44px;
   margin-top: 6px;
   padding: 10px 20px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge);
   border-radius: 100px;
   background: transparent;
   font-size: 13px;
@@ -152,19 +152,19 @@
 }
 
 .replay:hover:not(:disabled) {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: #fff;
 }
 
 .replay:disabled {
-  border-color: var(--line);
-  color: #8a8380;
+  border-color: var(--rule);
+  color: var(--text-off);
   cursor: default;
 }
 
 .noscript {
   margin-bottom: 28px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 14px;
 }
 
