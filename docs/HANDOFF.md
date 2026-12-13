@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The home page's three big rows become an index (site revamp, item 13): 13 December 2026
+
+- **What shipped:** PR #87 (`e77b292`, squashed with `land.py`), live as production version `4b39ecba-c8d9-4914-bac2-ee06d3cfdc26` (rollback target `c8c2e80d`, the ABN release), with the enquiry form kept on. On the home page each of the three big department rows is now the number, the big name and the round arrow; the sentence and the picture strip are off the rows and stay in the department cards under them. The list no longer fills the screen and the rows no longer widen on hover; the wine flood stays. At 1440x900 a row went from 226px to 131px and the first card starts 284px sooner. `studio/components/lobby/lobby-page.tsx` (`DirectoryRow`), `lobby.module.css` (about 150 lines out), `studio/lib/lobby.ts` (the Business systems department has no directory picture; `public/lobby/plan-strip.webp` is removed), one new assert in the home page's smoke check, `studio/docs/portfolio-motion.md`.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 205 of 205 on `4b39ecba` on the second run (13 Dec, with `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000`). The live `/` has a list named "Departments" with three rows and no picture in it; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. Pictures of the test address: `rows-01..09-*.jpg` in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** reduced motion and the keyboard by hand. A real phone, Safari, Firefox. That no page looks different after the four review fixes rests on the diff: the pictures are of the commit before them. Nobody has looked at the live page since the release; the owner saw pictures of the test address.
+- **Open:** two smoke checks failed once each and passed on a rerun of the same version, neither on a page this change touched: on the test Worker the `/work` "no card crosses the title" check at 1440x900 (its second time), and on production `/workflow/office` with a dropped connection (`ECONNRESET`). A row in `docs/FEEDBACK.md`. Two review findings stay as rows: a flex column left on `.directory`, and the longest name wrapping to two lines under about 326 px wide.
+- **Decisions:** the owner, 13 Dec 2026: "do you think we're repeating ourselves w these 2 sections somewhat? or is it ok?", then "36a" (slim the rows to an index) and "37a" on the rows as built. On a design reference he sent with it: "yeah ignore it, i just found it's cool". The revamp seat's: the rows' widening on hover and the list's full-screen height went with the strip; one review (Opus 5.5), nothing blocking, four of its six findings fixed in the PR.
+
+---
+
 ## The ABN on the privacy page and in the site data: 13 December 2026
 
 - **What shipped:** privacy policy version 5 (effective 13 December 2026): "Who we are" now reads "Cavies Studio is the trading name of Tin Tran, a sole trader in Australia (ABN 34 606 128 810)." Dated copy `docs/legal/privacy-policy-2026-12-13.md`; the older copies stay as published. The Organization data in `studio/lib/structured-data.ts` gains `taxID`. This replaces the 10 Nov 2026 line "no ABN" (`docs/handoff/2026-11.md`). Owner's word, 13 Dec 2026. Live as production version `c8c2e80d-b381-490a-84ea-9527b8806f4d` (commit `a8765c1`, after the test-Worker crawl 205 of 205 and `gate.py run --full`); the live /privacy and the home page data were read after the deploy. No footer, game page, address or other copy changed.
@@ -716,28 +726,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/final/` holds 689 finished PNGs of seven shots (1.2 GB), kept until the film is assembled. The worker removed 354 MB of scratch.
 
 **Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). No agent has watched the film or a clip at speed, or heard it. Background jobs stop at two hours; one job per shot.
-
----
-
-## "One press" in fur, group 2 of 4: the join at held props, the office shots and the bench: 3 December 2026
-
-**What shipped**
-- Nothing on the site. The join at held mugs and bowls is clean (a71c271, 3e29a4a): the depth test near a prop uses the fur's surface, a held prop wins a tie against family fur, a new browser pass `held` hides fur inside a vessel, and the contact shadow stays off held vessels. Proof: `one-press-fur-join-fix.jpg`.
-- Rendered in fur: `before-lunch`, `before-night`, `after-lunch` (the empty chair and the bench) and `after-evening` (395 frames). Clips and strips: `one-press-fur-<shot>*` in `Cavies Studio/output/showcase-2026-12/`.
-
-**Open**
-- The child's drawing still floats: the paws cannot come in front of the paper inside the arm's reach (tried in 1a5f7b9, reverted in c7a3b78). The seat's call.
-- The three home shots hold the old ragged edge and need a re-render (294 frames, about two hours).
-- Faults listed by the worker: the ball mottled with fibres while held (frames 2011 to 2020); the glasses stretch as the head tips in the throw (2035 to 2041); a foot off the bench (2035 to 2038); the lamp shade over the owner's head in the exit (2174 to 2180).
-- The README has no lines yet for the `held` pass and the new `join.py` options.
-- Groups 3 and 4: the helpers' shots, then the film assembled with the sound.
-
-**How to verify**
-- `python render_shot.py --shot after-evening --mp4 x.mp4` in `showcase/film/` (it skips finished frames).
-
-**Disk**: `showcase/film/out/final/` holds 690 finished PNGs (1.2 GB, seven shots), kept until the film is assembled. The worker removed about 455 MB of scratch.
-
-**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). 13 to 18 s a frame for these shots. No agent has watched the film or a clip at speed, or heard it.
 
 ---
 
