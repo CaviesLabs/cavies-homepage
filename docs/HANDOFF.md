@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Every other page has its dark look; the switch stays off (site revamp, item 15): 13 December 2026
+
+- **What shipped:** PR #89 (`e656e1d`, squashed with `land.py`). Not released: production is still version `c7e6fb46-16d0-460b-99df-ec6d58fbd4f6`, and a production build of this commit is the same light site, since `darkThemeInProduction` in `studio/lib/theme.ts` is still `false`. On a test build every page now opts in to the dark theme: `/business-systems`, `/games`, all 26 case studies (one `viewport` on `app/work/[slug]/page.tsx`), `/services/business-websites`, `/playable-ads` (the page around the demos), `/workflow` and the five film pages, `/privacy` and the 404 page. `/in-action` and the four Oddly Orderly pages stay light; none of their files changed. No new colour in dark. New roles in `globals.css`: `--band`, `--band-hover`, `--text-off`, `--lime-hover`, each with the light value the CSS had. `/privacy` borrows the game page's sheet; `app/privacy/page.module.css` puts one class on its `<main>` that reads that sheet's four colours through the roles. The FAQ plus sign uses `--text`, so it shows in dark on the home page and the services page. `scripts/deploy-cf.mjs production` refuses a build whose home page opts in while the switch is off, or when it cannot read the switch.
+- **How to verify:** `npm run test:smoke` from `studio/` against a test build or the test Worker: 210 of 210 on test Worker version `dda34c63` (13 Dec), with the two new checks (every sitemap page and the 404 page opt in, apart from the five named light pages; a browser set to dark gets the dark ground on a test build and the light one on a production build). `tests/deploy-gate.test.mjs`: 9 of 9. Light against main: 0 differing pixels on 13 pages at 1440 wide and 3 at 390 wide. Pictures: `cd2-01..37-*.jpg`, `cd2-sheet.jpg`, `cd2-report.md` and the review `cd2-review.md` in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** a real phone, Safari, Firefox. The ticket shown after sending, and the form with delivery on, in dark. A production build with the switch on. That Next honours `viewport` in `app/not-found.tsx` rests on the smoke check on the test Worker.
+- **Open:** the owner's look at the whole site in dark (picks 40 and 41 in the studio's `departments/growth/PENDING.md`). On his yes: one small PR sets `darkThemeInProduction` to `true`, updates the checks and the README, then one release with the enquiry form kept on. Until then do not flip the switch. Four review rows and the builder's list of what looks weakest are in `docs/FEEDBACK.md`; none holds the release. The builder left 22 `site-smoke-browser-*` folders in the system temp folder because it could not tell which were its own.
+- **Decisions:** the owner, 13 Dec 2026: "38a 39a" (the dark look is right, do the rest of the site). The revamp seat's: the Oddly Orderly pages and `/in-action` stay light and are shown to him as a question; film posters and screenshots keep their own colours; one review (Opus 5.5), nothing blocking, no fix pass.
+
+---
+
 ## The home page's top sits in a wine panel; a dark theme lands switched off (site revamp, items 14 and 15): 13 December 2026
 
 - **What shipped:** PR #88 (`1969853`, squashed with `land.py`), live as production version `c7e6fb46-16d0-460b-99df-ec6d58fbd4f6` (rollback target `4b39ecba`), with the enquiry form kept on. The home page's top (the headline, the sentence, "Send what you have", "See the work" and the "Ways to start" card) sits in a wine panel, the device of the Games card: paper words, "You make the calls." and the button in lime, the card in paper. No word, link or size changed. The site's CSS now runs on role tokens (`--ground`, `--text`, `--accent`, `--button` and so on) whose light values are the colours they replaced. A dark palette is defined for them and applies only to a page that opts in (`export const viewport = darkReady`) when the visitor's system asks for dark. One switch, `darkThemeInProduction = false` in `studio/lib/theme.ts`, keeps every page light in a production build, so the live site is light for everyone. Test builds keep dark on for `/`, `/apps`, `/work`, `/work/beigman-engineering` and `/contact`, and take `?theme=dark` or `?theme=light`. `studio/README.md` has a section "Colours and the dark theme". `docs/PLAN.md` is the studio's copy with his words.
@@ -694,29 +704,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/final/` holds 2,163 finished PNGs of 22 shots (3.1 GB), kept until the film is assembled. The worker removed about 2.1 GB of scratch.
 
 **Models and not verified**: Fable 5.2 (the seat: all seven strips, the two sheets, one frame at full size), Opus 5.5 (the worker). Most frames were seen only in strips. No agent has watched the film or a clip at speed, or heard it.
-
----
-
-## "One press" in fur, group A: the pile to Send, eight helper shots: 3 December 2026
-
-**What shipped**
-- Nothing on the site. The seat moved to a new thread (studio-os `growth/showcase/SEAT.md`, "The third handover").
-- Rendered in fur: `pile`, `press`, `arrive`, `munch`, `enquiry`, `board`, `draft`, `send` (737 frames, 2 hours 5 minutes of wall time; 3.8 to 15.4 s a frame, the helpers' shots are quicker than the 16 s guessed). Clips and strips: `one-press-fur-<shot>*` in `Cavies Studio/output/showcase-2026-12/`.
-- Three fixes by the worker: Blender renders an empty corner when nobody is in view, as in `pile` (67a78c8); the join hides fur more than 0.1 under the floor, and with no family member in view the helpers keep their old floor rule for the contact shadow, which ends light saw teeth along card edges (b47112a). README timings (1da090e, 932de7f).
-- The new `munch` against the accepted clip: `one-press-fur-munch-vs-r2.jpg`. The seat's read: the same eating, a touch lighter.
-
-**Open**
-- 11 shots left, 1,287 frames: group B (`yes`, `won`, `job`, `everyday`, `inbox`, `report`, `sheet`), group C (`money`, `wide`, `night`, `end`), then the film assembled from `out/final/` with the sound.
-- A fault to fix in group B: `arrive` 500, 501, 507, 508, a rising helper's nose and lips (a tuft at 507) show through the in-tray's front (`one-press-fur-arrive-faults.jpg`).
-- Small faults left, the seat's to weigh on the whole film: `enquiry` 742, 749, 750, a card leaves through the top of the head with the tuft's fibres across it; `send` 988 to about 1010, the paw rests over "Fee" on the Sent card; `press` 433, the paw covers the label one frame before it lands.
-- The new contact-shadow rule would change the empty-chair part of `after-lunch` only if it were rendered again. It was not.
-
-**How to verify**
-- `python render_shot.py --shot munch --mp4 x.mp4` in `showcase/film/` (it skips finished frames).
-
-**Disk**: `showcase/film/out/final/` holds 1,426 finished PNGs of 15 shots (2.2 GB), kept until the film is assembled. The worker removed 249 MB of scratch.
-
-**Models and not verified**: Fable 5.2 (the seat: all eight strips, the two sheets, two frames at full size), Opus 5.5 (the worker). Most frames were seen only in strips. No agent has watched the film or a clip at speed, or heard it.
 
 ---
 
