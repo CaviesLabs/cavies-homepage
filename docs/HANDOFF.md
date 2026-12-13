@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The dark theme is live (site revamp, item 15): 13 December 2026
+
+- **What shipped:** PR #90 (`3457e88`, squashed with `land.py`), live as production version `235e1935-22a8-4d43-b2b7-13b00b2993f9` (rollback target `c7e6fb46`, the wine-top release), with the enquiry form kept on. `darkThemeInProduction` in `studio/lib/theme.ts` is `true`. Every page carries `<meta name="color-scheme" content="light dark">` and two `theme-color` metas, apart from `/in-action` and the four Oddly Orderly pages, which stay as they are. A visitor whose system asks for dark gets the dark site; there is no switch on the page. A visitor on a light system gets the page as before; the one difference is the light `theme-color` (paper), which a phone browser may use for its bar. A production build carries no `?theme=` script. The three dark smoke checks now hold on both builds (the home page's head; every sitemap page and the 404 page; a browser set to dark gets the dark ground on `/` and `/privacy` and the light one on `/games/oddly-orderly`). One new deploy-gate test: a switch line that cannot be read is refused. No colour, CSS, page or wording changed in this PR; the look is PR #88 and PR #89.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 209 of 210 on `235e1935` (13 Dec; the one failure was a connect timeout from this PC, see Open). The three dark checks passed on production, the browser one included. The live `/` has the `color-scheme` meta, two `theme-color` metas, no `data-theme` and no noindex; the live `/games/oddly-orderly` has no `color-scheme` meta; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. To see it: set the system to dark and open `https://cavies.studio`. The builder's report and the review: `cd3-report.md`, `cd3-review.md` in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** a real phone, Safari, Firefox. The ticket shown after sending and the form with delivery on, in dark. A demo frame's ground in dark (a row in `docs/FEEDBACK.md`). Nobody has looked at the live site in dark with their own eyes; the owner picked the look from pictures of the test address.
+- **Open:** nothing holds. The way back in code is `darkThemeInProduction = false` (a wholly light production build; the smoke checks then fail and say so); the fast way back is the rollback target. Rows in `docs/FEEDBACK.md`: a positive check in the production deploy, a smoke step for moving by link between a dark page and a light one, one retry in the smoke file's `request`, darker film posters as a later job. The smoke run's failure was the `/in-action` check on a connect timeout; the page was read by hand (200, indexable, in the sitemap).
+- **Decisions:** the owner, 13 Dec 2026: "40a 41a" on the whole site in dark as built (switch it on; the Oddly Orderly pages stay light). The revamp seat's: the switch stays in the code as the way back; `/in-action` stays as it is; one review (Opus 5.5), nothing blocking, its findings are rows; moving by link between a dark and a light page was tried on the test Worker before the release.
+
+---
+
 ## Every other page has its dark look; the switch stays off (site revamp, item 15): 13 December 2026
 
 - **What shipped:** PR #89 (`e656e1d`, squashed with `land.py`). Not released: production is still version `c7e6fb46-16d0-460b-99df-ec6d58fbd4f6`, and a production build of this commit is the same light site, since `darkThemeInProduction` in `studio/lib/theme.ts` is still `false`. On a test build every page now opts in to the dark theme: `/business-systems`, `/games`, all 26 case studies (one `viewport` on `app/work/[slug]/page.tsx`), `/services/business-websites`, `/playable-ads` (the page around the demos), `/workflow` and the five film pages, `/privacy` and the 404 page. `/in-action` and the four Oddly Orderly pages stay light; none of their files changed. No new colour in dark. New roles in `globals.css`: `--band`, `--band-hover`, `--text-off`, `--lime-hover`, each with the light value the CSS had. `/privacy` borrows the game page's sheet; `app/privacy/page.module.css` puts one class on its `<main>` that reads that sheet's four colours through the roles. The FAQ plus sign uses `--text`, so it shows in dark on the home page and the services page. `scripts/deploy-cf.mjs production` refuses a build whose home page opts in while the switch is off, or when it cannot read the switch.
@@ -684,26 +694,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/` holds 3.8 GB, kept until Meow's verdict: `final/` (2,713 PNGs, 3.6 GB; about seven hours of card time to make again), the silent film, the mix and `stylin-from-9s.wav`. The worker removed 247 MB of scratch. In the output folder the 26 per-shot clips, their strips and four fix sheets moved to `fur-shots/`; `one-press-sets-r3.mp4` (47 MB, superseded) deleted.
 
 **Models and not verified**: Fable 5.2 (the seat: the film's sheet, the fixes sheet, three frames at full size, ffprobe and loudness), Opus 5.5 (three workers, groups A to C). Most frames were seen only in strips. Nothing was simulated; the renders took about seven hours of real card time. No agent has watched the film at speed or heard it.
-
----
-
-## "One press" in fur, group B: yes to the spreadsheet, and the in-tray fix: 3 December 2026
-
-**What shipped**
-- Nothing on the site. Rendered in fur: `yes`, `won`, `job`, `everyday`, `inbox`, `report`, `sheet` (737 frames, about 2 hours 25 minutes; 7.5 to 22.6 s a frame). Clips and strips: `one-press-fur-<shot>*` in `Cavies Studio/output/showcase-2026-12/`.
-- The `arrive` fault is fixed at its cause (70e8064, `blender/join.py`): a depth tie near a prop goes to the fur only where the prop faces up; on a wall the fur must be 0.07 in front (`--wall-lead`). Seven `arrive` frames rendered again; proof in `one-press-fur-arrive-fix.jpg`. `munch` 620, 655 and 673 come out the same under the old and the new rule. README times for group B (4bfabf1).
-
-**Open**
-- Four shots left, 550 frames: `money`, `wide`, `night`, `end`; then the film assembled from `out/final/` with the sound.
-- Two staging fixes, the seat's call, for group C: `yes` 1038 to 1044, the paper plane's wing passes through the teal helper's head; `enquiry` 742 to 750 and `inbox` 1470 to 1472 and from 1505, a filed card leaves through the top of a helper's head with the tuft across it (`one-press-fur-groupB-faults.jpg`).
-- Small faults left to weigh on the whole film: after the press the paw rests over a word of the next card's subtitle (`won` 1164 to 1184, `report` 1638 to 1653, `send` 988 to about 1010); `won`, a very faint outline of the helper hidden behind the card; `inbox` 1461, the lips' ends above the card in the mouth; `everyday`, the fur trails the wall by about eight frames as the light comes up.
-
-**How to verify**
-- `python render_shot.py --shot won --mp4 x.mp4` in `showcase/film/` (it skips finished frames).
-
-**Disk**: `showcase/film/out/final/` holds 2,163 finished PNGs of 22 shots (3.1 GB), kept until the film is assembled. The worker removed about 2.1 GB of scratch.
-
-**Models and not verified**: Fable 5.2 (the seat: all seven strips, the two sheets, one frame at full size), Opus 5.5 (the worker). Most frames were seen only in strips. No agent has watched the film or a clip at speed, or heard it.
 
 ---
 
