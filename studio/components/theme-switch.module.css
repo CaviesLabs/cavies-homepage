@@ -1,0 +1,86 @@
+/* The light and dark switch (components/theme-switch.tsx). Hidden unless the head script ran (data-js on
+   <html>: no JavaScript, no switch) and the page opted in to dark (the same test the dark rules use in
+   globals.css), so it never shows on /in-action or the Oddly Orderly pages. */
+.switch {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+:root[data-js]:has(meta[name="color-scheme"][content="light dark"]) .switch {
+  display: inline-grid;
+}
+.switch:hover {
+  border-color: var(--edge);
+}
+.switch svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the icon is the theme a press gives: a moon on a light page, a sun on a dark one. Read from the page
+   itself, so it is right before the script has loaded. */
+.sun {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sun {
+    display: block;
+  }
+  :root:not([data-theme="light"]) .moon {
+    display: none;
+  }
+}
+:root[data-theme="dark"] .sun {
+  display: block;
+}
+:root[data-theme="dark"] .moon {
+  display: none;
+}
+
+/* in the header, just before "Let's talk": it takes the space that sat before "Let's talk"
+   (navigation.module.css) */
+.header {
+  margin-left: clamp(8px, 2vw, 32px);
+}
+@media (max-width: 860px) {
+  .header {
+    margin-left: auto;
+  }
+}
+/* the narrowest phones: the header has no room, so it sits in the folded menu instead */
+@media (max-width: 374px) {
+  .header {
+    display: none !important;
+  }
+}
+.menu {
+  justify-self: start;
+  margin-top: 14px;
+}
+@media (min-width: 375px) {
+  .menu {
+    display: none !important;
+  }
+}
+
+/* in the footer's last row, on the panel */
+.footer {
+  border-color: var(--panel-rule);
+}
+.footer:hover {
+  border-color: var(--edge);
+}
