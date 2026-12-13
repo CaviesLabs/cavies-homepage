@@ -16,7 +16,7 @@ type TurnstileApi = {
     options: {
       sitekey: string;
       action: string;
-      theme: "light";
+      theme: "light" | "dark";
       size: "flexible";
       "response-field": false;
       callback: (token: string) => void;
@@ -80,7 +80,7 @@ export function EnquiryTurnstile({
       widgetRef.current = api.render(containerRef.current, {
         sitekey: siteKey,
         action: "enquiry",
-        theme: "light",
+        theme: getComputedStyle(document.documentElement).colorScheme.includes("dark") ? "dark" : "light",
         size: "flexible",
         "response-field": false,
         callback(token) {

@@ -3,6 +3,7 @@ import { homeDescription, homeTitle, siteName, siteUrl } from "@/lib/seo";
 import "@fontsource-variable/manrope";
 import "@fontsource/dm-serif-display/400-italic.css";
 import "./globals.css";
+import { forceThemeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -24,6 +25,12 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      {/* a test build only: ?theme=dark or ?theme=light (lib/theme.ts) */}
+      {process.env.SITE_NOINDEX === "1" && (
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: forceThemeScript }} />
+        </head>
+      )}
       <body>{children}</body>
     </html>
   );

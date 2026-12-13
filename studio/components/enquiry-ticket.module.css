@@ -38,6 +38,7 @@
   border: 1px solid var(--line);
   border-bottom: 0;
   background: #fffefa;
+  color: var(--ink);
   box-shadow: 0 22px 44px #39292d14;
   animation: print 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -106,7 +107,7 @@
   height: 20px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: var(--paper);
+  background: var(--ground);
 }
 
 .tear::before {

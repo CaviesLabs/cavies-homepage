@@ -9,8 +9,8 @@
   align-items: center;
   gap: 24px;
   padding: 0 var(--gut);
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  border-bottom: 1px solid var(--rule);
 }
 .mark {
   display: flex;
@@ -43,22 +43,22 @@
   transition: color 0.2s;
 }
 .nav a:hover {
-  color: var(--wine);
+  color: var(--accent);
 }
 /* the page in view: its department in wine, underlined */
 .nav a[aria-current="page"] {
-  color: var(--wine);
+  color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 6px;
 }
 .panel a[aria-current="page"] {
-  color: var(--wine);
+  color: var(--accent);
 }
 .navNum {
   font-size: 10px;
   font-weight: 700;
-  color: var(--wine);
+  color: var(--accent);
 }
 .talk {
   flex: none;
@@ -85,7 +85,7 @@
   display: none;
 }
 .toggle:focus-visible {
-  outline: 2px solid var(--wine);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .iconClose,
@@ -106,8 +106,8 @@
   overscroll-behavior: contain;
   display: grid;
   padding: 8px var(--gut) 22px;
-  background: var(--paper);
-  border-bottom: 1.5px solid var(--ink);
+  background: var(--ground);
+  border-bottom: 1.5px solid var(--edge);
   box-shadow: 0 30px 40px -30px rgba(57, 41, 45, 0.35);
 }
 .panel a {
@@ -116,7 +116,7 @@
   align-items: center;
   gap: 8px;
   padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.05em;
@@ -130,7 +130,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0;
-  color: var(--wine);
+  color: var(--accent);
 }
 .panel .panelTalk {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -138,8 +138,8 @@
   padding: 14px 20px;
   border: 0;
   border-radius: 100px;
-  background: var(--wine);
-  color: var(--paper);
+  background: var(--button);
+  color: var(--on-button);
   font-size: 16px;
   letter-spacing: -0.02em;
 }

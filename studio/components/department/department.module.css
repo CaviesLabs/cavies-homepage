@@ -4,7 +4,7 @@
 .page {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dark: #060507;
-  background: var(--paper);
+  background: var(--ground);
 }
 
 /* ---------- the room: the first screen in the card's tone, and the centrepiece ---------- */
@@ -16,16 +16,16 @@
   overflow: hidden;
 }
 .room[data-tone="consulting"] .panel {
-  background: var(--paper);
-  color: var(--ink);
-  border: 1.5px solid var(--ink);
+  background: var(--ground);
+  color: var(--text);
+  border: 1.5px solid var(--edge);
 }
 .room[data-tone="games"] .panel {
   background: var(--wine);
   color: var(--paper);
 }
 .room[data-tone="apps"] .panel {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: var(--paper);
 }
 .head {
@@ -59,7 +59,7 @@
   color: var(--lime);
 }
 .room[data-tone="consulting"] .num span {
-  color: var(--wine);
+  color: var(--accent);
 }
 .name {
   font-size: clamp(48px, min(6.6vw, 12svh), 140px);
@@ -95,8 +95,8 @@
   transition: transform 0.2s;
 }
 .room[data-tone="consulting"] .talk {
-  background: var(--wine);
-  color: var(--paper);
+  background: var(--button);
+  color: var(--on-button);
 }
 .talk:hover {
   transform: translateY(-2px);
@@ -117,7 +117,7 @@
 }
 .room[data-tone="consulting"] .talk:focus-visible,
 .room[data-tone="consulting"] .second:focus-visible {
-  outline-color: var(--wine);
+  outline-color: var(--focus);
 }
 .show {
   position: relative;
@@ -369,7 +369,7 @@
   scroll-margin-top: var(--hd);
 }
 .section + .section {
-  border-top: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--edge);
 }
 .sectionHead {
   display: flex;
@@ -386,14 +386,14 @@
   line-height: 1;
 }
 .sectionHead h2 em {
-  color: var(--wine);
+  color: var(--accent);
   letter-spacing: -0.04em;
 }
 .sectionHead p {
   max-width: 44ch;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 /* rows: a capability, a field, a step */
@@ -401,10 +401,10 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--edge);
 }
 .rows > li {
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--edge);
 }
 .row {
   position: relative;
@@ -416,13 +416,13 @@
   isolation: isolate;
 }
 a.row:focus-visible {
-  outline: 3px solid var(--wine);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .rowNum {
   font-size: 12px;
   font-weight: 700;
-  color: var(--wine);
+  color: var(--accent);
 }
 .rowName {
   font-size: clamp(22px, 2.3vw, 40px);
@@ -439,7 +439,7 @@ a.row:focus-visible {
   margin-top: 4px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .rowArrow {
   display: grid;
@@ -459,11 +459,12 @@ a.row:focus-visible {
 }
 @media (hover: hover) {
   a.row:hover .rowName {
-    color: var(--wine);
+    color: var(--accent);
   }
   a.row:hover .rowArrow {
     transform: rotate(45deg);
     background: var(--lime);
+    color: var(--ink);
     border-color: var(--lime);
   }
 }
@@ -482,13 +483,13 @@ a.row:focus-visible {
   align-content: start;
   gap: 12px;
   padding: clamp(20px, 2vw, 32px);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: clamp(14px, 1.4vw, 22px);
 }
 .stepNum {
   font-size: 12px;
   font-weight: 700;
-  color: var(--wine);
+  color: var(--accent);
 }
 .steps h3 {
   font-size: clamp(22px, 2vw, 32px);
@@ -497,7 +498,7 @@ a.row:focus-visible {
   line-height: 1.1;
 }
 .steps h3 em {
-  color: var(--wine);
+  color: var(--accent);
 }
 .steps p {
   font-size: 15px;
@@ -542,7 +543,7 @@ a.row:focus-visible {
   box-sizing: border-box;
   aspect-ratio: 16 / 10;
   border-radius: 12px;
-  background: var(--line);
+  background: var(--rule);
 }
 /* One frame shape for every card; a picture taller than it is cut from its foot, never stretched. It sits
    in the frame without sizing it, so the frame's own shape sets the height of the row. */
@@ -557,7 +558,7 @@ a.row:focus-visible {
   border-radius: 4px;
 }
 .workCard a:focus-visible {
-  outline: 3px solid var(--wine);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .workMeta {
@@ -567,7 +568,7 @@ a.row:focus-visible {
   gap: 6px;
   font-size: 12px;
   font-weight: 650;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .workMetaLine {
   display: flex;
@@ -677,7 +678,7 @@ a.row:focus-visible {
   align-self: start;
   padding: clamp(8px, 1vw, 16px);
   border-radius: 12px;
-  background: var(--line);
+  background: var(--rule);
 }
 .filmPicture img {
   display: block;
@@ -693,7 +694,7 @@ a.row:focus-visible {
   gap: 6px 12px;
   font-size: 12px;
   font-weight: 650;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .filmCard h3 {
   font-size: clamp(20px, 1.6vw, 28px);
@@ -714,7 +715,7 @@ a.row:focus-visible {
 .filmCard a:focus-visible,
 .filmsFoot a:focus-visible,
 .workFoot a:focus-visible {
-  outline: 3px solid var(--wine);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 /* the foot of the films' row, and of the work grid (its one link, into the department's cut of /work) */
@@ -727,13 +728,13 @@ a.row:focus-visible {
   gap: 12px 40px;
   margin-top: clamp(28px, 4svh, 48px);
   padding-top: 16px;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--edge);
 }
 .filmsFoot p {
   max-width: 52ch;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 /* a band: one service with its own page (playable ads on the games page) */
@@ -743,7 +744,7 @@ a.row:focus-visible {
   align-items: end;
   gap: 24px 48px;
   padding: clamp(24px, 3vw, 48px);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: clamp(18px, 2vw, 32px);
 }
 .band h2 {
@@ -753,7 +754,7 @@ a.row:focus-visible {
   line-height: 1;
 }
 .band h2 em {
-  color: var(--wine);
+  color: var(--accent);
   letter-spacing: -0.04em;
 }
 .band p {
@@ -778,7 +779,7 @@ a.row:focus-visible {
   line-height: 1;
 }
 .start h2 em {
-  color: var(--wine);
+  color: var(--accent);
   letter-spacing: -0.04em;
 }
 .startLinks {
@@ -795,8 +796,8 @@ a.row:focus-visible {
   border-radius: 100px;
   font-size: 14px;
   font-weight: 650;
-  background: var(--wine);
-  color: var(--paper);
+  background: var(--button);
+  color: var(--on-button);
   transition: transform 0.2s;
 }
 .button:hover {
@@ -804,7 +805,7 @@ a.row:focus-visible {
 }
 .button:focus-visible,
 .link:focus-visible {
-  outline: 3px solid var(--wine);
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
 .link {
@@ -820,7 +821,7 @@ a.row:focus-visible {
 /* ---------- the other two departments, in the lobby's row style ---------- */
 .others {
   padding: clamp(40px, 7svh, 96px) var(--gut) clamp(40px, 7svh, 96px);
-  border-top: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--edge);
 }
 .othersTitle {
   margin-bottom: clamp(16px, 3svh, 32px);
@@ -828,16 +829,16 @@ a.row:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--wine);
+  color: var(--accent);
 }
 .otherRows {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--edge);
 }
 .otherRows li {
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--edge);
 }
 .other {
   position: relative;
@@ -866,7 +867,7 @@ a.row:focus-visible {
   padding-top: 0.6em;
   font-size: clamp(12px, 1vw, 16px);
   font-weight: 700;
-  color: var(--wine);
+  color: var(--accent);
   transition: color 0.3s;
 }
 .otherName {

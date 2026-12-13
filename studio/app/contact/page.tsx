@@ -5,6 +5,10 @@ import { Navigation } from "@/components/navigation";
 import { contactEmail, emailHref, telegramHref } from "@/lib/contact";
 import { pageMetadata } from "@/lib/seo";
 import styles from "@/components/enquiry-form.module.css";
+import { darkReady } from "@/lib/theme";
+
+// done in dark (lib/theme.ts)
+export const viewport = darkReady;
 
 export const metadata = pageMetadata({
   title: "Contact us about your project",
