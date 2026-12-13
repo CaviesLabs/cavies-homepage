@@ -2847,7 +2847,7 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.evaluate(`(${film}).click()`);
     await page.waitFor(`!!document.querySelector('[role="dialog"]')`, 10000);
     assert.ok((await page.evaluate(`document.querySelectorAll("[inert]").length`)) > 0, "the player makes the page inert while it is open");
-    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-color-scheme", value: "light" }] });
     await page.waitFor(still, 30000).catch(() => {});
     assert.ok(await page.evaluate(still), `reduced motion: the still (${await where(page)})`);
     assert.equal(await page.evaluate(`!!document.querySelector('[role="dialog"]')`), false, "the player is closed");
