@@ -278,7 +278,7 @@ await test("the target page's addresses are gone", async () => {
 });
 
 // The home page's top in colour (Meow, 13 Dec 2026, "38a 39a"): top A of the target, the wine panel. Its
-// addresses /top/a, /top/b and /top/c are gone; the dark theme is in the code but off in a production build.
+// addresses /top/a, /top/b and /top/c are gone. The dark theme came with it (lib/theme.ts).
 await test("the home page's top is the wine panel: it holds the headline, both actions and the ways to start", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
@@ -304,7 +304,7 @@ await test("the home page's top is the wine panel: it holds the headline, both a
   await page.close();
 });
 
-await test("the dark theme is off in a production build: no color-scheme meta and no theme script on the home page", async () => {
+await test("the dark theme is on in both builds: the home page's head has the color-scheme and theme-color metas; only a test build has the theme script", async () => {
   const html = await (await request("/")).text();
   const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "";
   assert.ok(head, "the home page has a head");
@@ -315,9 +315,10 @@ await test("the dark theme is off in a production build: no color-scheme meta an
     assert.ok(colorScheme, "a test build: the home page opts in to dark");
     assert.ok(themeScript, "a test build: ?theme= works");
   } else {
-    // lib/theme.ts, darkThemeInProduction: off until every page is done and Meow has looked
-    assert.ok(!colorScheme, "a production build: no color-scheme meta");
-    assert.ok(!/<meta name="theme-color"/.test(head), "a production build: no theme-color meta");
+    // lib/theme.ts, darkThemeInProduction is on (Meow, 13 Dec 2026, "40a"): the home page follows the
+    // visitor's system, and ?theme= stays a test-build aid
+    assert.ok(/<meta name="color-scheme" content="light dark"/.test(head), "a production build: the color-scheme meta");
+    assert.equal(head.match(/<meta name="theme-color"/g)?.length ?? 0, 2, "a production build: two theme-color metas, light and dark");
     assert.ok(!themeScript, "a production build: no data-theme script");
   }
 });
@@ -328,25 +329,26 @@ await test("the dark theme is off in a production build: no color-scheme meta an
 const lightOnlyPages = ["/in-action", ...gamePages];
 const optsInToDark = (html) => /<meta name="color-scheme" content="light dark"/.test(html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "");
 
-await test("every page in the sitemap, and the 404 page, opts in to dark on a test build, apart from the named light ones", async () => {
+await test("every page in the sitemap, and the 404 page, opts in to dark on both builds, apart from the named light ones", async () => {
   assert.ok(htmlByPath.size > 0, "the sitemap crawl stored its pages");
   const notFound = await (await request("/a-page-that-is-not-here")).text();
   const pages = [...htmlByPath, ["(the 404 page)", notFound]];
   for (const path of lightOnlyPages) assert.ok(htmlByPath.has(path), `${path}, named as light only, is in the sitemap`);
   for (const [path, html] of pages) {
-    // a production build carries no dark theme at all while darkThemeInProduction is false
-    const expected = expectNoindex && !lightOnlyPages.includes(path);
+    // the same on a production build and a test build, now that darkThemeInProduction is on
+    const expected = !lightOnlyPages.includes(path);
     assert.equal(optsInToDark(html), expected, expected ? `${path} opts in to dark` : `${path} has no color-scheme meta`);
   }
 });
 
 // The browser in these checks asks for light (tests/browser.mjs). This one asks for dark, as a visitor whose
-// system is dark: on a production build the switch is off and the page is light; on a test build it is dark.
-await test("a browser set to dark: the home page and /privacy are light on a production build, dark on a test build", async (t) => {
+// system is dark: the pages that opted in are dark on both builds. The Oddly Orderly game page did not opt
+// in and keeps its light ground (Meow, 13 Dec 2026, "41a").
+await test("a browser set to dark: the home page and /privacy are dark, and the Oddly Orderly game page stays light, on both builds", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
-  const ground = expectNoindex ? "rgb(31, 22, 25)" : "rgb(247, 247, 242)";
-  for (const path of ["/", "/privacy"]) {
+  const grounds = { "/": "rgb(31, 22, 25)", "/privacy": "rgb(31, 22, 25)", "/games/oddly-orderly": "rgb(247, 247, 242)" };
+  for (const [path, ground] of Object.entries(grounds)) {
     const page = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
     await page.send("Emulation.setEmulatedMedia", {
       features: [

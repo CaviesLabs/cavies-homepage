@@ -5,12 +5,12 @@ import type { Viewport } from "next";
 // the visitor's system asks for dark. A page without it stays wholly light, its header and footer included.
 // The browser's own parts (scroll bars, form controls) and its bar colour follow on a page that opted in.
 
-// THE SWITCH for the live site. False: a production build carries no dark theme at all. No page opts in,
-// so the head has no color-scheme meta, no theme-color meta and no theme script, and a visitor whose system
-// is dark sees the light site, whole. The dark values stay in globals.css and cost nothing while no page
-// opts in. It stays false until every page is done in dark and Meow has looked; the last slice of the
-// roll-out sets it to true. A test build (SITE_NOINDEX=1) always has the dark theme, whatever this says.
-export const darkThemeInProduction = false;
+// THE SWITCH for the live site. True: the dark theme is live (Meow, 13 Dec 2026, "40a"). A page that has
+// opted in follows the visitor's system, light or dark; a page that has not stays wholly light. Setting it
+// to false again gives a wholly light production build, the way back in code: no page opts in, and the
+// head has no color-scheme or theme-color meta. A production build never carries the theme script either
+// way. A test build (SITE_NOINDEX=1) always has the dark theme, whatever this says.
+export const darkThemeInProduction = true;
 
 /** True when this build gives the done pages the dark theme: a test build always, production only once
     the switch above is on. */
