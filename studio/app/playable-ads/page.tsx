@@ -11,12 +11,14 @@ import {
   quoteSectionId,
 } from "@/lib/playable-ads";
 import { absoluteUrl, pageMetadata, siteName, siteUrl } from "@/lib/seo";
+import { darkReady } from "@/lib/theme";
 import styles from "./page.module.css";
 
 const title = "Playable Ads for Mobile Games";
 const description =
   "Playable ads made from your mobile game, exported for five ad networks. Try three demos, then ask for a quote. Fixed price, quoted in a day.";
 
+export const viewport = darkReady;
 export const metadata = pageMetadata({
   title,
   description,

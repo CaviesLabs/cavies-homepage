@@ -30,6 +30,6 @@ export const darkReady: Viewport = darkThemeOn
   : {};
 
 // A test build only (SITE_NOINDEX=1): ?theme=dark or ?theme=light forces one theme on a page that opted in,
-// so both can be seen without changing the system setting. A production build never carries it, the switch
-// above included (app/layout.tsx).
-export const forceThemeScript = `(function(){try{var t=new URLSearchParams(location.search).get("theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();`;
+// so both can be seen without changing the system setting, the phone's bar colour (theme-color) included.
+// A production build never carries it, the switch above included (app/layout.tsx).
+export const forceThemeScript = `(function(){try{var t=new URLSearchParams(location.search).get("theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);var c=t==="dark"?"${darkGround}":"${lightGround}";var s=function(){document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c);});};s();document.addEventListener("DOMContentLoaded",s);}}catch(e){}})();`;

@@ -11,13 +11,13 @@
   align-items: center;
   gap: 6px;
   margin-bottom: 26px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 15px;
   text-decoration: none;
 }
 
 .back:hover {
-  color: var(--wine);
+  color: var(--accent);
 }
 
 .hero h1 {
@@ -28,13 +28,13 @@
 }
 
 .hero h1 em {
-  color: var(--wine);
+  color: var(--accent);
 }
 
 .lead {
   max-width: 680px;
   margin-top: 34px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 19px;
 }
 
@@ -55,7 +55,7 @@
 .stage {
   padding: 30px;
   border-radius: 4px;
-  background: #eeeee6;
+  background: var(--band);
 }
 
 .video {
@@ -69,7 +69,7 @@
 }
 
 .video:focus-visible {
-  outline: 2px solid var(--wine);
+  outline: 2px solid var(--focus);
   outline-offset: 6px;
 }
 
@@ -77,7 +77,7 @@
   display: grid;
   gap: 2px;
   padding-top: 14px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -93,7 +93,7 @@
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   gap: 6vw;
   padding-block: 76px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .chapters h2,
@@ -103,7 +103,7 @@
 
 .chapters h2 em,
 .next h2 em {
-  color: var(--wine);
+  color: var(--accent);
 }
 
 .chapterList {
@@ -118,7 +118,7 @@
   grid-template-columns: 48px minmax(0, 1fr);
   gap: 16px;
   padding-block: 20px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 
 .chapterList li:first-child {
@@ -126,7 +126,7 @@
 }
 
 .number {
-  color: var(--wine);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.09em;
@@ -140,7 +140,7 @@
 
 .chapterList p {
   margin-top: 6px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 15px;
 }
 
@@ -150,7 +150,7 @@
   justify-content: space-between;
   gap: 48px;
   padding-block: 70px 90px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .nextBody {
@@ -162,7 +162,7 @@
 }
 
 .nextBody p {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 16px;
 }
 

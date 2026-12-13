@@ -11,8 +11,8 @@
   --hd: 68px;
   --gut: clamp(16px, 3.4vw, 64px);
 
-  /* The page's roles. Light: the six colours above (and the footer's and the form's own light tones), so
-     a page looks as it always has. Dark: the set below, on a page that has opted in (lib/theme.ts). The six
+  /* The page's roles. Light: one of the six colours above or one of the site's own light tones, so a page
+     looks as it always has. Dark: the set below, on a page that has opted in (lib/theme.ts). The six
      colours themselves never change: paper, ink, wine and lime stay what they are, as fills and as words
      on a fill. */
   --ground: var(--paper); /* the page */
@@ -41,6 +41,10 @@
   --live-edge: rgba(255, 255, 255, 0.08); /* the edge of the live window */
   --track: #ecece5; /* the track of a row of options */
   --track-hover: #e1e2d8;
+  --band: #eeeee6; /* a tinted band across the page, and the stage a film or poster sits on */
+  --band-hover: #e4e4d9; /* the stage under a pointer */
+  --text-off: #8a8380; /* words on a control that is off */
+  --lime-hover: #eafaaf; /* a lime fill under a pointer: the same in both themes */
   color-scheme: light;
 }
 /* Dark: the system asks for it, and the page has opted in (its color-scheme meta reads "light dark").
@@ -60,7 +64,7 @@
     --focus: var(--lime);
     --button: var(--lime);
     --button-text: var(--ink);
-    --button-hover: #eafaaf;
+    --button-hover: var(--lime-hover);
     --field-edge: #8a7b7f;
     --error: #ffa3b0;
     --panel-rule: #4a3b40;
@@ -74,6 +78,9 @@
     --live-edge: rgba(247, 247, 242, 0.32);
     --track: #33262a;
     --track-hover: #44363a;
+    --band: #2a1e22;
+    --band-hover: #33262a;
+    --text-off: #8a7b7f;
     color-scheme: dark;
   }
 }
@@ -90,7 +97,7 @@
   --focus: var(--lime);
   --button: var(--lime);
   --button-text: var(--ink);
-  --button-hover: #eafaaf;
+  --button-hover: var(--lime-hover);
   --field-edge: #8a7b7f;
   --error: #ffa3b0;
   --panel-rule: #4a3b40;
@@ -104,6 +111,9 @@
   --live-edge: rgba(247, 247, 242, 0.32);
   --track: #33262a;
   --track-hover: #44363a;
+  --band: #2a1e22;
+  --band-hover: #33262a;
+  --text-off: #8a7b7f;
   color-scheme: dark;
 }
 @media (max-width: 760px) {
@@ -443,7 +453,7 @@ svg {
   left: 0;
   width: 12px;
   height: 1px;
-  background: var(--ink);
+  background: var(--text);
   transition: transform 0.2s;
 }
 .faq-plus:after {
@@ -1159,8 +1169,8 @@ details[open] .faq-plus:after {
   color: var(--ink);
 }
 .pricing-plan-featured .plan-action:hover {
-  background: #eafaaf;
-  border-color: #eafaaf;
+  background: var(--lime-hover);
+  border-color: var(--lime-hover);
 }
 .pricing-plan-featured a:focus-visible {
   outline-color: var(--lime);

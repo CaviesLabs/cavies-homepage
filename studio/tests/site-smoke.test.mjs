@@ -322,6 +322,46 @@ await test("the dark theme is off in a production build: no color-scheme meta an
   }
 });
 
+// The dark theme, page by page (lib/theme.ts). Every page opts in, apart from the ones named here: the In
+// action stage (dark already, its own look) and the four Oddly Orderly pages (the game's own light look).
+// A page added later that forgets `viewport = darkReady` fails the first check on the test Worker.
+const lightOnlyPages = ["/in-action", ...gamePages];
+const optsInToDark = (html) => /<meta name="color-scheme" content="light dark"/.test(html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "");
+
+await test("every page in the sitemap, and the 404 page, opts in to dark on a test build, apart from the named light ones", async () => {
+  assert.ok(htmlByPath.size > 0, "the sitemap crawl stored its pages");
+  const notFound = await (await request("/a-page-that-is-not-here")).text();
+  const pages = [...htmlByPath, ["(the 404 page)", notFound]];
+  for (const path of lightOnlyPages) assert.ok(htmlByPath.has(path), `${path}, named as light only, is in the sitemap`);
+  for (const [path, html] of pages) {
+    // a production build carries no dark theme at all while darkThemeInProduction is false
+    const expected = expectNoindex && !lightOnlyPages.includes(path);
+    assert.equal(optsInToDark(html), expected, expected ? `${path} opts in to dark` : `${path} has no color-scheme meta`);
+  }
+});
+
+// The browser in these checks asks for light (tests/browser.mjs). This one asks for dark, as a visitor whose
+// system is dark: on a production build the switch is off and the page is light; on a test build it is dark.
+await test("a browser set to dark: the home page and /privacy are light on a production build, dark on a test build", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const ground = expectNoindex ? "rgb(31, 22, 25)" : "rgb(247, 247, 242)";
+  for (const path of ["/", "/privacy"]) {
+    const page = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+    await page.send("Emulation.setEmulatedMedia", {
+      features: [
+        { name: "prefers-reduced-motion", value: "reduce" },
+        { name: "prefers-color-scheme", value: "dark" },
+      ],
+    });
+    await page.goto(new URL(path, base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    assert.equal(await page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches`), true, "the browser asks for dark");
+    assert.equal(await page.evaluate(`getComputedStyle(document.body).backgroundColor`), ground, `${path}: the body's ground`);
+    await page.close();
+  }
+});
+
 await test("the colour target's addresses are gone: /top/a, /top/b and /top/c are real noindex 404s", async () => {
   for (const path of ["/top/a", "/top/b", "/top/c"]) {
     const response = await request(path, { redirect: "manual" });

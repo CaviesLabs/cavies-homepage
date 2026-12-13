@@ -10,7 +10,7 @@
 }
 
 .hero h1 em {
-  color: var(--wine);
+  color: var(--accent);
 }
 
 .heroBottom {
@@ -23,7 +23,7 @@
 
 .heroBottom > p {
   max-width: 620px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 19px;
 }
 
@@ -36,13 +36,13 @@
 }
 
 .actions > span {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 11px;
 }
 
 .scope {
   padding-block: 64px 90px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .sectionHeading {
@@ -62,7 +62,7 @@
 
 .sectionHeading > p {
   max-width: 340px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 15px;
 }
 
@@ -74,11 +74,11 @@
 
 .service {
   padding-top: 23px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .number {
-  color: var(--wine);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 650;
 }
@@ -91,7 +91,7 @@
 .service p,
 .service li,
 .steps p {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 14px;
   line-height: 1.8;
 }
@@ -107,12 +107,12 @@
 .service li {
   display: flex;
   gap: 12px;
-  color: var(--ink);
+  color: var(--text);
   font-size: 13px;
 }
 
 .service li > span {
-  color: var(--wine);
+  color: var(--accent);
 }
 
 .proof {
@@ -121,7 +121,7 @@
   align-items: center;
   gap: 5vw;
   padding-block: 70px;
-  background: #eeeee6;
+  background: var(--band);
 }
 
 .proofCopy h2 {
@@ -130,7 +130,7 @@
 
 .proofCopy p {
   max-width: 480px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 15px;
   margin-bottom: 18px;
 }
@@ -164,7 +164,7 @@
   justify-content: space-between;
   gap: 8px 20px;
   padding-top: 14px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 10px;
 }
 
@@ -189,7 +189,7 @@
 
 .steps li {
   padding-top: 23px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .steps h3 {
@@ -203,13 +203,13 @@
   justify-content: space-between;
   gap: 48px;
   padding-block: 75px 90px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .contact p {
   max-width: 530px;
   margin-top: 24px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 16px;
 }
 

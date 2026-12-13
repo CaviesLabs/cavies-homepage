@@ -10,7 +10,7 @@
 }
 
 .hero h1 em {
-  color: var(--wine);
+  color: var(--accent);
 }
 
 .heroBottom {
@@ -23,7 +23,7 @@
 
 .heroBottom > p {
   max-width: 620px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 19px;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .actions > span {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 13px;
 }
 
@@ -57,13 +57,13 @@
 
 .sectionHeading > p {
   max-width: 380px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 15px;
 }
 
 .demos {
   padding-block: 64px 90px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .networks {
@@ -72,13 +72,13 @@
   align-items: center;
   gap: 5vw;
   padding-block: 70px;
-  background: #eeeee6;
+  background: var(--band);
 }
 
 .networks p {
   max-width: 420px;
   margin-top: 22px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 15px;
 }
 
@@ -93,7 +93,7 @@
 
 .networkList li {
   padding: 13px 24px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge);
   border-radius: 100px;
   font-size: 16px;
   font-weight: 600;
@@ -104,7 +104,7 @@
 }
 
 .price {
-  color: var(--wine);
+  color: var(--accent);
   font-size: 17px;
   font-weight: 650;
 }
@@ -120,11 +120,11 @@
 
 .steps li {
   padding-top: 23px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .number {
-  color: var(--wine);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 650;
 }
@@ -135,7 +135,7 @@
 }
 
 .steps p {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 14px;
   line-height: 1.8;
 }
@@ -146,7 +146,7 @@
   gap: clamp(35px, 7vw, 110px);
   align-items: start;
   padding-block: 75px 110px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 
 .quoteIntro h2:focus {
@@ -154,14 +154,14 @@
 }
 
 .quoteIntro h2:focus-visible {
-  outline: 2px solid var(--wine);
+  outline: 2px solid var(--focus);
   outline-offset: 8px;
 }
 
 .quoteIntro p {
   max-width: 340px;
   margin-top: 24px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 16px;
 }
 

@@ -1,0 +1,11 @@
+/* The privacy page borrows the game page's prose and contents list (../games/oddly-orderly/game.module.css),
+   which stays the game's own light look and is not edited for the dark theme. On this page alone, the four
+   colours that sheet uses for words and lines are read through the site's roles, so the page takes the dark
+   theme with the rest of the site. In light each role is the very colour it stands in for. The page has no
+   fill of these colours, so nothing here paints a fill. */
+.page {
+  --ink: var(--text);
+  --muted: var(--text-soft);
+  --wine: var(--accent);
+  --line: var(--rule);
+}

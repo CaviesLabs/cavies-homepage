@@ -6,7 +6,8 @@
 //   node scripts/deploy-cf.mjs production  zone route (wrangler.production.jsonc):
 //                                          indexable build, no test origin.
 // Production refuses a noindex build, and refuses the direct form unless
-// ENQUIRY_DELIVERY_VERIFIED=yes says a real enquiry was delivered and seen.
+// ENQUIRY_DELIVERY_VERIFIED=yes says a real enquiry was delivered and seen. It also refuses a build whose
+// home page opts in to the dark theme while darkThemeInProduction in lib/theme.ts is false.
 // Production also asks the studio gate first (`python ~/.cavies/gate.py deploy-ok`, scripts/deploy-ok.mjs)
 // and stops when it says no, cannot run or does not answer in time. The test deploy is not gated: it ships
 // the noindex test Worker only, never the production Worker.
@@ -52,6 +53,22 @@ const noindex = /<meta name="robots" content="[^"]*noindex/.test(home);
 if (mode === "production" && noindex) {
   console.error("Refusing: out/index.html is a noindex build.");
   process.exit(1);
+}
+// The dark theme stays off on the live site until its switch is on (lib/theme.ts): a production build that
+// opts in to dark while the switch is off is a wrong build. A switch that cannot be read is a refusal too.
+if (mode === "production") {
+  const theme = await readFile("lib/theme.ts", "utf8").catch(() => "");
+  const darkSwitch = theme.match(/export const darkThemeInProduction = (true|false);/)?.[1];
+  if (!darkSwitch) {
+    console.error("Refusing: cannot read darkThemeInProduction in lib/theme.ts.");
+    process.exit(1);
+  }
+  if (darkSwitch === "false" && /<meta name="color-scheme"/.test(home)) {
+    console.error(
+      "Refusing: out/index.html opts in to the dark theme, but darkThemeInProduction in lib/theme.ts is false.",
+    );
+    process.exit(1);
+  }
 }
 if (mode === "test" && !noindex) {
   console.error("Refusing: a test deploy must be a noindex build.");
