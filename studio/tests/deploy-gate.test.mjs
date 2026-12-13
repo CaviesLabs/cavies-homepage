@@ -102,6 +102,23 @@ test("a production build that opts in to dark while darkThemeInProduction is fal
   }
 });
 
+test("a lib/theme.ts whose switch line cannot be read is refused before wrangler", () => {
+  const f = fixture(gate(0, "deploy-ok: yes"));
+  try {
+    // retyped, so the pattern deploy-cf.mjs reads no longer matches it
+    writeFileSync(join(f.studio, "lib", "theme.ts"), "export const darkThemeInProduction: boolean = true;\n");
+    const result = f.run("production");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Refusing: cannot read darkThemeInProduction in lib\/theme\.ts\./);
+    assert.equal(f.calls(), "build\n", "the build ran, wrangler did not");
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+  // the real switch line is one the deploy script can read
+  const real = readFileSync(join(scripts, "..", "lib", "theme.ts"), "utf8");
+  assert.match(real, /export const darkThemeInProduction = (true|false);/);
+});
+
 test("a gate that crashes (any non-zero exit) is a refusal", () => {
   const f = fixture(`raise SystemExit("gate crashed")\n`);
   try {
