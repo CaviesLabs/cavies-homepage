@@ -409,7 +409,10 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   await page.evaluate(`document.querySelector('header a[href="/contact"]').click()`);
   await page.waitFor(`location.pathname === "/contact" && document.readyState === "complete"`);
   await page.waitFor(`document.querySelector("header > button")?.getAttribute("aria-label") === "Switch to light theme"`);
-  assert.equal((await page.evaluate(state)).ground, dark, "the choice holds on the next page, reached by a link");
+  // the link puts the new page's metas in the head with their own values: the phone's bar must stay dark too
+  const linked = await page.evaluate(state);
+  assert.equal(linked.ground, dark, "the choice holds on the next page, reached by a link");
+  assert.deepEqual(linked.bar, ["#1f1619", "#1f1619"], "and the bar colour holds on the page reached by a link");
   await page.goto(new URL("/privacy", base).href);
   await ready();
   assert.equal((await page.evaluate(state)).ground, dark, "and on a page opened by its address");
@@ -431,20 +434,51 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   assert.equal(await page.evaluate(`window.__switchErrors`), 0, "storage blocked: nothing throws");
   await page.close();
 
-  // "dark" stored: the game page and /in-action show no switch, and the game page stays light
+  // The light-only pages (the four Oddly Orderly pages and /in-action) as a visitor with nothing stored sees
+  // them: their ground and their bar colour
   const game = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
-  await game.goto(new URL("/privacy", base).href);
-  await game.waitFor(`document.readyState === "complete"`);
+  const unstored = {};
+  for (const path of lightOnlyPages) {
+    await game.goto(new URL(path, base).href);
+    await game.waitFor(`document.readyState === "complete"`);
+    const s = await game.evaluate(state);
+    assert.equal(s.stored, null, `${path}: nothing stored yet`);
+    unstored[path] = s;
+  }
+
+  // "dark" stored: no light-only page shows a switch, the game pages stay light, and /in-action keeps the
+  // ground it has with nothing stored
   await game.evaluate(`localStorage.setItem("cavies-theme", "dark")`);
-  for (const path of ["/games/oddly-orderly", "/in-action"]) {
+  for (const path of lightOnlyPages) {
     await game.goto(new URL(path, base).href);
     await game.waitFor(`document.readyState === "complete"`);
     const s = await game.evaluate(state);
     assert.equal(s.stored, "dark", `${path}: "dark" is stored`);
     assert.equal(s.header, null, `${path}: no switch in the header`);
     assert.equal(s.footer, null, `${path}: no switch in the footer`);
-    if (path !== "/in-action") assert.equal(s.ground, light, `${path}: stays light with "dark" stored`);
+    if (path === "/in-action") assert.equal(s.ground, unstored[path].ground, `${path}: the same ground as with nothing stored`);
+    else assert.equal(s.ground, light, `${path}: stays light with "dark" stored`);
+    assert.deepEqual(s.bar, unstored[path].bar, `${path}: the same bar colour as with nothing stored`);
   }
+
+  // "dark" stored, the game page opened by its address (the head script finds no color-scheme meta there),
+  // then a link to a page that opted in: the page and the bar are dark
+  await game.goto(new URL("/games/oddly-orderly", base).href);
+  await game.waitFor(`document.readyState === "complete"`);
+  await game.evaluate(`document.querySelector('header a[href="/games"]').click()`);
+  await game.waitFor(`location.pathname === "/games" && document.readyState === "complete"`);
+  await game.waitFor(`document.querySelector("header > button")?.getAttribute("aria-label") === "Switch to light theme"`);
+  const toDark = await game.evaluate(state);
+  assert.equal(toDark.ground, dark, "from the game page by a link: the page that opted in is dark");
+  assert.deepEqual(toDark.bar, ["#1f1619", "#1f1619"], "from the game page by a link: the bar is dark");
+
+  // and the way back, by a link: the game page is light, with the bar it gives a visitor with nothing stored
+  await game.evaluate(`document.querySelector('main a[href="/games/oddly-orderly"]').click()`);
+  await game.waitFor(`location.pathname === "/games/oddly-orderly" && document.readyState === "complete"`);
+  await game.waitFor(`!document.querySelector("header > button[aria-label^='Switch to']")`);
+  const toLight = await game.evaluate(state);
+  assert.equal(toLight.ground, light, "back to the game page by a link: light");
+  assert.deepEqual(toLight.bar, unstored["/games/oddly-orderly"].bar, "back to the game page by a link: its own bar colour, not the dark one");
   await game.close();
 
   // without JavaScript: no switch

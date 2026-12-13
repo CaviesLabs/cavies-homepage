@@ -37,18 +37,32 @@ export const darkReady: Viewport = darkThemeOn
 export const themeStoreKey = "cavies-theme";
 
 // The head script, in every build (app/layout.tsx), before the first paint. It marks <html> with data-js, so
-// the switch shows only with JavaScript, and it applies a stored choice: data-theme on <html> and the
-// phone's bar colour (theme-color). The dark rules in globals.css read data-theme only on a page that opted
-// in, so a stored "dark" changes nothing on /in-action or the Oddly Orderly pages; the bar colour is set
-// only where the page has the color-scheme meta too. Storage blocked: the page follows the system.
+// the switch shows only with JavaScript, and it applies a stored choice as data-theme on <html>. The dark
+// rules in globals.css read data-theme only on a page that opted in, so a stored "dark" changes nothing on
+// /in-action or the Oddly Orderly pages. Storage blocked: the page follows the system.
 // A test build only (SITE_NOINDEX=1) also takes ?theme=dark or ?theme=light, which forces one theme without
 // storing it, so both can be seen without changing the system setting. A production build has no ?theme=.
+//
+// The phone's bar colour (theme-color) has one rule, `bar` below, and only this script runs it. When <html>
+// has data-theme and the page has the color-scheme meta, every theme-color meta carries that theme's ground;
+// otherwise no meta is touched. It runs at once, and again whenever the head changes (a link tap puts the
+// next page's metas in it, with their own values) or data-theme changes (a press of the switch). It reads
+// data-theme each time it runs, and it writes only a value that differs, so its own writes end there. No
+// data-theme (nothing stored, no press): it writes nothing. Without MutationObserver it still runs at once
+// and at DOMContentLoaded; nothing in it can throw.
 const themeScript = (testBuild: boolean) =>
-  `(function(){var d=document.documentElement;d.setAttribute("data-js","");try{var t=null;` +
+  `(function(){var d=document.documentElement;d.setAttribute("data-js","");` +
+  `var bar=function(){try{var t=d.getAttribute("data-theme");if(t!=="dark"&&t!=="light")return;` +
+  `if(!document.querySelector('meta[name="color-scheme"][content="light dark"]'))return;` +
+  `var c=t==="dark"?"${darkGround}":"${lightGround}",m=document.querySelectorAll('meta[name="theme-color"]');` +
+  `for(var i=0;i<m.length;i++)if(m[i].getAttribute("content")!==c)m[i].setAttribute("content",c);}catch(e){}};` +
+  `try{var t=null;` +
   (testBuild ? `t=new URLSearchParams(location.search).get("theme");if(t!=="dark"&&t!=="light")t=null;` : "") +
   `if(!t){try{t=localStorage.getItem("${themeStoreKey}");}catch(e){}}` +
-  `if(t==="dark"||t==="light"){d.setAttribute("data-theme",t);var c=t==="dark"?"${darkGround}":"${lightGround}";` +
-  `var s=function(){if(!document.querySelector('meta[name="color-scheme"][content="light dark"]'))return;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c);});};` +
-  `s();document.addEventListener("DOMContentLoaded",s);}}catch(e){}})();`;
+  `if(t==="dark"||t==="light")d.setAttribute("data-theme",t);}catch(e){}` +
+  `bar();try{var o=new MutationObserver(bar);` +
+  `if(document.head)o.observe(document.head,{childList:true,subtree:true,attributes:true,attributeFilter:["content","name"]});` +
+  `o.observe(d,{attributes:true,attributeFilter:["data-theme"]});}catch(e){}` +
+  `document.addEventListener("DOMContentLoaded",bar);})();`;
 
 export const headThemeScript = themeScript(process.env.SITE_NOINDEX === "1");

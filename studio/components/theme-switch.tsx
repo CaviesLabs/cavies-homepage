@@ -1,12 +1,13 @@
 "use client";
 
 // The light and dark switch (Meow, 13 Dec 2026): one round icon button. It shows the theme a press would
-// give: a moon on a light page, a sun on a dark one. A press flips the page at once, the phone's bar colour
-// included, and keeps the choice in the browser (lib/theme.ts, themeStoreKey); a press back to what the
-// system asks for removes it again. It shows only with JavaScript and only on a page that opted in to dark
+// give: a moon on a light page, a sun on a dark one. A press flips the page at once, and keeps the choice
+// in the browser (lib/theme.ts, themeStoreKey); a press back to what the system asks for removes it again.
+// The phone's bar colour follows the press: the head script in lib/theme.ts sees data-theme change and runs
+// its one rule. It shows only with JavaScript and only on a page that opted in to dark
 // (styles below). Where it sits: the header, and the folded menu below 375 px (components/navigation.tsx).
 import { useSyncExternalStore } from "react";
-import { darkGround, lightGround, themeStoreKey } from "@/lib/theme";
+import { themeStoreKey } from "@/lib/theme";
 import styles from "./theme-switch.module.css";
 
 type Theme = "dark" | "light";
@@ -32,9 +33,8 @@ function subscribe(onChange: () => void) {
 }
 
 function setTheme(theme: Theme) {
+  // the bar colour follows from the head script's observer (lib/theme.ts), the one place that sets it
   document.documentElement.setAttribute("data-theme", theme);
-  const colour = theme === "dark" ? darkGround : lightGround;
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", colour));
   try {
     if (theme === systemTheme()) localStorage.removeItem(themeStoreKey);
     else localStorage.setItem(themeStoreKey, theme);
