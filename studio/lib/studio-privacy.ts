@@ -1,7 +1,7 @@
 /**
  * The studio's privacy policy for cavies.studio, as published at /privacy.
  * A dated copy of each published version is kept in the repository's
- * docs/legal/ folder (docs/legal/privacy-policy-2026-12-13.md for this one; the earlier copies stay as published).
+ * docs/legal/ folder (docs/legal/privacy-policy-2026-12-14.md for this one; the earlier copies stay as published).
  * When the text changes, change both, bump the version and the date, and add
  * a new dated copy rather than editing the old one.
  *
@@ -9,7 +9,7 @@
  * lines that each start with "- " is a list, anything else is a paragraph.
  * "**words**" is bold. Web and email addresses become links on the page.
  */
-export const studioPrivacyVersion = "Version 5. Effective 13 December 2026.";
+export const studioPrivacyVersion = "Version 6. Effective 14 December 2026.";
 
 export const studioPrivacyText = `## The short version
 
@@ -33,7 +33,7 @@ This policy covers this website (cavies.studio), enquiries and emails you send u
 - **Spam check.** The contact form uses Cloudflare Turnstile to tell people from bots. Cloudflare collects signals from your browser and device for this check, as its Turnstile privacy notice explains: https://www.cloudflare.com/turnstile-privacy-policy/
 - **Form limit.** To stop the form being flooded, we keep a one-way code made from your IP address (for IPv6, from its network part), with the time of each enquiry, in Cloudflare's storage. We do not keep the IP address itself.
 
-We count visits with Cloudflare Web Analytics. For this count Cloudflare does not use cookies or your browser's storage, and it does not track you over time by your IP address, browser or similar details. It tells us which pages were viewed, which page or site a visitor came from, and their country, browser, operating system and type of device, with how fast each page loaded. It does not record the part of an address after a question mark. Its script comes from Cloudflare and reports back to this site's own address. Cloudflare does not load it for visitors in the European Economic Area, the United Kingdom and Switzerland. An ad or script blocker, or turning JavaScript off, stops the count. We do not use advertising, tracking pixels or social media plugins. Our own code sets no cookies and stores nothing in your browser. Our fonts, images and videos are served from our own site. There are no accounts on this site and nothing to buy on it.
+We count visits with Cloudflare Web Analytics. For this count Cloudflare does not use cookies or your browser's storage, and it does not track you over time by your IP address, browser or similar details. It tells us which pages were viewed, which page or site a visitor came from, and their country, browser, operating system and type of device, with how fast each page loaded. It does not record the part of an address after a question mark. Its script comes from Cloudflare and reports back to this site's own address. Cloudflare does not load it for visitors in the European Economic Area, the United Kingdom and Switzerland. An ad or script blocker, or turning JavaScript off, stops the count. We do not use advertising, tracking pixels or social media plugins. Our own code sets no cookies. Two of your choices are kept in your browser, on your device, and are not sent to us: light or dark, if you use the switch, and sound on or off on the In action page. Our fonts, images and videos are served from our own site. There are no accounts on this site and nothing to buy on it.
 
 ## How we use it
 

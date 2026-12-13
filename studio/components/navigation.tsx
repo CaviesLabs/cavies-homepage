@@ -9,6 +9,7 @@ import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { contactHref } from "@/lib/contact";
 import { menuLinks } from "@/lib/menu";
+import { ThemeSwitch } from "./theme-switch";
 import styles from "./navigation.module.css";
 
 /** `current`: the address of the page in view, when the menu links it (a department page). */
@@ -67,6 +68,7 @@ export function Navigation({ current }: { current?: string } = {}) {
             </Link>
           ))}
         </nav>
+        <ThemeSwitch place="header" />
         <Link prefetch={false} href={contactHref} className={`button button-small ${styles.talk}`}>
           Let’s talk <ArrowUpRight size={17} />
         </Link>
@@ -86,6 +88,7 @@ export function Navigation({ current }: { current?: string } = {}) {
             <Link prefetch={false} href={contactHref} className={styles.panelTalk}>
               Let’s talk <ArrowUpRight aria-hidden="true" />
             </Link>
+            <ThemeSwitch place="menu" />
           </nav>
         </details>
       </header>
