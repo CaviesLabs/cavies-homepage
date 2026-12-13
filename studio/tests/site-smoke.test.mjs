@@ -304,22 +304,26 @@ await test("the home page's top is the wine panel: it holds the headline, both a
   await page.close();
 });
 
-await test("the dark theme is on in both builds: the home page's head has the color-scheme and theme-color metas; only a test build has the theme script", async () => {
+await test("the dark theme is on in both builds: the home page's head has the color-scheme and theme-color metas, and the switch's stored-choice script; only a test build reads ?theme=", async () => {
   const html = await (await request("/")).text();
   const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "";
   assert.ok(head, "the home page has a head");
   const colorScheme = /<meta name="color-scheme"/.test(head);
-  const themeScript = /<script[^>]*>[^<]*data-theme[^<]*<\/script>/.test(html);
+  // the head script (lib/theme.ts): it sets data-theme from the stored choice in every build
+  const themeScript = head.match(/<script[^>]*>([^<]*data-theme[^<]*)<\/script>/)?.[1] ?? "";
+  assert.ok(themeScript.includes(`localStorage.getItem("cavies-theme")`), "the head script reads the switch's stored choice");
+  const queryTheme = /location\.search|URLSearchParams/.test(themeScript);
   if (expectNoindex) {
     // a test build (SITE_NOINDEX=1) keeps the dark theme on the pages that are done, and ?theme=
     assert.ok(colorScheme, "a test build: the home page opts in to dark");
-    assert.ok(themeScript, "a test build: ?theme= works");
+    assert.ok(queryTheme, "a test build: ?theme= works");
   } else {
     // lib/theme.ts, darkThemeInProduction is on (Meow, 13 Dec 2026, "40a"): the home page follows the
-    // visitor's system, and ?theme= stays a test-build aid
+    // visitor's system or the switch, and ?theme= stays a test-build aid
     assert.ok(/<meta name="color-scheme" content="light dark"/.test(head), "a production build: the color-scheme meta");
     assert.equal(head.match(/<meta name="theme-color"/g)?.length ?? 0, 2, "a production build: two theme-color metas, light and dark");
-    assert.ok(!themeScript, "a production build: no data-theme script");
+    assert.ok(!queryTheme, "a production build: no ?theme= handling");
+    assert.ok(!/[?&]theme=|location\.search|URLSearchParams/.test(head), "a production build: nothing in the head reads the address");
   }
 });
 
@@ -360,6 +364,122 @@ await test("a browser set to dark: the home page and /privacy are dark, and the 
     await page.waitFor(`document.readyState === "complete"`);
     assert.equal(await page.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches`), true, "the browser asks for dark");
     assert.equal(await page.evaluate(`getComputedStyle(document.body).backgroundColor`), ground, `${path}: the body's ground`);
+    await page.close();
+  }
+});
+
+// The light and dark switch (Meow, 13 Dec 2026; components/theme-switch.tsx): in the header and the footer's
+// last row of every page that opted in to dark. A press flips the page and keeps the choice under one key;
+// a press back to the system's theme removes the key. None on the game pages or /in-action, none without
+// JavaScript. The browser here asks for light (tests/browser.mjs).
+await test("the light and dark switch: a press flips the page, the choice holds on reload and on the next page, a press back to the system's theme forgets it", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const light = "rgb(247, 247, 242)";
+  const dark = "rgb(31, 22, 25)";
+  const state = `(() => {
+    const shown = (el) => !!el && el.getBoundingClientRect().width > 0;
+    const header = document.querySelector("header > button[aria-label^='Switch to']");
+    const footer = document.querySelector("footer button[aria-label^='Switch to']");
+    let stored = "(blocked)";
+    try { stored = localStorage.getItem("cavies-theme"); } catch {}
+    return {
+      ground: getComputedStyle(document.body).backgroundColor,
+      stored,
+      header: shown(header) ? header.getAttribute("aria-label") : null,
+      footer: shown(footer) ? footer.getAttribute("aria-label") : null,
+      bar: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content),
+    };
+  })()`;
+  const page = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+  const ready = () => page.waitFor(`document.readyState === "complete" && !!document.querySelector("header > button[aria-label^='Switch to']")`);
+  await page.goto(new URL("/", base).href);
+  await ready();
+  await page.waitFor(`document.querySelector("header > button").getAttribute("aria-label") === "Switch to dark theme"`);
+  assert.deepEqual(await page.evaluate(state), { ground: light, stored: null, header: "Switch to dark theme", footer: "Switch to dark theme", bar: ["#f7f7f2", "#1f1619"] }, "before a press: light, no stored choice, both switches show");
+
+  // a press with the keyboard: Tab to the header's switch, Enter
+  await page.evaluate(`document.querySelector("header > button").focus()`);
+  await page.press("Enter");
+  assert.deepEqual(await page.evaluate(state), { ground: dark, stored: "dark", header: "Switch to light theme", footer: "Switch to light theme", bar: ["#1f1619", "#1f1619"] }, "a press: dark at once, the bar colour too, kept");
+
+  await page.goto(new URL("/", base).href);
+  await ready();
+  assert.equal((await page.evaluate(state)).ground, dark, "the choice holds on a reload");
+  await page.evaluate(`document.querySelector('header a[href="/contact"]').click()`);
+  await page.waitFor(`location.pathname === "/contact" && document.readyState === "complete"`);
+  await page.waitFor(`document.querySelector("header > button")?.getAttribute("aria-label") === "Switch to light theme"`);
+  assert.equal((await page.evaluate(state)).ground, dark, "the choice holds on the next page, reached by a link");
+  await page.goto(new URL("/privacy", base).href);
+  await ready();
+  assert.equal((await page.evaluate(state)).ground, dark, "and on a page opened by its address");
+
+  // a press back to light, the system's theme, from the footer: the stored choice is removed
+  await page.evaluate(`document.querySelector("footer button[aria-label^='Switch to']").click()`);
+  const back = await page.evaluate(state);
+  assert.equal(back.ground, light, "a press back: light at once");
+  assert.equal(back.stored, null, "a press back to the system's theme removes the stored key");
+
+  // storage blocked: the press still works for the page, and nothing throws
+  await page.evaluate(`(() => {
+    window.__switchErrors = 0;
+    addEventListener("error", () => window.__switchErrors++);
+    Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } });
+    document.querySelector("header > button").click();
+  })()`);
+  assert.equal(await page.evaluate(`getComputedStyle(document.body).backgroundColor`), dark, "storage blocked: the press still flips the page");
+  assert.equal(await page.evaluate(`window.__switchErrors`), 0, "storage blocked: nothing throws");
+  await page.close();
+
+  // "dark" stored: the game page and /in-action show no switch, and the game page stays light
+  const game = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+  await game.goto(new URL("/privacy", base).href);
+  await game.waitFor(`document.readyState === "complete"`);
+  await game.evaluate(`localStorage.setItem("cavies-theme", "dark")`);
+  for (const path of ["/games/oddly-orderly", "/in-action"]) {
+    await game.goto(new URL(path, base).href);
+    await game.waitFor(`document.readyState === "complete"`);
+    const s = await game.evaluate(state);
+    assert.equal(s.stored, "dark", `${path}: "dark" is stored`);
+    assert.equal(s.header, null, `${path}: no switch in the header`);
+    assert.equal(s.footer, null, `${path}: no switch in the footer`);
+    if (path !== "/in-action") assert.equal(s.ground, light, `${path}: stays light with "dark" stored`);
+  }
+  await game.close();
+
+  // without JavaScript: no switch
+  const plain = await browser.newPage({ width: 1440, height: 900, javaScript: false });
+  await plain.goto(new URL("/", base).href);
+  const off = await plain.evaluate(`[...document.querySelectorAll("button[aria-label^='Switch to']")].filter((b) => b.getBoundingClientRect().width > 0).length`);
+  assert.equal(off, 0, "without JavaScript no switch shows");
+  await plain.close();
+});
+
+await test("the light and dark switch on a phone: in the header from 375 px up, in the folded menu below, 44 px to press", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  for (const width of [320, 360, 374, 375, 390, 414, 700, 861, 1440]) {
+    const page = await browser.newPage({ width, height: 740, reducedMotion: true });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    await page.evaluate(`document.querySelector("header details")?.setAttribute("open", "")`);
+    const m = await page.evaluate(`(() => {
+      const box = (el) => el.getBoundingClientRect();
+      const header = box(document.querySelector("header"));
+      const inBar = document.querySelector("header > button[aria-label^='Switch to']");
+      const inMenu = document.querySelector("header details button[aria-label^='Switch to']");
+      const talk = box([...document.querySelectorAll("header > a")].find((a) => a.getAttribute("href") === "/contact"));
+      const bar = box(inBar);
+      const shown = bar.width > 0 ? "header" : box(inMenu).width > 0 ? "menu" : "none";
+      const b = shown === "header" ? bar : box(inMenu);
+      return {
+        shown,
+        size: [Math.round(b.width), Math.round(b.height)],
+        beforeTalk: shown !== "header" || (bar.right <= talk.left && bar.top >= header.top && bar.bottom <= header.bottom),
+        sideways: document.documentElement.scrollWidth > innerWidth + 1,
+      };
+    })()`);
+    assert.deepEqual(m, { shown: width >= 375 ? "header" : "menu", size: [44, 44], beforeTalk: true, sideways: false }, `at ${width}`);
     await page.close();
   }
 });
@@ -1015,8 +1135,11 @@ await test("the privacy page says the site counts visits with Cloudflare Web Ana
   const text = textOf(html.replace(/<script[\s\S]*?<\/script>/g, ""));
   assert.ok(text.includes("We count visits with Cloudflare Web Analytics."), "the new sentence");
   assert.ok(text.includes("a count of visits made without cookies"), "the summary names the count");
-  assert.ok(text.includes("Effective 13 December 2026."), "the version line is dated");
+  assert.ok(text.includes("Version 6. Effective 14 December 2026."), "the version line is dated");
   assert.ok(text.includes("a sole trader in Australia (ABN 34 606 128 810)"), "the operator line gives the ABN");
+  // version 6: the light and dark switch keeps its choice in the browser (Meow, 13 Dec 2026)
+  assert.ok(text.includes("Our own code sets no cookies. If you use the light and dark switch, your choice is kept in your browser on your device and is not sent to us."), "the switch's sentence");
+  assert.ok(!text.includes("stores nothing in your browser"), "the old sentence is gone");
   assert.ok(!/We do not use analytics/i.test(text), "the old paragraph is gone");
   assert.ok(!/It has no analytics/i.test(text), "the old summary line is gone");
   assert.ok(!/small business/i.test(text), "businesses, never small businesses");
