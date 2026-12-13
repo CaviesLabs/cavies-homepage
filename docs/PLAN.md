@@ -487,3 +487,10 @@ theme on five pages, as built on the test address (picks 38 and 39, pick page
   address, whole, by Wed 16 Dec; live after his look. Stop rule: a slice passes twice its
   box, its builder stops and reports; not live by Wed 23 Dec, what is done stays switched
   off and the rest goes to him as a list. The one number is unchanged.
+- His looks as built, 13 Dec 2026: "38a 39a" on the wine top and the dark look, "40a 41a"
+  on the whole site in dark (switch it on; the Oddly Orderly pages stay light). Both live
+  on 13 Dec (PR #88, #89, #90).
+- Item 16, 13 Dec 2026: "on light/darkmode, we should add a small button/toggle so users
+  can switch/choose no? nothing too fancy". This replaces "with no switch" of item 15. On
+  it as built: "42a 43a": one icon button in the header only, and privacy policy version
+  6 naming the two choices kept in the browser. Live on 14 Dec (PR #91).

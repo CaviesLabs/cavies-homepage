@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## A small light and dark switch in the header; privacy policy version 6 (site revamp, item 16): 14 December 2026
+
+- **What shipped:** PR #91 (`a62a41b`, squashed with `land.py`), live as production version `5cd723a4-934a-47d8-a45e-57e487e8b311` (rollback target `235e1935`, the dark theme's release), with the enquiry form kept on. One round icon button in the header before "Let's talk" (inside the folded menu under 375 px wide): a moon on a light page, a sun on a dark one. A press flips the theme at once and keeps the choice in the visitor's browser (`localStorage`, key `cavies-theme`); a press back to what the system asks for removes the key. A head script in every build applies a stored choice before the first paint and holds the phone's bar colour to it, after a link tap too (one rule, `bar`, in `studio/lib/theme.ts`). No switch on `/in-action` or the four Oddly Orderly pages, which stay as they are, and none without JavaScript. `?theme=` is still a test-build aid only. Privacy policy version 6, effective 14 December 2026: one sentence of "What we collect" now names the two choices kept in the browser (light or dark, and sound on or off on the In action page); dated copy `docs/legal/privacy-policy-2026-12-14.md`.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 212 of 212 on `5cd723a4` (14 Dec), the switch's checks included (a press, a reload, the next page by link with the bar colour, a press back, storage blocked, the light-only pages with "dark" stored, no JavaScript, phone widths). The live `/` carries `localStorage.getItem("cavies-theme")` and no `URLSearchParams`; the live `/privacy` has the new sentence and "14 December 2026"; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. To see it: open `https://cavies.studio` and press the moon in the header.
+- **Not verified:** a real phone (the bar colour there most of all), Safari, Firefox, a real screen reader, a browser with no `MutationObserver` (read in the code only). The policy wording has not been read by an adviser. Nobody has pressed the live switch with their own hand; the owner picked it from pictures of the test address.
+- **Open:** nothing holds. One row in `docs/FEEDBACK.md` is planned for the next change to `studio/scripts/deploy-cf.mjs`: refuse a production build whose home page lacks the stored-choice script or carries `?theme=` (beside the positive check row of PR #90). The fast way back is the rollback target; the policy would then say version 5 again, which is right for a site without the switch but still misses the sound choice.
+- **Decisions:** the owner, 13 Dec 2026: "on light/darkmode, we should add a small button/toggle so users can switch/choose no? nothing too fancy", and on it as built on the test address: "42a 43a" (header only; the privacy sentence as put to him). The revamp seat's: one review (Opus 5.5) found one blocking thing, the phone's bar colour falling back to the system's after a link tap; it was fixed before the merge with a check seen to fail on the earlier build. The fix was not read a second time (not money, sign-in or contracts).
+
+---
 ## The dark theme is live (site revamp, item 15): 13 December 2026
 
 - **What shipped:** PR #90 (`3457e88`, squashed with `land.py`), live as production version `235e1935-22a8-4d43-b2b7-13b00b2993f9` (rollback target `c7e6fb46`, the wine-top release), with the enquiry form kept on. `darkThemeInProduction` in `studio/lib/theme.ts` is `true`. Every page carries `<meta name="color-scheme" content="light dark">` and two `theme-color` metas, apart from `/in-action` and the four Oddly Orderly pages, which stay as they are. A visitor whose system asks for dark gets the dark site; there is no switch on the page. A visitor on a light system gets the page as before; the one difference is the light `theme-color` (paper), which a phone browser may use for its bar. A production build carries no `?theme=` script. The three dark smoke checks now hold on both builds (the home page's head; every sitemap page and the 404 page; a browser set to dark gets the dark ground on `/` and `/privacy` and the light one on `/games/oddly-orderly`). One new deploy-gate test: a switch line that cannot be read is refused. No colour, CSS, page or wording changed in this PR; the look is PR #88 and PR #89.
@@ -673,27 +682,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/story/` holds 78 MB (the animatic silent and with sound, the mix, the cue list), kept until the verdict. `out/final/` and the rest of `out/` (3.8 GB, the old cut in fur) kept for the clips. The worker removed about 21 MB of scratch.
 
 **Models and not verified**: Fable 5.2 (the seat: the plan, the sheet, the pairs, 18 frames at half size), Opus 5.5 (one worker, all of the build). Nothing was simulated; the render took about six minutes. Sound: -16.4 LUFS, cue times measured against frame times, the music fades over the last four beats. No agent has watched the film at speed or heard it.
-
----
-
-## "One press": the whole film in fur with the sound, put to Meow: 3 December 2026
-
-**What shipped**
-- Nothing on the site. The film is whole in fur: `Cavies Studio/output/showcase-2026-12/one-press-fur-r1.mp4` (2,713 frames, 90.43 s, 1920x1080, Stylin' from 9 s under the house effects, -16.0 LUFS) and `one-press-fur-r1-sheet.jpg` (one frame a shot, 28 cells). Put to Meow as the round of goal 6 (studio-os `growth/showcase/ROUNDS.md`, row 4). No verdict yet.
-- Group C rendered `money`, `wide`, `night` and `end` (550 frames, 7.5 to 10.8 s a frame). `assemble.py` checks that frames 0 to 2712 are each there once in the right shot folder and encodes the silent film (2d449ef); `sound.mjs --launch --bedfile` lays the sound, unchanged.
-- Two staging fixes, the seat's calls, told to Meow: the paper plane in `yes` takes off above the fur heads (0314060; frames 1038 to 1047 rendered again); a filed card comes up from behind the helper's head (342676c; `enquiry` 742 to 754 and `inbox` 1470 to 1475, 1505 to 1510 rendered again). Four plain stills in other shots are identical before and after.
-
-**Open**
-- Meow's one watch of the film. Only he accepts it. PR #53 stays a draft until then.
-- Small faults told to him, left as they are: after each press the paw rests over a word of the next card's small line (`send` 988 to 1010, `won` 1164 to 1184, `report` 1638 to 1653); `everyday`, the caption crosses the ginger helper's feet and the fur trails the room's light by about eight frames; `money` about 1860, a tuft over "INV-0231" at the top of a hop; `end` 2683 to 2688, the ginger helper's tuft under the cavies.studio pill; `yes` 1038, the plane appears at full size; `wide`, the helpers small and close together; `won`, a very faint outline of the helper behind the card; the family faults of group 3's entry.
-- After the accept: the page and the clips (studio-os `growth/showcase/page/TARGET.md`, `clips/TARGET.md`), and the credit line for Stylin' wherever the film is posted (`docs/PROVENANCE.md`).
-
-**How to verify**
-- In `showcase/film/`: `python assemble.py --help`, then the two sound commands in the README. `python render_shot.py --shot <name> --mp4 x.mp4` remakes a shot's clip from its finished frames.
-
-**Disk**: `showcase/film/out/` holds 3.8 GB, kept until Meow's verdict: `final/` (2,713 PNGs, 3.6 GB; about seven hours of card time to make again), the silent film, the mix and `stylin-from-9s.wav`. The worker removed 247 MB of scratch. In the output folder the 26 per-shot clips, their strips and four fix sheets moved to `fur-shots/`; `one-press-sets-r3.mp4` (47 MB, superseded) deleted.
-
-**Models and not verified**: Fable 5.2 (the seat: the film's sheet, the fixes sheet, three frames at full size, ffprobe and loudness), Opus 5.5 (three workers, groups A to C). Most frames were seen only in strips. Nothing was simulated; the renders took about seven hours of real card time. No agent has watched the film at speed or heard it.
 
 ---
 
