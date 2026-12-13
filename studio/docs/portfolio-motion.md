@@ -6,12 +6,12 @@ Brand: paper `#f7f7f2`, ink `#39292d`, muted `#68615f`, wine `#69313e`, line `#d
 
 ## The lobby (`/`, `components/lobby/`)
 
-- **The headline and the directory.** On load the names rise out of their lines, the rules draw and the windows open, in about a second (`.rise`). The three department rows widen on hover or focus (`flex-grow`), and the row in play floods wine. Each row's window is a cropped, slightly scaled picture: a window into the department, not a portfolio screenshot.
+- **The headline and the directory.** On load the names rise out of their lines, and the rules draw, in about a second (`.rise`). The three department rows are an index (Meow's 36a, 13 Dec 2026): a number, the name and a round arrow, with no sentence and no picture, since the card under them says each once. On hover or focus the row floods wine and its arrow turns. A row is as tall as its name with even room around it.
 - **The department cards** (`card-stack.tsx`). Three sticky cards, one per department. As the next card covers one, the one below sinks back and dims. The stills on the Games and Websites and apps cards lean about one degree (Meow's pick 9a).
 - **The live window** (`live-window.tsx`). The Business systems card shows the real stage of `/in-action` drawn live in a dark pane: a floor plan, five room names, a lamp walking the rooms, a slow camera and a lean with the pointer. three.js and the scene are fetched only when the card nears the screen. Drawing stops when the pane leaves the screen, when the next card covers it, or when the tab is hidden. No sound.
 - **The work reel** (`reel.tsx`, `#work`), below.
 
-The directory windows and the leaning stills are not portfolio pictures in focus, so the picture rule does not cover them; they are noted here so no one reads them as a third exception.
+The leaning stills are not portfolio pictures in focus, so the picture rule does not cover them; they are noted here so no one reads them as a third exception.
 
 ## The work reel (the lobby's `#work` and `/work`)
 

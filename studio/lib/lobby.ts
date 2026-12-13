@@ -14,17 +14,15 @@ export type Department = {
   /** The department's page, where the card's "Enter the department" leads, and the card's second link. */
   enter: string;
   second?: { href: string; label: string };
-  /** The directory's window shows the first; the card's window shows two (the consulting card's is live). */
+  /** The card's window shows up to two (the consulting card's window is live and shows none of these). */
   pictures: { src: string; width: number; height: number; alt: string }[];
 };
 
 /** Stills of the live window's own shot (components/lobby/plan-world.ts), taken from the page: the card's
- * window on a laptop and on a phone (with the movement off), and a strip of the plan's lines with no words
- * for the directory's window. */
+ * window on a laptop and on a phone (with the movement off). */
 export const planStills = {
   wide: { src: "/lobby/plan-still-wide.webp", width: 1600, height: 1400, alt: "" },
   phone: { src: "/lobby/plan-still-phone.webp", width: 720, height: 720, alt: "" },
-  strip: { src: "/lobby/plan-strip.webp", width: 1600, height: 500, alt: "" },
 };
 
 /** The lobby's headline, set with its second sentence in the serif italic. */
@@ -54,7 +52,7 @@ export const departments: Department[] = [
       "How a job runs",
     ],
     enter: departmentPaths.consulting,
-    pictures: [{ ...planStills.strip, alt: "The made-up floor plan from the In action page, in lines of light" }],
+    pictures: [],
   },
   {
     id: "games",

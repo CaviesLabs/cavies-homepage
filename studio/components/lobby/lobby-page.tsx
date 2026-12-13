@@ -103,8 +103,7 @@ export function LobbyPage() {
 }
 
 function DirectoryRow({ d }: { d: Department }) {
-  // a window, not a portfolio screenshot: its picture fills it (the cards and the reel keep theirs whole)
-  const pic = d.pictures[0];
+  // an index line: the number, the name and the arrow. The sentence and the picture are said once, in the card.
   return (
     <a href={`#${d.id}`} className={styles.row} data-dept={d.id}>
       <span className={styles.flood} aria-hidden="true" />
@@ -116,21 +115,6 @@ function DirectoryRow({ d }: { d: Department }) {
       </span>
       <span className={styles.rowArrow} aria-hidden="true">
         <ArrowDownRight strokeWidth={1.4} />
-      </span>
-      <span className={styles.rowLine}>{d.line}</span>
-      <span className={styles.rowWindow} aria-hidden="true" data-dept={d.id}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          className={styles.windowPicture}
-          src={pictureAt(pic.src, 1080)}
-          srcSet={srcSetOf(pic.src)}
-          sizes="(max-width: 700px) 92vw, 60vw"
-          width={pic.width}
-          height={pic.height}
-          alt=""
-          decoding="async"
-        />
-        {d.id === "consulting" && <span className={styles.windowTag}>From the In action page</span>}
       </span>
     </a>
   );
