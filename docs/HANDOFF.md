@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The home page's top sits in a wine panel; a dark theme lands switched off (site revamp, items 14 and 15): 13 December 2026
+
+- **What shipped:** PR #88 (`1969853`, squashed with `land.py`), live as production version `c7e6fb46-16d0-460b-99df-ec6d58fbd4f6` (rollback target `4b39ecba`), with the enquiry form kept on. The home page's top (the headline, the sentence, "Send what you have", "See the work" and the "Ways to start" card) sits in a wine panel, the device of the Games card: paper words, "You make the calls." and the button in lime, the card in paper. No word, link or size changed. The site's CSS now runs on role tokens (`--ground`, `--text`, `--accent`, `--button` and so on) whose light values are the colours they replaced. A dark palette is defined for them and applies only to a page that opts in (`export const viewport = darkReady`) when the visitor's system asks for dark. One switch, `darkThemeInProduction = false` in `studio/lib/theme.ts`, keeps every page light in a production build, so the live site is light for everyone. Test builds keep dark on for `/`, `/apps`, `/work`, `/work/beigman-engineering` and `/contact`, and take `?theme=dark` or `?theme=light`. `studio/README.md` has a section "Colours and the dark theme". `docs/PLAN.md` is the studio's copy with his words.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 206 of 208 on `c7e6fb46` (13 Dec; the two failures were connect timeouts from this PC, see Open). The live `/` has "Ways to start" inside the panel and no `color-scheme` meta; `/top/a` answers 404; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. Pictures: `cd1-01..10-*.jpg` and the accepted round `cd-01..51-*.jpg` in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** a real phone, Safari, Firefox. The light theme's hover, focus, error and sent states and its phone widths, outside the home page: equal by a read of every mapping, not by a picture. A production build with the switch on. Nobody has looked at the live page since the release; the owner picked the look from pictures of the test address.
+- **Open:** the dark theme is not live. Slice 2 does every other page on the test address (`/business-systems`, `/games`, the case studies, the two service pages, the films' pages, `/privacy`, the 404 page) on the branch `revamp/dark-all-pages`; the owner then looks; a last slice flips the switch for one release. `/in-action` and the Oddly Orderly pages stay as they are. Do not set `darkThemeInProduction` to `true` and do not add `colorScheme` to a page by hand before that: nothing but a manual smoke run would catch it (a row in `docs/FEEDBACK.md`). The smoke run's two failures on production were the network from this PC: the film check passed on a rerun, and `/in-action` was read by hand (200, indexable, in the sitemap).
+- **Decisions:** the owner, 13 Dec 2026: "can we add some style/colour here instead of just plain white background? let's also add a dark mode for our website, so that it follows user's system default depending on who visits the site", then "38a 39a" on the three tops and the dark theme as built (the wine panel; the dark look, do the rest of the site). The revamp seat's: no switch on the page, since he asked for the system's setting; the top ships first, in light; the dark theme goes live in one release when every page is done; a page takes dark only when it has been done, never half; one review (Opus 5.5), nothing blocking, its findings are rows for slice 2.
+
+---
+
 ## The home page's three big rows become an index (site revamp, item 13): 13 December 2026
 
 - **What shipped:** PR #87 (`e77b292`, squashed with `land.py`), live as production version `4b39ecba-c8d9-4914-bac2-ee06d3cfdc26` (rollback target `c8c2e80d`, the ABN release), with the enquiry form kept on. On the home page each of the three big department rows is now the number, the big name and the round arrow; the sentence and the picture strip are off the rows and stay in the department cards under them. The list no longer fills the screen and the rows no longer widen on hover; the wine flood stays. At 1440x900 a row went from 226px to 131px and the first card starts 284px sooner. `studio/components/lobby/lobby-page.tsx` (`DirectoryRow`), `lobby.module.css` (about 150 lines out), `studio/lib/lobby.ts` (the Business systems department has no directory picture; `public/lobby/plan-strip.webp` is removed), one new assert in the home page's smoke check, `studio/docs/portfolio-motion.md`.
@@ -707,25 +717,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/final/` holds 1,426 finished PNGs of 15 shots (2.2 GB), kept until the film is assembled. The worker removed 249 MB of scratch.
 
 **Models and not verified**: Fable 5.2 (the seat: all eight strips, the two sheets, two frames at full size), Opus 5.5 (the worker). Most frames were seen only in strips. No agent has watched the film or a clip at speed, or heard it.
-
----
-
-## "One press" in fur, group 3: the drawing held at the chest, the ball, the glasses, four shots again: 3 December 2026
-
-**What shipped**
-- Nothing on the site. The seat's restage: the child holds the drawing at chest height inside the arm's reach, paws on its side edges, lifts it to the chin and lets it sink (9453c39, 79cbff4). The ball is a held prop while a paw has it (e8a8340). In a forward tip the head keeps its face within 35 degrees of the camera, which ends the stretched glasses (666192d). README lines for the `held` pass and `join.py`'s options (66a6432, de6a6bb).
-- Rendered again in fur with the clean join: `before-morning`, `after-dinner`, `after-morning` and the bench part of `after-lunch`. Clips and strips replaced in `Cavies Studio/output/showcase-2026-12/`.
-
-**Open**
-- The helpers' shots: 19 shots, 2,024 frames, about nine hours of card time, in two groups; then the film assembled from `out/final/` with the sound.
-- Small faults left, the seat's to weigh: after-lunch 2034, the ball a dark disc inside the paw's fur for one frame; 2035 to 2043, the feet off the bench's front edge; 2036 to 2041, the far arm of the glasses across the cheek; after-evening 2174 to 2180, the lamp shade over the owner's head.
-
-**How to verify**
-- `python render_shot.py --shot before-morning --mp4 x.mp4` in `showcase/film/` (it skips finished frames); `node check-reach.mjs` (passes, 1.328 of 1.35).
-
-**Disk**: `showcase/film/out/final/` holds 689 finished PNGs of seven shots (1.2 GB), kept until the film is assembled. The worker removed 354 MB of scratch.
-
-**Models and not verified**: Fable 5.2 (the seat), Opus 5.5 (the worker). No agent has watched the film or a clip at speed, or heard it. Background jobs stop at two hours; one job per shot.
 
 ---
 

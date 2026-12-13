@@ -461,3 +461,29 @@ ships as built and "Start small." stays under "Work with us."; the light set of 
 in ("No worries.", "Too easy.", "reckon", "have a chat", "Cheers,", "No dramas.", and one pass
 so every page spells the Australian way), without the three louder ones; the footer says
 "Made in Australia.". He sees the voice lines on the test address before they go live.
+
+## Colour at the top, and a dark theme (Meow, 13 Dec 2026)
+
+In the seat's seventh thread, with a picture of the live home page's top: "can we add some
+style/colour here instead of just plain white background? let's also add a dark mode for our
+website, so that it follows user's system default depending on who visits the site".
+
+Items 14 and 15, one design. He was shown three tops, each in light and dark, and the dark
+theme on five pages, as built on the test address (picks 38 and 39, pick page
+`picks/2026-12-13-colour-and-dark.html`) and said "38a 39a". So:
+
+- Item 14: the top of the home page sits in a wine panel, the device of the Games card.
+  "You make the calls." and "Send what you have" are lime; the "Ways to start" card stands
+  off the wine. The words, the links and the sizes do not change.
+- Item 15: the site has a dark theme that follows the visitor's system setting, with no
+  switch. A warm dark made from ink and wine, paper words, a rose for wine's words, lime
+  buttons. Screenshots of work keep their own colours. This replaces "Not suggested: a
+  dark site" above only so far as a visitor's own system asks for dark; light stays as it is.
+- The seat's calls, his to overrule: the top ships first, in light. The dark theme lands in
+  the code switched off for the live site, is finished page by page on the test address,
+  and goes live in one release when every page is done, after his look. `/in-action` is
+  dark already and is not changed.
+- Ship date: the top live on Sun 13 Dec or Mon 14 Dec 2026; the dark theme on the test
+  address, whole, by Wed 16 Dec; live after his look. Stop rule: a slice passes twice its
+  box, its builder stops and reports; not live by Wed 23 Dec, what is done stays switched
+  off and the rest goes to him as a list. The one number is unchanged.
