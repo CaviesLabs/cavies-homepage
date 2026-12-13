@@ -412,7 +412,8 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   // the link puts the new page's metas in the head with their own values: the phone's bar must stay dark too
   const linked = await page.evaluate(state);
   assert.equal(linked.ground, dark, "the choice holds on the next page, reached by a link");
-  assert.deepEqual(linked.bar, ["#1f1619", "#1f1619"], "and the bar colour holds on the page reached by a link");
+  // Next can leave a third theme-color meta in the head after a link (it did on 7843fc0 too): every one is read
+  assert.deepEqual([...new Set(linked.bar)], ["#1f1619"], "and the bar colour holds on the page reached by a link: every theme-color meta is dark");
   await page.goto(new URL("/privacy", base).href);
   await ready();
   assert.equal((await page.evaluate(state)).ground, dark, "and on a page opened by its address");
@@ -470,12 +471,13 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   await game.waitFor(`document.querySelector("header > button")?.getAttribute("aria-label") === "Switch to light theme"`);
   const toDark = await game.evaluate(state);
   assert.equal(toDark.ground, dark, "from the game page by a link: the page that opted in is dark");
-  assert.deepEqual(toDark.bar, ["#1f1619", "#1f1619"], "from the game page by a link: the bar is dark");
+  assert.deepEqual([...new Set(toDark.bar)], ["#1f1619"], "from the game page by a link: the bar is dark, every theme-color meta");
 
   // and the way back, by a link: the game page is light, with the bar it gives a visitor with nothing stored
   await game.evaluate(`document.querySelector('main a[href="/games/oddly-orderly"]').click()`);
   await game.waitFor(`location.pathname === "/games/oddly-orderly" && document.readyState === "complete"`);
-  await game.waitFor(`!document.querySelector("header > button[aria-label^='Switch to']")`);
+  // the switch stays in the page and hides once the head has lost the color-scheme meta
+  await game.waitFor(`!(document.querySelector("header > button[aria-label^='Switch to']")?.getBoundingClientRect().width > 0)`);
   const toLight = await game.evaluate(state);
   assert.equal(toLight.ground, light, "back to the game page by a link: light");
   assert.deepEqual(toLight.bar, unstored["/games/oddly-orderly"].bar, "back to the game page by a link: its own bar colour, not the dark one");

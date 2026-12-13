@@ -49,13 +49,13 @@ export const themeStoreKey = "cavies-theme";
 // next page's metas in it, with their own values) or data-theme changes (a press of the switch). It reads
 // data-theme each time it runs, and it writes only a value that differs, so its own writes end there. No
 // data-theme (nothing stored, no press): it writes nothing. Without MutationObserver it still runs at once
-// and at DOMContentLoaded; nothing in it can throw.
+// and at DOMContentLoaded; nothing in it can throw. It holds no "<", so no page can read it as a tag.
 const themeScript = (testBuild: boolean) =>
   `(function(){var d=document.documentElement;d.setAttribute("data-js","");` +
   `var bar=function(){try{var t=d.getAttribute("data-theme");if(t!=="dark"&&t!=="light")return;` +
   `if(!document.querySelector('meta[name="color-scheme"][content="light dark"]'))return;` +
   `var c=t==="dark"?"${darkGround}":"${lightGround}",m=document.querySelectorAll('meta[name="theme-color"]');` +
-  `for(var i=0;i<m.length;i++)if(m[i].getAttribute("content")!==c)m[i].setAttribute("content",c);}catch(e){}};` +
+  `for(var i=m.length;i--;)if(m[i].getAttribute("content")!==c)m[i].setAttribute("content",c);}catch(e){}};` +
   `try{var t=null;` +
   (testBuild ? `t=new URLSearchParams(location.search).get("theme");if(t!=="dark"&&t!=="light")t=null;` : "") +
   `if(!t){try{t=localStorage.getItem("${themeStoreKey}");}catch(e){}}` +
