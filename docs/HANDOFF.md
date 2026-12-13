@@ -17,7 +17,7 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ## The ABN on the privacy page and in the site data: 13 December 2026
 
-- **What shipped:** privacy policy version 5 (effective 13 December 2026): "Who we are" now reads "Cavies Studio is the trading name of Tin Tran, a sole trader in Australia (ABN 34 606 128 810)." Dated copy `docs/legal/privacy-policy-2026-12-13.md`; the older copies stay as published. The Organization data in `studio/lib/structured-data.ts` gains `taxID`. This replaces the 10 Nov 2026 line "no ABN" (`docs/handoff/2026-11.md`). Owner's word, 13 Dec 2026. No footer, game page, address or other copy changed.
+- **What shipped:** privacy policy version 5 (effective 13 December 2026): "Who we are" now reads "Cavies Studio is the trading name of Tin Tran, a sole trader in Australia (ABN 34 606 128 810)." Dated copy `docs/legal/privacy-policy-2026-12-13.md`; the older copies stay as published. The Organization data in `studio/lib/structured-data.ts` gains `taxID`. This replaces the 10 Nov 2026 line "no ABN" (`docs/handoff/2026-11.md`). Owner's word, 13 Dec 2026. Live as production version `c8c2e80d-b381-490a-84ea-9527b8806f4d` (commit `a8765c1`, after the test-Worker crawl 205 of 205 and `gate.py run --full`); the live /privacy and the home page data were read after the deploy. No footer, game page, address or other copy changed.
 - **How to verify:** open https://cavies.studio/privacy and read "Who we are" and the version line ("Version 5. Effective 13 December 2026."); the home page source has `"taxID":"34 606 128 810"` in the Organization block.
 - **Not verified:** that the policy wording was read by an adviser; the footer and the game privacy pages still name no ABN, by the owner's instruction.
 
