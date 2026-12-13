@@ -76,11 +76,3 @@
     display: none !important;
   }
 }
-
-/* in the footer's last row, on the panel */
-.footer {
-  border-color: var(--panel-rule);
-}
-.footer:hover {
-  border-color: var(--edge);
-}

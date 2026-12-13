@@ -10,8 +10,6 @@ import {
 } from "@/lib/contact";
 import { menuLinks } from "@/lib/menu";
 import { linkedInUrl, xUrl } from "@/lib/seo";
-import { themeSwitchIn } from "@/lib/theme";
-import { ThemeSwitch } from "./theme-switch";
 
 /** `current`: the address of the page in view, when the footer's departments link it. */
 export function Footer({ current }: { current?: string } = {}) {
@@ -81,7 +79,6 @@ export function Footer({ current }: { current?: string } = {}) {
             <span>© {new Date().getFullYear()} Cavies</span>
             <span>Made in Australia.</span>
           </span>
-          {themeSwitchIn.footer && <ThemeSwitch place="footer" />}
         </div>
       </div>
     </footer>

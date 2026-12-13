@@ -4,7 +4,7 @@
 // give: a moon on a light page, a sun on a dark one. A press flips the page at once, the phone's bar colour
 // included, and keeps the choice in the browser (lib/theme.ts, themeStoreKey); a press back to what the
 // system asks for removes it again. It shows only with JavaScript and only on a page that opted in to dark
-// (styles below). Where it sits: lib/theme.ts, themeSwitchIn.
+// (styles below). Where it sits: the header, and the folded menu below 375 px (components/navigation.tsx).
 import { useSyncExternalStore } from "react";
 import { darkGround, lightGround, themeStoreKey } from "@/lib/theme";
 import styles from "./theme-switch.module.css";
@@ -44,7 +44,7 @@ function setTheme(theme: Theme) {
   window.dispatchEvent(new Event(changed));
 }
 
-export function ThemeSwitch({ place }: { place: "header" | "menu" | "footer" }) {
+export function ThemeSwitch({ place }: { place: "header" | "menu" }) {
   // the server knows no theme: it renders the light page's button, and the browser corrects it at once
   const theme = useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);
   const next: Theme = theme === "dark" ? "light" : "dark";

@@ -368,8 +368,8 @@ await test("a browser set to dark: the home page and /privacy are dark, and the 
   }
 });
 
-// The light and dark switch (Meow, 13 Dec 2026; components/theme-switch.tsx): in the header and the footer's
-// last row of every page that opted in to dark. A press flips the page and keeps the choice under one key;
+// The light and dark switch (Meow, 13 Dec 2026; components/theme-switch.tsx): in the header only (none in the
+// footer) of every page that opted in to dark. A press flips the page and keeps the choice under one key;
 // a press back to the system's theme removes the key. None on the game pages or /in-action, none without
 // JavaScript. The browser here asks for light (tests/browser.mjs).
 await test("the light and dark switch: a press flips the page, the choice holds on reload and on the next page, a press back to the system's theme forgets it", async (t) => {
@@ -387,7 +387,7 @@ await test("the light and dark switch: a press flips the page, the choice holds 
       ground: getComputedStyle(document.body).backgroundColor,
       stored,
       header: shown(header) ? header.getAttribute("aria-label") : null,
-      footer: shown(footer) ? footer.getAttribute("aria-label") : null,
+      footer: footer ? footer.getAttribute("aria-label") : null,
       bar: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content),
     };
   })()`;
@@ -396,12 +396,12 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   await page.goto(new URL("/", base).href);
   await ready();
   await page.waitFor(`document.querySelector("header > button").getAttribute("aria-label") === "Switch to dark theme"`);
-  assert.deepEqual(await page.evaluate(state), { ground: light, stored: null, header: "Switch to dark theme", footer: "Switch to dark theme", bar: ["#f7f7f2", "#1f1619"] }, "before a press: light, no stored choice, both switches show");
+  assert.deepEqual(await page.evaluate(state), { ground: light, stored: null, header: "Switch to dark theme", footer: null, bar: ["#f7f7f2", "#1f1619"] }, "before a press: light, no stored choice, a switch in the header and none in the footer");
 
   // a press with the keyboard: Tab to the header's switch, Enter
   await page.evaluate(`document.querySelector("header > button").focus()`);
   await page.press("Enter");
-  assert.deepEqual(await page.evaluate(state), { ground: dark, stored: "dark", header: "Switch to light theme", footer: "Switch to light theme", bar: ["#1f1619", "#1f1619"] }, "a press: dark at once, the bar colour too, kept");
+  assert.deepEqual(await page.evaluate(state), { ground: dark, stored: "dark", header: "Switch to light theme", footer: null, bar: ["#1f1619", "#1f1619"] }, "a press: dark at once, the bar colour too, kept");
 
   await page.goto(new URL("/", base).href);
   await ready();
@@ -414,8 +414,8 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   await ready();
   assert.equal((await page.evaluate(state)).ground, dark, "and on a page opened by its address");
 
-  // a press back to light, the system's theme, from the footer: the stored choice is removed
-  await page.evaluate(`document.querySelector("footer button[aria-label^='Switch to']").click()`);
+  // a press back to light, the system's theme, from the header: the stored choice is removed
+  await page.evaluate(`document.querySelector("header > button[aria-label^='Switch to']").click()`);
   const back = await page.evaluate(state);
   assert.equal(back.ground, light, "a press back: light at once");
   assert.equal(back.stored, null, "a press back to the system's theme removes the stored key");
@@ -1138,7 +1138,7 @@ await test("the privacy page says the site counts visits with Cloudflare Web Ana
   assert.ok(text.includes("Version 6. Effective 14 December 2026."), "the version line is dated");
   assert.ok(text.includes("a sole trader in Australia (ABN 34 606 128 810)"), "the operator line gives the ABN");
   // version 6: the light and dark switch keeps its choice in the browser (Meow, 13 Dec 2026)
-  assert.ok(text.includes("Our own code sets no cookies. If you use the light and dark switch, your choice is kept in your browser on your device and is not sent to us."), "the switch's sentence");
+  assert.ok(text.includes("Our own code sets no cookies. Two of your choices are kept in your browser, on your device, and are not sent to us: light or dark, if you use the switch, and sound on or off on the In action page."), "the switch's sentence");
   assert.ok(!text.includes("stores nothing in your browser"), "the old sentence is gone");
   assert.ok(!/We do not use analytics/i.test(text), "the old paragraph is gone");
   assert.ok(!/It has no analytics/i.test(text), "the old summary line is gone");

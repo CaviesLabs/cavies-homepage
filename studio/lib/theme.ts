@@ -29,9 +29,8 @@ export const darkReady: Viewport = darkThemeOn
     }
   : {};
 
-// The light and dark switch (components/theme-switch.tsx), Meow, 13 Dec 2026. Where it shows: one line each.
-// Set one to false to drop that place.
-export const themeSwitchIn = { header: true, footer: true };
+// The light and dark switch (components/theme-switch.tsx), Meow, 13 Dec 2026. It sits in the header only
+// (and in the folded menu below 375 px), not in the footer.
 
 // A press of the switch is kept in the visitor's browser under this one key, "dark" or "light". With no key
 // the page follows the system. A press back to what the system asks for removes the key.
