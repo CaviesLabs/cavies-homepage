@@ -53,7 +53,7 @@
   text-wrap: balance;
 }
 .headline em {
-  color: var(--accent);
+  color: var(--lime);
   letter-spacing: -0.04em;
 }
 .leadLine {
@@ -87,16 +87,18 @@
   transition: color 0.2s;
 }
 .seeWork:hover {
-  color: var(--accent);
+  color: var(--lime);
 }
-/* the card: in the family of the cards under "Work with us." (an ink hairline, the same radius) */
+/* the card: the radius of the cards under "Work with us.", on the page's own ground, standing off the wine
+   panel with no edge */
 .ways {
   min-width: 0;
   max-width: 560px;
   padding: clamp(20px, 2vw, 32px);
-  border: 1.5px solid var(--edge);
+  border: 1.5px solid var(--ground);
   border-radius: clamp(14px, 1.4vw, 22px);
   background: var(--ground);
+  color: var(--text);
 }
 .waysTop {
   display: flex;
@@ -169,139 +171,38 @@
   white-space: nowrap;
 }
 
-/* ---------- the top in colour: /top/a, /top/b and /top/c, a target for the owner's eye (13 Dec 2026) ----------
-   Only the top's colour changes: its words, links, order and sizes are the home page's. The six colours
-   only, flat. In dark the rooms keep their colours; the card that stands off a room takes the page's ground.
-   A, the wine room, and B, the lime room: the top sits in a panel inside the gutter, with the rounded
-   corners of the Games card. */
-.directory[data-top="a"] .intro,
-.directory[data-top="b"] .intro {
+/* ---------- the top in a wine panel (Meow, 13 Dec 2026) ----------
+   The top sits in a wine panel inside the gutter, with the rounded corners of the Games card. Headline and
+   words in paper, the kicker and "You make the calls." in lime (.headline em), Send a lime button with ink
+   words, and the card of ways to start on the page's own ground (.ways). In dark the panel keeps its colours
+   and the card takes the dark ground. */
+.intro {
   padding: clamp(20px, 2.6vw, 44px);
   margin-bottom: clamp(14px, 2.6svh, 32px);
   border-radius: clamp(18px, 2vw, 32px);
+  background: var(--wine);
+  color: var(--paper);
 }
 /* a phone: the panel reaches into the gutter, 8 px from the screen's edges, so its words keep the width
-   they have on / and wrap where they wrap there */
+   they had on a plain ground and wrap where they wrapped there */
 @media (max-width: 700px) {
-  .directory[data-top="a"] .intro,
-  .directory[data-top="b"] .intro {
+  .intro {
     margin-inline: calc(8px - var(--gut));
     padding-inline: calc(var(--gut) - 8px);
   }
 }
-.directory[data-top="a"] .intro {
-  background: var(--wine);
-  color: var(--paper);
-}
-.directory[data-top="a"] .kicker,
-.directory[data-top="a"] .headline em {
+.intro .kicker {
   color: var(--lime);
 }
-.directory[data-top="a"] .send {
+.intro .send {
   background: var(--lime);
   color: var(--ink);
 }
-.directory[data-top="a"] .send:hover {
+.intro .send:hover {
   background: #eafaaf;
 }
-.directory[data-top="a"] .seeWork:hover {
-  color: var(--lime);
-}
-.directory[data-top="a"] .lead a:focus-visible {
+.intro .lead a:focus-visible {
   outline-color: var(--lime);
-}
-/* the card stands off the wine: the page's own ground, no edge */
-.directory[data-top="a"] .ways {
-  border-color: var(--ground);
-  color: var(--text);
-}
-.directory[data-top="b"] .intro {
-  background: var(--lime);
-  color: var(--ink);
-}
-.directory[data-top="b"] .kicker,
-.directory[data-top="b"] .headline em {
-  color: var(--wine);
-}
-.directory[data-top="b"] .send {
-  background: var(--wine);
-  color: #fff;
-}
-.directory[data-top="b"] .send:hover {
-  background: #48212c;
-}
-.directory[data-top="b"] .seeWork:hover {
-  color: var(--wine);
-}
-.directory[data-top="b"] .lead a:focus-visible {
-  outline-color: var(--wine);
-}
-/* the card in ink: the same in both themes */
-.directory[data-top="b"] .ways {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
-}
-.directory[data-top="b"] .waysTop {
-  border-bottom-color: var(--paper);
-}
-.directory[data-top="b"] .way {
-  border-bottom-color: var(--muted);
-}
-.directory[data-top="b"] .waysLabel,
-.directory[data-top="b"] .wayLine {
-  color: var(--line);
-}
-.directory[data-top="b"] .wayValue {
-  color: var(--lime);
-}
-/* C: paper, with colour in its parts. "You make the calls." on a lime marker, as the scope builder's lime
-   phrases; the card in wine with paper words and lime marks; each row's round arrow in its department's
-   tone at rest (Business systems keeps its line, Games is wine, Websites and apps is ink). */
-.directory[data-top="c"] .headline em {
-  padding: 0 0.1em 0 0.06em;
-  border-radius: 0.14em;
-  /* the marker covers the letters' own height, not the line above: a flat block, its top cut square */
-  background: linear-gradient(transparent 0.22em, var(--lime) 0.22em) no-repeat;
-  color: var(--wine);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-.directory[data-top="c"] .ways {
-  background: var(--wine);
-  border-color: var(--wine);
-  color: var(--paper);
-}
-.directory[data-top="c"] .waysTop {
-  border-bottom-color: var(--lime);
-}
-.directory[data-top="c"] .way {
-  border-bottom-color: color-mix(in srgb, var(--paper) 24%, transparent);
-}
-.directory[data-top="c"] .waysLabel,
-.directory[data-top="c"] .wayLine {
-  color: var(--line);
-}
-.directory[data-top="c"] .wayValue {
-  color: var(--lime);
-}
-.directory[data-top="c"] .row[data-dept="games"] .rowArrow {
-  background: var(--wine);
-  border-color: var(--wine);
-  color: var(--paper);
-}
-.directory[data-top="c"] .row[data-dept="apps"] .rowArrow {
-  background: var(--ink-fill);
-  border-color: var(--ink-fill);
-  color: var(--lime);
-}
-@media (hover: hover) {
-  .directory[data-top="c"] .row:hover .rowArrow,
-  .directory[data-top="c"] .row:focus-visible .rowArrow {
-    background: var(--lime);
-    color: var(--ink);
-    border-color: var(--lime);
-  }
 }
 
 .rows {

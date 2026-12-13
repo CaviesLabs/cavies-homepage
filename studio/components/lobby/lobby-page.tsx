@@ -25,15 +25,12 @@ const Statement = () => {
   );
 };
 
-/** The top in colour, three ways (/top/a, /top/b, /top/c): a target for the owner's eye. None on /. */
-export type TopVariant = "a" | "b" | "c";
-
-export function LobbyPage({ top }: { top?: TopVariant } = {}) {
+export function LobbyPage() {
   return (
     <div className={styles.page}>
       <Navigation />
       <main id="main">
-        <section className={styles.directory} aria-labelledby="lobby-title" data-top={top}>
+        <section className={styles.directory} aria-labelledby="lobby-title">
           {/* The top, straight to the point (Meow, 12 Dec 2026): what we do and for whom, one button, and the
               ways to start beside it on a wide screen, under it on a phone. Then the three departments. */}
           <div className={styles.intro}>
