@@ -13,6 +13,10 @@ import { allProjects } from "@/lib/projects";
 import { pageMetadata } from "@/lib/seo";
 import { workStructuredData } from "@/lib/structured-data";
 import { workEntries, workFilters, workFirstPaintScript, workFirstPaintStyle } from "@/lib/work";
+import { darkReady } from "@/lib/theme";
+
+// done in dark (lib/theme.ts)
+export const viewport = darkReady;
 
 const title = "Work: systems, websites, apps and games";
 const description =

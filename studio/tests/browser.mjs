@@ -100,8 +100,13 @@ export async function launchBrowser() {
       deviceScaleFactor: 1,
       mobile: width < 700,
     });
+    // the light theme, whatever the system's setting: the checks read the light colours (a page done in dark,
+    // lib/theme.ts, follows the system)
     await call("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-reduced-motion", value: reducedMotion ? "reduce" : "no-preference" }],
+      features: [
+        { name: "prefers-reduced-motion", value: reducedMotion ? "reduce" : "no-preference" },
+        { name: "prefers-color-scheme", value: "light" },
+      ],
     });
     if (!javaScript) await call("Emulation.setScriptExecutionDisabled", { value: true });
 

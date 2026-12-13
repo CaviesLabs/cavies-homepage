@@ -3,7 +3,7 @@
 .page {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dark: #060507;
-  background: var(--paper);
+  background: var(--ground);
 }
 
 /* ---------- the directory: which department ---------- */
@@ -39,7 +39,7 @@
   letter-spacing: 0.08em;
   line-height: 1.4;
   text-transform: uppercase;
-  color: var(--wine);
+  color: var(--accent);
 }
 .lead .kicker {
   margin-bottom: clamp(8px, 1.6svh, 22px);
@@ -53,7 +53,7 @@
   text-wrap: balance;
 }
 .headline em {
-  color: var(--wine);
+  color: var(--lime);
   letter-spacing: -0.04em;
 }
 .leadLine {
@@ -87,16 +87,18 @@
   transition: color 0.2s;
 }
 .seeWork:hover {
-  color: var(--wine);
+  color: var(--lime);
 }
-/* the card: in the family of the cards under "Work with us." (an ink hairline, the same radius) */
+/* the card: the radius of the cards under "Work with us.", on the page's own ground, standing off the wine
+   panel with no edge */
 .ways {
   min-width: 0;
   max-width: 560px;
   padding: clamp(20px, 2vw, 32px);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--ground);
   border-radius: clamp(14px, 1.4vw, 22px);
-  background: var(--paper);
+  background: var(--ground);
+  color: var(--text);
 }
 .waysTop {
   display: flex;
@@ -105,7 +107,7 @@
   flex-wrap: wrap;
   gap: 4px 16px;
   padding-bottom: clamp(12px, 1.6svh, 18px);
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--edge);
 }
 .waysTitle {
   margin: 0;
@@ -118,7 +120,7 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
   white-space: nowrap;
 }
 .waysList {
@@ -132,7 +134,7 @@
   align-items: baseline;
   gap: 4px 16px;
   padding-block: clamp(12px, 1.7svh, 20px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .way:last-child {
   padding-bottom: 0;
@@ -147,7 +149,7 @@
 .wayValue {
   font-size: 13px;
   font-weight: 700;
-  color: var(--wine);
+  color: var(--accent);
   text-align: right;
   /* wraps by words only when the row has no room (text-only zoom on a narrow phone); at normal sizes it stays on one line */
 }
@@ -155,7 +157,7 @@
   grid-column: 1 / -1;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-soft);
   text-wrap: pretty;
 }
 .pick {
@@ -165,18 +167,52 @@
   margin: 0 0 10px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
   white-space: nowrap;
+}
+
+/* ---------- the top in a wine panel (Meow, 13 Dec 2026) ----------
+   The top sits in a wine panel inside the gutter, with the rounded corners of the Games card. Headline and
+   words in paper, the kicker and "You make the calls." in lime (.headline em), Send a lime button with ink
+   words, and the card of ways to start on the page's own ground (.ways). In dark the panel keeps its colours
+   and the card takes the dark ground. */
+.intro {
+  padding: clamp(20px, 2.6vw, 44px);
+  margin-bottom: clamp(14px, 2.6svh, 32px);
+  border-radius: clamp(18px, 2vw, 32px);
+  background: var(--wine);
+  color: var(--paper);
+}
+/* a phone: the panel reaches into the gutter, 8 px from the screen's edges, so its words keep the width
+   they had on a plain ground and wrap where they wrapped there */
+@media (max-width: 700px) {
+  .intro {
+    margin-inline: calc(8px - var(--gut));
+    padding-inline: calc(var(--gut) - 8px);
+  }
+}
+.intro .kicker {
+  color: var(--lime);
+}
+.intro .send {
+  background: var(--lime);
+  color: var(--ink);
+}
+.intro .send:hover {
+  background: #eafaaf;
+}
+.intro .lead a:focus-visible {
+  outline-color: var(--lime);
 }
 
 .rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--edge);
 }
 .rowItem {
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--edge);
 }
 .row {
   position: relative;
@@ -204,7 +240,7 @@
   font-size: clamp(12px, 1vw, 16px);
   font-weight: 700;
   padding-top: 0.6em;
-  color: var(--wine);
+  color: var(--accent);
   transition: color 0.3s;
 }
 .rowName {
@@ -343,22 +379,22 @@
   transform-origin: 50% 0;
 }
 .card[data-tone="consulting"] {
-  background: var(--paper);
-  color: var(--ink);
-  border: 1.5px solid var(--ink);
+  background: var(--ground);
+  color: var(--text);
+  border: 1.5px solid var(--edge);
 }
 .card[data-tone="games"] {
   background: var(--wine);
   color: var(--paper);
 }
 .card[data-tone="apps"] {
-  background: var(--ink);
+  background: var(--ink-fill);
   color: var(--paper);
 }
 .cardShade {
   position: absolute;
   inset: 0;
-  background: var(--ink);
+  background: var(--shade);
   opacity: calc(var(--cover) * 0.22);
   pointer-events: none;
 }
@@ -390,7 +426,7 @@
   line-height: 1;
 }
 .card[data-tone="consulting"] .cardNum span {
-  color: var(--wine);
+  color: var(--accent);
 }
 .card[data-tone="games"] .cardNum span,
 .card[data-tone="apps"] .cardNum span {
@@ -432,7 +468,7 @@
   flex: none;
 }
 .card[data-tone="consulting"] .things li::before {
-  background: var(--wine);
+  background: var(--accent);
 }
 /* a thing that leads to its part of the department's page */
 .thingLink {
@@ -447,11 +483,11 @@
   outline-offset: 3px;
 }
 .card[data-tone="consulting"] .thingLink:focus-visible {
-  outline-color: var(--wine);
+  outline-color: var(--accent);
 }
 @media (hover: hover) {
   .card[data-tone="consulting"] .thingLink:hover {
-    color: var(--wine);
+    color: var(--accent);
   }
 }
 .cardLinks {
@@ -474,8 +510,8 @@
   transition: transform 0.2s;
 }
 .card[data-tone="consulting"] .enter {
-  background: var(--wine);
-  color: var(--paper);
+  background: var(--button);
+  color: var(--on-button);
 }
 .enter:hover {
   transform: translateY(-2px);
@@ -529,10 +565,10 @@
   color: var(--paper);
   border-radius: inherit;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px var(--live-edge);
 }
 .livePane:focus-visible {
-  outline: 3px solid var(--wine);
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
 .liveStill {
@@ -613,7 +649,7 @@
   line-height: 1;
 }
 .reelTitle em {
-  color: var(--wine);
+  color: var(--accent);
 }
 /* /work only: the chips under the title (the lobby's reel has none) */
 .filters {
@@ -626,10 +662,10 @@
 }
 .filters button {
   padding: 8px 11px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   border-radius: 100px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--ground);
+  color: var(--text);
   font: inherit;
   line-height: 1.2;
   white-space: nowrap;
@@ -640,12 +676,12 @@
     border-color 0.2s;
 }
 .filters button:hover {
-  border-color: var(--ink);
+  border-color: var(--text);
 }
 .filters button[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--ground);
 }
 /* without the script the chips cannot work, and the page's own list is the plain list */
 @media (scripting: none) {
@@ -666,7 +702,7 @@
   gap: 12px;
   margin-top: 28px;
   padding: 13px 20px;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 100px;
   font-size: 14px;
   font-weight: 650;
@@ -679,7 +715,7 @@
 .allWork:hover,
 .allWork[data-end] {
   background: var(--wine);
-  border-color: var(--wine);
+  border-color: var(--accent);
   color: var(--paper);
 }
 .allWork[data-end] {
@@ -691,7 +727,7 @@
   list-style: none;
   margin: 28px 0 0;
   padding: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .reelList a {
   display: grid;
@@ -703,7 +739,7 @@
   column-gap: 24px;
   align-items: center;
   padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .reelThumb {
   grid-area: thumb;
@@ -717,13 +753,13 @@
   grid-area: num;
   font-size: 12px;
   font-weight: 700;
-  color: var(--wine);
+  color: var(--accent);
 }
 .reelKind {
   grid-area: kind;
   font-size: 12px;
   font-weight: 650;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .reelName {
   grid-area: name;
@@ -740,7 +776,7 @@
 .reelMeta {
   grid-area: meta;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 /* the stage: motion allowed. The section takes its full height from the first paint (the script turns
@@ -812,7 +848,7 @@
   aspect-ratio: var(--ar);
   border-radius: 6px;
   overflow: hidden;
-  background: var(--line);
+  background: var(--rule);
   box-shadow:
     0 40px 70px -30px rgba(57, 41, 45, 0.55),
     0 0 0 1px rgba(57, 41, 45, 0.12);
@@ -863,7 +899,7 @@
 .reelCard[data-focus]:hover {
   box-shadow:
     0 40px 70px -30px rgba(57, 41, 45, 0.55),
-    0 0 0 3px var(--wine);
+    0 0 0 3px var(--accent);
 }
 
 .counter {
@@ -877,7 +913,7 @@
   font-weight: 750;
   letter-spacing: -0.07em;
   line-height: 1;
-  color: var(--ink);
+  color: var(--text);
 }
 .digit {
   display: block;
@@ -904,7 +940,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   margin-left: 0.5em;
-  color: var(--wine);
+  color: var(--accent);
 }
 
 .facts {
@@ -936,7 +972,7 @@
   display: grid;
   grid-template-columns: 64px 1fr;
   gap: 12px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
   padding-top: 8px;
 }
 .facts dt {
@@ -944,7 +980,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .facts dd {
   margin: 0;
@@ -990,7 +1026,7 @@
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--wine);
+  color: var(--accent);
 }
 .reel[data-live] .reelName {
   display: block;
@@ -1001,11 +1037,11 @@
   font-size: clamp(30px, 2.9vw, 56px);
   font-weight: 700;
   line-height: 1;
-  color: var(--muted);
+  color: var(--text-soft);
   transition: color 0.3s;
 }
 .reel[data-live] li[data-current] .reelName {
-  color: var(--ink);
+  color: var(--text);
 }
 .reel[data-live] .reelLine {
   margin-top: 12px;
@@ -1014,7 +1050,7 @@
   position: absolute;
 }
 .reel[data-live] .reelList a:focus-visible {
-  outline: 2px solid var(--wine);
+  outline: 2px solid var(--focus);
   outline-offset: 8px;
 }
 .reel[data-live] .allWork {
@@ -1030,7 +1066,7 @@
   max-width: none;
   padding: clamp(48px, 9svh, 120px) var(--gut) clamp(40px, 7svh, 96px);
   border-bottom: 0;
-  border-top: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--edge);
 }
 .plans :global(.pricing-heading) {
   margin-bottom: clamp(24px, 4svh, 48px);
@@ -1042,7 +1078,7 @@
   line-height: 1;
 }
 .plans :global(.pricing-heading) h2 em {
-  color: var(--wine);
+  color: var(--accent);
   letter-spacing: -0.04em;
 }
 .plans :global(.pricing-grid) {
@@ -1051,12 +1087,12 @@
 .plans :global(.pricing-plan) {
   border-radius: clamp(14px, 1.4vw, 22px);
   padding: clamp(22px, 2.2vw, 36px);
-  background: var(--paper);
-  border: 1.5px solid var(--ink);
+  background: var(--ground);
+  border: 1.5px solid var(--edge);
 }
 .plans :global(.pricing-plan-featured) {
   background: var(--wine);
-  border-color: var(--wine);
+  border-color: var(--accent);
 }
 .plans :global(.pricing-plan) h3,
 .plans :global(.pricing-start) h3 {
@@ -1239,7 +1275,7 @@
   }
   .reel[data-live] .reelName {
     font-size: 34px;
-    color: var(--ink);
+    color: var(--text);
   }
   .reel[data-live] .reelKind {
     margin-bottom: 6px;

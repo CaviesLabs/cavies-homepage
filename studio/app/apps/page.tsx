@@ -18,6 +18,10 @@ import {
 import { appsCapabilities, appsShowcaseCount, capabilitiesTitle, departmentSeo, departmentWork } from "@/lib/departments";
 import { departmentPaths } from "@/lib/menu";
 import { pageMetadata } from "@/lib/seo";
+import { darkReady } from "@/lib/theme";
+
+// done in dark (lib/theme.ts)
+export const viewport = darkReady;
 
 export const metadata = pageMetadata({ ...departmentSeo.apps, path: departmentPaths.apps });
 

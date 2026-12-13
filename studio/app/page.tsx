@@ -5,6 +5,10 @@ import { StructuredData } from "@/components/structured-data";
 import { homeStructuredData } from "@/lib/structured-data";
 import { homeDescription, homeTitle, pageMetadata } from "@/lib/seo";
 import { lobbyReel } from "@/lib/lobby";
+import { darkReady } from "@/lib/theme";
+
+// done in dark (lib/theme.ts)
+export const viewport = darkReady;
 
 export const metadata = {
   ...pageMetadata({

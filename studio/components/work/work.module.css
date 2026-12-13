@@ -12,12 +12,12 @@
   letter-spacing: -0.06em;
 }
 .header h1 em {
-  color: var(--wine);
+  color: var(--accent);
 }
 .header p {
   max-width: 60ch;
   margin-top: 16px;
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: clamp(15px, 1.1vw, 17px);
   line-height: 1.6;
 }
@@ -32,7 +32,7 @@
   line-height: 1;
 }
 .title em {
-  color: var(--wine);
+  color: var(--accent);
 }
 /* reduced motion: the chips under the list's heading (lobby.module.css gives the chips their look) */
 .calmChips {
@@ -45,7 +45,7 @@
   list-style: none;
   margin: clamp(20px, 3svh, 32px) 0 0;
   padding: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .row {
   display: grid;
@@ -53,7 +53,7 @@
   align-items: center;
   column-gap: clamp(16px, 2vw, 32px);
   padding: 14px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
   transition: background 0.2s;
 }
 .row:hover {
@@ -64,7 +64,7 @@
   padding-top: 4px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--wine);
+  color: var(--accent);
 }
 /* the picture whole, at its own shape */
 .thumb img {
@@ -84,7 +84,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--wine);
+  color: var(--accent);
 }
 .name {
   font-size: clamp(22px, 2vw, 32px);
@@ -110,11 +110,11 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .labels {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .labels:empty {
   display: none;
@@ -124,7 +124,7 @@
   text-align: right;
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .past {
@@ -138,7 +138,7 @@
   gap: 12px 40px;
 }
 .pastHead p {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 15px;
 }
 
@@ -178,5 +178,5 @@
 
 .page {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  background: var(--paper);
+  background: var(--ground);
 }

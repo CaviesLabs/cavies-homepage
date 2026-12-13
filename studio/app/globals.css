@@ -10,6 +10,101 @@
   /* the site's menu (components/navigation.module.css): its height, and the page's side gutter */
   --hd: 68px;
   --gut: clamp(16px, 3.4vw, 64px);
+
+  /* The page's roles. Light: the six colours above (and the footer's and the form's own light tones), so
+     a page looks as it always has. Dark: the set below, on a page that has opted in (lib/theme.ts). The six
+     colours themselves never change: paper, ink, wine and lime stay what they are, as fills and as words
+     on a fill. */
+  --ground: var(--paper); /* the page */
+  --surface: #fffefa; /* a raised box on the page: the scope builder, a form field */
+  --panel: #e7ebdf; /* the footer, a notice */
+  --text: var(--ink); /* words on the ground */
+  --text-soft: var(--muted); /* quieter words */
+  --rule: var(--line); /* a faint line */
+  --edge: var(--ink); /* a line that carries meaning: a card's edge, the rows' rules */
+  --accent: var(--wine); /* wine as words or a mark on the ground */
+  --ink-fill: var(--ink); /* the ink tone as a fill (the third department) */
+  --focus: var(--wine); /* the focus ring on the ground */
+  --button: var(--wine); /* the main button */
+  --button-text: #fff;
+  --button-hover: #48212c;
+  --field-edge: #a7a59c; /* a form field's edge */
+  --error: #923545;
+  --panel-rule: #cdd1c5; /* a rule on the panel */
+  --panel-line: #aaa99e; /* a link's underline on the panel */
+  --orb-edge: #807975; /* the footer's round arrow */
+  --plan-rule: #d5d8cc; /* a rule in a plan's card */
+  --plan-mark: #8f8f82; /* the marks in a plan's list */
+  --picture-ground: #eaece5; /* the ground a light picture sits on */
+  --on-button: var(--paper); /* words on a button that had paper words */
+  --shade: var(--ink); /* the shade that falls on a card as the next covers it */
+  --live-edge: rgba(255, 255, 255, 0.08); /* the edge of the live window */
+  --track: #ecece5; /* the track of a row of options */
+  --track-hover: #e1e2d8;
+  color-scheme: light;
+}
+/* Dark: the system asks for it, and the page has opted in (its color-scheme meta reads "light dark").
+   A page that has not opted in stays wholly light. On a test build, ?theme=dark or ?theme=light sets
+   data-theme on <html> (app/layout.tsx), which forces one or the other on a page that has opted in. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):has(meta[name="color-scheme"][content="light dark"]) {
+    --ground: #1f1619;
+    --surface: #2a1e22;
+    --panel: #2a1e22;
+    --text: #f7f7f2;
+    --text-soft: #b9aeab;
+    --rule: #44363a;
+    --edge: #9d8f92;
+    --accent: #eba7b7;
+    --ink-fill: #4a363c;
+    --focus: var(--lime);
+    --button: var(--lime);
+    --button-text: var(--ink);
+    --button-hover: #eafaaf;
+    --field-edge: #8a7b7f;
+    --error: #ffa3b0;
+    --panel-rule: #4a3b40;
+    --panel-line: #7a6a6f;
+    --orb-edge: #9d8f92;
+    --plan-rule: #44363a;
+    --plan-mark: #9d8f92;
+    --picture-ground: #2a1e22;
+    --on-button: var(--ink);
+    --shade: #0b0809;
+    --live-edge: rgba(247, 247, 242, 0.32);
+    --track: #33262a;
+    --track-hover: #44363a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]:has(meta[name="color-scheme"][content="light dark"]) {
+  --ground: #1f1619;
+  --surface: #2a1e22;
+  --panel: #2a1e22;
+  --text: #f7f7f2;
+  --text-soft: #b9aeab;
+  --rule: #44363a;
+  --edge: #9d8f92;
+  --accent: #eba7b7;
+  --ink-fill: #4a363c;
+  --focus: var(--lime);
+  --button: var(--lime);
+  --button-text: var(--ink);
+  --button-hover: #eafaaf;
+  --field-edge: #8a7b7f;
+  --error: #ffa3b0;
+  --panel-rule: #4a3b40;
+  --panel-line: #7a6a6f;
+  --orb-edge: #9d8f92;
+  --plan-rule: #44363a;
+  --plan-mark: #9d8f92;
+  --picture-ground: #2a1e22;
+  --on-button: var(--ink);
+  --shade: #0b0809;
+  --live-edge: rgba(247, 247, 242, 0.32);
+  --track: #33262a;
+  --track-hover: #44363a;
+  color-scheme: dark;
 }
 @media (max-width: 760px) {
   :root {
@@ -26,8 +121,8 @@ html {
 }
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--ground);
+  color: var(--text);
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.65;
@@ -49,7 +144,7 @@ summary {
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--wine);
+  outline: 2px solid var(--focus);
   outline-offset: 6px;
 }
 ::selection {
@@ -128,14 +223,15 @@ svg {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   font-weight: 600;
+  color: var(--ink);
 }
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 25px;
-  background: var(--wine);
-  color: #fff;
+  background: var(--button);
+  color: var(--button-text);
   padding: 17px 25px;
   border-radius: 100px;
   font-size: 14px;
@@ -145,7 +241,7 @@ svg {
     transform 0.2s;
 }
 .button:hover {
-  background: #48212c;
+  background: var(--button-hover);
   transform: translateY(-2px);
 }
 .button-small {
@@ -216,7 +312,7 @@ svg {
   font-size: 14px;
   line-height: 1.8;
   max-width: 340px;
-  color: var(--muted);
+  color: var(--text-soft);
   padding-bottom: 5px;
 }
 .project-card {
@@ -231,7 +327,7 @@ svg {
 .project-number {
   font-size: 10px;
   padding-top: 3px;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .project-caption h3 {
   font-size: 18px;
@@ -241,7 +337,7 @@ svg {
 .project-description {
   grid-column: 2;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-soft);
   margin-top: 6px;
   line-height: 1.6;
   max-width: 330px;
@@ -249,7 +345,7 @@ svg {
 .project-category {
   font-size: 10px;
   white-space: nowrap;
-  color: var(--muted);
+  color: var(--text-soft);
   padding-top: 3px;
 }
 .project-status {
@@ -267,7 +363,7 @@ svg {
   gap: 6px 20px;
 }
 .footer-nav a:hover {
-  color: var(--wine);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -302,7 +398,7 @@ svg {
 }
 .faq-section > div > p {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-soft);
   margin-top: 22px;
   line-height: 1.9;
 }
@@ -310,14 +406,14 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--ink);
+  color: var(--text);
   margin-top: 5px;
 }
 .faq-list {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .faq-list details {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .faq-list summary {
   font-size: 14px;
@@ -358,13 +454,13 @@ details[open] .faq-plus:after {
 }
 .faq-list details > p {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-soft);
   padding: 0 30px 24px 0;
   line-height: 1.9;
 }
 .footer {
   margin: 0 20px 20px;
-  background: #e7ebdf;
+  background: var(--panel);
   padding: 38px 3.2vw 22px;
   border-radius: 3px;
 }
@@ -386,7 +482,7 @@ details[open] .faq-plus:after {
 .contact-orb {
   display: grid;
   place-items: center;
-  border: 1px solid #807975;
+  border: 1px solid var(--orb-edge);
   border-radius: 50%;
   width: 145px;
   height: 145px;
@@ -401,9 +497,9 @@ details[open] .faq-plus:after {
   height: 65px;
 }
 .contact-orb:hover {
-  background: var(--wine);
-  color: white;
-  border-color: var(--wine);
+  background: var(--button);
+  color: var(--button-text);
+  border-color: var(--button);
   transform: rotate(6deg);
 }
 .contact-links {
@@ -416,12 +512,12 @@ details[open] .faq-plus:after {
   align-items: center;
   gap: 16px;
   font-size: 13px;
-  border-bottom: 1px solid #aaa99e;
+  border-bottom: 1px solid var(--panel-line);
   padding-bottom: 5px;
 }
 .contact-links a:hover {
-  color: var(--wine);
-  border-color: var(--wine);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 /* the three departments, in the lobby's type (the games link is the one the footer had) */
 .footer-departments {
@@ -429,7 +525,7 @@ details[open] .faq-plus:after {
   flex-wrap: wrap;
   gap: 8px clamp(24px, 3.4vw, 56px);
   margin-bottom: 40px;
-  border-top: 1px solid #cdd1c5;
+  border-top: 1px solid var(--panel-rule);
   padding-top: 22px;
 }
 .footer-departments a {
@@ -444,27 +540,27 @@ details[open] .faq-plus:after {
 }
 .footer-departments a:hover,
 .footer-departments a[aria-current="page"] {
-  color: var(--wine);
+  color: var(--accent);
 }
 .footer-departments span {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0;
-  color: var(--wine);
+  color: var(--accent);
 }
 .footer-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border-top: 1px solid #cdd1c5;
+  border-top: 1px solid var(--panel-rule);
   padding-top: 24px;
   font-size: 10px;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .footer-bottom .wordmark {
   font-size: 23px;
-  color: var(--ink);
+  color: var(--text);
 }
 .footer-bottom .wordmark-studio {
   font-size: 10px;
@@ -511,7 +607,7 @@ details[open] .faq-plus:after {
 .case-summary > p {
   font-size: 19px;
   max-width: 600px;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .case-tags {
   display: flex;
@@ -520,7 +616,7 @@ details[open] .faq-plus:after {
 }
 .case-tags span {
   font-size: 11px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   padding: 5px 12px;
   border-radius: 100px;
 }
@@ -537,7 +633,7 @@ details[open] .faq-plus:after {
 }
 .case-image-note {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--text-soft);
   padding-top: 14px;
 }
 .case-body {
@@ -547,13 +643,13 @@ details[open] .faq-plus:after {
   padding-block: 80px 100px;
 }
 .case-sidebar > div {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
   padding: 19px 0;
   margin-bottom: 12px;
 }
 .case-sidebar span {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--text-soft);
   display: block;
   margin-bottom: 10px;
 }
@@ -582,11 +678,11 @@ details[open] .faq-plus:after {
 .case-story p {
   font-size: 17px;
   line-height: 1.9;
-  color: var(--muted);
+  color: var(--text-soft);
   margin-bottom: 45px;
 }
 .next-project {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
   padding-block: 45px 80px;
   display: flex;
   justify-content: space-between;
@@ -594,7 +690,7 @@ details[open] .faq-plus:after {
 }
 .next-project span {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 .next-project h2 {
   font-size: 44px;
@@ -850,7 +946,7 @@ details[open] .faq-plus:after {
   gap: 12px;
 }
 .case-status {
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   border-radius: 100px;
   padding: 5px 12px;
   font-size: 12px;
@@ -862,12 +958,12 @@ details[open] .faq-plus:after {
 .case-gallery img {
   width: 100%;
   height: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   border-radius: 5px;
 }
 .case-gallery figcaption {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-soft);
   margin-top: 12px;
 }
 .collaboration-card .project-caption h3 {
@@ -877,7 +973,7 @@ details[open] .faq-plus:after {
   font-size: 13px;
 }
 .case-gallery-detail {
-  background: #eaece5;
+  background: var(--picture-ground);
   padding: 36px;
   border-radius: 4px;
 }
@@ -910,7 +1006,7 @@ details[open] .faq-plus:after {
 .pricing-section {
   padding-top: 90px;
   padding-bottom: 75px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .pricing-heading {
   margin-bottom: 38px;
@@ -966,7 +1062,7 @@ details[open] .faq-plus:after {
   align-items: center;
   gap: 15px;
   margin-bottom: 30px;
-  color: var(--wine);
+  color: var(--accent);
 }
 .pricing-plan h3 {
   font-size: 25px;
@@ -990,7 +1086,7 @@ details[open] .faq-plus:after {
 }
 .plan-price > span:last-child {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text-soft);
   white-space: nowrap;
 }
 .plan-description {
@@ -1001,7 +1097,7 @@ details[open] .faq-plus:after {
 .plan-divider {
   display: block;
   height: 1px;
-  background: #d5d8cc;
+  background: var(--plan-rule);
   margin-block: 24px;
 }
 .pricing-plan ul {
@@ -1018,7 +1114,7 @@ details[open] .faq-plus:after {
   padding-block: 5px;
 }
 .pricing-plan li > span {
-  color: #8f8f82;
+  color: var(--plan-mark);
 }
 .plan-action {
   font-size: 13px;
@@ -1192,7 +1288,7 @@ details[open] .faq-plus:after {
   height: 34px;
   border: 1px solid #c9c5be;
   border-radius: 50%;
-  color: var(--ink);
+  color: var(--text);
   transition:
     background 0.2s,
     color 0.2s,
@@ -1214,7 +1310,7 @@ details[open] .faq-plus:after {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--ink);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
   flex-shrink: 0;
@@ -1249,7 +1345,7 @@ details[open] .faq-plus:after {
 }
 .pricing-plan-top h3 {
   margin: 0;
-  color: var(--ink);
+  color: var(--text);
 }
 .pricing-plan-featured .pricing-plan-top h3 {
   color: #fffaf6;

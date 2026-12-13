@@ -1,9 +1,9 @@
 .builder {
   margin-top: 22px;
   padding: 28px 30px 30px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--rule);
   border-radius: 5px;
-  background: #fffefa;
+  background: var(--surface);
 }
 
 .top {
@@ -15,7 +15,7 @@
 }
 
 .note {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 12px;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .actions > p {
-  color: var(--muted);
+  color: var(--text-soft);
   font-size: 12px;
 }
 

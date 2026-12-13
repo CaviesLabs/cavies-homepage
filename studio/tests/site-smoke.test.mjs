@@ -277,6 +277,59 @@ await test("the target page's addresses are gone", async () => {
   }
 });
 
+// The home page's top in colour (Meow, 13 Dec 2026, "38a 39a"): top A of the target, the wine panel. Its
+// addresses /top/a, /top/b and /top/c are gone; the dark theme is in the code but off in a production build.
+await test("the home page's top is the wine panel: it holds the headline, both actions and the ways to start", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ width: 1440, height: 900, reducedMotion: true });
+  await page.goto(new URL("/", base).href);
+  await page.waitFor(`document.readyState === "complete"`);
+  const panel = await page.evaluate(`(() => {
+    // the nearest box round the headline that is painted wine (#69313e)
+    let box = document.querySelector("h1#lobby-title");
+    while (box && getComputedStyle(box).backgroundColor !== "rgb(105, 49, 62)") box = box.parentElement;
+    if (!box) return null;
+    const text = (el) => (el?.textContent ?? "").replace(/\\s+/g, " ").trim();
+    return {
+      headline: !!box.querySelector("h1#lobby-title"),
+      send: text(box.querySelector('a[href="/contact"]')).startsWith("Send what you have"),
+      seeWork: text(box.querySelector('a[href="/work"]')).startsWith("See the work"),
+      ways: [...box.querySelectorAll("h2")].some((h) => text(h) === "Ways to start"),
+      rows: !!box.querySelector("a[data-dept]"),
+    };
+  })()`);
+  assert.ok(panel, "a box painted wine holds the headline");
+  assert.deepEqual(panel, { headline: true, send: true, seeWork: true, ways: true, rows: false }, "the panel holds the headline, both actions and the card, and not the rows");
+  await page.close();
+});
+
+await test("the dark theme is off in a production build: no color-scheme meta and no theme script on the home page", async () => {
+  const html = await (await request("/")).text();
+  const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "";
+  assert.ok(head, "the home page has a head");
+  const colorScheme = /<meta name="color-scheme"/.test(head);
+  const themeScript = /<script[^>]*>[^<]*data-theme[^<]*<\/script>/.test(html);
+  if (expectNoindex) {
+    // a test build (SITE_NOINDEX=1) keeps the dark theme on the pages that are done, and ?theme=
+    assert.ok(colorScheme, "a test build: the home page opts in to dark");
+    assert.ok(themeScript, "a test build: ?theme= works");
+  } else {
+    // lib/theme.ts, darkThemeInProduction: off until every page is done and Meow has looked
+    assert.ok(!colorScheme, "a production build: no color-scheme meta");
+    assert.ok(!/<meta name="theme-color"/.test(head), "a production build: no theme-color meta");
+    assert.ok(!themeScript, "a production build: no data-theme script");
+  }
+});
+
+await test("the colour target's addresses are gone: /top/a, /top/b and /top/c are real noindex 404s", async () => {
+  for (const path of ["/top/a", "/top/b", "/top/c"]) {
+    const response = await request(path, { redirect: "manual" });
+    assert.equal(response.status, 404, path);
+    assert.ok((await response.text()).includes('content="noindex"'), path);
+  }
+});
+
 await test("scope builder renders its sentence and carries choices to the contact page", () => {
   const home = htmlByPath.get("/");
   assert.ok(home.includes('id="scope"'), "scope builder is server-rendered");
@@ -2847,7 +2900,7 @@ await test("the in-action page in a browser: the fallback, no JavaScript and the
     await page.evaluate(`(${film}).click()`);
     await page.waitFor(`!!document.querySelector('[role="dialog"]')`, 10000);
     assert.ok((await page.evaluate(`document.querySelectorAll("[inert]").length`)) > 0, "the player makes the page inert while it is open");
-    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-color-scheme", value: "light" }] });
     await page.waitFor(still, 30000).catch(() => {});
     assert.ok(await page.evaluate(still), `reduced motion: the still (${await where(page)})`);
     assert.equal(await page.evaluate(`!!document.querySelector('[role="dialog"]')`), false, "the player is closed");

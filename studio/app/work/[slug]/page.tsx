@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,6 +12,18 @@ import { caseStructuredData } from "@/lib/structured-data";
 import { projectSeo } from "@/lib/project-seo";
 import { pageMetadata } from "@/lib/seo";
 import { departmentPaths } from "@/lib/menu";
+import { darkReady } from "@/lib/theme";
+
+// The case studies done in dark (lib/theme.ts). The others stay wholly light.
+const darkCases = new Set(["beigman-engineering"]);
+export async function generateViewport({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Viewport> {
+  const { slug } = await params;
+  return darkCases.has(slug) ? darkReady : {};
+}
 
 export const dynamicParams = false;
 
