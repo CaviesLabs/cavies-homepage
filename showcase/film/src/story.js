@@ -347,7 +347,8 @@ export function makeStory({ scene, office }) {
   const rimCol = new THREE.Color(CAPK.side), limeCol = new THREE.Color(C.lime);
   const rimM = new THREE.MeshStandardMaterial({ color: rimCol.clone(), emissive: C.lime, emissiveIntensity: 0, roughness: 0.4 });
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.775, 0.032, 12, 96), rimM); rim.rotation.x = -HALF; rim.position.y = 0.335; bCap.add(rim);
-  const markTex = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}cavies-mark.png`); markTex.colorSpace = THREE.SRGBColorSpace;
+  const markTex = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}mark-symbol-paper.png`); markTex.colorSpace = THREE.SRGBColorSpace;
+  markTex.repeat.set(896 / 1024, 800 / 1024); markTex.offset.set(64 / 1024, 128 / 1024);   // the kit's symbol by its ink box (the lid's decal, paper on wine)
   const markMat = new THREE.MeshStandardMaterial({ map: markTex, transparent: true, roughness: 0.6 });
   shadowed(button); rim.castShadow = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.0, 96), new THREE.MeshBasicMaterial({ color: C.limeDeep, transparent: true, opacity: 0, depthWrite: false }));
@@ -396,7 +397,7 @@ export function makeStory({ scene, office }) {
     shadowed(caseBody); }
   const lidPivot = new THREE.Group(); lidPivot.position.set(0, CH, -CD / 2); caseBody.add(lidPivot);
   { const lid = new THREE.Mesh(box(CW, 0.07, CD, 0.03), mat(C.wine, { roughness: 0.5 })); lid.position.set(0, 0.035, CD / 2); lidPivot.add(lid);
-    const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), markMat); lm.rotation.x = -HALF; lm.position.set(CW * 0.28, 0.074, CD / 2 + 0.12); lm.userData.noCast = true; lidPivot.add(lm);
+    const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34 * 800 / 896), markMat); lm.rotation.x = -HALF; lm.position.set(CW * 0.28, 0.074, CD / 2 + 0.12); lm.userData.noCast = true; lidPivot.add(lm);
     shadowed(lidPivot); lm.castShadow = false; }
   const CASE_AT = L(LAY.case[0], DH, LAY.case[1]);
 

@@ -262,12 +262,14 @@ SCRIM_T = np.flipud(scrim(1080, 1080, 1100, 430))                              #
 # the end card, set again for the square from its parts (overlay.js, style.css .end.p4.u6): the lockup (the mark and
 # cavies.studio), "We build the systems.", "You make the calls.", the lime call to action; the three helpers are the
 # frame's own. Each lands on its beat of the card as in the film; from beat 98 only the call to action is still to land.
-MARK = Image.open('public/organization-logo.png').convert('RGBA')
+MARK = Image.open('public/mark-symbol-ink.png').convert('RGBA')
+MARK = MARK.crop(MARK.getchannel('A').getbbox())      # the kit's ink symbol cut to its ink box (448 x 400), no redrawing
 def mark(px):
-    m = MARK.resize((px, px), Image.LANCZOS); r = round(px * 0.22)
-    mask = Image.new('L', (px * 4, px * 4), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, px * 4 - 1, px * 4 - 1), r * 4, fill=255)
-    m.putalpha(Image.fromarray(np.minimum(np.asarray(m.getchannel('A')), np.asarray(mask.resize((px, px), Image.LANCZOS)))))
-    return m
+    """The old face's px-square box with the symbol in it: ink 72 % of the box tall, centred (as swap_clip_mark.py set it)."""
+    ih = round(px * 0.72); iw = round(MARK.width * ih / MARK.height)
+    m = MARK.resize((iw * 4, ih * 4), Image.LANCZOS).resize((iw, ih), Image.LANCZOS)
+    box = Image.new('RGBA', (px, px), (0, 0, 0, 0)); box.alpha_composite(m, (round((px - iw) / 2), round((px - ih) / 2)))
+    return box
 def lockup(img, cx, y, px_mark, px_word, align='center', x=None):
     """The mark and 'cavies.studio' (cavies in 800, .studio in 500, all ink: u6)."""
     m = mark(px_mark); fb, fr = font(SANS, px_word, 800), font(SANS, px_word, 500)

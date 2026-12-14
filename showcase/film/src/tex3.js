@@ -49,19 +49,19 @@ export const photoTex = (kind) => canvasTex(768, 960, (ctx, w, h) => {
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 29; ctx.strokeRect(14.5, 14.5, w - 29, h - 29);
 });
 
-// The Cavies mark, for the story cut's phone (round 3: the call). Read before the film is ready, like the photos.
+// The studio's mark (N1, 14 Dec 2026; kit files in public/): the avatar (paper symbol on the wine circle) for the phone's
+// contact picture, the paper symbol alone for the button's cap. Read before the film is ready, like the photos.
 let MARK = null, MARK_HD = null;
 const loadImg = (name) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error(name)); im.src = `${import.meta.env.BASE_URL}${name}`; });
-// pass 5: the same mark drawn large (cavies-mark-hd.png: studio/public/brand/organization-logo.png with its paper keyed
-// out and cropped), for the button's cap, where the small one would be soft
-export const loadMark = () => Promise.all([loadImg('cavies-mark.png'), loadImg('cavies-mark-hd.png')]).then(([a, b]) => { MARK = a; MARK_HD = b; });
+// MARK_HD: kit symbol-paper-1024.png, drawn by its ink box (64, 96, 896 x 800 of the 1024 square)
+const SYM = [64, 96, 896, 800];
+export const loadMark = () => Promise.all([loadImg('mark-avatar.png'), loadImg('mark-symbol-paper.png')]).then(([a, b]) => { MARK = a; MARK_HD = b; });
 // The phone at 9:00 AM (round 3): the owner calls Cavies. The words sit in the middle of the screen, inside the film's
 // sharp band; the time at the top and the red button at the bottom may go soft.
 export const callTex = () => canvasTex(440, 800, (ctx, w, h) => {
   ctx.fillStyle = '#231a1e'; ctx.fillRect(0, 0, w, h);
   txt(ctx, '9:00', w / 2, 92, f(600, 44), '#cfc6c9', 'center');
-  ctx.fillStyle = '#f7f7f2'; ctx.beginPath(); ctx.arc(w / 2, 250, 98, 0, 7); ctx.fill();
-  if (MARK) ctx.drawImage(MARK, w / 2 - 74, 250 - 66, 148, 132);
+  if (MARK) ctx.drawImage(MARK, w / 2 - 98, 250 - 98, 196, 196);   // the avatar, round, in the old picture's circle
   txt(ctx, 'Cavies Studio', w / 2, 430, f(400, 60, SERIF), '#f7f7f2', 'center');
   txt(ctx, 'Calling', w / 2, 498, f(700, 44), C.lime, 'center');
   ctx.fillStyle = '#e0574f'; ctx.beginPath(); ctx.arc(w / 2, 672, 54, 0, 7); ctx.fill();
@@ -121,8 +121,14 @@ export const capTex = (kind = 'a') => canvasTex(1024, 1024, (ctx, w, h) => {
   ctx.fillStyle = k.top; ctx.fillRect(0, 0, w, h);
   if (k.ring) { ctx.strokeStyle = k.ring; ctx.lineWidth = 26; ctx.beginPath(); ctx.arc(w / 2, h / 2, w / 2 - 13, 0, 7); ctx.stroke(); }
   if (!MARK_HD) throw new Error('capTex before loadMark');
-  const mw = w * 0.76, mh = mw * (MARK_HD.height / MARK_HD.width);
-  ctx.drawImage(MARK_HD, (w - mw) / 2, (h - mh) / 2 + h * 0.01, mw, mh);
+  // the symbol alone, flat, centred, its ink 60 % of the cap's width: paper on the wine cap (kit rules: paper on wine)
+  const mw = w * 0.6, mh = mw * SYM[3] / SYM[2];
+  let img = MARK_HD;
+  if (kind !== 'a') {   // the sheet-only cream and lime caps: the symbol in ink, so it shows
+    const c = document.createElement('canvas'); c.width = MARK_HD.width; c.height = MARK_HD.height; const g = c.getContext('2d');
+    g.drawImage(MARK_HD, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#39292d'; g.fillRect(0, 0, c.width, c.height); img = c;
+  }
+  ctx.drawImage(img, SYM[0], SYM[1], SYM[2], SYM[3], (w - mw) / 2, (h - mh) / 2, mw, mh);
 });
 export const buttonTex = (a, b, bg, fg) => canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
