@@ -372,6 +372,30 @@ await test("the header and the footer carry the kit's lockup inline, and no page
   }
 });
 
+// The header on a phone (14 Dec 2026): the 34 px lockup did not fit the row below about 455 px and the page
+// scrolled sideways. Below 480 px the lockup is 27 px tall (or the symbol alone at the narrowest), and the
+// row fits: no sideways scroll, the menu button inside the screen.
+await test("the header's mark: the lockup at 34 px from 480 px, at 27 px at 390 px, and the phone row fits with no sideways scroll", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const markJs = `(() => { const svg = [...document.querySelectorAll('header a[aria-label="Cavies Studio home"] svg')].find((s) => s.getClientRects().length); const r = svg.getBoundingClientRect(); return [svg.getAttribute("viewBox"), Math.round(r.height)]; })()`;
+  for (const [width, mark] of [[1440, ["-10 0 180 34", 34]], [480, ["-10 0 180 34", 34]], [390, ["-10 0 180 34", 27]]]) {
+    const page = await browser.newPage({ width, height: 740, reducedMotion: true });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    assert.deepEqual(await page.evaluate(markJs), mark, `the header's mark at ${width}`);
+    await page.close();
+  }
+  for (const width of [320, 360, 390, 414]) {
+    const page = await browser.newPage({ width, height: 740, reducedMotion: true });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    const fit = await page.evaluate(`(() => ({ sideways: document.documentElement.scrollWidth > innerWidth, menuInside: document.querySelector('header summary[aria-label="Menu"]').getBoundingClientRect().right <= innerWidth }))()`);
+    assert.deepEqual(fit, { sideways: false, menuInside: true }, `/ at ${width}`);
+    await page.close();
+  }
+});
+
 // The tab and app icons (the kit's favicon set) and the web manifest, linked from every page's head.
 const iconLinks = [
   ["icon", "/favicon.ico", "image/"],

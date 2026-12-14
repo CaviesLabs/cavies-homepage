@@ -12,6 +12,7 @@ const [, , lockupW, lockupH] = lockup.viewBox.split(" ").map(Number);
     less. A fixed width and height, so nothing shifts while the page loads. Hidden from assistive tech: the
     link around it carries the name. */
 export function CaviesLockup({ height, className }: { height: number; className?: string }) {
+  // CSS may set another height (the header on a phone); the viewBox keeps the shape
   return (
     <svg
       viewBox={lockup.viewBox}
