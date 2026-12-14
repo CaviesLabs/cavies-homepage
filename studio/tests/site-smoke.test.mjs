@@ -557,7 +557,7 @@ await test("the light and dark switch: a press flips the page, the choice holds 
 await test("the light and dark switch on a phone: in the header from 375 px up, in the folded menu below, 44 px to press", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
-  for (const width of [320, 360, 374, 375, 390, 414, 700, 861, 1440]) {
+  for (const width of [320, 360, 374, 375, 390, 414, 700, 861, 941, 1440]) {
     const page = await browser.newPage({ width, height: 740, reducedMotion: true });
     await page.goto(new URL("/", base).href);
     await page.waitFor(`document.readyState === "complete"`);
@@ -1753,7 +1753,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
 await test("the header's Let's talk is one line, inside the header, from 320 px up", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
-  for (const width of [320, 340, 360, 390, 414, 700, 861]) {
+  for (const width of [320, 340, 360, 390, 414, 700, 861, 941]) {
     const page = await browser.newPage({ width, height: 640 });
     for (const path of ["/", "/business-systems", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
       await page.goto(new URL(path, base).href);

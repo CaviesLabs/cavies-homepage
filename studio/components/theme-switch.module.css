@@ -56,7 +56,7 @@
 .header {
   margin-left: clamp(8px, 2vw, 32px);
 }
-@media (max-width: 860px) {
+@media (max-width: 940px) {
   .header {
     margin-left: auto;
   }

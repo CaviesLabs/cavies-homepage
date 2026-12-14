@@ -14,8 +14,8 @@
 }
 /* the studio's lockup (components/brand-mark.tsx), 34 px tall in the words' colour. Its file starts 1.15
    units left of its ink, so the link moves 1 px left and the ink lines up with the page's gutter. 13 px of
-   clear space round it (studio-os growth/brand/mark-2026-12/KIT-RULES.md, section 5): the row's gap is more
-   than that from 401 px up; below it the margin on the right makes it up. */
+   clear space round it (studio-os growth/brand/mark-2026-12/KIT-RULES.md, section 5): the item after it is
+   pushed to the right (margin-left: auto); at 400 px and less the 8 px gap and 5 px of margin make 13. */
 .mark {
   display: flex;
   flex: none;
@@ -150,8 +150,9 @@
   letter-spacing: -0.02em;
 }
 
-/* below this the departments and Work fold into the menu */
-@media (max-width: 860px) {
+/* below this the departments and Work fold into the menu. 940, not 860, since the studio's lockup (14 Dec
+   2026): it is 180 px wide, and from 861 to about 930 px the row ran past the screen's edge. */
+@media (max-width: 940px) {
   .nav {
     display: none;
   }
