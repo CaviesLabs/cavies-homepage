@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The "One press" film with the new mark on /in-action; the old mark file is gone (mark row R7): 14 December 2026
+
+- **What shipped:** PR #94 (`e4cdf09`, squashed with `land.py`), live as production version `3292e5b6-28b5-4eac-b74c-bdef8a3a9509` (rollback target `cc4b25e3`, the mark's release), with the enquiry form kept on. `studio/public/in-action/one-press.mp4` and `one-press-poster.webp` are the mark seat's accepted files, byte for byte: the film rendered again with the new symbol on the phone picture, the button cap and the laptop lid, and on the end card. Same picture size, length (66.43 s) and sound. `studio/public/brand/cavies-mark.png`, the old face, is deleted: nothing in code read it. The comment on `endFilm` and one sentence in `studio/docs/in-action.md` name the new source. No word a visitor reads changed. The mark seat's PR #93 (`e66bc69`, `showcase/film/` only) landed before it and changed no page.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 213 of 216 on `3292e5b6` (14 Dec; see Not verified for the three). The live film and poster have the SHA-256 of the repo's files (9,836,138 and 41,934 bytes); the film answers a range request with 206; `/brand/cavies-mark.png` answers 404, and a new smoke check holds that; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. On the test Worker (`9b8136b2`) the film played in headless Chrome from the start, through its four joins (13.9 s, 28.7 s, 47.0 s, 51.0 s) with no stall, and to the end. Stills, old under new: `op-strip.jpg`, and the builder's numbers in `op-report.md`, in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** nobody watched or heard the web copy end to end; the owner watched the master. A real phone, Safari, Firefox. A clean smoke run: on production three lines failed, which are two checks. "/workflow lists the films" lost its connection (`ECONNRESET` from this PC); the page was then read by hand (200, five film links, no noindex). "The home mark takes a click on the menu" on `/in-action` did not reach `/` in its 10 seconds; run alone three times against production it passed each time, with a first page load of 9 seconds on this PC's line. The crawl of the test Worker lost 5 and then 6 checks the same way, a different set each run.
+- **Open:** nothing holds. The owner's "keep" or "lockup" for the films' end card is with the mark seat (it keeps the card on 21 Dec unless he says otherwise); "lockup" would mean new files for all six films and one more swap here. One row in `docs/FEEDBACK.md`: the home mark check's 10 second wait is short for a slow line.
+- **Decisions:** the owner, 14 Dec 2026, to the mark seat: "One press film: agree pls re-render with new logo/shots", and on the film as rendered: "film: accept". The revamp seat's: the interim copy (new card, old props) was declined so the film was swapped once; no review, since no page structure changed; the release was kept after the two failed checks were read and tried by hand.
+
+---
+
 ## The studio's new mark on the site (site revamp, item 17): 14 December 2026
 
 - **What shipped:** PR #92 (`463343e`, squashed with `land.py`), live as production version `cc4b25e3-1a72-4204-b158-b55bca796181` (rollback target `5cd723a4`, the switch's release), with the enquiry form kept on. The lockup (symbol and wordmark, inline SVG in the text colour) in the header and the footer. On a phone, below 480 px, the lockup at 27 px high with the light and dark switch in the folded menu; below 340 px the symbol alone. The menu now folds below 940 px (was 860). The wine tile as tab icon (`app/favicon.ico`, the kit's own 16, 32 and 48 px drawings), `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and a web manifest; `icon.svg` is served but not linked, since Chrome takes a linked SVG over the `.ico` and drew it soft at 16 px. `brand/organization-logo.png` and `brand/social-card.png` are the mark seat's files. The symbol alone on `/in-action`. The five workflow films carry the new end card, byte for byte the mark seat's files. `studio/tests/brand-mark.test.mjs` holds the inline paths equal to `public/brand/cavies-lockup.svg` and `cavies-symbol.svg`.
@@ -649,27 +659,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `out/final-story/` holds 30 MB (19 frames); it will reach about 3.6 GB. `out/final/` and `out/story/` kept. The worker removed 337 MB of scratch. C: has 917 GB free.
 
 **Models and not verified**: Fable 5.2 (the seat: both trial sheets), Opus 5.5 (one worker, all of the build). Proofs by the worker: the overlay laid at assembly differs from the old path by at most 1 of 255; two old-cut frames rendered again are within 6 of 255 of `out/final/`. Not verified: whole-shot runs and the story cut's encode. Nothing was simulated. No agent has watched the film at speed or heard it.
-
----
-
-## "One press": the story accepted as the plan; the animatic's pass 2: 4 December 2026
-
-**What shipped**
-- Nothing on the site. Meow, 4 Dec, on the story cut's animatic (the entry below): "the story is good now, and the joins are also better, ending line is also good, please proceed with your recommendations and updates, thanks!" The cut, the captions, the clock and the third end line ("Get your evenings back.") are settled.
-- Pass 2 of the animatic, the seat's seven staging fixes (8bb66ea to cc91ab5): shot 16, the chair stands empty where the owner sat, the phone and the pile are gone, a small "Overnight runs" screen at the front left, the helpers lit by a warm bounce of the lamp (in the state as the lamp `office desk lamp bounce`), the sleeper's z's over its own head; shot 3, the new enquiry is a teal envelope marked "New enquiry", the same item on top of the pile in shots 4 to 6 and the first thing eaten in shot 7, and the owner slumps further with drooping ears (`ears` in the state); shot 13, no "New proposal" button in frame, the caption at the bottom right; shot 6, each helper pops on its own arc to its own spot; shot 12, the invoice's heading whole; shot 4, the owner's look in the state (`look.at`), the stand-in's eyes follow; shot 2, no pile at the left edge. Same cut: 17 shots, 54.43 s, 1,633 frames.
-- Files: `Cavies Studio/output/showcase-2026-12/one-press-story-animatic-r2.mp4`, `-r2-fixes.jpg` (pass 1 beside pass 2), `-r2-sheet.jpg`, `-r2-pairs.jpg`. Shown to Meow.
-
-**Open**
-- The fur for the story cut, about 1,650 frames and about six hours of card time (extrapolated from 3 Dec). First the pipeline: joined frames kept without captions and the captions and clock laid on at assembly; the helpers on the office desk (their contact shadows on the desk top, the office light, the bounce lamp); `family_film.py` does not read the owner's `ears` yet. A trial sheet of a few frames before the groups.
-- Small faults left in the animatic: shot 13, the ginger helper cut by the left edge; shot 6, the lavender helper's face partly behind the ginger one at the end; shot 16, a warm spot on the desk under the screen, and the screen's stem near the caption at the close end.
-- PR #53 stays a draft until Meow accepts a film.
-
-**How to verify**
-- In `showcase/film/`: `pnpm dev`, then `http://localhost:5199/?cut=story&t=45`. `node check-reach.mjs --cut story` (777 frames, worst reach 1.328 of 1.35). `python assemble.py --check` (the old cut: 0 faults).
-
-**Disk**: `showcase/film/out/story/` holds 76 MB (pass 2 silent and with sound, the mix, the cues). `out/final/` and the rest of `out/` (3.8 GB) kept for the clips. In the output folder the pass 1 film was deleted (35 MB; aee39b9 renders it again) and its two sheets moved to `old-rounds/`. The worker removed about 117 MB of scratch.
-
-**Models and not verified**: Fable 5.2 (the seat: the fixes sheet, the sheet, the pairs), Opus 5.5 (one worker, all of the build). The old cut's four stills are the same to the pixel before and after. Nothing was simulated; the render took six minutes. Sound unchanged but three landing cues: -16.4 LUFS, measured. No agent has watched the film at speed or heard it.
 
 ---
 
