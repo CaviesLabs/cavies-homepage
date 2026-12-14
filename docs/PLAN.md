@@ -494,3 +494,8 @@ theme on five pages, as built on the test address (picks 38 and 39, pick page
   can switch/choose no? nothing too fancy". This replaces "with no switch" of item 15. On
   it as built: "42a 43a": one icon button in the header only, and privacy policy version
   6 naming the two choices kept in the browser. Live on 14 Dec (PR #91).
+- Item 17, 14 Dec 2026: the studio's new mark on the site, from the mark seat's brief
+  after his "rollout: yes, go. / icon: tile / image search: yes". On it as built: "44a
+  45a": the smaller lockup on a phone with the switch in the menu, and live with the
+  link preview card. Live on 14 Dec (PR #92), two days before the Wednesday he picked,
+  because he said "now" to the social pictures the same day.

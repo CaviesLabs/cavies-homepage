@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The studio's new mark on the site (site revamp, item 17): 14 December 2026
+
+- **What shipped:** PR #92 (`463343e`, squashed with `land.py`), live as production version `cc4b25e3-1a72-4204-b158-b55bca796181` (rollback target `5cd723a4`, the switch's release), with the enquiry form kept on. The lockup (symbol and wordmark, inline SVG in the text colour) in the header and the footer. On a phone, below 480 px, the lockup at 27 px high with the light and dark switch in the folded menu; below 340 px the symbol alone. The menu now folds below 940 px (was 860). The wine tile as tab icon (`app/favicon.ico`, the kit's own 16, 32 and 48 px drawings), `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and a web manifest; `icon.svg` is served but not linked, since Chrome takes a linked SVG over the `.ico` and drew it soft at 16 px. `brand/organization-logo.png` and `brand/social-card.png` are the mark seat's files. The symbol alone on `/in-action`. The five workflow films carry the new end card, byte for byte the mark seat's files. `studio/tests/brand-mark.test.mjs` holds the inline paths equal to `public/brand/cavies-lockup.svg` and `cavies-symbol.svg`.
+- **How to verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`, with a built `studio/out/`: 215 of 215 on `cc4b25e3` (14 Dec). The live `/` carries the lockup, a manifest link and no `cavies-mark.png`; `/favicon.ico`, the three PNG icons, `/manifest.webmanifest`, the logo and the card answer 200 with the right types; each film answers with the length of the repo's file; the live `/contact` shows "Send enquiry" and loads Turnstile, so the form is on. Pictures of the test address: `mk-sheet.jpg` and `mk-01..21-*.png`, with `mk-report.md` and `mk-films-report.md`, in the studio's `output/showcase-2026-12/revamp/`.
+- **Not verified:** a real phone, Safari, Firefox, the tab icon above 100% scale. Nobody watched or heard a film end to end (the files were compared by hash, by `ffprobe` and by frames at the join). Four of the five film posters were not opened. The link preview card was not tried in a real share (X, LinkedIn, Slack). Nobody has looked at the live site with their own eyes; the owner picked from pictures of the test address.
+- **Open:** nothing holds. `studio/public/brand/cavies-mark.png` stays in the repo on purpose: no page reads it (a smoke check holds that), but the "One press" card in `showcase/film/` still does; it goes when the mark seat re-makes that card. Three rows in `docs/FEEDBACK.md` from the review (the mark check lacks the widths at the two breaks; two dead CSS rules; the smoke checks are not in the gate).
+- **Decisions:** the owner, 14 Dec 2026, to the mark seat: "rollout: yes, go. / icon: tile / image search: yes"; and on the site as built on the test address: "44a 45a" (the smaller lockup on a phone; live on Wed 16 Dec, the card with it). The revamp seat's, without him: released on 14 Dec, not 16 Dec, because he then said "now" to the social pictures and they went up the same evening; he was told, with the rollback offered. One review (Opus 5.5), nothing blocking.
+
+---
 ## A small light and dark switch in the header; privacy policy version 6 (site revamp, item 16): 14 December 2026
 
 - **What shipped:** PR #91 (`a62a41b`, squashed with `land.py`), live as production version `5cd723a4-934a-47d8-a45e-57e487e8b311` (rollback target `235e1935`, the dark theme's release), with the enquiry form kept on. One round icon button in the header before "Let's talk" (inside the folded menu under 375 px wide): a moon on a light page, a sun on a dark one. A press flips the theme at once and keeps the choice in the visitor's browser (`localStorage`, key `cavies-theme`); a press back to what the system asks for removes the key. A head script in every build applies a stored choice before the first paint and holds the phone's bar colour to it, after a link tap too (one rule, `bar`, in `studio/lib/theme.ts`). No switch on `/in-action` or the four Oddly Orderly pages, which stay as they are, and none without JavaScript. `?theme=` is still a test-build aid only. Privacy policy version 6, effective 14 December 2026: one sentence of "What we collect" now names the two choices kept in the browser (light or dark, and sound on or off on the In action page); dated copy `docs/legal/privacy-policy-2026-12-14.md`.
@@ -661,27 +670,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/story/` holds 76 MB (pass 2 silent and with sound, the mix, the cues). `out/final/` and the rest of `out/` (3.8 GB) kept for the clips. In the output folder the pass 1 film was deleted (35 MB; aee39b9 renders it again) and its two sheets moved to `old-rounds/`. The worker removed about 117 MB of scratch.
 
 **Models and not verified**: Fable 5.2 (the seat: the fixes sheet, the sheet, the pairs), Opus 5.5 (one worker, all of the build). The old cut's four stills are the same to the pixel before and after. Nothing was simulated; the render took six minutes. Sound unchanged but three landing cues: -16.4 LUFS, measured. No agent has watched the film at speed or heard it.
-
----
-
-## "One press": the fur film not accepted; a new story cut as an animatic, put to Meow: 4 December 2026
-
-**What shipped**
-- Nothing on the site. Verdict on the whole film in fur (the entry below), Meow, 4 Dec, his partner's notes: "it's not coherent"; the joins between the owner's day and the helpers' work are sudden; "clients don't really care about the 'how it works' stuffs"; the lunch break and the breakfast are out of place; "the pictures frames are good though". Meow: "pls think hard about the plot as the director, and replan it and rebuild it". Goal 6 closed; goal 7 is the film as one story (studio-os `growth/showcase/TREATMENT-2.md`, `TARGET.md`, `ROUNDS.md`).
-- The story cut as an animatic with the stand-ins and the sound (1ba20c6, aee39b9): 17 shots, 95 beats of Stylin', 54.43 s, 1,633 frames. One evening, lost and given back; one clock in the corner of every shot; the helpers on the owner's own desk in the office set; the work said once as a list of five words; 9:47 PM twice. Chosen by a flag: `?cut=story` on the page, `--cut story` on `render.mjs`, `passes.mjs`, `sound.mjs` and `check-reach.mjs`. Files: `Cavies Studio/output/showcase-2026-12/one-press-story-animatic-r1.mp4`, `-sheet.jpg`, `-pairs.jpg`. Put to Meow as round 1 of goal 7. No verdict yet.
-- The old 26-shot cut is the default and unchanged: six stills the same before and after (one differs by one level in 61 pixels in two of three renders of the same code), the old mix bit for bit the same, `python assemble.py --check` 0 faults.
-
-**Open**
-- Meow's watch of the animatic, and his word on the third end line ("Get your evenings back." in place of "Get your day back."). No fur is rendered before his yes. PR #53 stays a draft.
-- The seat's fault list for the next pass, by how much each hurts the story: shot 16 (the mirror), the "Overnight runs" screen covers the empty chair and the photo, the helpers are dark and the phone is a black slab; shot 3, the new enquiry is a white card on a white pile; shot 13, the "New proposal" button sits under the paw that presses Send; shot 6, the helpers pass through each other in flight; shot 12, a folder covers the invoice's heading; shot 4, the look is a head turn, the eyes do not move; shot 2, a sliver of the pile at the left edge that shot 17 does not have.
-- After the accept of the story: the fur (about 1,650 frames, about six hours of card time, extrapolated from 3 Dec), with the captions laid on at assembly. Then the page and the clips, which use the old cut's shots.
-
-**How to verify**
-- In `showcase/film/`: `pnpm dev`, then `http://localhost:5199/?cut=story`. `node render.mjs --cut story --stills 2,9,45`. `node check-reach.mjs --cut story` (worst reach 1.328 of 1.35, shot 14).
-
-**Disk**: `showcase/film/out/story/` holds 78 MB (the animatic silent and with sound, the mix, the cue list), kept until the verdict. `out/final/` and the rest of `out/` (3.8 GB, the old cut in fur) kept for the clips. The worker removed about 21 MB of scratch.
-
-**Models and not verified**: Fable 5.2 (the seat: the plan, the sheet, the pairs, 18 frames at half size), Opus 5.5 (one worker, all of the build). Nothing was simulated; the render took about six minutes. Sound: -16.4 LUFS, cue times measured against frame times, the music fades over the last four beats. No agent has watched the film at speed or heard it.
 
 ---
 
