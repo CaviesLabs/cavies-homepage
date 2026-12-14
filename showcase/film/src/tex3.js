@@ -56,12 +56,26 @@ const loadImg = (name) => new Promise((res, rej) => { const im = new Image(); im
 // MARK_HD: kit symbol-paper-1024.png, drawn by its ink box (64, 96, 896 x 800 of the 1024 square)
 const SYM = [64, 96, 896, 800];
 export const loadMark = () => Promise.all([loadImg('mark-avatar.png'), loadImg('mark-symbol-paper.png')]).then(([a, b]) => { MARK = a; MARK_HD = b; });
+// The phone's screen is lit (emissive), which lifts the kit's wine (#69313e) towards rose on screen. The avatar's texture is
+// darkened to compensate (the art-director's read of 14 Dec): its wine goes to AVATAR_WINE and the paper symbol stays #f7f7f2,
+// each pixel set by where its red sits between the kit's wine and paper. The screen's light is not changed.
+const AVATAR_WINE = [0x4d, 0x0e, 0x1f], KIT_WINE_R = 0x69, KIT_PAPER = [0xf7, 0xf7, 0xf2];
+const avatarForScreen = (px) => {
+  const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
+  g.drawImage(MARK, 0, 0, px, px);
+  const im = g.getImageData(0, 0, px, px), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const t = Math.min(1, Math.max(0, (d[i] - KIT_WINE_R) / (KIT_PAPER[0] - KIT_WINE_R)));
+    for (let k = 0; k < 3; k++) d[i + k] = Math.round(AVATAR_WINE[k] + t * (KIT_PAPER[k] - AVATAR_WINE[k]));
+  }
+  g.putImageData(im, 0, 0); return c;
+};
 // The phone at 9:00 AM (round 3): the owner calls Cavies. The words sit in the middle of the screen, inside the film's
 // sharp band; the time at the top and the red button at the bottom may go soft.
 export const callTex = () => canvasTex(440, 800, (ctx, w, h) => {
   ctx.fillStyle = '#231a1e'; ctx.fillRect(0, 0, w, h);
   txt(ctx, '9:00', w / 2, 92, f(600, 44), '#cfc6c9', 'center');
-  if (MARK) ctx.drawImage(MARK, w / 2 - 98, 250 - 98, 196, 196);   // the avatar, round, in the old picture's circle
+  if (MARK) ctx.drawImage(avatarForScreen(196), w / 2 - 98, 250 - 98, 196, 196);   // the avatar, round, in the old picture's circle
   txt(ctx, 'Cavies Studio', w / 2, 430, f(400, 60, SERIF), '#f7f7f2', 'center');
   txt(ctx, 'Calling', w / 2, 498, f(700, 44), C.lime, 'center');
   ctx.fillStyle = '#e0574f'; ctx.beginPath(); ctx.arc(w / 2, 672, 54, 0, 7); ctx.fill();
