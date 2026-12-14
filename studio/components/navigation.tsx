@@ -4,11 +4,11 @@
 // current one marked), Work and "Let's talk". On a phone the departments and Work fold into a menu. The menu is a <details>, so it opens without JavaScript; the script only closes it
 // on a press of a link, Escape or a press outside.
 import { useEffect, useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { contactHref } from "@/lib/contact";
 import { menuLinks } from "@/lib/menu";
+import { CaviesLockup } from "./brand-mark";
 import { ThemeSwitch } from "./theme-switch";
 import styles from "./navigation.module.css";
 
@@ -49,10 +49,7 @@ export function Navigation({ current }: { current?: string } = {}) {
       </a>
       <header className={styles.header}>
         <Link prefetch={false} href="/" className={styles.mark} aria-label="Cavies Studio home">
-          <Image src="/brand/cavies-mark.png" width={34} height={30} alt="" priority />
-          <span>
-            cavies<span className={styles.markStudio}>studio</span>
-          </span>
+          <CaviesLockup height={34} />
         </Link>
         <nav className={styles.nav} aria-label="Main navigation">
           {menuLinks.map((l) => (

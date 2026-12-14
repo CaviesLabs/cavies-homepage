@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 // The upright serif for the stage's lines (the site loads only the italic).
@@ -24,7 +23,12 @@ import { sceneParts } from "./scenes";
 import { createSound, soundRemembered, type Sound } from "./sound";
 import type { SoundName } from "./types";
 import { sceneOrigin } from "./scenes/menu/places";
+import { CaviesSymbol } from "../brand-mark";
 import styles from "./stage.module.css";
+
+// The studio's symbol, top left and in the still view: paper on this page's dark ground (the kit's colour
+// rules, studio-os growth/brand/mark-2026-12/KIT-RULES.md, section 3).
+const paperMark = { display: "block", color: "var(--paper)" } as const;
 
 const START: Route = { field: null, scene: null, stop: 0 };
 
@@ -652,7 +656,7 @@ export function InActionStage({ recordings }: { recordings: Record<string, Recor
 
         <div ref={chromeRef} className={styles.chrome} data-chrome>
           <Link href="/" className={styles.mark} aria-label="Cavies Studio home">
-            <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" priority style={{ height: "auto" }} />
+            <CaviesSymbol height={28} style={paperMark} />
           </Link>
           <p className={styles.tag} aria-hidden="true">
             <span className={styles.tagStep}>{tagStep}</span>
@@ -904,7 +908,7 @@ function StillView({ id }: { id?: string }) {
   return (
     <div className={styles.stillView}>
       <Link href="/" className={styles.stillMark} aria-label="Cavies Studio home">
-        <Image src="/brand/cavies-mark.png" width={32} height={28} alt="" style={{ height: "auto" }} />
+        <CaviesSymbol height={28} style={paperMark} />
       </Link>
       <h2 id={id} className={styles.stillLine}>
         {menu.line}

@@ -345,6 +345,69 @@ await test("every page in the sitemap, and the 404 page, opts in to dark on both
   }
 });
 
+// The studio's mark N1 (14 Dec 2026): the kit's lockup, inline in the words' colour, in the header (34 px) and
+// in the footer (27 px), each in a link named "Cavies Studio home"; the old face PNG on no page.
+const svgTags = (html) => [...html.matchAll(/<svg\b[^>]*>/g)].map((m) => m[0]);
+const lockupIn = (part, height) =>
+  svgTags(part).some(
+    (tag) =>
+      attribute(tag, "viewBox") === "-10 0 180 34" &&
+      attribute(tag, "height") === String(height) &&
+      attribute(tag, "fill") === "currentColor" &&
+      attribute(tag, "aria-hidden") === "true",
+  );
+
+await test("the header and the footer carry the kit's lockup inline, and no page shows the old face", () => {
+  for (const path of menuPages) {
+    const html = htmlByPath.get(path);
+    assert.ok(html, `${path} was crawled`);
+    const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
+    const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
+    const homeLink = (part) => part.match(/<a[^>]*aria-label="Cavies Studio home"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    assert.ok(lockupIn(homeLink(header), 34), `${path}: the header's home link holds the lockup at 34 px`);
+    assert.ok(lockupIn(homeLink(footer), 27), `${path}: the footer's home link holds the lockup at 27 px`);
+  }
+  for (const [path, html] of htmlByPath) {
+    assert.ok(!html.includes("cavies-mark.png"), `${path} does not show the old face`);
+  }
+});
+
+// The tab and app icons (the kit's favicon set) and the web manifest, linked from every page's head.
+const iconLinks = [
+  ["icon", "/favicon.ico", "image/"],
+  ["icon", "/icon-192.png", "image/png"],
+  ["icon", "/icon-512.png", "image/png"],
+  ["apple-touch-icon", "/apple-touch-icon.png", "image/png"],
+  ["manifest", "/manifest.webmanifest", "application/manifest+json"],
+];
+
+await test("every page's head links the tab icons and the manifest, each answers 200 with its type, and the manifest names both app icons", async () => {
+  const notFound = await (await request("/a-page-that-is-not-here")).text();
+  for (const [path, html] of [...htmlByPath, ["(the 404 page)", notFound]]) {
+    const links = [...(html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "").matchAll(/<link\b[^>]*>/g)].map((m) => m[0]);
+    for (const [rel, href] of iconLinks) {
+      assert.ok(
+        links.some((tag) => attribute(tag, "rel") === rel && attribute(tag, "href")?.split("?")[0] === href),
+        `${path} links ${href} as ${rel}`,
+      );
+    }
+  }
+  for (const [, href, type] of [...iconLinks, ["icon", "/icon.svg", "image/svg+xml"]]) {
+    const response = await request(href);
+    assert.equal(response.status, 200, href);
+    assert.ok(response.headers.get("content-type")?.startsWith(type), `${href} is ${type} (${response.headers.get("content-type")})`);
+  }
+  const manifest = await (await request("/manifest.webmanifest")).json();
+  assert.equal(manifest.name, "Cavies Studio");
+  assert.equal(manifest.short_name, "Cavies");
+  for (const size of ["192x192", "512x512"]) {
+    const icon = manifest.icons.find((i) => i.sizes === size);
+    assert.ok(icon, `the manifest names the ${size} icon`);
+    assert.equal(icon.purpose, "any maskable", `${size} is any maskable`);
+    assert.equal((await request(icon.src)).status, 200, icon.src);
+  }
+});
+
 // The browser in these checks asks for light (tests/browser.mjs). This one asks for dark, as a visitor whose
 // system is dark: the pages that opted in are dark on both builds. The Oddly Orderly game page did not opt
 // in and keeps its light ground (Meow, 13 Dec 2026, "41a").

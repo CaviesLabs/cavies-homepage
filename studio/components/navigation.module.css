@@ -12,20 +12,18 @@
   background: var(--ground);
   border-bottom: 1px solid var(--rule);
 }
+/* the studio's lockup (components/brand-mark.tsx), 34 px tall in the words' colour. Its file starts 1.15
+   units left of its ink, so the link moves 1 px left and the ink lines up with the page's gutter. 13 px of
+   clear space round it (studio-os growth/brand/mark-2026-12/KIT-RULES.md, section 5): the row's gap is more
+   than that from 401 px up; below it the margin on the right makes it up. */
 .mark {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 25px;
-  font-weight: 750;
-  letter-spacing: -0.06em;
-  line-height: 1;
+  flex: none;
+  margin-left: -1px;
+  color: var(--text);
 }
-.markStudio {
-  font-size: 11px;
-  letter-spacing: -0.02em;
-  font-weight: 500;
-  margin-left: 5px;
+.mark svg {
+  display: block;
 }
 .nav {
   display: flex;
@@ -168,12 +166,6 @@
   .header {
     gap: 12px;
   }
-  .mark {
-    font-size: 22px;
-  }
-  .markStudio {
-    display: none;
-  }
 }
 /* the narrowest phones (320 to about 400 px): the mark, "Let's talk" and the menu on one line, inside the
    header. The button keeps its size to press; only its padding and the gaps close up. */
@@ -182,8 +174,7 @@
     gap: 8px;
   }
   .mark {
-    flex: none;
-    gap: 7px;
+    margin-right: 5px;
   }
   .talk {
     gap: 10px;
