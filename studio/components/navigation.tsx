@@ -12,13 +12,6 @@ import { CaviesLockup, CaviesSymbol } from "./brand-mark";
 import { ThemeSwitch } from "./theme-switch";
 import styles from "./navigation.module.css";
 
-/** The header's mark on a phone (below 480 px), two ways for Meow to pick from on 14 or 15 Dec 2026; the
-    other is deleted then. "lockup": the lockup at 27 px, the kit's smallest, with the switch in the folded
-    menu, and the symbol alone below 340 px, where that row no longer fits (the seat's pick, the default).
-    "symbol": the symbol alone, with the switch in the row from 375 px as before. The CSS keys on the
-    header's data-phone-mark (navigation.module.css, theme-switch.module.css). */
-export const phoneHeaderMark: "lockup" | "symbol" = "lockup";
-
 /** `current`: the address of the page in view, when the menu links it (a department page). */
 export function Navigation({ current }: { current?: string } = {}) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -54,10 +47,10 @@ export function Navigation({ current }: { current?: string } = {}) {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className={styles.header} data-phone-mark={phoneHeaderMark}>
+      <header className={styles.header}>
         <Link prefetch={false} href="/" className={styles.mark} aria-label="Cavies Studio home">
           <CaviesLockup height={34} className={styles.lockup} />
-          <CaviesSymbol height={phoneHeaderMark === "symbol" ? 28 : 27} className={styles.symbol} />
+          <CaviesSymbol height={27} className={styles.symbol} />
         </Link>
         <nav className={styles.nav} aria-label="Main navigation">
           {menuLinks.map((l) => (

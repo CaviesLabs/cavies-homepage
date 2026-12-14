@@ -61,15 +61,10 @@
     margin-left: auto;
   }
 }
-/* the narrowest phones: the header has no room, so it sits in the folded menu instead. That is below 375 px,
-   or below 480 px with the lockup in a phone's header (phoneHeaderMark in navigation.tsx). */
-@media (max-width: 374px) {
-  .header {
-    display: none !important;
-  }
-}
+/* a phone, below 480 px: the header has no room for the switch beside the lockup, so it sits in the folded
+   menu instead (Meow's pick "44a", 14 Dec 2026) */
 @media (max-width: 479px) {
-  [data-phone-mark="lockup"] .header {
+  .header {
     display: none !important;
   }
 }
@@ -79,11 +74,6 @@
 }
 @media (min-width: 480px) {
   .menu {
-    display: none !important;
-  }
-}
-@media (min-width: 375px) {
-  [data-phone-mark="symbol"] .menu {
     display: none !important;
   }
 }

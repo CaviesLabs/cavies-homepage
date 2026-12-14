@@ -578,16 +578,14 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   await plain.close();
 });
 
-// The switch folds into the menu below 480 px while the phone header shows the lockup, below 375 px with the
-// symbol (phoneHeaderMark in components/navigation.tsx, read from the header's data-phone-mark).
-await test("the light and dark switch on a phone: in the header from 480 px up (375 with the symbol on phones), in the folded menu below, 44 px to press", async (t) => {
+// The switch sits in the header from 480 px and in the folded menu below it (Meow's pick "44a", 14 Dec 2026).
+await test("the light and dark switch on a phone: in the header from 480 px up, in the folded menu below, 44 px to press", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
   for (const width of [320, 360, 374, 375, 390, 414, 479, 480, 700, 861, 941, 1440]) {
     const page = await browser.newPage({ width, height: 740, reducedMotion: true });
     await page.goto(new URL("/", base).href);
     await page.waitFor(`document.readyState === "complete"`);
-    const fold = (await page.evaluate(`document.querySelector("header").dataset.phoneMark`)) === "symbol" ? 375 : 480;
     await page.evaluate(`document.querySelector("header details")?.setAttribute("open", "")`);
     const m = await page.evaluate(`(() => {
       const box = (el) => el.getBoundingClientRect();
@@ -605,7 +603,7 @@ await test("the light and dark switch on a phone: in the header from 480 px up (
         sideways: document.documentElement.scrollWidth > innerWidth + 1,
       };
     })()`);
-    assert.deepEqual(m, { shown: width >= fold ? "header" : "menu", size: [44, 44], beforeTalk: true, sideways: false }, `at ${width}`);
+    assert.deepEqual(m, { shown: width >= 480 ? "header" : "menu", size: [44, 44], beforeTalk: true, sideways: false }, `at ${width}`);
     await page.close();
   }
 });
