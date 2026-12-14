@@ -23,7 +23,9 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 
 .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; color: #39292d; background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 50%, rgba(247, 247, 242, 0) 72%); }
 .end .brand { margin-top: 56px; display: flex; align-items: center; gap: 18px; }
-.end .mark { width: 92px; height: 92px; border-radius: 20px; }
+/* the studio's symbol (kit symbol-ink-512.png, shown by its ink box 448 x 400 at 32, 48), set in the old square box --b so the
+   words keep their place: the ink is 72 % of the box tall, centred */
+.end .mark { --b: 92px; width: calc(var(--b) * 0.8064); height: calc(var(--b) * 0.72); margin: calc(var(--b) * 0.14) calc(var(--b) * 0.0968); object-view-box: xywh(32px 48px 448px 400px); }
 .end .word { font-size: 44px; letter-spacing: -0.01em; font-weight: 500; color: #68615f; }
 .end .word b { font-weight: 800; color: #39292d; }
 .end .pitch { font-family: "DM Serif Display", Georgia, serif; font-size: 118px; line-height: 1.03; text-align: center; margin-top: 30px; letter-spacing: -0.015em; }
@@ -53,7 +55,7 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 /* the story cut, pass 4: the end card. Two lines, the call to action (the strongest thing on the card), the address */
 .end.p4 { background: linear-gradient(to bottom, #f7f7f2 0%, #f7f7f2 58%, rgba(247, 247, 242, 0) 78%); }
 .end.p4 .brand { margin-top: 44px; }
-.end.p4 .mark { width: 76px; height: 76px; border-radius: 17px; }
+.end.p4 .mark { --b: 76px; }
 .end.p4 .word { font-size: 38px; }
 .end.p4 .pitch { font-size: 86px; margin-top: 24px; }
 .end.p4 .calls { margin-top: 6px; font-size: 56px; color: #68615f; }
@@ -68,6 +70,6 @@ html, body { margin: 0; height: 100%; background: #1b1416; overflow: hidden; }
 /* 6 Dec: the address is the lockup at the top, "cavies.studio" (?url=4|5|6); nothing under the call to action */
 .end.p4.u4 .url, .end.p4.u5 .url, .end.p4.u6 .url { display: none; }
 .end.p4.u5 .brand, .end.p4.u6 .brand { margin-top: 40px; gap: 20px; }
-.end.p4.u5 .mark, .end.p4.u6 .mark { width: 100px; height: 100px; border-radius: 22px; }
+.end.p4.u5 .mark, .end.p4.u6 .mark { --b: 100px; translate: 2px 0; }   /* 2 px right: the patched master's symbol (swap_clip_mark.py) sits in a box 1.9 px right of this row's own */
 .end.p4.u5 .word, .end.p4.u6 .word { font-size: 54px; }
 .end.p4.u6 .word { color: #39292d; }
