@@ -372,6 +372,14 @@ await test("the header and the footer carry the kit's lockup inline, and no page
   }
 });
 
+// The old face's file is gone (14 Dec 2026): a missing file answers with the site's 404 page, not a PNG.
+await test("the old face's file is gone from the site", async () => {
+  const gone = await request("/brand/cavies-mark.png");
+  assert.notEqual(gone.status, 200, "/brand/cavies-mark.png no longer answers 200");
+  assert.ok(!(gone.headers.get("content-type") ?? "").startsWith("image/png"), "and is not a PNG");
+  await gone.arrayBuffer();
+});
+
 // The header on a phone (14 Dec 2026): the 34 px lockup did not fit the row below about 455 px and the page
 // scrolled sideways. Below 480 px the lockup is 27 px tall (or the symbol alone at the narrowest), and the
 // row fits: no sideways scroll, the menu button inside the screen.
