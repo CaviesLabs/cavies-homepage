@@ -12,20 +12,22 @@
   background: var(--ground);
   border-bottom: 1px solid var(--rule);
 }
+/* the studio's lockup (components/brand-mark.tsx), 34 px tall in the words' colour. Its file starts 1.15
+   units left of its ink, so the link moves 1 px left and the ink lines up with the page's gutter. 13 px of
+   clear space round it (studio-os growth/brand/mark-2026-12/KIT-RULES.md, section 5): the item after it is
+   pushed to the right (margin-left: auto); at 400 px and less the 8 px gap and 5 px of margin make 13. */
 .mark {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 25px;
-  font-weight: 750;
-  letter-spacing: -0.06em;
-  line-height: 1;
+  flex: none;
+  margin-left: -1px;
+  color: var(--text);
 }
-.markStudio {
-  font-size: 11px;
-  letter-spacing: -0.02em;
-  font-weight: 500;
-  margin-left: 5px;
+.mark svg {
+  display: block;
+}
+/* the symbol alone, in the lockup's place on the narrowest phones (the phone header, below) */
+.mark .symbol {
+  display: none;
 }
 .nav {
   display: flex;
@@ -67,8 +69,8 @@
 }
 /* the light and dark switch, where it shows, sits just before "Let's talk" and takes its margin
    (components/theme-switch.module.css; it shows with JavaScript, on a page that opted in to dark, and
-   from 375 px up) */
-@media (min-width: 375px) {
+   from 480 px up) */
+@media (min-width: 480px) {
   :root[data-js]:has(meta[name="color-scheme"][content="light dark"]) .header > button + .talk {
     margin-left: 0;
   }
@@ -152,8 +154,9 @@
   letter-spacing: -0.02em;
 }
 
-/* below this the departments and Work fold into the menu */
-@media (max-width: 860px) {
+/* below this the departments and Work fold into the menu. 940, not 860, since the studio's lockup (14 Dec
+   2026): it is 180 px wide, and from 861 to about 930 px the row ran past the screen's edge. */
+@media (max-width: 940px) {
   .nav {
     display: none;
   }
@@ -168,12 +171,6 @@
   .header {
     gap: 12px;
   }
-  .mark {
-    font-size: 22px;
-  }
-  .markStudio {
-    display: none;
-  }
 }
 /* the narrowest phones (320 to about 400 px): the mark, "Let's talk" and the menu on one line, inside the
    header. The button keeps its size to press; only its padding and the gaps close up. */
@@ -181,12 +178,35 @@
   .header {
     gap: 8px;
   }
+  /* 8 px of gap, 2 px here and the lockup's own 0.9 px: 10 px clear at 27 px tall */
   .mark {
-    flex: none;
-    gap: 7px;
+    margin-right: 2px;
   }
   .talk {
     gap: 10px;
     padding-inline: 14px;
+  }
+}
+
+/* The header's mark on a phone (Meow's pick "44a", 14 Dec 2026). Below 480 px the lockup at 27 px tall
+   (143 x 27, the kit's smallest; its clear space scales to 10 px) and the switch in the folded menu
+   (theme-switch.module.css). Below 340 px, where that row no longer fits (10.4 px clear at 340), the symbol
+   alone at 27 px; it has no empty edge, so its link has no negative margin. From 480 px the 34 px lockup
+   and the switch in the row. */
+@media (max-width: 479px) {
+  .mark .lockup {
+    width: 143px;
+    height: 27px;
+  }
+}
+@media (max-width: 339px) {
+  .mark {
+    margin-left: 0;
+  }
+  .mark .lockup {
+    display: none;
+  }
+  .mark .symbol {
+    display: block;
   }
 }

@@ -345,6 +345,93 @@ await test("every page in the sitemap, and the 404 page, opts in to dark on both
   }
 });
 
+// The studio's mark N1 (14 Dec 2026): the kit's lockup, inline in the words' colour, in the header (34 px) and
+// in the footer (27 px), each in a link named "Cavies Studio home"; the old face PNG on no page.
+const svgTags = (html) => [...html.matchAll(/<svg\b[^>]*>/g)].map((m) => m[0]);
+const lockupIn = (part, height) =>
+  svgTags(part).some(
+    (tag) =>
+      attribute(tag, "viewBox") === "-10 0 180 34" &&
+      attribute(tag, "height") === String(height) &&
+      attribute(tag, "fill") === "currentColor" &&
+      attribute(tag, "aria-hidden") === "true",
+  );
+
+await test("the header and the footer carry the kit's lockup inline, and no page shows the old face", () => {
+  for (const path of menuPages) {
+    const html = htmlByPath.get(path);
+    assert.ok(html, `${path} was crawled`);
+    const header = html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
+    const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
+    const homeLink = (part) => part.match(/<a[^>]*aria-label="Cavies Studio home"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    assert.ok(lockupIn(homeLink(header), 34), `${path}: the header's home link holds the lockup at 34 px`);
+    assert.ok(lockupIn(homeLink(footer), 27), `${path}: the footer's home link holds the lockup at 27 px`);
+  }
+  for (const [path, html] of htmlByPath) {
+    assert.ok(!html.includes("cavies-mark.png"), `${path} does not show the old face`);
+  }
+});
+
+// The header on a phone (14 Dec 2026): the 34 px lockup did not fit the row below about 455 px and the page
+// scrolled sideways. Below 480 px the lockup is 27 px tall (or the symbol alone at the narrowest), and the
+// row fits: no sideways scroll, the menu button inside the screen.
+await test("the header's mark: the lockup at 34 px from 480 px, at 27 px at 390 px, and the phone row fits with no sideways scroll", async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const markJs = `(() => { const svg = [...document.querySelectorAll('header a[aria-label="Cavies Studio home"] svg')].find((s) => s.getClientRects().length); const r = svg.getBoundingClientRect(); return [svg.getAttribute("viewBox"), Math.round(r.height)]; })()`;
+  for (const [width, mark] of [[1440, ["-10 0 180 34", 34]], [480, ["-10 0 180 34", 34]], [390, ["-10 0 180 34", 27]]]) {
+    const page = await browser.newPage({ width, height: 740, reducedMotion: true });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    assert.deepEqual(await page.evaluate(markJs), mark, `the header's mark at ${width}`);
+    await page.close();
+  }
+  for (const width of [320, 360, 390, 414]) {
+    const page = await browser.newPage({ width, height: 740, reducedMotion: true });
+    await page.goto(new URL("/", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    const fit = await page.evaluate(`(() => ({ sideways: document.documentElement.scrollWidth > innerWidth, menuInside: document.querySelector('header summary[aria-label="Menu"]').getBoundingClientRect().right <= innerWidth }))()`);
+    assert.deepEqual(fit, { sideways: false, menuInside: true }, `/ at ${width}`);
+    await page.close();
+  }
+});
+
+// The tab and app icons (the kit's favicon set) and the web manifest, linked from every page's head.
+const iconLinks = [
+  ["icon", "/favicon.ico", "image/"],
+  ["icon", "/icon-192.png", "image/png"],
+  ["icon", "/icon-512.png", "image/png"],
+  ["apple-touch-icon", "/apple-touch-icon.png", "image/png"],
+  ["manifest", "/manifest.webmanifest", "application/manifest+json"],
+];
+
+await test("every page's head links the tab icons and the manifest, each answers 200 with its type, and the manifest names both app icons", async () => {
+  const notFound = await (await request("/a-page-that-is-not-here")).text();
+  for (const [path, html] of [...htmlByPath, ["(the 404 page)", notFound]]) {
+    const links = [...(html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "").matchAll(/<link\b[^>]*>/g)].map((m) => m[0]);
+    for (const [rel, href] of iconLinks) {
+      assert.ok(
+        links.some((tag) => attribute(tag, "rel") === rel && attribute(tag, "href")?.split("?")[0] === href),
+        `${path} links ${href} as ${rel}`,
+      );
+    }
+  }
+  for (const [, href, type] of [...iconLinks, ["icon", "/icon.svg", "image/svg+xml"]]) {
+    const response = await request(href);
+    assert.equal(response.status, 200, href);
+    assert.ok(response.headers.get("content-type")?.startsWith(type), `${href} is ${type} (${response.headers.get("content-type")})`);
+  }
+  const manifest = await (await request("/manifest.webmanifest")).json();
+  assert.equal(manifest.name, "Cavies Studio");
+  assert.equal(manifest.short_name, "Cavies");
+  for (const size of ["192x192", "512x512"]) {
+    const icon = manifest.icons.find((i) => i.sizes === size);
+    assert.ok(icon, `the manifest names the ${size} icon`);
+    assert.equal(icon.purpose, "any maskable", `${size} is any maskable`);
+    assert.equal((await request(icon.src)).status, 200, icon.src);
+  }
+});
+
 // The browser in these checks asks for light (tests/browser.mjs). This one asks for dark, as a visitor whose
 // system is dark: the pages that opted in are dark on both builds. The Oddly Orderly game page did not opt
 // in and keeps its light ground (Meow, 13 Dec 2026, "41a").
@@ -491,10 +578,11 @@ await test("the light and dark switch: a press flips the page, the choice holds 
   await plain.close();
 });
 
-await test("the light and dark switch on a phone: in the header from 375 px up, in the folded menu below, 44 px to press", async (t) => {
+// The switch sits in the header from 480 px and in the folded menu below it (Meow's pick "44a", 14 Dec 2026).
+await test("the light and dark switch on a phone: in the header from 480 px up, in the folded menu below, 44 px to press", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
-  for (const width of [320, 360, 374, 375, 390, 414, 700, 861, 1440]) {
+  for (const width of [320, 360, 374, 375, 390, 414, 479, 480, 700, 861, 941, 1440]) {
     const page = await browser.newPage({ width, height: 740, reducedMotion: true });
     await page.goto(new URL("/", base).href);
     await page.waitFor(`document.readyState === "complete"`);
@@ -515,7 +603,7 @@ await test("the light and dark switch on a phone: in the header from 375 px up, 
         sideways: document.documentElement.scrollWidth > innerWidth + 1,
       };
     })()`);
-    assert.deepEqual(m, { shown: width >= 375 ? "header" : "menu", size: [44, 44], beforeTalk: true, sideways: false }, `at ${width}`);
+    assert.deepEqual(m, { shown: width >= 480 ? "header" : "menu", size: [44, 44], beforeTalk: true, sideways: false }, `at ${width}`);
     await page.close();
   }
 });
@@ -1690,7 +1778,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
 await test("the header's Let's talk is one line, inside the header, from 320 px up", async (t) => {
   const browser = await launchBrowser();
   t.after(() => browser.close());
-  for (const width of [320, 340, 360, 390, 414, 700, 861]) {
+  for (const width of [320, 340, 360, 390, 414, 700, 861, 941]) {
     const page = await browser.newPage({ width, height: 640 });
     for (const path of ["/", "/business-systems", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
       await page.goto(new URL(path, base).href);

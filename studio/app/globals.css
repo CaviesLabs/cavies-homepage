@@ -283,23 +283,15 @@ svg {
 .skip-link:focus {
   top: 10px;
 }
+/* the footer's lockup (components/brand-mark.tsx), 27 px tall in the words' colour, its ink 1 px in from
+   the start of its file, as in the header */
 .wordmark {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  line-height: 1;
-  letter-spacing: -0.06em;
-  font-size: 28px;
-  font-weight: 750;
+  margin-left: -1px;
+  color: var(--text);
 }
-.wordmark img {
-  object-fit: contain;
-}
-.wordmark-studio {
-  font-size: 12px;
-  letter-spacing: -0.025em;
-  font-weight: 500;
-  margin-left: 5px;
+.wordmark svg {
+  display: block;
 }
 .section-heading {
   display: flex;
@@ -568,13 +560,6 @@ details[open] .faq-plus:after {
   font-size: 10px;
   color: var(--text-soft);
 }
-.footer-bottom .wordmark {
-  font-size: 23px;
-  color: var(--text);
-}
-.footer-bottom .wordmark-studio {
-  font-size: 10px;
-}
 .footer-bottom > div {
   display: flex;
   gap: 24px;
@@ -752,16 +737,6 @@ details[open] .faq-plus:after {
   .section-shell {
     padding-inline: 24px;
   }
-  .wordmark {
-    font-size: 25px;
-  }
-  .wordmark img {
-    width: 32px;
-    height: auto;
-  }
-  .wordmark-studio {
-    font-size: 11px;
-  }
   .eyebrow {
     font-size: 10px;
     gap: 9px;
@@ -848,9 +823,6 @@ details[open] .faq-plus:after {
     flex-wrap: wrap;
     gap: 22px;
     font-size: 9px;
-  }
-  .footer-bottom > .wordmark {
-    font-size: 22px;
   }
   .footer-bottom > span {
     display: none;

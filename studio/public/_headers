@@ -33,6 +33,17 @@
   Cache-Control: public, max-age=86400, must-revalidate
 /brand/*
   Cache-Control: public, max-age=86400, must-revalidate
+# The tab and app icons and the manifest keep their names when replaced, as /brand/* does.
+/favicon.ico
+  Cache-Control: public, max-age=86400, must-revalidate
+/icon.svg
+  Cache-Control: public, max-age=86400, must-revalidate
+/icon-*.png
+  Cache-Control: public, max-age=86400, must-revalidate
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, must-revalidate
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400, must-revalidate
 /games/oddly-orderly/*.webp
   Cache-Control: public, max-age=86400, must-revalidate
 /games/oddly-orderly/*.mp4

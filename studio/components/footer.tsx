@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { CaviesLockup } from "./brand-mark";
 import { ArrowUpRight } from "lucide-react";
 import {
   businessWebsitesHref,
@@ -54,11 +54,8 @@ export function Footer({ current }: { current?: string } = {}) {
           ))}
       </nav>
       <div className="footer-bottom">
-        <Link href="/" className="wordmark">
-          <Image src="/brand/cavies-mark.png" width={31} height={27} alt="" />
-          <span>
-            cavies<span className="wordmark-studio">studio</span>
-          </span>
+        <Link href="/" className="wordmark" aria-label="Cavies Studio home">
+          <CaviesLockup height={27} />
         </Link>
         <div>
           <nav className="footer-nav" aria-label="Footer">

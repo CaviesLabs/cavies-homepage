@@ -56,13 +56,14 @@
 .header {
   margin-left: clamp(8px, 2vw, 32px);
 }
-@media (max-width: 860px) {
+@media (max-width: 940px) {
   .header {
     margin-left: auto;
   }
 }
-/* the narrowest phones: the header has no room, so it sits in the folded menu instead */
-@media (max-width: 374px) {
+/* a phone, below 480 px: the header has no room for the switch beside the lockup, so it sits in the folded
+   menu instead (Meow's pick "44a", 14 Dec 2026) */
+@media (max-width: 479px) {
   .header {
     display: none !important;
   }
@@ -71,7 +72,7 @@
   justify-self: start;
   margin-top: 14px;
 }
-@media (min-width: 375px) {
+@media (min-width: 480px) {
   .menu {
     display: none !important;
   }

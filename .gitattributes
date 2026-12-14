@@ -1,2 +1,5 @@
 # The playable-ad demo files are built elsewhere and served as they are: never convert their line endings.
 studio/public/playable-ads/demos/** -text
+# The studio mark kit's SVG files are served byte for byte as the kit made them: never convert their line endings.
+studio/public/brand/*.svg -text
+studio/public/icon.svg -text
