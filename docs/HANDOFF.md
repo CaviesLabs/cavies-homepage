@@ -15,6 +15,16 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## The test Worker is deleted, and is no longer kept between changes: 16 December 2026
+
+- **What shipped:** no page changed and nothing was deployed. The Worker `cavies-studio-test` (`https://cavies-studio-test.dev-226.workers.dev`) is deleted from Cloudflare; it had served the film swap's test build since 14 December. Production is untouched: still version `3292e5b6-28b5-4eac-b74c-bdef8a3a9509`, form on. A rule in `studio/docs/cloudflare-workers.md` and one sentence in `CLAUDE.md`: the test Worker exists only while a change is being tried, and the thread that deployed it deletes it when the change is live or dropped. `npm run deploy:cf` makes it again at the same address.
+- **How to verify:** the test address answers 404; `https://cavies.studio/` and `/contact` answer 200 (read on 16 Dec, after the deletion). The account's Worker list has `cavies-studio` and no `cavies-studio-test`.
+- **Not verified:** that the next `npm run deploy:cf` makes the Worker again without a hand step. It did on 8 December, after the deletion of 16 November.
+- **Open:** nothing holds. Older briefs and pick pages in the studio's documents link the test address; those links are dead until a test deploy.
+- **Decisions:** the owner, 16 Dec 2026: "can you clean up the test site? e.g. cavies-studio-test.dev-226.workers.dev since we already have prod up and running." The revamp seat's: only this Worker was deleted, the other Workers on the account belong to other products; the rule was written so the Worker is not left up a third time. Before the deletion it checked that no pull request was open on the site and no thread was working on it.
+
+---
+
 ## The "One press" film with the new mark on /in-action; the old mark file is gone (mark row R7): 14 December 2026
 
 - **What shipped:** PR #94 (`e4cdf09`, squashed with `land.py`), live as production version `3292e5b6-28b5-4eac-b74c-bdef8a3a9509` (rollback target `cc4b25e3`, the mark's release), with the enquiry form kept on. `studio/public/in-action/one-press.mp4` and `one-press-poster.webp` are the mark seat's accepted files, byte for byte: the film rendered again with the new symbol on the phone picture, the button cap and the laptop lid, and on the end card. Same picture size, length (66.43 s) and sound. `studio/public/brand/cavies-mark.png`, the old face, is deleted: nothing in code read it. The comment on `endFilm` and one sentence in `studio/docs/in-action.md` name the new source. No word a visitor reads changed. The mark seat's PR #93 (`e66bc69`, `showcase/film/` only) landed before it and changed no page.
@@ -636,29 +646,6 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Disk**: `showcase/film/out/final-story/` 2.5 GB (the 1,633 finished frames, no captions on them), `out/story/` 153 MB (the silent film, the film with sound, the mix), `out/final/` and the rest of `out/` 3.8 GB (the old cut, kept for the clips). The workers removed their scratch. In the output folder the animatic's pass 2 film was deleted (34 MB; cc91ab5 renders it again) and its sheets and the trial sheets moved to `old-rounds/`. C: has 915 GB free.
 
 **Models and not verified**: Fable 5.2 (the seat: the film's sheet, the pairs, the fixes sheets, the strips of ten shots), Opus 5.5 (three workers, all of the build and the renders). The workers compared each frame with the one before it and stepped through all 34 cut frames. Nothing was simulated; the renders ran in real time on the card. No agent has watched the film at speed or heard it.
-
----
-
-## "One press": the fur pipeline for the story cut, and a trial sheet: 4 December 2026
-
-**What shipped**
-- Nothing on the site. The fur pipeline takes the story cut (6674e9c to 40ae212): `render_shot.py --cut story` writes finished frames with no captions and no clock to `out/final-story/<shot>/` (scratch in `out/story-work/`); `assemble.py --cut story` checks frames 0 to 1632, has the browser draw the overlay again and lays it on, so a change of wording costs an assembly and no Blender. The old cut is the default of every tool and `out/final/` was not touched.
-- Blender side: each helper has a standing height in the state (`ground`, 2.6 on the office desk), used by the contact catcher and the join; `family_film.py` reads the owner's `ears`; `join.py --matte-fill` (story cut only) takes a faint dark fur line off props below the sharp band; the bounce lamp of shot 16 moved past the desk's front edge.
-- Staging: shot 13, the ginger helper wholly in frame; shot 6, all three faces clear at the end; shot 7, the teal helper eats the envelope in view.
-- The trial: 19 frames in fur at final quality, one or two a shot, in `Cavies Studio/output/showcase-2026-12/one-press-story-fur-trial.jpg` and `-trial-crops.jpg`. Shown to Meow.
-
-**Open**
-- The shots in three groups, about 6.5 hours of card time (extrapolated from single frames): group 1, shots 1, 2, 5, 7 and 17; group 2, the five list shots, 14 and 15; group 3, shots 3, 4, 6, 13 and 16. Then `assemble.py --cut story` (its mp4 encode has not run yet) and the sound.
-- The seat's fixes from the trial, to go in before their shots render: shot 13, the pressing paw crosses two helpers and the ginger one sits under the card; shot 16, the ginger helper is hidden behind the teal one and the lavender one reads dark violet; the list shots, a helper's face cut at the eye by the left edge.
-- Small faults left: shot 3 at 300, a thin gold line of the glasses' arm at the ear; shot 7 at 585, the envelope's words upside down as it is lifted; the paw check flags shots 5 and 13 against the stand-in's mask (nothing shows).
-- PR #53 stays a draft until Meow accepts a film.
-
-**How to verify**
-- In `showcase/film/`: `python assemble.py --cut story --check` (the frames there so far), `python assemble.py --check` (the old cut: 0 faults), `node check-reach.mjs --cut story` (worst reach 1.345 of 1.35).
-
-**Disk**: `out/final-story/` holds 30 MB (19 frames); it will reach about 3.6 GB. `out/final/` and `out/story/` kept. The worker removed 337 MB of scratch. C: has 917 GB free.
-
-**Models and not verified**: Fable 5.2 (the seat: both trial sheets), Opus 5.5 (one worker, all of the build). Proofs by the worker: the overlay laid at assembly differs from the old path by at most 1 of 255; two old-cut frames rendered again are within 6 of 255 of `out/final/`. Not verified: whole-shot runs and the story cut's encode. Nothing was simulated. No agent has watched the film at speed or heard it.
 
 ---
 
