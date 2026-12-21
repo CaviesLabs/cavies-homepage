@@ -38,7 +38,8 @@ film = ["showcase/**"]
 # two data files, so "workflow film lengths" does not skip content. The build and the deploy step
 # (deploy-cf.mjs test, which crawls the test Worker) read them again before anything ships. No other test
 # imports them (enquiry and scope tests read lib/enquiry.ts, lib/project-scope.ts and worker/; workerd's own
-# fixtures are in tests/workerd/). Plan G9: a content change runs `types` and `workflow film lengths`.
+# fixtures are in tests/workerd/). Plan G9: a content change runs `types` and `workflow film lengths`, and since
+# 21 Dec 2026 `build` too (it reads them, so it cannot skip them: `gate.py skips`).
 content = [
   "studio/lib/additional-projects.ts", "studio/lib/game-projects.ts", "studio/lib/project-galleries.ts",
   "studio/public/work/**", "studio/public/brand/**",
@@ -62,7 +63,9 @@ units = 2
 [[check]]
 name = "build"
 run = "cd studio && npm run build"
-skip = ["docs", "film", "content"]
+# The build reads the content paths (the case studies' data and their pictures), so it does not skip them
+# (`gate.py skips` failed at `build` with them deleted, 13 to 21 Dec 2026).
+skip = ["docs", "film"]
 units = 4
 
 [[check]]
@@ -90,8 +93,9 @@ name = "deploy gate tests"
 run = "cd studio && npm run test:deploy-gate"
 # The production deploy script asks `gate.py deploy-ok` first. The test runs scripts/deploy-cf.mjs and
 # scripts/deploy-ok.mjs (both never_skip) in a temp folder against a fake gate, a fake build and a fake
-# wrangler: nothing deploys, no real network. No page, component, Worker or library file can change its result.
-skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/lib", "studio/worker", "studio/public"]
+# wrangler: nothing deploys, no real network. It reads the real lib/theme.ts (the dark-theme switch the deploy
+# script reads), so it does not skip studio/lib (`gate.py skips` failed there, 13 to 21 Dec 2026).
+skip = ["docs", "film", "content", "studio/app", "studio/components", "studio/worker", "studio/public"]
 beside = true
 
 [[check]]
@@ -100,8 +104,9 @@ run = "cd studio && npm run test:in-action"
 # The calculator scene's numbers: lib/in-action/radiation.ts held to what Emberline's Python engine returned
 # (tests/fixtures/radiation-parallel.json). And the services layout scene's plan, drawn again from
 # components/in-action/scenes/layout/textures.ts (and what it imports, three included) with the page's font
-# widths (tests/fixtures/manrope-widths.json): no word on a line or a word. It writes nothing.
-skip = ["docs", "film", "content", "studio/app", "studio/worker", "studio/public"]
+# widths (tests/fixtures/manrope-widths.json): no word on a line or a word. It writes nothing. It reads the size of
+# the playable demo's file in public/, so it does not skip studio/public (`gate.py skips` failed there, 13 to 21 Dec).
+skip = ["docs", "film", "content", "studio/app", "studio/worker"]
 beside = true
 
 [[check]]
