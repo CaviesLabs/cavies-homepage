@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Three skip lists shortened (build, deploy gate tests, in-action port test): 21 December 2026
+
+- **What shipped:** `gate.toml` and one FEEDBACK row only (`c740aa4`, the studio gate thread); no page changed, nothing deployed. `build` no longer skips the content paths, `deploy gate tests` no longer skips `studio/lib` (it reads `lib/theme.ts`), and `in-action port test` no longer skips `studio/public` (it reads the playable demo's file). A content-only push now runs `build` too.
+- **How to verify:** `python ~/.cavies/gate.py skips` exits 0 (it failed at those three checks on 13 and 20 Dec; all nine passed at `c740aa4`). `gate.py run`: 8 ran, all passed.
+- **Not verified:** the `build` exit 127 of the audit of 20 Dec: not reproduced alone (FEEDBACK row).
+- **Open:** none. **Decisions:** the gate thread's, by the brief: whole folders out of two fast tests' skip lists rather than one file each. Model: Opus 5.5, high.
+
+---
+
 ## The test Worker is deleted, and is no longer kept between changes: 16 December 2026
 
 - **What shipped:** no page changed and nothing was deployed. The Worker `cavies-studio-test` (`https://cavies-studio-test.dev-226.workers.dev`) is deleted from Cloudflare; it had served the film swap's test build since 14 December. Production is untouched: still version `3292e5b6-28b5-4eac-b74c-bdef8a3a9509`, form on. A rule in `studio/docs/cloudflare-workers.md` and one sentence in `CLAUDE.md`: the test Worker exists only while a change is being tried, and the thread that deployed it deletes it when the change is live or dropped. `npm run deploy:cf` makes it again at the same address.
