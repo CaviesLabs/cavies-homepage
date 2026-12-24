@@ -1,8 +1,8 @@
 // A department page: the room its lobby card opens into. Top to bottom: the first screen in the card's
 // tone (its number, its name as the page's one h1, its line, "Let's talk"), with the centrepiece in it;
 // what the department does; its work; the way to start; the other two departments in the lobby's row
-// style; the footer. Rendered on the server; only the centrepieces (the live window, the demo) have
-// scripts. Words: lib/departments.ts and lib/lobby.ts. Addresses: lib/menu.ts.
+// style; the footer. Rendered on the server; only the centrepiece (the live window) has scripts. /games
+// uses the room's styles and some parts with its own first screen (app/games/page.tsx). Words: lib/departments.ts and lib/lobby.ts. Addresses: lib/menu.ts.
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
@@ -57,10 +57,9 @@ export function DepartmentPage({
 }) {
   const d = departments.find((x) => x.id === id)!;
   const path = departmentPaths[id];
-  const others = departments.filter((x) => x.id !== id);
   return (
     <div className={styles.page}>
-      <StructuredData data={structuredData(id, d.name)} />
+      <StructuredData data={departmentStructuredData(id, d.name)} />
       <Navigation current={path} />
       <main id="main">
         <section className={styles.room} data-tone={id} aria-labelledby="department-title">
@@ -97,32 +96,40 @@ export function DepartmentPage({
 
         {children}
 
-        <nav className={styles.others} aria-label={othersTitle}>
-          <h2 className={styles.othersTitle}>{othersTitle}</h2>
-          <ul className={styles.otherRows}>
-            {others.map((o) => (
-              <li key={o.id}>
-                <Link prefetch={false} href={departmentPaths[o.id]} className={styles.other}>
-                  <span className={styles.flood} aria-hidden="true" />
-                  <span className={styles.otherNum}>{o.number}</span>
-                  <span className={styles.otherName}>{o.name}</span>
-                  <span className={styles.otherArrow} aria-hidden="true">
-                    <ArrowUpRight strokeWidth={1.4} />
-                  </span>
-                  <span className={styles.otherLine}>{o.line}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <OtherDepartments id={id} />
       </main>
       <Footer current={path} />
     </div>
   );
 }
 
+/** The other two departments, in the lobby's row style: the foot of a department's page. */
+export function OtherDepartments({ id }: { id: DepartmentId }) {
+  const others = departments.filter((x) => x.id !== id);
+  return (
+    <nav className={styles.others} aria-label={othersTitle}>
+      <h2 className={styles.othersTitle}>{othersTitle}</h2>
+      <ul className={styles.otherRows}>
+        {others.map((o) => (
+          <li key={o.id}>
+            <Link prefetch={false} href={departmentPaths[o.id]} className={styles.other}>
+              <span className={styles.flood} aria-hidden="true" />
+              <span className={styles.otherNum}>{o.number}</span>
+              <span className={styles.otherName}>{o.name}</span>
+              <span className={styles.otherArrow} aria-hidden="true">
+                <ArrowUpRight strokeWidth={1.4} />
+              </span>
+              <span className={styles.otherLine}>{o.line}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /** A breadcrumb and the page, as the other pages of the site have (docs/seo.md). */
-function structuredData(id: DepartmentId, name: string) {
+export function departmentStructuredData(id: DepartmentId, name: string) {
   const url = absoluteUrl(departmentPaths[id]);
   const { title, description } = departmentSeo[id];
   return {

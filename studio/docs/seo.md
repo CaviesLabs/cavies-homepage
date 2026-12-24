@@ -37,7 +37,7 @@ When adding a project, update `lib/project-seo.ts` alongside its content. The si
 - Each has its own title, description and sharing image through `pageMetadata` (the end card, or the capsule for the press kit). The end card shows the two otters (the game's magpie was retired in November 2026).
 - The game page describes a `VideoGame` (genre, platforms, screenshots, the trailer as a `VideoObject`) published by the organization. It states no offers, prices, ratings or release date. The subpages carry a breadcrumb and a `WebPage` about the game.
 - `steamUrl` in `lib/oddly-orderly.ts` is null until the Steam page is public. Setting it shows the Steam buttons and adds the store page to the game's `sameAs`; the release text ("Coming soon") is separate copy.
-- `/games` is the Games department's page (since 11 Dec 2026; before, a temporary redirect to the homepage's games section). The navigation's Games item, "All games" on the game's pages and "Back to games" on the game case studies lead there. `/#games` stays the lobby's card.
+- `/games` is the Games department's page (since 11 Dec 2026; before, a temporary redirect to the homepage's games section). Since 25 Dec 2026 it is the list of games (`lib/games-page.ts`), and its structured data is a breadcrumb, a `WebPage` and an `ItemList` of the games (name, position, and a url only for a game with a link; no ratings, prices or dates). The navigation's Games item, "All games" on the game's pages and "Back to games" on the game case studies lead there. `/#games` stays the lobby's card.
 - The pages use their own contact address, `gameContactEmail` (`lib/contact.ts`), for support, privacy and press.
 
 ## The films (`/workflow`)
