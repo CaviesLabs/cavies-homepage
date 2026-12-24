@@ -1207,6 +1207,10 @@ await test("the practices page: one h1, its title, five films with their lengths
   assert.ok(textOf(shown).includes("such as Microsoft 365"), "in the words Meow agreed");
   assert.ok(!/Beigman/.test(html), "no client named");
   assert.match(htmlByPath.get("/business-systems"), /href="\/practices"[^>]*>For practices/, "Business systems links it");
+  assert.match(htmlByPath.get("/business-systems"), /aria-labelledby="practices-title"><div class="[^"]*band[^"]*">/, "the band has its styles");
+  // what the privacy page says: providers handle what is sent, and the law may ask us to keep it
+  assert.ok(!/never shared/i.test(html), "no promise the privacy page does not make");
+  assert.ok(textOf(shown).includes("We delete it when you ask, unless the law says we must keep it."), "deletion, in the privacy page's words");
 });
 
 await test("contact route renders honest email and Telegram fallbacks without JavaScript", () => {
@@ -1823,7 +1827,7 @@ await test("the header's Let's talk is one line, inside the header, from 320 px 
   t.after(() => browser.close());
   for (const width of [320, 340, 360, 390, 414, 700, 861, 941]) {
     const page = await browser.newPage({ width, height: 640 });
-    for (const path of ["/", "/business-systems", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
+    for (const path of ["/", "/business-systems", "/practices", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
       await page.goto(new URL(path, base).href);
       const m = await page.evaluate(`(() => {
         const header = document.querySelector("header").getBoundingClientRect();

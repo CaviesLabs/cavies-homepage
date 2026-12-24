@@ -28,7 +28,7 @@ export const hero = {
     src: "/practices/film-fire-row.webp",
     width: 1400,
     height: 788,
-    alt: "A job register with one row for each job, on sample data. The caption reads: A job is entered once.",
+    alt: "Watch the fire engineering film: a job register with one row for each job, on sample data. The caption reads: A job is entered once.",
     caption: "Screen recording of real tools, on sample data.",
   },
 };
@@ -38,7 +38,7 @@ export const built = {
   lead: "In the tools you already use, such as Microsoft 365, or in a system made for you.",
   rows: [
     { name: "One register.", line: "A job is entered once, as one row. Every fact your documents repeat lives there." },
-    { name: "Fee proposals and reports.", line: "Your Word templates, in your house style, filled from that row." },
+    { name: "Fee proposals and reports.", line: "Your own templates, in your house style, filled from that row." },
     { name: "Calculations and schedules.", line: "Checks built in: a missing input stops the result. A marked-up drawing becomes a schedule." },
     { name: "Email.", line: "A message is filed to its job. Replies and reports land as drafts, with the files attached." },
   ],
@@ -83,7 +83,7 @@ export const who = {
 export const questions = {
   title: "Good questions",
   items: [
-    { question: "What happens to the files we send?", answer: "What you send is used only for your job, never shared or published, and deleted on request." },
+    { question: "What happens to the files we send?", answer: "What you send is used only for your job and never published. We delete it when you ask, unless the law says we must keep it. Our privacy page says who handles it." },
     { question: "Do we have to change how we work?", answer: "No. We use your methods and your house style, and build around how your practice runs today." },
     { question: "Who signs the engineering?", answer: "You do. Your engineer reviews and signs everything." },
     { question: "Who owns what you build?", answer: "You do. You own the code and designs we make for you." },
