@@ -1,9 +1,15 @@
 # The pre-push gate. There is no hosted CI: checks run on the machine that makes the change, and this
 # hook stops a push that fails them. gate.toml says which checks run (studio-os ops/machine/GATE.md).
 # Install once per clone with `lefthook install` (the lefthook binary on PATH).
+#
+# lefthook skips a pre-push job whose file list is empty, and it lists the files of the checked-out branch, not of
+# what is pushed: a tag or a push that only deletes files had no gate. `files` gives it one name that is always there,
+# and `true` takes that name (or any others) as arguments, so none of them runs as a command. Keep both.
+assert_lefthook_installed: true # no lefthook to be found: the push stops
 pre-push:
   follow: true
   jobs:
     - name: gate
-      run: python "$HOME/.cavies/gate.py" pre-push {1}
+      files: git ls-files lefthook.yml
+      run: true {files} && python "$HOME/.cavies/gate.py" pre-push {1}
       use_stdin: true
