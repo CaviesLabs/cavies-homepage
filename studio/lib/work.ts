@@ -4,9 +4,9 @@
 // Rendered on the server; the page's script gets only what the reel and the list show.
 import { departmentNames, departmentPaths, type DepartmentId } from "./menu";
 import { workFilter } from "./departments";
-import { toReel, type ReelProject } from "./lobby";
+import { filmEntries, toReel, type ReelProject } from "./lobby";
 import { collaborations, projects } from "./projects";
-import { workflowFilmPath, workflowFilms } from "./workflow-demo";
+import { workflowFilms } from "./workflow-demo";
 
 /** One entry of the work list: what the reel shows, the departments it is in, and what it proves (the line
  * under its name in the plain list; the reel does not show it). */
@@ -18,29 +18,13 @@ export type WorkFilter = { id: string; label: string; order: number[] };
 
 const departmentIds: DepartmentId[] = ["consulting", "games", "apps"];
 
-/** A film as an entry: its poster, its title, its field, and the words its page uses for its data. */
-const films: ReelProject[] = workflowFilms.map((film) => ({
-  slug: `film/${film.slug}`,
-  href: workflowFilmPath(film),
-  name: film.title,
-  category: film.field,
-  description: film.summary,
-  role: null,
-  status: null,
-  note: "Sample data, with made-up names and values",
-  kind: "Film",
-  image: film.poster,
-  width: film.width,
-  height: film.height,
-}));
-
 // All: Beigman Engineering, Reai, Emberline, the games, Schlong, Amoeba, vPawHook, Tyche, then the five
 // films, then the other products as lib/projects.ts has them, then the past collaborations.
 const tyche = projects.findIndex((p) => p.slug === "tyche");
 if (tyche < 0) throw new Error("The work list places the films after Tyche, which is not a project");
 const all: ReelProject[] = [
   ...projects.slice(0, tyche + 1).map(toReel),
-  ...films,
+  ...filmEntries,
   ...projects.slice(tyche + 1).map(toReel),
   ...collaborations.map(toReel),
 ];

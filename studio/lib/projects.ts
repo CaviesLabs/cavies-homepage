@@ -5,7 +5,7 @@ export { gameProjects } from "./game-projects";
 
 export type Project = {
   kind?: "product" | "game" | "collaboration";
-  status?: "In development";
+  status?: "In development" | "Retired prototype" | "On Google Play in Australia and New Zealand";
   slug: string;
   name: string;
   /** What this piece shows the studio can do for the next buyer: one sentence that begins "We can", at
@@ -49,7 +49,7 @@ const existingProjects: Project[] = [
     imageHeight: 1487,
     color: "#e5ebee",
     tags: ["Data-rich interfaces", "Frontend"],
-    role: "Cavies Labs product development",
+    role: "Cavies Studio product development",
     context:
       "An explorer has to make an entire network understandable, from a first transaction lookup to a detailed investigation of an address or contract.",
     approach:
@@ -132,7 +132,7 @@ const existingProjects: Project[] = [
     imageHeight: 630,
     color: "#e9e4f5",
     tags: ["Product design", "Web3 integration"],
-    role: "Cavies Labs product development",
+    role: "Cavies Studio product development",
     context:
       "Recurring purchases introduce schedules, assets, and wallet interactions. Pocket gives these concepts a friendly home rather than exposing all the complexity at once.",
     approach:
@@ -157,7 +157,7 @@ const existingProjects: Project[] = [
     imageHeight: 712,
     color: "#dce5f1",
     tags: ["Dashboard", "Frontend integration"],
-    role: "Cavies Labs product development",
+    role: "Cavies Studio product development",
     context:
       "A vault interface needs to make strategy information, balances, and actions easy to find while preserving the detail needed to understand the product.",
     approach:

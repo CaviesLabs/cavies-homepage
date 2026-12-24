@@ -253,20 +253,35 @@ await test("no HTML file of the export holds an em-dash, apart from /in-action a
   assert.deepEqual(dirty, [], "pages with an em-dash");
 });
 
+const lobbyHrefs = [
+  "/work/beigman-engineering",
+  "/work/reai",
+  "/work/emberline",
+  "/work/oddly-orderly",
+  "/workflow/office",
+  "/work/all-brain-no-luck",
+  "/work/browser-games",
+  "/workflow/fire",
+];
+
 await test("the lobby's reel is the short cut of eight, in order, then All work", () => {
   const html = htmlByPath.get("/");
   const reel = html.match(/<section[^>]*id="work"[\s\S]*?<\/section>/)?.[0] ?? "";
-  const slugs = [...new Set([...reel.matchAll(/href="\/work\/([a-z0-9-]+)"/g)].map((m) => m[1]))];
-  assert.deepEqual(slugs, [
-    "beigman-engineering",
-    "reai",
-    "emberline",
-    "oddly-orderly",
-    "butterpaw",
-    "all-brain-no-luck",
-    "browser-games",
-    "amoeba",
-  ]);
+  // two films stand where Butterpaw (retired) and Amoeba (shut down) stood (Meow, 25 Dec 2026)
+  const hrefs = [...new Set([...reel.matchAll(/href="(\/work(?:flow)?\/[a-z0-9-]+)"/g)].map((m) => m[1]))];
+  assert.deepEqual(hrefs, lobbyHrefs);
+  assert.equal(reel.split("Sample data, with made-up names and values").length - 1, 2, "both films say their data is made up");
+  const list = structuredGraph(html).find((n) => n["@type"] === "WebPage").mainEntity;
+  assert.deepEqual(
+    list.itemListElement.map((i) => [i.position, i.url]),
+    lobbyHrefs.map((href, k) => [k + 1, canonicalOrigin + href]),
+    "the home page's JSON-LD names the same eight",
+  );
+  assert.deepEqual(
+    list.itemListElement.filter((i) => i.item).map((i) => [i.position, i.item["@type"]]),
+    [[5, "CreativeWork"], [8, "CreativeWork"]],
+    "the two films",
+  );
   assert.match(reel, /href="\/work"[^>]*>All work/, "All work leads to /work");
 });
 
@@ -718,21 +733,20 @@ await test("new cases keep live links and honest data labels", () => {
       "Illustrative conversation",
       "in a trial",
     ],
-    "/work/amoeba": [
-      "Pre-launch",
-      "not deployed yet",
+    "/work/amoeba": ["Amoeba has shut down."],
+    "/work/tyche": ["Tyche has shut down.", "Daily pot · Preview", "No draw ran"],
+    "/work/tender": ["Tender has shut down.", "Captured while live", "Compute forwards"],
+    "/work/browser-games": [
+      "Some are on YouTube Playables.",
+      'href="https://www.youtube.com/playables/Ugkxls8f1Rav4mRAg57dBeXshBbd6zPTxccu"',
+      "YouTube Playables format",
     ],
-    "/work/tyche": ["Pre-launch preview", "no draw has run"],
-    "/work/tender": [
-      "Captured while live",
-      "Compute forwards · In development",
-      "at an early stage",
+    "/work/all-brain-no-luck": [
+      "On Google Play in Australia and New Zealand",
+      'href="https://play.google.com/store/apps/details?id=xyz.cavies.allbrainnoluck"',
     ],
-    "/work/browser-games": ["53 games", "YouTube Playables format"],
-    "/work/vpawhook": [
-      "Sepolia testnet, October 2026",
-      "The game has not launched",
-    ],
+    "/work/butterpaw": ["Retired prototype"],
+    "/work/vpawhook": ["vPawHook has shut down.", "Sepolia testnet, October 2026"],
     "/work/skew": ["Educational"],
     "/work/emberline": [
       'href="https://emberline.cavies.studio"',
@@ -758,24 +772,36 @@ await test("new cases keep live links and honest data labels", () => {
   }
 });
 
-await test("unreleased game cases are linked and retain their development status", () => {
+await test("game cases say their true status and return to the games page", () => {
   const home = htmlByPath.get("/");
-  for (const slug of [
-    "oddly-orderly",
-    "butterpaw",
-    "all-brain-no-luck",
-    "browser-games",
+  for (const slug of ["oddly-orderly", "all-brain-no-luck", "browser-games"]) {
+    assert.ok(home.includes(`href="/work/${slug}"`), `${slug} linked from homepage`);
+  }
+  for (const [slug, status] of [
+    ["oddly-orderly", "In development"],
+    ["butterpaw", "Retired prototype"],
+    ["all-brain-no-luck", "On Google Play in Australia and New Zealand"],
+    ["browser-games", null],
   ]) {
-    assert.ok(
-      home.includes(`href="/work/${slug}"`),
-      `${slug} linked from homepage`,
-    );
     const page = htmlByPath.get(`/work/${slug}`);
-    assert.ok(
-      page?.includes("In development"),
-      `${slug} is explicitly unreleased`,
-    );
+    const shown = page.match(/<span class="case-status">([^<]*)<\/span>/)?.[1] ?? null;
+    assert.equal(shown, status, `${slug} status`);
     assert.match(page, /href="\/games"[^>]*>[\s\S]*?Back to games/, `${slug} returns to the games page`);
+  }
+});
+
+// What the site stopped saying on 25 Dec 2026: the retired products are not coming, All Brain No Luck is
+// released, the browser games have no count, and the studio's name is Cavies Studio.
+await test("no page holds the old claims about the games and the retired products", () => {
+  assert.ok(htmlByPath.size > 30, "the site was crawled");
+  for (const [path, html] of htmlByPath) {
+    assert.ok(!html.includes("Four games in development"), `${path}: four games`);
+    assert.ok(!html.includes("Cavies Labs"), `${path}: Cavies Labs`);
+    assert.ok(!/\b53 (lightweight |browser )?games/.test(html), `${path}: 53 games`);
+  }
+  for (const slug of ["amoeba", "tyche", "vpawhook", "tender"]) {
+    const page = htmlByPath.get(`/work/${slug}`);
+    assert.ok(!/pre-launch|not launched|at launch|at an early stage|in development/i.test(page), `/work/${slug}: still says it is coming`);
   }
 });
 
@@ -3535,7 +3561,7 @@ await test("/workflow lists the films, links to each page, plays nothing, and is
   assert.ok((await workflowSitemap()).includes(`<loc>${canonicalOrigin}/workflow</loc>`), "in the sitemap");
 });
 
-await test("the workflow film files are served, and the home page links to their row, not to a film", async () => {
+await test("the workflow film files are served, and the home page links to their row and to the two films in its reel", async () => {
   for (const { film, poster, social } of workflowFilms) {
     const head = await request(film, { method: "HEAD" });
     assert.equal(head.status, 200, film);
@@ -3549,7 +3575,11 @@ await test("the workflow film files are served, and the home page links to their
     }
   }
   const home = await (await request("/")).text();
-  assert.ok(!/href="[^"]*\/workflow/.test(home), "the lobby links no film page");
+  assert.deepEqual(
+    [...new Set([...home.matchAll(/href="(\/workflow[^"]*)"/g)].map((m) => m[1]))].sort(),
+    ["/workflow/fire", "/workflow/office"],
+    "the lobby links only the two films in its reel",
+  );
   assert.ok(home.includes('href="/business-systems#films"'), "the lobby links the films' row");
 });
 

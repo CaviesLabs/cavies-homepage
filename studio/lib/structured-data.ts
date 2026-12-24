@@ -7,6 +7,7 @@ import {
   siteUrl,
   xUrl,
 } from "./seo";
+import type { ReelProject } from "./lobby";
 import type { Project } from "./projects";
 
 const organizationId = `${siteUrl}/#organization`;
@@ -32,7 +33,7 @@ export const organization = {
 };
 
 /** The home page lists what its reel shows, in the reel's order (`lobbyReel`), not the whole /work list. */
-export function homeStructuredData(projects: Pick<Project, "name" | "slug">[]) {
+export function homeStructuredData(entries: Pick<ReelProject, "name" | "href" | "kind">[]) {
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -61,11 +62,13 @@ export function homeStructuredData(projects: Pick<Project, "name" | "slug">[]) {
         mainEntity: {
           "@type": "ItemList",
           name: "Cavies Studio portfolio",
-          itemListElement: projects.map((project, index) => ({
+          itemListElement: entries.map((entry, index) => ({
             "@type": "ListItem",
             position: index + 1,
-            name: project.name,
-            url: absoluteUrl(`/work/${project.slug}`),
+            name: entry.name,
+            url: absoluteUrl(entry.href),
+            // a film is not a case study: its item says it is a piece of work of its own
+            ...(entry.kind === "Film" ? { item: { "@type": "CreativeWork", "@id": absoluteUrl(entry.href), name: entry.name } } : {}),
           })),
         },
       },
