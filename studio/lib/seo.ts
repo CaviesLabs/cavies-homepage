@@ -7,7 +7,7 @@ export const xUrl = "https://x.com/CaviesStudio";
 export const homeTitle =
   "Cavies Studio | Business systems, games, websites and apps";
 export const homeDescription =
-  "Business systems, websites and apps, and playable ads for startups and businesses in Australia and worldwide. Each shaped around your scope and budget.";
+  "Business systems, websites and apps, and playable ads for businesses in Australia and worldwide. Each shaped around your scope and budget.";
 export const absoluteUrl = (path: string) => new URL(path, `${siteUrl}/`).href;
 
 type PageMetadataInput = {
@@ -38,7 +38,7 @@ export function pageMetadata({
     alternates: { canonical: absoluteUrl(path) },
     openGraph: {
       type: "website",
-      locale: "en_US",
+      locale: "en_AU",
       siteName,
       url: absoluteUrl(path),
       title: fullTitle,
