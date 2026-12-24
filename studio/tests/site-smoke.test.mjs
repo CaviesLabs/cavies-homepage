@@ -1691,6 +1691,21 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
     await live.close();
   });
 
+  // the demos live on /playable-ads (one was on /games until 25 Dec 2026)
+  await t.test("/playable-ads: a demo loads nothing until its press, then plays on the page", async () => {
+    const page = await browser.newPage({ width: 1440, height: 900 });
+    await page.goto(new URL("/playable-ads", base).href);
+    await page.waitFor(`document.readyState === "complete"`);
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(await page.evaluate(`document.querySelectorAll("main iframe[src]").length`), 0, "no frame before the press");
+    await page.evaluate(`(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector('button[aria-label="Tap to play Lantern Burst"]').scrollIntoView({ block: "center" }); return true; })()`);
+    await page.evaluate(settleJs);
+    const at = await page.evaluate(`(() => { const r = document.querySelector('button[aria-label="Tap to play Lantern Burst"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    await page.click(...at);
+    await page.waitFor(`!!document.querySelector("main iframe[src*='/playable-ads/demos/lantern-burst/']")`);
+    assert.ok(await page.waitFor(`performance.getEntriesByType("resource").some((e) => e.name.includes("/playable-ads/demos/lantern-burst/"))`), "the demo loads on the press");
+    await page.close();
+  });
   for (const { path } of departmentPages) {
     await t.test(`${path}: first load under 800 KB before lazy pictures, no live part fetched unseen`, async () => {
       for (const [width, height] of [[1440, 900], [390, 844]]) {

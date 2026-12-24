@@ -614,7 +614,33 @@ a.row:focus-visible {
   color: var(--text-soft);
 }
 
-/* a band: one service with its own page (playable ads on the games page) */
+/* a band: one service with its own page (the practices page, on Business systems) */
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px 48px;
+  padding: clamp(24px, 3vw, 48px);
+  border: 1.5px solid var(--edge);
+  border-radius: clamp(18px, 2vw, 32px);
+}
+.band h2 {
+  font-size: clamp(34px, 4vw, 64px);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.band h2 em {
+  color: var(--accent);
+  letter-spacing: -0.04em;
+}
+.band p {
+  margin-top: 16px;
+  max-width: 52ch;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
 /* the way to start */
 .start {
   display: flex;
@@ -892,6 +918,10 @@ a.row:focus-visible {
     width: 100%;
     height: auto;
     object-fit: fill;
+  }
+  .band {
+    grid-template-columns: 1fr;
+    padding: 22px;
   }
   .other {
     grid-template-columns: 26px minmax(0, 1fr) auto;
