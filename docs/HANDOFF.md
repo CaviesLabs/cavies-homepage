@@ -15,6 +15,14 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## A privacy link mended, two dead addresses and two words out of the search text: 25 December 2026
+
+**Shipped:** on `/privacy` the OAIC link no longer takes the closing bracket into its address (the link pattern in `app/privacy/page.tsx`; the policy's words and version are unchanged). The `/work/chat` and `/work/chirp` descriptions no longer name dead addresses; the site description drops "startups and"; `og:locale` is `en_AU`.
+**Verify:** on the live site, the `/privacy` link is `https://www.oaic.gov.au`; read the `description` and `og:locale` in the source of `/`, `/work/chat` and `/work/chirp`.
+**Not verified:** the live pages, when this was written (before the deploy). Still says "startups": `studio/lib/structured-data.ts` line 22, outside this job.
+
+---
+
 ## The pre-push gate runs on every push: 24 December 2026
 
 **Shipped:** `lefthook.yml` now matches the studio template. Before, a tag or a push to a new branch ran no gate. A missing lefthook now stops the push.

@@ -23,7 +23,7 @@ export const viewport = darkReady;
 // Bold words, web addresses (without the punctuation that ends a sentence)
 // and email addresses.
 const inlinePattern =
-  /\*\*(.+?)\*\*|(https:\/\/\S+?)(?=[.,;:)]?(?:\s|$))|([a-z0-9.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi;
+  /\*\*(.+?)\*\*|(https:\/\/\S+?)(?=[.,;:)]*(?:\s|$))|([a-z0-9.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi;
 
 /** The policy's words exactly, with bold text and addresses marked up. */
 function PolicyText({ text }: { text: string }) {
