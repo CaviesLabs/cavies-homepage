@@ -194,6 +194,11 @@
 .all {
   padding-bottom: clamp(40px, 7svh, 96px);
 }
+.all > div {
+  margin-top: 16px;
+  padding-top: 0;
+  border-top: 0;
+}
 .all a {
   min-height: 44px;
   align-items: center;
