@@ -9,6 +9,7 @@ import { pictureAt, srcSetOf } from "@/lib/pictures";
 import {
   built,
   calculators,
+  demos,
   films,
   hero,
   last,
@@ -158,6 +159,38 @@ export default function PracticesPage() {
                     </span>
                   </span>
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={styles.section} aria-labelledby="demos-title">
+          <div className={`${styles.head} ${styles.filmsHead}`}>
+            <h2 id="demos-title">{demos.title}</h2>
+            <p>{demos.lead}</p>
+          </div>
+          <ul className={styles.demos} data-demos="">
+            {demos.items.map((demo) => (
+              <li key={demo.name}>
+                <a href={demo.href} className={styles.demoPicture} tabIndex={-1} aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pictureAt(demo.picture.src, 1080)}
+                    srcSet={srcSetOf(demo.picture.src)}
+                    sizes="(max-width: 699px) 92vw, 46vw"
+                    width={demo.picture.width}
+                    height={demo.picture.height}
+                    alt={demo.picture.alt}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </a>
+                <h3>{demo.name}</h3>
+                <p>{demo.line}</p>
+                <a href={demo.href} className={styles.link}>
+                  {demos.open}
+                  <span className="visually-hidden">: {demo.name}</span>
+                </a>
               </li>
             ))}
           </ul>

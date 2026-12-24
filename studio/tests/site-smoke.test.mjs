@@ -1194,6 +1194,10 @@ await test("the practices page: one h1, its title, five films with their lengths
     "five films in order, each with its length",
   );
   assert.ok(textOf(html).includes("Watch one job, 2 min 50 s"), "the first screen's film link");
+  const demos = html.match(/<ul[^>]*data-demos[\s\S]*?<\/ul>/)?.[0] ?? "";
+  for (const [name, href] of [["Job to paid", "https://demos.cavies.studio/job-to-paid/"], ["Register and transmittal", "https://demos.cavies.studio/register/"]])
+    assert.ok(textOf(demos).includes(`Open the demo: ${name}`) && demos.split(`href="${href}"`).length === 3, `${name}: its picture and its link open the demo`);
+  assert.ok(textOf(html).includes("Both run on sample data."), "the demos say sample data");
   const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
   assert.equal([...main.matchAll(/<a[^>]*href="\/contact\?help=systems"[^>]*>Send us one job<\/a>/g)].length, 2, "Send us one job, top and foot");
   const service = structuredGraph(html).find((node) => node["@type"] === "Service");

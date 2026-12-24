@@ -52,6 +52,38 @@ export const films = {
   slugs: ["fire", "fire-services", "architectural", "access", "office"],
 };
 
+/** The two demos at demos.cavies.studio (Meow, 25 Dec 2026: "put them on cavies studio website somehow").
+ * Each runs on sample data, and its pages link back here. */
+export const demos = {
+  title: "See it working",
+  lead: "Two demos you can open and use. Both run on sample data.",
+  open: "Open the demo",
+  items: [
+    {
+      name: "Job to paid",
+      line: "See what is left to claim on each stage, from fee proposal to money in.",
+      href: "https://demos.cavies.studio/job-to-paid/",
+      picture: {
+        src: "/practices/demo-job-to-paid.webp",
+        width: 1920,
+        height: 1200,
+        alt: "The Job to paid demo, marked Sample data: jobs in five columns, each with what is left to claim",
+      },
+    },
+    {
+      name: "Register and transmittal",
+      line: "Turn a folder of drawings into a register and a transmittal, or add the next issue to the Excel register you already keep.",
+      href: "https://demos.cavies.studio/register/",
+      picture: {
+        src: "/practices/demo-register.webp",
+        width: 1920,
+        height: 1200,
+        alt: "The Register and transmittal demo, marked Sample data: a drawing register with numbers, titles, revisions and dates",
+      },
+    },
+  ],
+};
+
 export const calculators = {
   title: "Try our own calculators",
   lead: "Emberline is our own set of fire engineering calculators. They are free, and they show every step of the working.",
