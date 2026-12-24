@@ -27,6 +27,10 @@ When adding a project, update `lib/project-seo.ts` alongside its content. The si
 - `/contact` sends the enquiry through the Worker (`/api/enquiry`: Turnstile, then Cloudflare Email Sending to the studio mailbox) in a build with the form on, as production is; in any other build, or when sending fails, it prepares an email draft to open or copy. Enquiry text is not stored.
 - Both new public routes appear in the sitemap. Preserve preview noindex, homepage Google verification, existing portfolio URLs/images, redirects, real 404s and structured-data escaping.
 
+## The practices page
+
+- `/practices` is where an outreach email or a referral lands: fire, access, architectural and building services practices in Australia. It is public, in the sitemap, with its own title, description and canonical through `pageMetadata`, the site's social card, and BreadcrumbList, WebPage and Service data (area served Australia; no price, rating or FAQPage). Its words are in `lib/practices.ts`. It is linked from a band on `/business-systems`, and is not in the menu or the footer.
+
 ## Oddly Orderly's pages
 
 - `/games/oddly-orderly` (the game), `/games/oddly-orderly/press`, `/games/oddly-orderly/privacy` and `/games/oddly-orderly/support` are public and in the sitemap, the first two with their images. The stores and the game link to these exact URLs; don't move them.

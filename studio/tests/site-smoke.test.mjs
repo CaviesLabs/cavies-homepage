@@ -55,7 +55,7 @@ const departmentPages = [
   { path: "/apps", id: "apps", name: "Websites and apps", title: "Websites and apps: design and frontend engineering | Cavies Studio" },
 ];
 // Pages with the site's menu (In action has its own stage, and the footer only)
-const menuPages = ["/", "/work", "/work/reai", "/work/oddly-orderly", "/contact", "/playable-ads", "/services/business-websites", "/games/oddly-orderly", "/privacy", ...departmentPages.map((d) => d.path)];
+const menuPages = ["/", "/work", "/work/reai", "/work/oddly-orderly", "/contact", "/playable-ads", "/services/business-websites", "/practices", "/games/oddly-orderly", "/privacy", ...departmentPages.map((d) => d.path)];
 const navOf = (html, label) => html.match(new RegExp(`<nav[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)</nav>`))?.[1] ?? "";
 
 await test("public sitemap retains the portfolio and includes both new pages", async () => {
@@ -65,6 +65,7 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
   assert.equal(new Set(urls).size, urls.length, "no duplicate sitemap URLs");
   assert.ok(urls.includes(`${canonicalOrigin}/services/business-websites`));
+  assert.ok(urls.includes(`${canonicalOrigin}/practices`), "/practices in sitemap");
   assert.ok(urls.includes(`${canonicalOrigin}/contact`));
   assert.ok(urls.includes(`${canonicalOrigin}/playable-ads`));
   assert.ok(urls.includes(`${canonicalOrigin}/privacy`), "/privacy in sitemap");
@@ -231,7 +232,7 @@ await test("the home page's top goes straight to the point: the sentence, two ac
 });
 
 await test("the pages this revamp touched carry no em-dash, their structured data included", () => {
-  const paths = ["/", "/work", "/business-systems", "/games", "/apps", "/workflow", "/workflow/office"];
+  const paths = ["/", "/practices", "/work", "/business-systems", "/games", "/apps", "/workflow", "/workflow/office"];
   for (const path of paths) {
     const html = htmlByPath.get(path);
     assert.ok(html, `${path} is in the sitemap`);
@@ -1172,6 +1173,40 @@ await test("service and Beigman pages expose real scope and useful links in HTML
   assert.ok(casePage.toLowerCase().includes("ongoing maintenance"));
   assert.ok(casePage.includes("SEO support"));
   assert.ok(casePage.includes('href="/services/business-websites"'));
+});
+
+await test("the practices page: one h1, its title, five films with their lengths, the way to send a job, one Microsoft 365", () => {
+  const html = htmlByPath.get("/practices");
+  assert.ok(html, "/practices is in the sitemap and answers 200");
+  assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1], "Job systems for engineering and design practices | Cavies Studio");
+  const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
+  assert.deepEqual(h1s, ["Enter the job once. Sign it at the end."], "one h1");
+  const films = html.match(/<ul[^>]*data-films[\s\S]*?<\/ul>/)?.[0] ?? "";
+  assert.deepEqual(
+    [...films.matchAll(/<a[^>]*href="(\/workflow\/[^"]+)"[\s\S]*?<\/a>/g)].map((m) => [m[1], textOf(m[0].match(/<span aria-hidden="true">[\s\S]*?<\/span>/)?.[0] ?? "")]),
+    [
+      ["/workflow/fire", "2:50"],
+      ["/workflow/fire-services", "3:02"],
+      ["/workflow/architectural", "3:04"],
+      ["/workflow/access", "2:59"],
+      ["/workflow/office", "1:36"],
+    ],
+    "five films in order, each with its length",
+  );
+  assert.ok(textOf(html).includes("Watch one job, 2 min 50 s"), "the first screen's film link");
+  const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+  assert.equal([...main.matchAll(/<a[^>]*href="\/contact\?help=systems"[^>]*>Send us one job<\/a>/g)].length, 2, "Send us one job, top and foot");
+  const service = structuredGraph(html).find((node) => node["@type"] === "Service");
+  assert.equal(service?.name, "Job systems for practices");
+  assert.equal(service?.areaServed?.name, "Australia");
+  assert.deepEqual(service?.provider, { "@id": `${canonicalOrigin}/#organization` });
+  assert.ok(!/Microsoft|price|rating|FAQPage/i.test(JSON.stringify(structuredGraph(html))), "no product, price, rating or FAQ data");
+  // the page and its head, without the scripts, which carry the words a second time
+  const shown = html.replace(/<script[\s\S]*?<\/script>/g, "");
+  assert.equal(shown.match(/Microsoft/g)?.length, 1, "Microsoft is named once");
+  assert.ok(textOf(shown).includes("such as Microsoft 365"), "in the words Meow agreed");
+  assert.ok(!/Beigman/.test(html), "no client named");
+  assert.match(htmlByPath.get("/business-systems"), /href="\/practices"[^>]*>For practices/, "Business systems links it");
 });
 
 await test("contact route renders honest email and Telegram fallbacks without JavaScript", () => {

@@ -2,6 +2,8 @@
 // window onto the In action stage, large (loaded when it comes into view; a still with reduced motion,
 // without WebGL 2 or without JavaScript). Then the twelve fields of the stage, how a job runs, the five
 // workflow films (posters only, each to its page), its work.
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { DepartmentPage, departmentStyles as styles, FilmRow, Rows, Section, Start, WorkFoot, WorkGrid } from "@/components/department/department-page";
 import { LiveWindow } from "@/components/lobby/live-window";
 import { capabilitiesTitle, departmentSeo, departmentWork, filmsRow, jobSteps } from "@/lib/departments";
@@ -9,6 +11,7 @@ import { inActionPath } from "@/lib/in-action";
 import { fields } from "@/lib/in-action/fields";
 import { planStills } from "@/lib/lobby";
 import { departmentPaths } from "@/lib/menu";
+import { practicesBand, practicesPath } from "@/lib/practices";
 import { pageMetadata } from "@/lib/seo";
 import { darkReady } from "@/lib/theme";
 
@@ -35,6 +38,20 @@ export default function BusinessSystemsPage() {
         </div>
       }
     >
+      <section className={styles.section} aria-labelledby="practices-title">
+        <div className={styles.band}>
+          <div>
+            <h2 id="practices-title">
+              {practicesBand.title}
+              <em>{practicesBand.accent}</em>
+            </h2>
+            <p>{practicesBand.text}</p>
+          </div>
+          <Link prefetch={false} href={practicesPath} className={styles.button}>
+            {practicesBand.button} <ArrowUpRight size={17} />
+          </Link>
+        </div>
+      </section>
       <Section id="fields" title={capabilitiesTitle.before} accent={capabilitiesTitle.accent} note="Twelve fields of work, shown live. Each opens the In action page, where you pick the field.">
         <Rows rows={fieldRows} />
       </Section>

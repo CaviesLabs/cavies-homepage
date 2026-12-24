@@ -2,6 +2,11 @@
 
 Updated 11 November 2026 from the repositories and websites the owner authorized. Images are locally hosted. Private code, credentials, and private user/account data are not published.
 
+## The practices page (`/practices`): 25 December 2026
+
+- **Film still** (`public/practices/film-fire-row.webp`, 1400×788): a frame of the site's own film `public/showcase/workflow-demo-fire.mp4`, the job register with its caption "A job is entered once.". All sample data, made-up names and addresses. Shown whole.
+- The five film posters (from `lib/workflow-demo.ts`) and the Emberline calculator capture (`public/work/emberline-parallel-calculator.webp`, example values) are the files the site already has.
+
 ## New order, Tender, Amoeba and Tyche — 11 November 2026
 
 The owner set a new order on 11 November 2026: Emberline, Beigman Engineering, Reai and Tender in the showcase; then Amoeba, vPawHook, Tyche, Seitrace and Paperdash; the rest keep their order. Tender, Amoeba and Tyche are new cases. Captures were made on 11 November 2026 from public sites, signed out: no wallet was connected and no sign-in, form, order, message or transaction was submitted. The final capture runs allowed GET requests only. Two earlier survey passes let through requests the sites send by themselves, read-only and with no user data: Tender's Stats page read the network's block height three times, and Emberline's pages sent Cloudflare page-timing beacons; both are recorded in the research briefs. Product checkouts were read, not changed.
