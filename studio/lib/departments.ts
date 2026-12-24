@@ -4,7 +4,8 @@
 // Words are the site's own wherever they fit; the new lines are listed in the slice's report.
 import type { DepartmentId } from "./menu";
 
-/** The work each department page shows (/games has its own list, lib/games-page.ts), in Meow's order of 10 Dec 2026. A project may sit in more than one. */
+/** The work each department page shows, in Meow's order of 10 Dec 2026. A project may sit in more than
+ * one. /games has its own list (lib/games-page.ts). */
 export const departmentWork: Record<Exclude<DepartmentId, "games">, readonly string[]> = {
   // Their case studies say it: an assistant that answers from an agent's own listings and hands over,
   // and calculators with a drafting pilot an engineer reviews. Both are the studio's own products.

@@ -1155,7 +1155,7 @@ await test("/games: one h1, the three play links, Oddly Orderly's page, Cat-a-Ch
   );
 });
 
-await test("no crawled page holds an address or an offer of the Cat-a-Chef demo", () => {
+await test("no crawled page links to Cat-a-Chef or offers it to play", () => {
   assert.ok(htmlByPath.size > 30, "the site was crawled");
   for (const [path, html] of htmlByPath) assert.ok(!/catachef|pawplate|play the demo/i.test(html), path);
 });

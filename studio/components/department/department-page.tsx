@@ -2,7 +2,8 @@
 // tone (its number, its name as the page's one h1, its line, "Let's talk"), with the centrepiece in it;
 // what the department does; its work; the way to start; the other two departments in the lobby's row
 // style; the footer. Rendered on the server; only the centrepiece (the live window) has scripts. /games
-// uses the room's styles and some parts with its own first screen (app/games/page.tsx). Words: lib/departments.ts and lib/lobby.ts. Addresses: lib/menu.ts.
+// uses the room's styles and some parts, with its own first screen (app/games/page.tsx).
+// Words: lib/departments.ts and lib/lobby.ts. Addresses: lib/menu.ts.
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/footer";
