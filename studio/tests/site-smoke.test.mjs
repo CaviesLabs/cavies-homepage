@@ -54,8 +54,21 @@ const departmentPages = [
   { path: "/games", id: "games", name: "Games", h1: "Games you can play today.", title: "Games and playable ads | Cavies Studio" },
   { path: "/apps", id: "apps", name: "Websites and apps", title: "Websites and apps: design and frontend engineering | Cavies Studio" },
 ];
+// The free tools' pages, written out by hand: each tool's folder at tools.cavies.studio, its page, its title,
+// the two pictures it shows and the sample file it gives (with how that file starts).
+const toolPages = [
+  {
+    folder: "register", path: "/practices/tools/drawing-register", title: "Drawing register from file names, free in your browser",
+    pictures: ["drawing-register.webp", "drawing-register-transmittal.webp"], sample: "sample-drawing-register.xlsx", starts: "PK",
+  },
+  {
+    folder: "review-comments", path: "/practices/tools/drawing-review-comments", title: "Drawing review comments, tracked to the next revision",
+    pictures: ["drawing-review-comments.webp", "drawing-review-comments-sheet.webp"], sample: "sample-drawing-review-comments.csv", starts: "\uFEFF\"Sample data.",
+  },
+];
+const toolPaths = toolPages.map((page) => page.path);
 // Pages with the site's menu (In action has its own stage, and the footer only)
-const menuPages = ["/", "/work", "/work/reai", "/work/oddly-orderly", "/contact", "/playable-ads", "/services/business-websites", "/practices", "/practices/tools", "/practices/tools/drawing-register", "/games/oddly-orderly", "/privacy", ...departmentPages.map((d) => d.path)];
+const menuPages = ["/", "/work", "/work/reai", "/work/oddly-orderly", "/contact", "/playable-ads", "/services/business-websites", "/practices", "/practices/tools", ...toolPaths, "/games/oddly-orderly", "/privacy", ...departmentPages.map((d) => d.path)];
 const navOf = (html, label) => html.match(new RegExp(`<nav[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)</nav>`))?.[1] ?? "";
 
 await test("public sitemap retains the portfolio and includes both new pages", async () => {
@@ -66,10 +79,10 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   assert.equal(new Set(urls).size, urls.length, "no duplicate sitemap URLs");
   assert.ok(urls.includes(`${canonicalOrigin}/services/business-websites`));
   assert.ok(urls.includes(`${canonicalOrigin}/practices`), "/practices in sitemap");
-  // the free tools: the hub and the page of its own, each with the pictures it shows
+  // the free tools: the hub and each tool's page, with the pictures it shows
   for (const [path, pictures] of [
     ["/practices/tools", ["/practices/tools/drawing-register.webp"]],
-    ["/practices/tools/drawing-register", ["/practices/tools/drawing-register.webp", "/practices/tools/drawing-register-transmittal.webp"]],
+    ...toolPages.map((page) => [page.path, page.pictures.map((file) => `/practices/tools/${file}`)]),
   ]) {
     const entry = xml.match(new RegExp(`<url>\\s*<loc>${canonicalOrigin}${path}</loc>[\\s\\S]*?</url>`))?.[0] ?? "";
     assert.deepEqual([...entry.matchAll(/<image:loc>(.*?)<\/image:loc>/g)].map((m) => m[1]), pictures.map((src) => canonicalOrigin + src), `${path} in sitemap with its pictures`);
@@ -240,7 +253,7 @@ await test("the home page's top goes straight to the point: the sentence, two ac
 });
 
 await test("the pages this revamp touched carry no em-dash, their structured data included", () => {
-  const paths = ["/", "/practices", "/practices/tools", "/practices/tools/drawing-register", "/work", "/business-systems", "/games", "/apps", "/workflow", "/workflow/office"];
+  const paths = ["/", "/practices", "/practices/tools", ...toolPaths, "/work", "/business-systems", "/games", "/apps", "/workflow", "/workflow/office"];
   for (const path of paths) {
     const html = htmlByPath.get(path);
     assert.ok(html, `${path} is in the sitemap`);
@@ -1377,43 +1390,56 @@ await test("the home page has no House rules section", () => {
   assert.doesNotMatch(home.replace(/<script[\s\S]*?<\/script>/g, ""), /house-rule/, "no house-rule class");
 });
 
-await test("the tools hub: ten in one list, one link each, only the register to a page, the demo last and marked", () => {
+await test("the tools hub: ten in one list, one link each, to a tool's page where it has one, the demo last and marked", () => {
   const html = htmlByPath.get("/practices/tools");
   assert.ok(html, "/practices/tools is in the sitemap and answers 200");
   assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1], "Free tools for engineering and design practices | Cavies Studio");
   const items = (html.match(/<ul[^>]*data-tools[\s\S]*?<\/ul>/)?.[0] ?? "").match(/<li>[\s\S]*?<\/li>/g) ?? [];
   assert.deepEqual(
     items.map((item) => [...item.matchAll(/href="([^"]+)"/g)].map((m) => m[1])),
-    [
-      ["/practices/tools/drawing-register"],
-      ...["review-comments", "fee-proposal", "variations", "deliverables-due", "site-inspection", "hours-to-invoice", "rfi-log", "who-is-on-what", "job-to-paid"].map((folder) => [`https://tools.cavies.studio/${folder}/`]),
-    ],
+    ["register", "review-comments", "fee-proposal", "variations", "deliverables-due", "site-inspection", "hours-to-invoice", "rfi-log", "who-is-on-what", "job-to-paid"]
+      .map((folder) => [toolPages.find((page) => page.folder === folder)?.path ?? `https://tools.cavies.studio/${folder}/`]),
   );
   assert.deepEqual(items.map((item) => item.includes("Demo on sample data")), [...Array(9).fill(false), true], "one demo, the last");
   assert.match(html, /href="\/contact\?help=systems&amp;tool=tools"[^>]*>Send us one job</, "the enquiry names the tools page");
 });
 
-await test("the register page: its parts, its sample file, its enquiry link, and no price, rating or FAQ data", async () => {
-  const path = "/practices/tools/drawing-register";
-  const html = htmlByPath.get(path);
-  assert.ok(html, `${path} is in the sitemap and answers 200`);
-  const shown = html.replace(/<script[\s\S]*?<\/script>/g, "");
-  assert.deepEqual([...shown.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => textOf(m[1])).slice(0, 5), [
-    "How it works", "What you get", "What it does not do", "Your entries", "Want this built around how your practice works?",
-  ]);
-  assert.match(shown, /<a[^>]*href="https:\/\/tools\.cavies\.studio\/register\/"[^>]*>Open the tool<\/a>/);
-  assert.match(shown, /href="\/contact\?help=systems&amp;tool=register"[^>]*>Send us one job</);
-  for (const href of ["/practices/tools", "/practices"]) assert.ok(shown.includes(`href="${href}"`), `links ${href}`);
-  for (const caption of shown.match(/<figcaption>[\s\S]*?<\/figcaption>/g)) assert.match(caption, /Sample data/);
-  assert.ok(!/Microsoft/.test(html), "Microsoft is not named");
-  const graph = structuredGraph(html);
-  assert.deepEqual(graph.find((node) => node["@type"] === "BreadcrumbList").itemListElement.map((step) => step.item), [
-    `${canonicalOrigin}/`, `${canonicalOrigin}/practices`, `${canonicalOrigin}/practices/tools`, `${canonicalOrigin}${path}`,
-  ]);
-  assert.ok(!/price|rating|offers|FAQPage/i.test(JSON.stringify(graph)), "no price, rating or FAQ data");
-  const sample = await request("/practices/tools/sample-drawing-register.xlsx");
-  assert.equal(sample.status, 200);
-  assert.equal(Buffer.from(await sample.arrayBuffer()).subarray(0, 2).toString(), "PK", "an Excel file");
+for (const { folder, path, title, pictures, sample, starts } of toolPages) {
+  await test(`the ${folder} tool page: its parts, its pictures, its sample file, its enquiry link, and no price, rating or FAQ data`, async () => {
+    const html = htmlByPath.get(path);
+    assert.ok(html, `${path} is in the sitemap and answers 200`);
+    assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1], `${title} | Cavies Studio`);
+    const shown = html.replace(/<script[\s\S]*?<\/script>/g, "");
+    assert.deepEqual([...shown.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => textOf(m[1])).slice(0, 5), [
+      "How it works", "What you get", "What it does not do", "Your entries", "Want this built around how your practice works?",
+    ]);
+    assert.match(shown, new RegExp(`<a[^>]*href="https://tools\\.cavies\\.studio/${folder}/"[^>]*>Open the tool</a>`));
+    assert.match(shown, new RegExp(`href="/contact\\?help=systems&amp;tool=${folder}"[^>]*>Send us one job<`));
+    for (const href of ["/practices/tools", "/practices"]) assert.ok(shown.includes(`href="${href}"`), `links ${href}`);
+    const related = [...shown.matchAll(/href="(\/practices\/tools\/[a-z-]+)"[^>]*>Another tool/g)].map((m) => m[1]);
+    assert.equal(related.length, 1, "one other tool's page");
+    assert.ok(related[0] !== path && toolPaths.includes(related[0]), `${related[0]} is another tool's page`);
+    const captions = shown.match(/<figcaption>[\s\S]*?<\/figcaption>/g);
+    assert.equal(captions.length, 2, "the screen and the output");
+    for (const caption of captions) assert.match(caption, /Sample data/);
+    for (const file of pictures) {
+      assert.ok(shown.includes(`href="/practices/tools/${file}"`), `shows ${file}`);
+      assert.equal((await request(`/practices/tools/${file}`)).status, 200, file);
+    }
+    assert.ok(!/Microsoft/.test(html), "Microsoft is not named");
+    const graph = structuredGraph(html);
+    assert.deepEqual(graph.find((node) => node["@type"] === "BreadcrumbList").itemListElement.map((step) => step.item), [
+      `${canonicalOrigin}/`, `${canonicalOrigin}/practices`, `${canonicalOrigin}/practices/tools`, `${canonicalOrigin}${path}`,
+    ]);
+    assert.ok(!/price|rating|offers|FAQPage/i.test(JSON.stringify(graph)), "no price, rating or FAQ data");
+    assert.ok(shown.includes(`href="/practices/tools/${sample}"`), "links its sample file");
+    const file = await request(`/practices/tools/${sample}`);
+    assert.equal(file.status, 200);
+    assert.ok(Buffer.from(await file.arrayBuffer()).toString("utf8").startsWith(starts), "the tool's own file");
+  });
+}
+
+await test("a tool without a page has none", async () => {
   assert.equal((await request("/practices/tools/no-such-tool")).status, 404);
 });
 
@@ -1973,7 +1999,7 @@ await test("the header's Let's talk is one line, inside the header, from 320 px 
   t.after(() => browser.close());
   for (const width of [320, 340, 360, 390, 414, 700, 861, 941]) {
     const page = await browser.newPage({ width, height: 640 });
-    for (const path of ["/", "/business-systems", "/practices", "/practices/tools", "/practices/tools/drawing-register", "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
+    for (const path of ["/", "/business-systems", "/practices", "/practices/tools", ...toolPaths, "/work", "/workflow/office", "/contact", "/games/oddly-orderly"]) {
       await page.goto(new URL(path, base).href);
       const m = await page.evaluate(`(() => {
         const header = document.querySelector("header").getBoundingClientRect();

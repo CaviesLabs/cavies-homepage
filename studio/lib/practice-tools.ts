@@ -107,12 +107,63 @@ export const tools: Tool[] = [
         "It suits one job or one afternoon. It is not a practice's main record.",
       ],
       entries: "The tool keeps your transmittals, not the list of drawings, so choose the folder again next time. You can save the record of transmittals to a file and open it again later.",
+      related: "review-comments",
     },
   },
   {
     folder: "review-comments",
     name: "Drawing review comments",
     line: "Comments on each drawing, answered, closed and carried to the next revision.",
+    page: {
+      slug: "drawing-review-comments",
+      title: "Drawing review comments, tracked to the next revision",
+      description:
+        "Record comments on each drawing, the answers and the close-outs, and carry open comments to the next revision. Free, with no account.",
+      first: "Drawing review",
+      second: "comments",
+      lead: "Comments on each drawing, answered, closed and carried to the next revision. Free, in your browser, with no account.",
+      screen: {
+        src: "/practices/tools/drawing-review-comments.webp",
+        width: 1920,
+        height: 1924,
+        alt: "The comments screen filtered to drawing H-101, revision C: three open comments. One raised on revision B is marked as carried to revision C, with the author's reason for not agreeing",
+        caption: "The open comments on one drawing. Sample data.",
+      },
+      steps: [
+        { name: "Add the comments", line: "Type them one at a time, or copy rows from a spreadsheet and paste them in. Each takes a drawing number, a place on the sheet and a level: Must fix, Should fix or Note." },
+        { name: "Record the answers", line: "Mark each one agreed, not agreed or done. Not agreed asks for a reason, and done for the revision it was done in." },
+        { name: "Close them out", line: "Close a comment when the reviewer is satisfied. The name in the name box and the date are recorded with it." },
+        { name: "Carry the rest forward", line: "When a drawing is reissued, type its new revision. Comments still open stay with the drawing and are marked as carried." },
+      ],
+      output: {
+        lead: "A sheet to send back, and the same comments as a file.",
+        rows: [
+          { name: "A response sheet", line: "Comments, answers and status by drawing, to print or save as a PDF. Comments closed at earlier revisions are left off unless you ask for them." },
+          { name: "A CSV file", line: "The comments on the sheet, one row each, to open in a spreadsheet." },
+        ],
+        picture: {
+          src: "/practices/tools/drawing-review-comments-sheet.webp",
+          width: 1364,
+          height: 2489,
+          alt: "A response sheet for a sample project: comments grouped by drawing, each with its revision and place, the author's response and its status, and lines for who reviewed, who responded and the date",
+          caption: "A response sheet made by the tool. Sample data.",
+        },
+        sample: {
+          href: "/practices/tools/sample-drawing-review-comments.csv",
+          label: "Download a sample comment file",
+          note: "CSV file, 2 KB. Made by the tool from its sample data.",
+        },
+      },
+      limits: [
+        "It does not open your drawings or read the mark-ups on a PDF. A comment is words, and the place you give it.",
+        "It does not open a spreadsheet file. You copy the rows and paste them in.",
+        "It does not send or share anything. The other side sees your comments when you send them the sheet or the file.",
+        "It has no sign-in, so anyone using the page can answer or close a comment.",
+        "It holds one project at a time. It suits one job or one afternoon, and it is not a practice's main record.",
+      ],
+      entries: "The tool keeps the project's details, your name, the drawings and the comments. To save a copy of every comment, tick Include closed at earlier revisions on the response sheet, then save the CSV. Pasting it back brings the comments and answers, but not the project's details, the comment numbers or a newer revision that no comment was raised on.",
+      related: "register",
+    },
   },
   {
     folder: "fee-proposal",

@@ -1,0 +1,13 @@
+﻿"Sample data. The practice, the jobs and the people are made up."
+No,Drawing,Title,Raised at revision,Current revision,Where,Comment,By,Level,Response,Reason,Done in revision,Answered by,Status,Closed by,Closed date
+1,F-101,Ground floor sprinkler layout,A,B,"Grid C/3, lift lobby",Sprinkler head sits under the supply duct shown on the mechanical drawings. Move the head or show how it is coordinated.,Ines Varley,Must fix,Done,,B,Jo Pellam,Open,,
+2,F-101,Ground floor sprinkler layout,A,B,Riser cupboard,Show the isolation valve and its access panel.,Ines Varley,Should fix,Agreed,,,Jo Pellam,Open,,
+3,F-101,Ground floor sprinkler layout,B,B,Unit G.04 balcony,Balcony is not shown as covered or excluded. Say which.,Dev Rainsford,Should fix,Not answered,,,,Open,,
+4,F-101,Ground floor sprinkler layout,B,B,Notes box,Drawing reference in note 4 points to a sheet that is not in this issue.,Dev Rainsford,Note,Done,,B,Jo Pellam,Closed,Dev Rainsford,2027-03-01
+5,F-102,Level 1 sprinkler layout,B,B,Riser cupboard,Flow switch is not shown on the level 1 branch. Show it and where it is tested.,Dev Rainsford,Must fix,Agreed,,,Jo Pellam,Open,,
+6,F-102,Level 1 sprinkler layout,A,B,"Corridor, grid B/2",Label the heads so they match the schedule.,Ines Varley,Should fix,Done,,B,Jo Pellam,Open,,
+7,H-101,Ground floor drainage,B,C,Grid A/1 to A/4,Fall on the branch from units G.01 to G.03 clashes with the footing depth. Please check levels with structure.,Tom Ashgrove,Must fix,Not agreed,"Pipe passes beside the footing, not under it. Section to be added for the next issue.",,Jo Pellam,Open,,
+10,H-101,Ground floor drainage,C,C,Stack S2,Show the access opening for the stack at this level.,Tom Ashgrove,Should fix,Done,,C,Jo Pellam,Open,,
+9,H-101,Ground floor drainage,C,C,Title block,Revision cloud note does not list the change to stack S2.,Tom Ashgrove,Note,Not answered,,,,Open,,
+12,H-102,Level 1 drainage,B,B,Riser near grid D/6,Tundish discharge point is not shown.,Tom Ashgrove,Must fix,Not answered,,,,Open,,
+11,H-102,Level 1 drainage,A,B,"Bathroom, unit 1.02",Label the floor wastes so they match the schedule.,Tom Ashgrove,Should fix,Not answered,,,,Open,,

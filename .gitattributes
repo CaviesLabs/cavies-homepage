@@ -3,3 +3,5 @@ studio/public/playable-ads/demos/** -text
 # The studio mark kit's SVG files are served byte for byte as the kit made them: never convert their line endings.
 studio/public/brand/*.svg -text
 studio/public/icon.svg -text
+# The tool pages' sample files are the tools' own output, byte for byte (CRLF and all): never convert them.
+studio/public/practices/tools/*.csv -text

@@ -2,7 +2,7 @@
 // contact form (lib/tool-enquiry.ts).
 import "./ts-hooks.mjs";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const { enquiryLimits, prepareEnquiry } = await import("../lib/enquiry.ts");
@@ -51,7 +51,7 @@ test("the hub lists ten, each with an enquiry line, and the one demo is last", (
   for (const tool of tools) assert.equal(toolHref(tool), `https://tools.cavies.studio/${tool.folder}/`);
 });
 
-test("each tool page has its pictures and its sample file, and links only to a page that exists", () => {
+test("each tool page has its pictures and its sample file, and links one other tool's page", () => {
   const slugs = toolsWithPages.map(({ page }) => page.slug);
   assert.equal(new Set(slugs).size, slugs.length);
   for (const { folder, page } of toolsWithPages) {
@@ -59,7 +59,13 @@ test("each tool page has its pictures and its sample file, and links only to a p
       assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);
     assert.match(page.output.sample.href, /\/sample-[^/]+$/, "the file's name says it is a sample");
     for (const picture of [page.screen, page.output.picture]) assert.match(picture.caption, /Sample data/);
-    if (page.related) assert.ok(page.related !== folder && toolsWithPages.some((other) => other.folder === page.related), "related");
+    assert.ok(page.related !== folder && toolsWithPages.some((other) => other.folder === page.related), `related, ${folder}`);
+    // a CSV is the tool's own bytes: its mark, its CRLF line ends and its first line that says it is a sample
+    if (page.output.sample.href.endsWith(".csv")) {
+      const text = readFileSync(new URL(`../public${page.output.sample.href}`, import.meta.url), "utf8");
+      assert.match(text, /^\uFEFF"?Sample data\.[^\n]*\r\n/, page.output.sample.href);
+      assert.doesNotMatch(text, /(?<!\r)\n/, "no line end was converted");
+    }
   }
 });
 
