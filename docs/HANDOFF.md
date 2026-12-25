@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Built, not live: three more tool pages on the same branch (PR #101): 26 December 2026
+
+**Shipped:** nothing is live. Slices 5 and 6 of `docs/PLAN-tools-pages.md`: `/practices/tools/drawing-review-comments`, `/practices/tools/fee-proposal` and `/practices/tools/variations`, written as data in `studio/lib/practice-tools.ts`, with two pictures and a sample file each, all from the live tools on sample data. The hub now links four tools to their pages, the register page links the comments page, and the tool page checks run for all four.
+**Verify:** `python ~/.cavies/gate.py run`; then from `studio/`, `npm run build:cf`, `npx wrangler dev --port 3173`, `SITE_TEST_URL=http://127.0.0.1:3173 npm run test:smoke` (227 of 227 passed on `488d778`, 26 December 2026).
+**Not verified:** a real phone, Safari, a screen reader, the test Worker. The tools were tried in Chromium only. No enquiry or email was sent.
+- Open, before the merge: the conductor reads the pictures and `output/apps-2026-12-25/pages/WORDS-three-pages.md` (in the studio's output folder); a second reader checks each sentence against the tools' code. The release notes in the entry below apply to all four pages.
+
+---
+
 ## Built, not live: the free tools' hub and the register page (branch `tools-hub`): 26 December 2026
 
 **Shipped:** nothing is live. Slice 4 of `docs/PLAN-tools-pages.md` is an open pull request: `/practices/tools`, `/practices/tools/drawing-register`, the contact form's first line from a tool's link (`studio/lib/tool-enquiry.ts`), the sitemap, two lines and a link on `/practices`, and one sentence on `/privacy` (version 7).
