@@ -7,6 +7,8 @@
 import { scopeContactHref } from "@/lib/project-scope";
 
 export const practicesPath = "/practices";
+/** The hub of the free tools and, under it, each tool's page (lib/practice-tools.ts has their words). */
+export const toolsPath = `${practicesPath}/tools`;
 export const practicesEnquiryHref = scopeContactHref({ help: "systems" });
 
 export const practicesSeo = {
@@ -52,17 +54,21 @@ export const films = {
   slugs: ["fire", "fire-services", "architectural", "access", "office"],
 };
 
-/** The two demos at tools.cavies.studio (Meow, 25 Dec 2026: "put them on cavies studio website somehow").
- * Each runs on sample data, and its pages link back here. */
+/** A demo and a tool at tools.cavies.studio (Meow, 25 Dec 2026: "put them on cavies studio website somehow").
+ * Each opens on sample data, and its pages link back here. The register is a tool: it reads a visitor's own
+ * file names. The other eight are on the hub. */
 export const demos = {
   title: "See it working",
-  lead: "Two demos you can open and use. Both run on sample data.",
-  open: "Open the demo",
+  lead: "A demo to look around, and a register tool you can use on your own drawings. Both open on sample data.",
+  /** Under the lead, to the hub. */
+  all: { label: "See all the free tools for practices", href: toolsPath },
   items: [
     {
       name: "Job to paid",
       line: "See what is left to claim on each stage, from fee proposal to money in.",
       href: "https://tools.cavies.studio/job-to-paid/",
+      open: "Open the demo",
+      about: null,
       picture: {
         src: "/practices/demo-job-to-paid.webp",
         width: 1920,
@@ -74,11 +80,13 @@ export const demos = {
       name: "Register and transmittal",
       line: "Turn a folder of drawings into a register and a transmittal, or add the next issue to the Excel register you already keep.",
       href: "https://tools.cavies.studio/register/",
+      open: "Open the tool",
+      about: { label: "How it works", href: `${toolsPath}/drawing-register` },
       picture: {
         src: "/practices/demo-register.webp",
         width: 1920,
         height: 1200,
-        alt: "The Register and transmittal demo, marked Sample data: a drawing register with numbers, titles, revisions and dates",
+        alt: "The Register and transmittal tool, marked Sample data: a drawing register with numbers, titles, revisions and dates",
       },
     },
   ],

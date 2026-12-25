@@ -167,7 +167,12 @@ export default function PracticesPage() {
         <section className={styles.section} aria-labelledby="demos-title">
           <div className={`${styles.head} ${styles.filmsHead}`}>
             <h2 id="demos-title">{demos.title}</h2>
-            <p>{demos.lead}</p>
+            <div>
+              <p>{demos.lead}</p>
+              <Link prefetch={false} href={demos.all.href} className={styles.link}>
+                {demos.all.label}
+              </Link>
+            </div>
           </div>
           <ul className={styles.demos} data-demos="">
             {demos.items.map((demo) => (
@@ -187,10 +192,18 @@ export default function PracticesPage() {
                 </a>
                 <h3>{demo.name}</h3>
                 <p>{demo.line}</p>
-                <a href={demo.href} className={styles.link}>
-                  {demos.open}
-                  <span className="visually-hidden">: {demo.name}</span>
-                </a>
+                <span className={styles.demoLinks}>
+                  <a href={demo.href} className={styles.link}>
+                    {demo.open}
+                    <span className="visually-hidden">: {demo.name}</span>
+                  </a>
+                  {demo.about ? (
+                    <Link prefetch={false} href={demo.about.href} className={styles.link}>
+                      {demo.about.label}
+                      <span className="visually-hidden">: {demo.name}</span>
+                    </Link>
+                  ) : null}
+                </span>
               </li>
             ))}
           </ul>

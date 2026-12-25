@@ -1,0 +1,98 @@
+/* The free tools' hub and pages. The page itself, its first screen, rows and foot are /practices's
+   (../page.module.css); this file holds only what these pages add. Phone first. */
+
+/* the hub's list: a name, a line, one link */
+.tools li {
+  padding: 20px 0 10px;
+}
+.tools p {
+  max-width: 60ch;
+}
+.mark {
+  display: block;
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* how it works: the rows, numbered */
+.steps {
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+}
+.steps h3::before {
+  content: counter(step) ".";
+  display: inline-block;
+  min-width: 1.4em;
+  color: var(--accent);
+}
+
+/* what you get */
+.outputs {
+  margin-top: 24px;
+  margin-bottom: 10px;
+}
+.outputs p {
+  margin-top: 6px;
+}
+.note {
+  font-size: 14px;
+}
+.outputs ~ .note {
+  margin-top: 0;
+}
+.sheet {
+  max-width: 640px;
+}
+
+.lines li {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.entries {
+  margin-top: 24px;
+}
+.entries p {
+  max-width: 62ch;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.entries p + p {
+  margin-top: 14px;
+  color: var(--text-soft);
+}
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 28px;
+}
+
+@media (min-width: 1100px) {
+  .tools li {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) minmax(0, 2fr);
+    align-items: baseline;
+    gap: 24px;
+    padding: 18px 0;
+  }
+  .tools p {
+    margin: 0;
+  }
+  .tools li > a {
+    justify-self: end;
+  }
+  .outputs {
+    margin-top: 24px;
+  }
+  .sheet {
+    justify-self: end;
+    width: 100%;
+  }
+  .entries {
+    margin-top: 0;
+  }
+}
