@@ -51,7 +51,7 @@ const removedProjects = [
 // lib/menu.ts; their titles, h1s and the lobby card each one opens from.
 const departmentPages = [
   { path: "/business-systems", id: "consulting", name: "Business systems", title: "Business systems: software and workflows | Cavies Studio" },
-  { path: "/games", id: "games", name: "Games", title: "Games and playable ads | Cavies Studio" },
+  { path: "/games", id: "games", name: "Games", h1: "Games you can play today.", title: "Games and playable ads | Cavies Studio" },
   { path: "/apps", id: "apps", name: "Websites and apps", title: "Websites and apps: design and frontend engineering | Cavies Studio" },
 ];
 // Pages with the site's menu (In action has its own stage, and the footer only)
@@ -984,23 +984,25 @@ await test("the home page and the work page carry their titles (Meow, 12 Dec 202
 });
 
 await test("the department pages: their own title, one h1, the social card, in the sitemap", () => {
-  for (const { path, name, title } of departmentPages) {
+  for (const { path, name, h1, title } of departmentPages) {
     const html = htmlByPath.get(path);
     assert.ok(html, `${path} is in the sitemap and answers 200`);
     assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1].replace(/&amp;/g, "&"), title, `${path} title`);
     const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => textOf(m[0]));
-    assert.deepEqual(h1s, [name], `${path}: one h1, the department's name`);
+    assert.deepEqual(h1s, [h1 ?? name], `${path}: one h1, the department's name (/games has its own)`);
     assert.match(html, /<meta property="og:image" content="https:\/\/cavies\.studio\/brand\/social-card\.png"/, `${path} has the social card`);
     const cardAlt = html.match(/<meta property="og:image:alt" content="([^"]*)"/)?.[1];
     assert.ok(cardAlt && !/\u2014/.test(cardAlt), `${path}: the social card's alt text has no em-dash (${cardAlt})`);
     // the page's own words: the main element (the script payload carries the social card's alt text)
     const text = textOf(html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "");
-    assert.ok(text.includes("Department"), `${path} says Department`);
+    if (path !== "/games") assert.ok(text.includes("Department"), `${path} says Department`);
     assert.ok(!/small business/i.test(text), `${path}: businesses, never small businesses`);
     assert.ok(!/\u2014/.test(text), `${path} has no em-dash`);
     assert.ok(!/\$\s?\d/.test(text), `${path} names no price`);
     // the way to start, and the other two departments as rows
-    assert.match(html, /<main[\s\S]*href="\/contact"[\s\S]*<\/main>/, `${path} leads to the contact page`);
+    // /games asks for a build by email instead of the contact page
+    const way = path === "/games" ? /<main[\s\S]*href="mailto:contact@cavies\.studio\?subject=Ask%20for%20a%20build"[\s\S]*<\/main>/ : /<main[\s\S]*href="\/contact"[\s\S]*<\/main>/;
+    assert.match(html, way, `${path} has the way to start`);
     const others = navOf(html, "Other departments");
     for (const d of departmentPages)
       assert.equal(others.includes(`href="${d.path}"`), d.path !== path, `${path} lists ${d.path} among the others: ${d.path !== path}`);
@@ -1026,7 +1028,7 @@ await test("the menu and the footer lead to the department pages from every page
 await test("the department pages show their work, and every work link resolves", async () => {
   const work = {
     "/business-systems": ["/work/emberline", "/work/reai"],
-    "/games": ["/games/oddly-orderly", "/work/oddly-orderly", "/work/butterpaw", "/work/all-brain-no-luck", "/work/browser-games", "/playable-ads"],
+    "/games": ["/games/oddly-orderly", "/games/oddly-orderly/press", "/privacy", "/playable-ads"],
     "/apps": ["/work/beigman-engineering", "/work/reai", "/work/emberline", "/services/business-websites", "/work"],
   };
   for (const { path } of departmentPages) {
@@ -1043,9 +1045,6 @@ await test("the department pages show their work, and every work link resolves",
       assert.ok(attribute(img, "width") && attribute(img, "height"), `${path}: a picture keeps its shape (${img.slice(0, 80)})`);
     }
   }
-  const games = textOf(htmlByPath.get("/games"));
-  assert.ok((games.match(/In development/g) ?? []).length >= 4, "the four games keep their In development label");
-  assert.ok(games.indexOf("Oddly Orderly") < games.indexOf("Butterpaw"), "Oddly Orderly comes first");
   // the business systems page: the twelve fields, each into In action, and no client named
   const systems = htmlByPath.get("/business-systems");
   for (const field of ["Architectural", "Access", "Fire", "Acoustic", "Electrical", "Plumbing", "Mechanical", "Structural", "Office work", "Assistants", "Websites", "Playable ads"])
@@ -1065,8 +1064,10 @@ await test("each department page links once to its cut of /work, at the foot of 
     const links = [...main.matchAll(/<a[^>]*href="(\/work\?[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
     assert.deepEqual(links.map((m) => m[1]), [href], `${path}: one link into /work with a department`);
     assert.equal(textOf(links[0][2]).trim(), `All work in ${name}`, `${path}: its words`);
+    // /games has no work grid: its link follows the playable ads strip
     const work = main.match(/<section[^>]*id="work"[\s\S]*?<\/section>/)?.[0] ?? "";
-    assert.ok(work.lastIndexOf("</ul>") >= 0 && work.indexOf(`href="${href}"`) > work.lastIndexOf("</ul>"), `${path}: the link is in its work section, after the grid`);
+    if (path === "/games") assert.ok(main.indexOf(`href="${href}"`) > main.indexOf("</aside>"), `${path}: the link follows the strip`);
+    else assert.ok(work.lastIndexOf("</ul>") >= 0 && work.indexOf(`href="${href}"`) > work.lastIndexOf("</ul>"), `${path}: the link is in its work section, after the grid`);
     const response = await request(href);
     assert.equal(response.status, 200, `${href} answers`);
     const html = await response.text();
@@ -1122,13 +1123,41 @@ await test("the department pages read without JavaScript: the live parts are sti
   assert.ok(!/loading="lazy"/.test(still), "the window's still is fetched at once");
   const lobbyStill = htmlByPath.get("/").match(/<img[^>]*plan-still-wide[^>]*>/)?.[0] ?? "";
   assert.match(lobbyStill, /loading="lazy"/, "the lobby's still stays lazy");
-  const games = htmlByPath.get("/games");
-  assert.match(games, /<button[^>]*aria-label="Play Lantern Burst"/, "the demo waits for a press");
-  assert.ok(!/<iframe[^>]*src=/.test(games), "no demo frame is loaded before the press");
-  assert.match(games, /<noscript>[\s\S]*?The demo needs JavaScript to play[\s\S]*?<\/noscript>/, "without JavaScript it says so");
+  assert.ok(!/<iframe/.test(htmlByPath.get("/games")), "/games holds no frame");
   const apps = htmlByPath.get("/apps");
   const shown = apps.match(/<img[^>]*>/g)?.filter((img) => /beigman-engineering-home|reai-home|emberline-parallel-calculator/.test(img)) ?? [];
   assert.ok(shown.length >= 3, "the three lead pictures are in the HTML");
+});
+
+// /games (25 Dec 2026): the games a person can open today, then the ones on the way. Cat-a-Chef is coming
+// soon (Meow, 25 Dec 2026): a name, a picture and a line, no button and no link anywhere.
+await test("/games: one h1, the three play links, Oddly Orderly's page, Cat-a-Chef coming soon", () => {
+  const html = htmlByPath.get("/games");
+  const main = html.match(/<main[\s\S]*<\/main>/)?.[0] ?? "";
+  assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1, "one h1");
+  for (const href of [
+    "https://play.google.com/store/apps/details?id=xyz.cavies.allbrainnoluck",
+    "https://www.youtube.com/playables/UgkxAFNPGYIpQeMRNzGLIvtR5jWgAJxcfdYq",
+    "https://www.youtube.com/playables/Ugkxls8f1Rav4mRAg57dBeXshBbd6zPTxccu",
+  ])
+    assert.equal(main.split(`href="${href}"`).length - 1, 1, `${href} once`);
+  for (const game of ["Case Glow Up", "Rosewater Bakery"]) assert.ok(main.includes(`aria-label="Play on YouTube: ${game}"`), `${game}: its own button name`);
+  assert.ok(main.includes('href="/games/oddly-orderly"'), "Oddly Orderly links to its page");
+  const card = (main.match(/<article[\s\S]*?<\/article>/g) ?? []).find((a) => a.includes("Cat-a-Chef")) ?? "";
+  assert.ok(textOf(card).includes("Coming soon"), "Cat-a-Chef is coming soon");
+  assert.ok(!/<a[\s>]|<button/.test(card), "Cat-a-Chef has no link and no button");
+  assert.ok(textOf(main).indexOf("On the way") < textOf(main).indexOf("Oddly Orderly"), "Oddly Orderly is on the way");
+  assert.ok(textOf(main).indexOf("Oddly Orderly") < textOf(main).indexOf("Cat-a-Chef"), "Cat-a-Chef follows it");
+  const list = structuredGraph(html).find((n) => n["@type"] === "ItemList");
+  assert.deepEqual(
+    list.itemListElement.map((i) => [i.position, i.name, "url" in i]),
+    [[1, "All Brain No Luck", true], [2, "Case Glow Up", true], [3, "Rosewater Bakery", true], [4, "Oddly Orderly", true], [5, "Cat-a-Chef", false]],
+  );
+});
+
+await test("no crawled page links to Cat-a-Chef or offers it to play", () => {
+  assert.ok(htmlByPath.size > 30, "the site was crawled");
+  for (const [path, html] of htmlByPath) assert.ok(!/catachef|pawplate|play the demo/i.test(html), path);
 });
 
 await test("/games is a page now, where it was a redirect to the lobby", async () => {
@@ -1662,19 +1691,19 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
     await live.close();
   });
 
-  await t.test("/games: the demo is a still until Play, then plays on the page", async () => {
+  // the demos live on /playable-ads (one was on /games until 25 Dec 2026)
+  await t.test("/playable-ads: a demo loads nothing until its press, then plays on the page", async () => {
     const page = await browser.newPage({ width: 1440, height: 900 });
-    await page.goto(new URL("/games", base).href);
+    await page.goto(new URL("/playable-ads", base).href);
     await page.waitFor(`document.readyState === "complete"`);
     await new Promise((r) => setTimeout(r, 1000));
     assert.equal(await page.evaluate(`document.querySelectorAll("main iframe[src]").length`), 0, "no frame before the press");
-    await page.evaluate(`(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector('button[aria-label="Play Lantern Burst"]').scrollIntoView({ block: "center" }); return true; })()`);
+    await page.evaluate(`(() => { document.documentElement.style.scrollBehavior = "auto"; document.querySelector('button[aria-label="Tap to play Lantern Burst"]').scrollIntoView({ block: "center" }); return true; })()`);
     await page.evaluate(settleJs);
-    const at = await page.evaluate(`(() => { const r = document.querySelector('button[aria-label="Play Lantern Burst"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    const at = await page.evaluate(`(() => { const r = document.querySelector('button[aria-label="Tap to play Lantern Burst"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     await page.click(...at);
     await page.waitFor(`!!document.querySelector("main iframe[src*='/playable-ads/demos/lantern-burst/']")`);
     assert.ok(await page.waitFor(`performance.getEntriesByType("resource").some((e) => e.name.includes("/playable-ads/demos/lantern-burst/"))`), "the demo loads on the press");
-    assert.equal(await page.evaluate(`document.activeElement?.tagName`), "IFRAME", "focus goes to the game");
     await page.close();
   });
   for (const { path } of departmentPages) {
@@ -1694,7 +1723,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       }
     });
   }
-  for (const { path, name } of departmentPages) {
+  for (const { path, name, h1 } of departmentPages) {
     for (const [width, height] of [[1440, 900], [1920, 1080], [390, 664], [360, 600]]) {
       await t.test(`${path} at ${width}x${height}: says what it sells on the first screen, nothing cut off or covered`, async () => {
         const page = await browser.newPage({ width, height });
@@ -1715,7 +1744,7 @@ await test("the department pages in a browser: no JavaScript, reduced motion, ke
       for (const [width, height] of [[1440, 900], [390, 664]]) {
         const page = await browser.newPage({ width, height, javaScript: false });
         await page.goto(new URL(path, base).href);
-        assert.equal(await page.evaluate(`document.querySelector("h1").textContent`), name);
+        assert.equal(await page.evaluate(`document.querySelector("h1").textContent`), h1 ?? name);
         assert.deepEqual(await page.evaluate(pageProblemsJs), [], `${width}x${height}`);
         const headings = await page.evaluate(`[...document.querySelectorAll("main h2")].filter((h) => h.getBoundingClientRect().height > 0).length`);
         assert.ok(headings >= 3, `its sections show (${headings} headings)`);

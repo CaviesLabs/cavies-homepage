@@ -4,12 +4,12 @@
 // Words are the site's own wherever they fit; the new lines are listed in the slice's report.
 import type { DepartmentId } from "./menu";
 
-/** Each department's work, in Meow's order of 10 Dec 2026. A project may sit in more than one. */
-export const departmentWork: Record<DepartmentId, readonly string[]> = {
+/** The work each department page shows, in Meow's order of 10 Dec 2026. A project may sit in more than
+ * one. /games has its own list (lib/games-page.ts). */
+export const departmentWork: Record<Exclude<DepartmentId, "games">, readonly string[]> = {
   // Their case studies say it: an assistant that answers from an agent's own listings and hands over,
   // and calculators with a drafting pilot an engineer reviews. Both are the studio's own products.
   consulting: ["emberline", "reai"],
-  games: ["oddly-orderly", "butterpaw", "all-brain-no-luck", "browser-games"],
   apps: ["beigman-engineering", "reai", "emberline", "amoeba", "vpawhook", "tyche", "tender", "seitrace"],
 };
 
@@ -81,21 +81,6 @@ export const filmsRow = {
   all: "All five films",
 };
 
-/** Games: its capabilities, from the card's three things. */
-export const gamesCapabilities: Capability[] = [
-  {
-    name: "Oddly Orderly, a cozy puzzle game",
-    line: "Tactile puzzles about arranging everyday objects, with more than one way to put things in place.",
-    href: "/games/oddly-orderly",
-  },
-  {
-    name: "Three playable ads to try",
-    line: "A playable ad is a short piece of your game that a person can play inside an ad.",
-    href: "/playable-ads",
-  },
-  { name: "Four games in development", line: "Our own games, each with its case study.", href: "#work" },
-];
-
 /** Websites and apps: its capabilities, from the card's three things and the plans' own lines. */
 export const appsCapabilities: Capability[] = [
   {
@@ -120,7 +105,7 @@ export const departmentSeo: Record<DepartmentId, { title: string; description: s
   games: {
     title: "Games and playable ads",
     description:
-      "Our own games, and playable ads for other studios' games. Play a demo ad on the page, and see Oddly Orderly and three more games in development.",
+      "Cavies Studio makes its own games for browsers, phones and PC. Play All Brain No Luck, Case Glow Up and Rosewater Bakery. More games are on the way.",
   },
   apps: {
     title: "Websites and apps: design and frontend engineering",
