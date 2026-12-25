@@ -15,6 +15,17 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Released: the free tools' hub and four tool pages (PR #101): 26 December 2026
+
+**Shipped:** `385a443` is in production as version `8b22a6c8-8ee7-45a3-af56-784a9dd05130`, form on, deployed at 03:31 (+0700) on 26 December: `/practices/tools`, the drawing register, review comments, fee proposal and variations pages, and privacy version 7. To roll back: `db3126d6-dc94-4df6-82c0-267c8cdf46fa`, never an older one.
+**Verify:** open `/practices/tools` and the four pages under it; `SITE_TEST_URL=https://cavies.studio npm run test:smoke` from `studio/`.
+**Not verified:** production was checked by plain requests only (statuses, sitemap, words, links, the 12 picture and sample files), not in a browser, and the smoke suite was not run against it (227 of 227 on a local build of `6cdc8e2`); Safari, a screen reader; no enquiry was sent.
+- Open: the variations tool writes "Asked by , on <date>" when "Who asked" is blank (`docs/FEEDBACK.md`; the tools' repository).
+- Open: an enquiry can be sent holding only the line a tool's link filled in (`docs/FEEDBACK.md`).
+- On the disk: the worktree `cavies-homepage-wt-tools` and the local branch `tools-hub`, left for the conductor to remove.
+
+---
+
 ## Built, not live: three more tool pages on the same branch (PR #101): 26 December 2026
 
 **Shipped:** nothing is live. Slices 5 and 6 of `docs/PLAN-tools-pages.md`: `/practices/tools/drawing-review-comments`, `/practices/tools/fee-proposal` and `/practices/tools/variations`, written as data in `studio/lib/practice-tools.ts`, with two pictures and a sample file each, all from the live tools on sample data. The hub now links four tools to their pages, the register page links the comments page, and the tool page checks run for all four.
@@ -539,18 +550,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 **Models and what was not verified**
 - Fable 5.2 (the seat, handed from dev1 to dev4 at about 03:45) wrote the briefs and read the sheet, the fixes sheet, the `done` strip and 28 frames of the film, 10 of them at full size. Opus 5.5 built, rendered and assembled. No agent has watched the film at speed or heard it. The 3D clearances of notes 1 and 7 and the helpers' margins were read by eye on the full render, not measured again. Simulated: nothing. Real time: about 6 hours of Blender.
-
-## Test purge, plan row 24: 7 December 2026
-
-**What shipped** (branch `pipeline/site-test-purge`, tag `pre-purge-2026-12` on `a99dc3b`; pull request open, nothing deployed)
-- Three cases deleted from `studio/tests/site-smoke.test.mjs` (62 lines), cases 109 before, 3 deleted, 106 after (`docs/purge-2026-12.md` has the count command and every case by name with its rule): `featured work follows the owner's order` (T0 rule 1), `support covers contact, saves...` (rule 1), `the retired magpie is on no page of the site` (rule 2). The plan said about 20; they are three cases holding about 25 pinned items. The other cases the plan may have counted mix pins with a structural check, or guard the crawl, the enquiry, a copy or disclosure rule or user data, so they stay; the pinned assertions inside them are listed in the purge document as a proposal.
-- No `gate.toml` entry, script or doc served the three cases; no check was left without a test. The crawl file is not a gate check (it runs in `deploy:cf` and `ship:content`), so the gate's work per push is unchanged.
-
-**Open**: the conductor may narrow the mixed cases (list in the purge document); not done here by rule ("when unsure, keep").
-
-**How to verify**: the count command in `docs/purge-2026-12.md`; `python ~/.cavies/gate.py run` (passed on `deae775`: 7 ran, 0 same, 2 m 06 s). A push touching `studio/tests` runs all seven checks before and after, so the gate's work per push is unchanged.
-
-**Not verified**: the 21 remaining crawl cases against a built Worker (only `node --check`); nothing deployed.
-
-**Disk:** worktree `cavies-homepage-wt-purge` with its `node_modules` removed after the merge. Models: Sonnet 5.5 did the work and read the cases itself (three files of tests, no Haiku reader); the supervisor (Haiku 5.5) reads the pull request.
 
