@@ -35,6 +35,8 @@ export type ToolPage = {
   limits: string[];
   /** What this tool keeps, after the words every page has. */
   entries: string;
+  /** In place of `entries.save`, where saving a file is not what this tool offers. */
+  save?: string;
   /** One other tool with a page, by its folder. */
   related?: ToolFolder;
 };
@@ -161,7 +163,7 @@ export const tools: Tool[] = [
         "It has no sign-in, so anyone using the page can answer or close a comment.",
         "It holds one project at a time. It suits one job or one afternoon, and it is not a practice's main record.",
       ],
-      entries: "The tool keeps the project's details, your name, the drawings and the comments. To save a copy of every comment, tick Include closed at earlier revisions on the response sheet, then save the CSV. Pasting it back brings the comments, answers and close-outs, but not the project's details, the comment numbers or a newer revision that no comment was raised on.",
+      entries: "The tool keeps the project's details, your name, the drawings and the comments. To save a copy of every comment, tick Include closed at earlier revisions on the response sheet, then save the CSV. Pasting it back brings the comments, answers and close-outs, but not the project's details, the comment numbers, a newer revision that no comment was raised on or the revision a comment was closed at.",
       related: "register",
     },
   },
@@ -198,9 +200,9 @@ export const tools: Tool[] = [
         ],
         picture: {
           src: "/practices/tools/fee-proposal-letter.webp",
-          width: 1286,
-          height: 2756,
-          alt: "A one-page fee letter for a sample job: the client, four stages with hours and fees, GST and the total, what is and is not included, assumptions, and places to sign",
+          width: 1364,
+          height: 1931,
+          alt: "The fee letter of a sample job as it prints on one A4 page: the client, four stages with hours and fees, GST and the total, what is and is not included, assumptions, and places to sign",
           caption: "A fee letter made by the tool. Sample data: the fees are the sample practice's, not ours.",
         },
         sample: {
@@ -217,13 +219,14 @@ export const tools: Tool[] = [
         "It does not send anything or check your wording. Read the letter before you send it.",
         "It keeps one proposal of your own at a time. It suits one job or one afternoon, and it is not a practice's main record.",
       ],
+      save: "save the letter as a PDF when you finish.",
       entries: "The tool keeps one proposal of your own. It cannot save it to a file and open it again, so save the letter as a PDF before you change it for the next job. Clear my entries also removes your rates and practice details. The CSV holds the stage table only, not the words of the letter.",
       related: "variations",
     },
   },
   {
     folder: "variations",
-    name: "Variation register and notice",
+    name: "Variation notice and register",
     line: "Work asked for outside the fee: noticed, sent, approved and invoiced.",
     page: {
       slug: "variations",
@@ -249,7 +252,7 @@ export const tools: Tool[] = [
       output: {
         lead: "A notice for the client, and a register for each job.",
         rows: [
-          { name: "A notice", line: "The change, the reason, the estimated hours and the fee excluding GST, with lines for the client to sign." },
+          { name: "A notice", line: "The change, the reason, the estimated hours and the fee excluding GST, with lines for the client to sign when printed." },
           { name: "A register", line: "Each job's variations with their state, estimate and hours spent, to print or to save as a CSV file." },
         ],
         picture: {
@@ -349,7 +352,9 @@ export const toolPageWords = {
 
 export const entries = {
   title: "Your entries",
-  line: "What you type stays in this browser, on this device. We cannot see it. There is no account and no backup, so save the file when you finish.",
+  line: "What you type stays in this browser, on this device. We cannot see it. There is no account and no backup, so",
+  /** How `line` ends, unless a tool's page says otherwise. */
+  save: "save the file when you finish.",
   cleared: "Clearing the browser's data deletes it.",
   /** The hub only: the one entry in its list that has no file to save, in the demo's own words. */
   demo: "Job to paid keeps nothing: what you type there is gone when you close it.",

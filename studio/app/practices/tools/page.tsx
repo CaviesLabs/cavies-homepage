@@ -76,7 +76,7 @@ export default function ToolsPage() {
           </div>
           <div className={styles.entries}>
             <p>
-              {entries.line} {entries.cleared} {entries.demo}
+              {entries.line} {entries.save} {entries.cleared} {entries.demo}
             </p>
             <p>{entries.suits}</p>
           </div>

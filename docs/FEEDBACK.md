@@ -15,6 +15,7 @@ Every piece of feedback goes here with its source and date, even if we decide to
 
 | Source | Date | Text | Classification | Outcome | Link |
 |---|---|---|---|---|---|
+| Reviewer (PR #101) | 2026-12-26 | "Excel" is readable in the review comments screen picture: the tool's own tab says "Paste from Excel". | copy | declined for this page: it is the tool's own label. A rename would be made in the tools' repository, with the picture retaken. | #101 |
 | Builder of the tool pages (slices 5 and 6) | 2026-12-26 | The variations tool (tools.cavies.studio) writes "Asked by , on <date>" on a notice, and in the copied text, when "Who asked" is left blank. | bug | planned: a row for the tools' own repository; the page about the tool does not mention it. Tried on the live tool. | |
 | Builder of the tool pages (slices 5 and 6) | 2026-12-26 | The tool pages' sample notes state each file's size by hand; no check holds them to the file. | bug | planned: a check in `studio/tests/practice-tools.test.mjs` when a sample next changes. | #101 |
 | Reviewer (PR #101) | 2026-12-26 | An enquiry can now be sent holding only the prefilled line (`studio/components/enquiry-form.tsx`, lines 131 to 133): every line is over the brief's 20 character minimum. | feature | planned: a possible fix, on the page only, is to ask for more when the brief equals the prefilled text. Nothing built. The home page's scope sentence already allows the same. | #101 |

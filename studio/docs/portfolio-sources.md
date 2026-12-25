@@ -17,7 +17,7 @@ All from the studio's own register tool, live at https://tools.cavies.studio/reg
 - **Response sheet** (`drawing-review-comments-sheet.webp`, 1364×2489): the whole sheet on the Response sheet tab, in a 900 px wide window.
 - **Sample file** (`sample-drawing-review-comments.csv`, 2,180 bytes, sha256 `6c557041a4055e8fde103ab0208064aafd4da5c2dcb8aa3e92b9561eaf708a18`): the sheet's CSV button ("Sample QX14-comments.csv").
 - **Fee proposal screen** (`fee-proposal.webp`, 1920×1512): the first sample job, in a 1280×1008 window at twice the pixels, resized whole: the head, roles and rates, and hours by stage.
-- **Fee letter** (`fee-proposal-letter.webp`, 1286×2756): the letter of the same job, whole, as the page draws it.
+- **Fee letter** (`fee-proposal-letter.webp`, 1364×1931): the letter of the same job as it prints, taken on 26 December 2026 at about 01:39: the live tool's A4 PDF (Playwright's `page.pdf` with the page's own print size and margins), one page, rendered with pypdfium2. Added for the website: the thin dark edge round the sheet.
 - **Sample file** (`sample-fee-stage-table.csv`, 419 bytes, sha256 `3743b3f6ecd428caf91f8143f0052dbaa958a1ab250c20d002eab74485b9214f`): "Download the stage table (CSV)" ("Sample fee-proposal-fp-0047.csv").
 - **Variation notice** (`variation-notice.webp`, 1920×1659): the Notice tab as it opens, in a 1280×1106 window at twice the pixels, resized whole.
 - **Variations register** (`variation-register.webp`, 1364×1395): the register of job QC-131 as the tool prints it (print styles, 760 px wide), whole. The print view has no margin of its own, so a white paper margin and a thin dark edge were added around it.

@@ -94,7 +94,7 @@ export function ToolPageView({ tool }: { tool: ToolWithPage }) {
           </div>
           <div className={styles.entries}>
             <p>
-              {entries.line} {entries.cleared}
+              {entries.line} {page.save ?? entries.save} {entries.cleared}
             </p>
             <p>{page.entries}</p>
           </div>
