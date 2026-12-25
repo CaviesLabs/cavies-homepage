@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
 import { StructuredData } from "@/components/structured-data";
+import { nccDatesOn } from "@/lib/held-pages";
+import { nccDates, nccDatesPath } from "@/lib/ncc-dates";
 import { enquiry, entries, hub, toolHref, toolPagePath, tools, type Tool } from "@/lib/practice-tools";
 import { practicesPath, toolsPath } from "@/lib/practices";
 import { pageMetadata } from "@/lib/seo";
@@ -68,6 +70,13 @@ export default function ToolsPage() {
               </li>
             ))}
           </ul>
+          {nccDatesOn ? (
+            <p className={styles.more}>
+              <Link prefetch={false} href={nccDatesPath} className={base.link}>
+                {nccDates.link}
+              </Link>
+            </p>
+          ) : null}
         </section>
 
         <section className={`${base.section} ${base.split}`} aria-labelledby="entries-title">

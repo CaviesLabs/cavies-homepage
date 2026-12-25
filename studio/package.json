@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "lint": "eslint .",
     "test:enquiry": "node --experimental-strip-types --test tests/enquiry.test.mjs tests/enquiry-delivery.test.mjs tests/enquiry-rate-limit.test.mjs",
-    "test:scope": "node --experimental-strip-types --test tests/project-scope.test.mjs tests/practice-tools.test.mjs",
+    "test:scope": "node --experimental-strip-types --test tests/project-scope.test.mjs tests/practice-tools.test.mjs tests/ncc-dates.test.mjs",
     "test:content": "node --test tests/ship-content.test.mjs",
     "test:deploy-gate": "node --test tests/deploy-gate.test.mjs",
     "test:smoke": "node --test tests/site-smoke.test.mjs",
