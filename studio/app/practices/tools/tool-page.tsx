@@ -93,9 +93,7 @@ export function ToolPageView({ tool }: { tool: ToolWithPage }) {
             <h2 id="entries-title">{entries.title}</h2>
           </div>
           <div className={styles.entries}>
-            <p>
-              {entries.line} {page.save ?? entries.save} {entries.cleared}
-            </p>
+            <p>{page.keeps ?? `${entries.line} ${page.save ?? entries.save} ${entries.cleared}`}</p>
             <p>{page.entries}</p>
           </div>
         </section>

@@ -15,7 +15,7 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
-## Built, switched off: NCC 2025 dates by state (branch `tools/ncc-2025-dates`): 26 December 2026
+## Built, switched off: NCC 2025 dates by state (PR #103): 26 December 2026
 
 **Shipped:** nothing is live. `/practices/tools/ncc-2025-adoption-dates` is built and tested but left out of the build: no route, no sitemap entry, no link. The switch is `nccDatesOn` in `studio/lib/held-pages.ts`. Every date, rule, source and date read is in `studio/lib/ncc-dates.ts`.
 **Verify:** `python ~/.cavies/gate.py run` (its build ends with `studio/tests/held-pages.build.test.mjs`), then the smoke suite against a local build, as `studio/README.md` describes.
@@ -24,6 +24,29 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - Still to find: the NSW rule for applications around 1 May 2027 and for multi-storey buildings with several construction certificates, South Australia's rule for jobs under way, the edition in use in the NT, and Tasmania's edition from 5 June 2026.
 - For Meow: pictures and every sentence are in `output/apps-2026-12-25/ncc/` in the studio's output folder.
 - On the disk: the worktree `cavies-homepage-wt-ncc`, kept until the pull request lands.
+
+---
+
+## Released: the fifth tool page, mark-up to schedule (PR #102): 26 December 2026
+
+**Shipped:** `fb3e3bc` is in production as version `200245a3-bedd-40b6-bfd0-770bce89a73b`, form on: `/practices/tools/markup-schedule`, its row on the hub and the enquiry key. To roll back: `8b22a6c8-8ee7-45a3-af56-784a9dd05130`.
+**Verify:** open `/practices/tools/markup-schedule` and `/contact?help=systems&tool=markup-schedule`; live pictures are `site-live-{1280,390}.png` in `output/apps-2026-12-25/markup/` (in the studio's output folder).
+**Not verified:** a real phone, Safari, a screen reader; no enquiry was sent; the smoke suite was not run against production; the tool was not tried on a practice's own drawing.
+- Open: the first step does not say that with a PDF and a CSV only the CSV's marks are read (`docs/FEEDBACK.md`).
+- Open: the Bluebeam limit leaves out that custom columns are untried on a file saved by Revu itself (`docs/FEEDBACK.md`).
+- Open: in the tool's Excel file the head "Count entered by you" is cut off when a count is typed (`docs/FEEDBACK.md`; repository `markup-schedule`).
+
+---
+
+## Built, not live: the fifth tool page, mark-up to schedule (PR #102): 26 December 2026
+
+**Shipped:** nothing is live. `/practices/tools/markup-schedule`, written as data in `studio/lib/practice-tools.ts`, with two pictures and a sample Excel file from the live tool on its sample data, its place in the hub and the sitemap, and the enquiry key `markup-schedule`.
+**Decisions (mine):** the page names Bluebeam Revu, because the tool reads only the marks Revu saves in a PDF and its own page says so. The tool keeps nothing, so its page has its own "Your entries" words (`keeps`), and the hub names it beside Job to paid. The hub's lead says "with sample data to try", not "on sample data". The privacy sentence stays true and is unchanged.
+**Verify:** `python ~/.cavies/gate.py run`; then from `studio/`, `npm run build:cf`, `npx wrangler dev --port 3100`, `npm run test:smoke`.
+**Not verified:** a real phone, Safari, a screen reader, the test Worker; no enquiry was sent; the tool was not tried on a practice's own drawing.
+- Open, before the merge: the conductor's go. Words and pictures are in `output/apps-2026-12-25/markup/` (in the studio's output folder).
+- Open: two copy points from the review and one fault in the tool's Excel file (`docs/FEEDBACK.md`).
+- On the disk: the worktree `cavies-homepage-wt-markup`, until the merge.
 
 ---
 
@@ -501,44 +524,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - **Open:** Meow has not accepted a film; PR #53 stays a draft. Told to him and left: the rep no longer puts the case down (a step for the rep is his choice); the owner turns round in about 5 frames at the door; a small step by the teal's right foot in `done`; the sound's rise at 55 s; the figures on the invoice and the sheet.
 - **On disk** (`showcase/film/out/`, git-ignored, 23 GB): `final-r8` 1.8 GB, `final-r7` 4.1 GB, `final-r6` 5.8 GB, `final-r5` 5.1 GB, `final-r4` (go, handover, night-desk, press-one), `final-story` (the eight shots the cut still reads). The disk line of the entry below is stale: on Meow's word of 8 Dec the seat deleted `final` (the old cut) and every superseded shot folder, about 12 GB.
 - **Models:** Opus 5.5 (dev4) built r7 and r8, no sub-agents. Fable 5.2 (the seat) briefed and read the results.
-
-## "One press": Meow's note on r5 (a paper through a box) fixed as r6, and a whole-film check for things through things: 8 December 2026
-
-- **What shipped:** `one-press-story-fur-r6.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, sound as r5). The leaning sheet now rests in front of the lower stacked box and touches nothing (15e3a0e). The three results cards in `done` no longer cross the screen's title (15e3a0e, `check-screen.mjs --title`). New check `check-pierce.mjs --cut story` (3a8d757) lists every pair of solid things passing through each other; its intended contacts are in `src/pierce.js`. Assembly reads `out/final-r6` (12db8b3). README section "Meow's note on r5" (91db7f6).
-- **How to verify:** in `showcase/film`, `node check-pierce.mjs --cut story` (about 11 minutes; last line is the count of visible pairs) and `python assemble.py --cut story --check` (0 faults). The proof picture is `one-press-story-fur-r6-fixes.jpg` in `output\showcase-2026-12\`.
-- **Not verified:** no agent has watched the film at speed or heard it. The check measures the bare browser bodies, not the fur. The seat read the fixes sheet, a crop at each of the 36 listed pairs and 16 whole frames, not every frame.
-- **Open:** the check's last line reads 36 visible pairs, not 0 (list: `out/r6-render/pierce-list.txt`, git-ignored, and the README). The worker stopped at the list, as briefed for more than 8. The seat's read of them in the fur film: most do not show; these do: helper1's face in the paper pile in `go` (823 to 861), the enquiry card through the draft sheet in `list-draft` (868 to 870), the helpers through each other in `go` and `send-one`, the owner at the wall beside the door at the end of `done` (1440 to 1443). A pass r7 for these was started on 8 Dec.
-- **Open:** the teal helper's hard lower edge at 1390 and 1430 is in the Blender fur layer itself; not fixed.
-- **Open:** Meow has not accepted a film. PR #53 stays a draft until he does.
-- **On disk** (`showcase/film/out/`, git-ignored): `final-r6` 5.8 GB (its kept layers are hard links to r5's and r4's), `final-r5` 5.1 GB, `final-r4` 4.1 GB, `final-story` 7.3 GB, `final` 3.6 GB, `story` 572 MB, two overlay caches 529 MB. Assembly reads from r4, r5, r6 and `final-story`.
-- **Models:** Opus 5.5 (dev4) built all of it, no sub-agents. Fable 5.2 (the seat) briefed and read the result.
-
-## "One press": Meow's two bugs on r4, fixed as r5 and put to him and his partner: 7 December 2026 (night)
-
-- **What shipped:** `one-press-story-fur-r5.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, true peak -2.8 dBTP) in
-  `output\showcase-2026-12\`, with its sheet, 17 strips and a fixes sheet. Commits 69ea47d, 222a423, 51e073c,
-  4dc55fa, 0fdcfa9 on `showcase/automation-film` (draft PR #53). Meow's words on r4 (7 Dec): "leg and body
-  piercing into chair" and "the left cavy is now blocking the monitor, perhaps move him to the right of the
-  purple cavy?". In r5 everyone sits on the cushion with both feet on it (split, dinner); the helpers stand
-  teal, lilac, ginger, clear of the screen's title and rows in all 120 frames of `done`; the owner stays in
-  view at the door to frame 1443; the grey grains in `handover` 604 to 665 are gone (a join from r4's kept
-  layers, no render). Three shots rendered again (split, dinner, done); 14 reused from r4. Also:
-  `render_shot.py` now runs Blender as a job of the queue ("cavies-film blender", 6 units) inside the GPU
-  lock, so it is counted and runs below normal.
-- **Open:** Meow has not accepted a film; PR #53 stays a draft and is not merged before he does. Faults
-  left, told to him: the word "runs" on the screen is smudged about frames 1374 to 1382 (a results card
-  leaving; in r4 too); the teal helper's lower edge is cut hard while it hops (seen at 1390 and 1430); the
-  owner's face is half behind the teal's hop at 1390 and behind the lamp at 1417; the door does not open;
-  the sound rises 3.8 LU from 55 s to 56 s; the invoice and spreadsheet show figures.
-- **How to verify:** open the fixes sheet `one-press-story-fur-r5-fixes.jpg` (his three pictures beside the
-  same crop in r5). In `showcase/film/`: `python assemble.py --cut story --check` reads 0 faults. The README
-  section "Meow's two notes on r4 (7 Dec 2026)" has the 3D check's numbers and the commands as run.
-- **Disk:** C: 433 GB free. Left in `showcase/film/out/` (22 GB, git-ignored): `final-r5` 5.1 GB with layers,
-  `final-story` 7.3 GB, `final-r4` 4.1 GB (r5 reuses 14 of its shots), `final` 3.6 GB, `story` 491 MB,
-  `story-overlay` 262 MB. Kept while the round is open. In the output folder r4's film is deleted and its
-  sheet, strips and fixes sheet are in `old-rounds\`.
-- **Models and what was not verified:** Opus 5.5 (dev4) built and rendered r5; Fable 5.2 (the seat) briefed
-  it and read the fixes sheet, three strips and 15 frames at full size. No agent has watched the film at
-  speed or heard it. The 3D chair check measures bare bodies, not fur. Split and dinner were read at every
-  sixth frame by the worker. The look is Meow's to accept.
 

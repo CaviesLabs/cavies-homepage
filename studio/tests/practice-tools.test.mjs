@@ -43,8 +43,9 @@ test("the enquiry checks the Worker shares accept a brief that starts with each 
   }
 });
 
-test("the hub lists ten, each with an enquiry line, and the one demo is last", () => {
-  assert.equal(tools.length, 10);
+test("the hub lists eleven, each with an enquiry line, and the one demo is last", () => {
+  assert.equal(tools.length, 11);
+  assert.equal(toolsWithPages.length, 5);
   assert.deepEqual(new Set([...tools.map((tool) => tool.folder), "tools"]), new Set(Object.keys(toolEnquiryLines)));
   assert.deepEqual(tools.filter((tool) => tool.demo).map((tool) => tool.folder), ["job-to-paid"]);
   assert.equal(tools.at(-1).folder, "job-to-paid");
@@ -67,6 +68,13 @@ test("each tool page has its pictures and its sample file, and links one other t
       assert.doesNotMatch(text, /(?<!\r)\n/, "no line end was converted");
     }
   }
+});
+
+// Two of its six schedules read only their own subjects. Any other mark is "not read": no reason, not stopped.
+test("the mark-up page does not promise a reason for every mark it leaves out", () => {
+  const { page } = toolsWithPages.find(({ folder }) => folder === "markup-schedule");
+  assert.ok(page.limits.includes("Doors and ramps, and rooms and areas, read only marks with the subject Door, Ramp or Room. Other marks are listed as not read, with no reason, and left out."));
+  for (const words of [page.description, ...page.output.rows.map((row) => row.line)]) assert.doesNotMatch(words, /A mark it cannot place/);
 });
 
 test("the words keep the plan's rules", () => {
