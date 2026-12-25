@@ -15,6 +15,18 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Built, not live: the fifth tool page, mark-up to schedule (PR #102): 26 December 2026
+
+**Shipped:** nothing is live. `/practices/tools/markup-schedule`, written as data in `studio/lib/practice-tools.ts`, with two pictures and a sample Excel file from the live tool on its sample data, its place in the hub and the sitemap, and the enquiry key `markup-schedule`.
+**Decisions (mine):** the page names Bluebeam Revu, because the tool reads only the marks Revu saves in a PDF and its own page says so. The tool keeps nothing, so its page has its own "Your entries" words (`keeps`), and the hub names it beside Job to paid. The hub's lead says "with sample data to try", not "on sample data". The privacy sentence stays true and is unchanged.
+**Verify:** `python ~/.cavies/gate.py run`; then from `studio/`, `npm run build:cf`, `npx wrangler dev --port 3100`, `npm run test:smoke`.
+**Not verified:** a real phone, Safari, a screen reader, the test Worker; no enquiry was sent; the tool was not tried on a practice's own drawing.
+- Open, before the merge: the conductor's go. Words and pictures are in `output/apps-2026-12-25/markup/` (in the studio's output folder).
+- Open: two copy points from the review and one fault in the tool's Excel file (`docs/FEEDBACK.md`).
+- On the disk: the worktree `cavies-homepage-wt-markup`, until the merge.
+
+---
+
 ## Released: the free tools' hub and four tool pages (PR #101): 26 December 2026
 
 **Shipped:** `385a443` is in production as version `8b22a6c8-8ee7-45a3-af56-784a9dd05130`, form on, deployed at 03:31 (+0700) on 26 December: `/practices/tools`, the drawing register, review comments, fee proposal and variations pages, and privacy version 7. To roll back: `db3126d6-dc94-4df6-82c0-267c8cdf46fa`, never an older one.
