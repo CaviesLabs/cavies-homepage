@@ -2,6 +2,15 @@
 
 Updated 11 November 2026 from the repositories and websites the owner authorized. Images are locally hosted. Private code, credentials, and private user/account data are not published.
 
+## The free tools' pages (`/practices/tools`): 26 December 2026
+
+All from the studio's own register tool, live at https://tools.cavies.studio/register/, on its built-in sample (project QX14), captured with Playwright (Chromium) just after midnight on 26 December 2026. All sample data; the project, the drawings, the people and the firms are made up.
+
+- **Register screen** (`public/practices/tools/drawing-register.webp`, 1920×1697): the Register tab in a 1280×1131 window at twice the pixels, resized whole. The window is tall enough for the whole register, so no row is cut.
+- **Transmittal** (`public/practices/tools/drawing-register-transmittal.webp`, 1364×1518): the sheet of the sample's transmittal QX14-T-002 on the Issued tab, whole.
+- **Sample file** (`public/practices/tools/sample-drawing-register.xlsx`, 31,154 bytes, sha256 `053ec6120d734fcf1e313d4ca1c3b46577c75ded85a26603397819a1c3b8bea5`): what the Register tab's Excel button saved ("Sample QX14-register.xlsx"), byte for byte, under a new name. Its first sheet says "Sample data. The project, the drawings and the people are made up."
+- The hub shows `public/practices/demo-register.webp`, listed below.
+
 ## The practices page (`/practices`): 25 December 2026
 
 - **Film still** (`public/practices/film-fire-row.webp`, 1400×788): a frame of the site's own film `public/showcase/workflow-demo-fire.mp4`, the job register with its caption "A job is entered once.". All sample data, made-up names and addresses. Shown whole.

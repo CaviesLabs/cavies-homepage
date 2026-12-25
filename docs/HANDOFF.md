@@ -15,6 +15,18 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Built, not live: the free tools' hub and the register page (branch `tools-hub`): 26 December 2026
+
+**Shipped:** nothing is live. Slice 4 of `docs/PLAN-tools-pages.md` is an open pull request: `/practices/tools`, `/practices/tools/drawing-register`, the contact form's first line from a tool's link (`studio/lib/tool-enquiry.ts`), the sitemap, two lines and a link on `/practices`, and one sentence on `/privacy` (version 7).
+**Verify:** from `studio/`, `npm run build:cf`, `npx wrangler dev --port 3173`, `SITE_TEST_URL=http://127.0.0.1:3173 npm run test:smoke`; open both pages and `/contact?help=systems&tool=register`.
+**Not verified:** a real phone, Safari, a screen reader, the test Worker; the line was tried in the form that prepares a draft, not in the sending form, and no enquiry was sent.
+- Open, before the merge: Meow reads the words and pictures (`output/apps-2026-12-25/pages/WORDS.md` in the studio's output folder), and the reviewer reads the pull request once.
+- Open, at the release: the privacy page says "Effective 26 December 2026". On another day, change the date in `studio/lib/studio-privacy.ts`, `studio/tests/site-smoke.test.mjs` and `docs/legal/privacy-policy-2026-12-26.md` (its name too).
+- Open, for slices 5 and 6: a tool gets its page by adding `page` to its entry in `studio/lib/practice-tools.ts`, with two pictures and a sample file. `related` there links one tool page to another; it is unset while there is one page.
+- Disk: the worktree `cavies-homepage-wt-tools` stays until the pull request is merged, about 1.4 GB with `node_modules` and the build.
+
+---
+
 ## Released: the practices page points to tools.cavies.studio (PR #100): 25 December 2026
 
 **Shipped:** `00e7537` is in production as version `db3126d6-dc94-4df6-82c0-267c8cdf46fa`, form on: the two links on `/practices` go to `https://tools.cavies.studio`, and both pictures are retaken in the new look. No word on the page changed. `demos.cavies.studio` goes with no redirect (Meow, 25 Dec 2026), so do not roll back past this version: `af9451a2-1eaa-4e61-89d8-851092915e6e`, the one before, links to the removed address.
@@ -548,27 +560,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Not verified**: a real production deploy with the call in (none was made, by order); the 60-second figure itself (a real run of `askGate` with a 2-second timeout against a fake gate that hangs and leaves a child holding its output open refused at 2.0 s, so a hung gate does not hang the script); `deploy-ok` saying yes on a green commit (needs `gate.py run --full` on the merged commit).
 
 **Disk:** worktree `cavies-homepage-wt-deployok`, `node_modules` and build output removed after the merge; log files in the project root removed. Models: Sonnet 5.5 did the work; the supervisor (Haiku 5.5) reads the pull request.
-
-## Site gate tiers, the content path, the redirect Worker's files removed: 7 December 2026
-
-**What shipped** (branch `pipeline/site-gate-tiers`; plan rows G9 and X2, brief 14; the pull request is open, nothing deployed)
-- G9, `gate.toml`: `showcase/**` (the unmerged film branch) is a skip path of every check. The case studies' three plain-data files and the pictures and trailer are `content`: a push of only those runs `types` and skips the rest. `gate.py plan`, before then after, for a pushed branch of one change (medians over 30 days, this repo: lint 50 s, types 13 s, build 1 m 50 s, enquiry and scope 2 s, workerd 9 s):
-  - content (a data file and a picture): lint, types, build, enquiry and scope, workerd -> types only (13 s of 3 m 24 s).
-  - film (`showcase/film/**`): all five -> none.
-  - page (`studio/app/page.tsx`): all five -> the same five, plus a new `content path tests` check that skips itself.
-- The sitemap crawl joins the test deploy: `npm run deploy:cf` waits for the test Worker to answer, then runs `tests/site-smoke.test.mjs` against it and fails the deploy when the crawl fails. The crawl asserted every page is indexable and the test Worker is a noindex build, so it could not have passed; `SITE_TEST_NOINDEX=1` (set by the deploy step) now makes it expect noindex. The 24 smoke tests passed against a local `wrangler dev` of a `SITE_NOINDEX=1` build.
-- `npm run ship:content` (`studio/scripts/ship-content.mjs`, tests in `tests/ship-content.test.mjs`, a new gate check): one command that refuses anything but content, type-checks, builds and deploys the test Worker, crawls it, and stops before the push to main. It tells content from code and page structure by path (pictures and the trailer under `public/work`, `public/brand`, `public/games`, added or edited; the three data files; the handoff, provenance and portfolio-sources records) and, for a data file, by syntax: with every top-level value taken out the file must equal origin/main's, every value must be plain data, and each picture it names must exist. `--check` classifies only; on this branch it refuses, on a content-only branch it passes, with a function added to a data file it refuses. This change keeps its pull request; the rules rewrite (row 19) is what lets a content change skip it.
-- X2: read only, with `cf`: no Worker `cavies-studio-redirect` exists in the account (`cf workers get`: error 10007), and `www.cavies.studio`, `cavies.xyz` and `www.cavies.xyz` answer 308 to `https://cavies.studio` with path and query kept, from Cloudflare (the Redirect Rules). Deleted: the `deploy:cf:redirect` script, `studio/redirect/`, the smoke test that imported it, and its entries in `tsconfig.json`, `gate.toml` (`never_skip`) and the docs.
-
-**Open, for the conductor**
-- Waiting for the nightly tier: none (the plan's row has no nightly check here).
-- Checks I would mark `protected = true`: none by the five categories (money, sign-in, account deletion, contracts, migrations). The nearest are `enquiry and scope tests` and `workerd test` (visitors' messages and the rate-limit ledger); left unmarked.
-- Deploy path for `deploy-ok`: `npm run deploy:cf:production` (and the test deploy) run `node scripts/deploy-cf.mjs`, which calls wrangler inside; a guard that reads only the `package.json` script text probably does not see it (not verified). When the fix has landed: call `gate.py deploy-ok` at the top of `deploy-cf.mjs production`.
-- Not done: no `protected`, no `deploy-ok` wiring, no `tier` change (the brief's two limits). Not added: `gate.toml` in each check's skip (`gate.py check` warns; not in the row).
-
-**How to verify**: `python ~/.cavies/gate.py plan` on a branch that adds only `studio/public/work/x.webp` (types only) and one that adds only `showcase/film/x.js` (nothing). `gate.py run` passed all six checks on `09f776f` (3 m 24 s, build 3 m 02 s waiting for memory); the later commit changes the smoke test and the deploy script and was run again.
-
-**Not verified**: a deploy to the real test Worker (nothing deployed here: the crawl is proved against a local noindex build, not against workers.dev); `ship:content` past `--check` (the type check and deploy steps were not run); `gate.py skips` for the new skip lists.
-
-**Disk:** worktree `cavies-homepage-wt-gate` (build output and `node_modules` removed before the handoff; the worktree is swept later); scratch worktrees and branches removed. Models: Sonnet 5.5 did the work; the supervisor reads the pull request. One slip: a `taskkill /IM workerd.exe` of mine, run to clear my own stale dev server, could have stopped another thread's workerd run; I stopped my own servers by PID after that.
 

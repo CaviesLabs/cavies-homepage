@@ -31,21 +31,26 @@
 }
 
 /* what you get */
-.outputs {
-  margin-top: 24px;
-  margin-bottom: 10px;
+.outputs > a {
+  margin-top: 10px;
 }
-.outputs p {
-  margin-top: 6px;
-}
-.note {
+.outputs small {
+  display: block;
+  color: var(--text-soft);
   font-size: 14px;
 }
-.outputs ~ .note {
-  margin-top: 0;
-}
+/* a sheet of paper with its own black edge: no round corners, so nothing of it is cut */
 .sheet {
   max-width: 640px;
+  margin: 28px 0 0;
+}
+.sheet a {
+  display: block;
+}
+.sheet figcaption {
+  margin-top: 10px;
+  color: var(--text-soft);
+  font-size: 14px;
 }
 
 .lines li {
@@ -86,9 +91,10 @@
     justify-self: end;
   }
   .outputs {
-    margin-top: 24px;
+    padding-top: 24px;
   }
   .sheet {
+    margin-top: 0;
     justify-self: end;
     width: 100%;
   }

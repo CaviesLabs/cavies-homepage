@@ -59,20 +59,22 @@ export function ToolPageView({ tool }: { tool: ToolWithPage }) {
           <div className={base.head}>
             <h2 id="output-title">{toolPageWords.output}</h2>
             <p>{output.lead}</p>
-            <ul className={`${base.rows} ${styles.outputs}`}>
-              {output.rows.map((row) => (
-                <li key={row.name}>
-                  <h3>{row.name}</h3>
-                  <p>{row.line}</p>
-                </li>
-              ))}
-            </ul>
-            <a href={output.sample.href} download className={base.link}>
-              {output.sample.label}
-            </a>
-            <p className={styles.note}>{output.sample.note}</p>
+            <div className={styles.outputs}>
+              <ul className={base.rows}>
+                {output.rows.map((row) => (
+                  <li key={row.name}>
+                    <h3>{row.name}</h3>
+                    <p>{row.line}</p>
+                  </li>
+                ))}
+              </ul>
+              <a href={output.sample.href} download className={base.link}>
+                {output.sample.label}
+              </a>
+              <small>{output.sample.note}</small>
+            </div>
           </div>
-          <WholePicture picture={output.picture} sizes="(max-width: 1099px) 92vw, 640px" className={`${base.calculator} ${styles.sheet}`} />
+          <WholePicture picture={output.picture} sizes="(max-width: 1099px) 92vw, 640px" className={styles.sheet} />
         </section>
 
         <section className={`${base.section} ${base.split}`} aria-labelledby="limits-title">
