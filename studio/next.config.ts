@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 import path from "node:path";
-import { nccDatesOn } from "./lib/held-pages";
 
 // Static export, served as Cloudflare Worker static assets (see wrangler.jsonc).
 // Redirects and headers live in public/_redirects and public/_headers because
@@ -12,9 +11,6 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   turbopack: { root: path.resolve(__dirname) },
   poweredByHeader: false,
-  // A page.held.tsx file is a route only while its switch in lib/held-pages.ts is on; the first four are the
-  // framework's own.
-  pageExtensions: ["tsx", "ts", "jsx", "js", ...(nccDatesOn ? ["held.tsx"] : [])],
   images: {
     loader: "custom",
     loaderFile: "./lib/image-loader.ts",

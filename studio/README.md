@@ -30,7 +30,7 @@ For production HTTP/SEO smoke checks, run `npm run build:cf`, then `npx wrangler
 
 ### A page held back
 
-A page that is built but not public yet is a file named `page.held.tsx`, with its switch in `lib/held-pages.ts`. While the switch is off, `next.config.ts` leaves the route out, and the sitemap and the page that would link to it leave it out too. Every build ends with `tests/held-pages.build.test.mjs`, which reads `out/` and fails if a held page is in it. Held now: `/practices/tools/ncc-2025-adoption-dates` (its data and sources: `lib/ncc-dates.ts`).
+A page that is built but not public yet lives in a private folder (its name starts with `_`), with its switch in `lib/held-pages.ts`. `scripts/held-pages.mjs`, run before every build and `npm run dev`, writes its route while the switch is on and takes it away while it is off; the sitemap and the page that would link to it read the same switch. Every build ends with `tests/held-pages.build.test.mjs`, which reads `out/` and fails if anything of a held page is in it. Held now: `/practices/tools/ncc-2025-adoption-dates` (`app/practices/tools/_ncc-dates`; its data and sources: `lib/ncc-dates.ts`).
 
 ### Content-only changes
 

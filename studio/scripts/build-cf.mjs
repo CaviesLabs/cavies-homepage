@@ -14,6 +14,7 @@ const env = {
   ...process.env,
 };
 for (const [command, args] of [
+  [process.execPath, ["scripts/held-pages.mjs"]],
   [process.execPath, ["scripts/prepare-images.mjs"]],
   [process.execPath, ["node_modules/next/dist/bin/next", "build"]],
   [process.execPath, ["scripts/flatten-segments.mjs"]],

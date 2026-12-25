@@ -1,6 +1,6 @@
 // /practices/tools/ncc-2025-adoption-dates: which edition of the National Construction Code applies, by state.
-// Its words and every row: lib/ncc-dates.ts. The file is called page.held.tsx so that the build has no such
-// route until the switch in lib/held-pages.ts is on (next.config.ts reads it).
+// Its words and every row: lib/ncc-dates.ts. This folder is private (its name starts with _): the route is written
+// by scripts/held-pages.mjs while the switch in lib/held-pages.ts is on.
 import Link from "next/link";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";

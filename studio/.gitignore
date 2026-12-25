@@ -12,3 +12,6 @@ out/
 public/_img/
 .wrangler/
 .dev.vars
+
+# written by scripts/held-pages.mjs while its switch is on
+/app/practices/tools/ncc-2025-adoption-dates/
