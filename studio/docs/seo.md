@@ -34,7 +34,7 @@ When adding a project, update `lib/project-seo.ts` alongside its content. The si
 ## The free tools' pages
 
 - `/practices/tools` (the hub, "Free tools for practices") and `/practices/tools/drawing-register` are public and in the sitemap, each with the pictures it shows, and each with its own title, description and canonical through `pageMetadata` and the site's social card. Their data is a breadcrumb and a `WebPage`: no rating, price or FAQPage. They are linked from `/practices`, and are not in the menu or the footer.
-- The words, the list of ten and the pages are in `lib/practice-tools.ts`. A tool with a `page` there gets its address, its sitemap entry and its link on the hub from that data. The plan is `../../docs/PLAN-tools-pages.md`: four pages, not ten, because the search check found no opening for the other six. Do not add a page for one of them only to target a search term.
+- The words, the list of eleven and the pages are in `lib/practice-tools.ts`. A tool with a `page` there gets its address, its sitemap entry and its link on the hub from that data. The plan is `../../docs/PLAN-tools-pages.md`: four pages, not ten, because the search check found no opening for the other six. The eleventh tool, mark-up to schedule, got the fifth page when it went live (26 December 2026), with no search check of its own. Do not add a page for one of them only to target a search term.
 - The working tools at tools.cavies.studio stay out of search (`noindex`, in their own repository), so they do not compete with these pages.
 
 ## Oddly Orderly's pages

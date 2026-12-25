@@ -1,4 +1,4 @@
-// /practices/tools: the ten tools at tools.cavies.studio in one plain list. A tool with a page of its own is
+// /practices/tools: the eleven tools at tools.cavies.studio in one plain list. A tool with a page of its own is
 // linked to it, the others open. Words and list: lib/practice-tools.ts.
 import Link from "next/link";
 import { Footer } from "@/components/footer";
@@ -76,7 +76,7 @@ export default function ToolsPage() {
           </div>
           <div className={styles.entries}>
             <p>
-              {entries.line} {entries.save} {entries.cleared} {entries.demo}
+              {entries.line} {entries.save} {entries.cleared} {entries.nothing}
             </p>
             <p>{entries.suits}</p>
           </div>
