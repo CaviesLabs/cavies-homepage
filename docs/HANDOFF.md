@@ -15,6 +15,17 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Released: the practices page, the games list and the true status of each product: 25 December 2026
+
+**Shipped:** `/practices` with the two demos (#97, `22d0847`), then `/games` as a list of games people can open (#98, `3062afc`) with the approved wording (#99, `103696d`), all live as version `af9451a2-1eaa-4e61-89d8-851092915e6e`, form on; to roll back, `e908c21c-6efc-4a53-82fd-af593ca2dfc7` (`/practices` alone) or `89273165-4b8b-4fd3-a083-d52fe8daf645` (before it).
+**Verify:** `SITE_TEST_URL=https://cavies.studio npm run test:smoke`; open `/practices`, `/games`, `/work` and `/work/tender`. Practices are now sent to `/practices` by the studio's outreach rules.
+**Not verified:** a real phone, Safari, a screen reader; no enquiry was sent.
+- Open, Meow's: the order of the two films in the home page's reel (Office work at 5, Fire engineering at 8); the words about files on `/practices` are narrower than he approved, so they agree with the privacy page.
+- Open: the rows of 25 December in `docs/FEEDBACK.md`, and `studio/docs/seo.md` line 3 still says "startups".
+- Tried, did not work: the gate's `workerd test` fails with 503 in a worktree with a long folder name (its database's path passes Windows' 260 characters). Give the worktree a short name.
+
+---
+
 ## Released: the privacy link and search text fixes (PR #96): 25 December 2026
 
 **Shipped:** `06f6eaa` is in production as version `89273165-4b8b-4fd3-a083-d52fe8daf645`, form on; to roll back, `3292e5b6-28b5-4eac-b74c-bdef8a3a9509`.
