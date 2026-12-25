@@ -70,6 +70,13 @@ test("each tool page has its pictures and its sample file, and links one other t
   }
 });
 
+// Two of its six schedules read only their own subjects. Any other mark is "not read": no reason, not stopped.
+test("the mark-up page does not promise a reason for every mark it leaves out", () => {
+  const { page } = toolsWithPages.find(({ folder }) => folder === "markup-schedule");
+  assert.ok(page.limits.includes("Doors and ramps, and rooms and areas, read only marks with the subject Door, Ramp or Room. Other marks are listed as not read, with no reason, and left out."));
+  for (const words of [page.description, ...page.output.rows.map((row) => row.line)]) assert.doesNotMatch(words, /A mark it cannot place/);
+});
+
 test("the words keep the plan's rules", () => {
   const words = JSON.stringify({ tools, hub, entries, enquiry, lines: toolEnquiryLines });
   assert.doesNotMatch(words, /Microsoft|\bsmall\b|\u2014|iPhone|Safari|the only|\$\d/i);

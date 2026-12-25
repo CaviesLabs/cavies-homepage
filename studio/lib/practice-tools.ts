@@ -290,7 +290,7 @@ export const tools: Tool[] = [
       slug: "markup-schedule",
       title: "Marked-up PDF drawing to a counted schedule in Excel",
       description:
-        "Count the marks on a marked-up PDF drawing into an Excel schedule. A mark it cannot place is listed with the reason. Free, with no account.",
+        "Count the marks on a marked-up PDF drawing into an Excel schedule. A mark it reads but cannot place is listed with the reason. Free, with no account.",
       first: "Mark-up",
       second: "to schedule",
       lead: "The marks on a drawing, counted and totalled into a schedule you can save to Excel. Free, in your browser, with no account.",
@@ -311,7 +311,7 @@ export const tools: Tool[] = [
         lead: "An Excel file you can keep, send and change without the tool.",
         rows: [
           { name: "A schedule", line: "Counted and totalled. The sample is hydraulic fixtures by level, with the tags and page of each, then the totals by type." },
-          { name: "The stopped marks", line: "A mark it cannot place is listed as stopped, with the reason, never guessed, and left out of every total." },
+          { name: "The stopped marks", line: "A mark it reads but cannot place is listed as stopped, with the reason, never guessed, and left out of every total." },
         ],
         picture: {
           src: "/practices/tools/markup-schedule-excel.webp",
@@ -330,6 +330,7 @@ export const tools: Tool[] = [
         "It counts and adds up what is marked. It does not check a design.",
         "From a PDF, it reads marks saved by Bluebeam Revu. It cannot read marks flattened into the drawing. Export the mark-up list from the original as a CSV file instead.",
         "The six schedules are fixed, and you cannot set up your own. The hydraulic one takes the fixture type from a mark's subject and the level from its space, and reads a set list of types.",
+        "Doors and ramps, and rooms and areas, read only marks with the subject Door, Ramp or Room. Other marks are listed as not read, with no reason, and left out.",
         "It has been tried on example drawings made for it, not yet on a practice's own drawings. Check your first schedule against your own mark-up list.",
       ],
       keeps: "A file you open stays on your computer, and we cannot see it. There is no account, and the tool keeps nothing: close the page and the job is gone, so download the Excel file when you finish.",
