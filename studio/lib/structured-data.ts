@@ -20,7 +20,7 @@ export const organization = {
   alternateName: "Cavies",
   url: `${siteUrl}/`,
   description:
-    "Business systems, websites and apps, and playable ads, designed and built for startups and businesses in Australia and worldwide.",
+    "Business systems, websites and apps, and playable ads, designed and built for businesses in Australia and worldwide.",
   email: contactEmail,
   taxID: "34 606 128 810",
   logo: {
