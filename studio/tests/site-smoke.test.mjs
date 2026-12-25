@@ -1472,11 +1472,16 @@ await test(`the NCC 2025 dates page is ${nccDatesOn ? "public: in the sitemap, l
   await page.goto(new URL(nccPath, base).href);
   const answer = `document.querySelector("[data-answer]").innerText`;
   const pick = (name, k) => `document.querySelectorAll('input[name="${name}"]')[${k}].click()`;
+  // on a busy machine the script can still be starting, and a question takes a moment to be drawn
+  await page.waitFor(`Object.keys(document.querySelector('input[name="ncc-state"]') ?? {}).some((key) => key.startsWith("__reactProps"))`);
   await page.evaluate(pick("ncc-state", 2));
+  await page.waitFor(`!!document.querySelector('input[name="ncc-0"]')`);
   await page.evaluate(pick("ncc-0", 1));
+  await page.waitFor(`!!document.querySelector("[data-answer] h3")`);
   assert.match(await page.evaluate(answer), /Queensland\s+NCC 2022 can still be used[\s\S]*Building Act 1975, section 37\s+Read \d+ \w+ 20\d\d/);
   // another state starts again
   await page.evaluate(pick("ncc-state", 0));
+  await page.waitFor(`!document.querySelector("[data-answer] h3")`);
   assert.doesNotMatch(await page.evaluate(answer), /Queensland/);
   assert.equal(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), true, "nothing runs off a phone's side");
 });
