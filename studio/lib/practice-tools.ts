@@ -77,7 +77,7 @@ export const tools: Tool[] = [
       },
       steps: [
         { name: "Choose the drawings", line: "Pick the folder or the files, or paste a list of file names. The tool reads the number, revision and title from each name." },
-        { name: "Check the register", line: "One row for each drawing, with its current revision and date. Missing revisions, duplicates and names it could not read are marked." },
+        { name: "Check the register", line: "One row for each drawing, with its current revision and date. Gaps between revisions, duplicates and names it could not read are marked." },
         { name: "Make the transmittal", line: "Say who it is for and why. One press ticks only what changed since their last issue." },
         { name: "Save or print", line: "Save the register to Excel and print the transmittal. If you already keep a register in Excel, open it and save a copy with the issue added as one new column." },
       ],
@@ -102,6 +102,7 @@ export const tools: Tool[] = [
       },
       limits: [
         "It reads file names, folder names and dates. It does not open your drawings.",
+        "It opens .xlsx registers, not the older .xls.",
         "It does not send anything. You send the drawings and the transmittal yourself.",
         "It suits one job or one afternoon. It is not a practice's main record.",
       ],
@@ -170,9 +171,9 @@ export const hub = {
   second: "for practices",
   lead: "Nine tools and one demo for the paperwork around a job. They open in your browser, on sample data, with no account.",
   picture: {
-    src: "/practices/demo-register.webp",
+    src: "/practices/tools/drawing-register.webp",
     width: 1920,
-    height: 1200,
+    height: 1697,
     alt: "The drawing register tool: a list of drawings with their numbers, titles, revisions and dates",
     caption: "The drawing register. Sample data.",
   },
@@ -197,6 +198,8 @@ export const entries = {
   title: "Your entries",
   line: "What you type stays in this browser, on this device. We cannot see it. There is no account and no backup, so save the file when you finish.",
   cleared: "Clearing the browser's data deletes it.",
+  /** The hub only: the one entry in its list that has no file to save, in the demo's own words. */
+  demo: "Job to paid keeps nothing: what you type there is gone when you close it.",
   /** The hub only: a tool's page says it in its own limits. */
   suits: "The tools suit one job or one afternoon. They are not a practice's main record.",
 };

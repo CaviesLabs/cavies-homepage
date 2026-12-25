@@ -68,7 +68,7 @@ await test("public sitemap retains the portfolio and includes both new pages", a
   assert.ok(urls.includes(`${canonicalOrigin}/practices`), "/practices in sitemap");
   // the free tools: the hub and the page of its own, each with the pictures it shows
   for (const [path, pictures] of [
-    ["/practices/tools", ["/practices/demo-register.webp"]],
+    ["/practices/tools", ["/practices/tools/drawing-register.webp"]],
     ["/practices/tools/drawing-register", ["/practices/tools/drawing-register.webp", "/practices/tools/drawing-register-transmittal.webp"]],
   ]) {
     const entry = xml.match(new RegExp(`<url>\\s*<loc>${canonicalOrigin}${path}</loc>[\\s\\S]*?</url>`))?.[0] ?? "";

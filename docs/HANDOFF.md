@@ -21,7 +21,8 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 **Verify:** from `studio/`, `npm run build:cf`, `npx wrangler dev --port 3173`, `SITE_TEST_URL=http://127.0.0.1:3173 npm run test:smoke`; open both pages and `/contact?help=systems&tool=register`.
 **Not verified:** a real phone, Safari, a screen reader, the test Worker; the line was tried in the form that prepares a draft, not in the sending form, and no enquiry was sent.
 - Open, before the merge: Meow reads the words and pictures (`output/apps-2026-12-25/pages/WORDS.md` in the studio's output folder), and the reviewer reads the pull request once.
-- Open, at the release: the privacy page says "Effective 26 December 2026". On another day, change the date in `studio/lib/studio-privacy.ts`, `studio/tests/site-smoke.test.mjs` and `docs/legal/privacy-policy-2026-12-26.md` (its name too).
+- Open, at the release: the privacy page says "Effective 26 December 2026". On another day, change all five: `studio/lib/studio-privacy.ts` line 4 (the dated copy's name) and line 12, `studio/tests/site-smoke.test.mjs` line 1454, `docs/legal/privacy-policy-2026-12-26.md` line 12, and that file's name.
+- Open, at the release: the smoke suite is not in the pre-push gate, so run it before the release (the commands under Verify).
 - Open, for slices 5 and 6: a tool gets its page by adding `page` to its entry in `studio/lib/practice-tools.ts`, with two pictures and a sample file. `related` there links one tool page to another; it is unset while there is one page.
 - Disk: the worktree `cavies-homepage-wt-tools` stays until the pull request is merged, about 1.4 GB with `node_modules` and the build.
 

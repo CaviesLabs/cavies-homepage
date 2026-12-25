@@ -5,6 +5,7 @@ Published at https://cavies.studio/privacy (the page is built from `studio/lib/s
 Version 6 (14 December 2026) is kept in `privacy-policy-2026-12-14.md`, version 5 in `privacy-policy-2026-12-13.md`, version 4 in `privacy-policy-2026-12-11.md`, version 3 in `privacy-policy-2026-11-25.md`, version 2 in `privacy-policy-2026-11-14.md`, version 1 in `privacy-policy-2026-11-10.md`. What changed in version 7: the site now has pages for the free tools for practices, which run at tools.cavies.studio, so one sentence was added to "What we collect": "What you enter in our free tools for practices, at tools.cavies.studio, stays in your browser, on your device, and none of it is sent to us." Nothing else changed.
 
 Status: a factual update from the approved plan for the tools pages (`docs/PLAN-tools-pages.md`, section 3). Publish this version with the tools pages, never after them. If the deploy happens on another day, correct the effective date in this file, in `studio/lib/studio-privacy.ts` and in `studio/tests/site-smoke.test.mjs`, and this file's name. Not legal advice; not reviewed by an adviser.
+
 ---
 
 
