@@ -22,4 +22,6 @@ if (nccDatesOn) {
     rmSync(file);
   }
   rmdirSync(folder); // fails, and stops the build, if anything else is in it
+  // the last build's route types still name the page, and the type check reads them; the next build writes them again
+  rmSync(new URL("../.next/types/", import.meta.url), { recursive: true, force: true });
 }
