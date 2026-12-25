@@ -15,6 +15,17 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Released: the fifth tool page, mark-up to schedule (PR #102): 26 December 2026
+
+**Shipped:** `fb3e3bc` is in production as version `200245a3-bedd-40b6-bfd0-770bce89a73b`, form on: `/practices/tools/markup-schedule`, its row on the hub and the enquiry key. To roll back: `8b22a6c8-8ee7-45a3-af56-784a9dd05130`.
+**Verify:** open `/practices/tools/markup-schedule` and `/contact?help=systems&tool=markup-schedule`; live pictures are `site-live-{1280,390}.png` in `output/apps-2026-12-25/markup/` (in the studio's output folder).
+**Not verified:** a real phone, Safari, a screen reader; no enquiry was sent; the smoke suite was not run against production; the tool was not tried on a practice's own drawing.
+- Open: the first step does not say that with a PDF and a CSV only the CSV's marks are read (`docs/FEEDBACK.md`).
+- Open: the Bluebeam limit leaves out that custom columns are untried on a file saved by Revu itself (`docs/FEEDBACK.md`).
+- Open: in the tool's Excel file the head "Count entered by you" is cut off when a count is typed (`docs/FEEDBACK.md`; repository `markup-schedule`).
+
+---
+
 ## Built, not live: the fifth tool page, mark-up to schedule (PR #102): 26 December 2026
 
 **Shipped:** nothing is live. `/practices/tools/markup-schedule`, written as data in `studio/lib/practice-tools.ts`, with two pictures and a sample Excel file from the live tool on its sample data, its place in the hub and the sitemap, and the enquiry key `markup-schedule`.
@@ -512,33 +523,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - **Open:** Meow has not accepted a film. PR #53 stays a draft until he does.
 - **On disk** (`showcase/film/out/`, git-ignored): `final-r6` 5.8 GB (its kept layers are hard links to r5's and r4's), `final-r5` 5.1 GB, `final-r4` 4.1 GB, `final-story` 7.3 GB, `final` 3.6 GB, `story` 572 MB, two overlay caches 529 MB. Assembly reads from r4, r5, r6 and `final-story`.
 - **Models:** Opus 5.5 (dev4) built all of it, no sub-agents. Fable 5.2 (the seat) briefed and read the result.
-
-## "One press": Meow's two bugs on r4, fixed as r5 and put to him and his partner: 7 December 2026 (night)
-
-- **What shipped:** `one-press-story-fur-r5.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, true peak -2.8 dBTP) in
-  `output\showcase-2026-12\`, with its sheet, 17 strips and a fixes sheet. Commits 69ea47d, 222a423, 51e073c,
-  4dc55fa, 0fdcfa9 on `showcase/automation-film` (draft PR #53). Meow's words on r4 (7 Dec): "leg and body
-  piercing into chair" and "the left cavy is now blocking the monitor, perhaps move him to the right of the
-  purple cavy?". In r5 everyone sits on the cushion with both feet on it (split, dinner); the helpers stand
-  teal, lilac, ginger, clear of the screen's title and rows in all 120 frames of `done`; the owner stays in
-  view at the door to frame 1443; the grey grains in `handover` 604 to 665 are gone (a join from r4's kept
-  layers, no render). Three shots rendered again (split, dinner, done); 14 reused from r4. Also:
-  `render_shot.py` now runs Blender as a job of the queue ("cavies-film blender", 6 units) inside the GPU
-  lock, so it is counted and runs below normal.
-- **Open:** Meow has not accepted a film; PR #53 stays a draft and is not merged before he does. Faults
-  left, told to him: the word "runs" on the screen is smudged about frames 1374 to 1382 (a results card
-  leaving; in r4 too); the teal helper's lower edge is cut hard while it hops (seen at 1390 and 1430); the
-  owner's face is half behind the teal's hop at 1390 and behind the lamp at 1417; the door does not open;
-  the sound rises 3.8 LU from 55 s to 56 s; the invoice and spreadsheet show figures.
-- **How to verify:** open the fixes sheet `one-press-story-fur-r5-fixes.jpg` (his three pictures beside the
-  same crop in r5). In `showcase/film/`: `python assemble.py --cut story --check` reads 0 faults. The README
-  section "Meow's two notes on r4 (7 Dec 2026)" has the 3D check's numbers and the commands as run.
-- **Disk:** C: 433 GB free. Left in `showcase/film/out/` (22 GB, git-ignored): `final-r5` 5.1 GB with layers,
-  `final-story` 7.3 GB, `final-r4` 4.1 GB (r5 reuses 14 of its shots), `final` 3.6 GB, `story` 491 MB,
-  `story-overlay` 262 MB. Kept while the round is open. In the output folder r4's film is deleted and its
-  sheet, strips and fixes sheet are in `old-rounds\`.
-- **Models and what was not verified:** Opus 5.5 (dev4) built and rendered r5; Fable 5.2 (the seat) briefed
-  it and read the fixes sheet, three strips and 15 frames at full size. No agent has watched the film at
-  speed or heard it. The 3D chair check measures bare bodies, not fur. Split and dinner were read at every
-  sixth frame by the worker. The look is Meow's to accept.
 
