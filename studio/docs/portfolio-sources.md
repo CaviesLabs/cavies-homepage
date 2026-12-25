@@ -5,7 +5,7 @@ Updated 11 November 2026 from the repositories and websites the owner authorized
 ## The practices page (`/practices`): 25 December 2026
 
 - **Film still** (`public/practices/film-fire-row.webp`, 1400×788): a frame of the site's own film `public/showcase/workflow-demo-fire.mp4`, the job register with its caption "A job is entered once.". All sample data, made-up names and addresses. Shown whole.
-- **Demo pictures** (`public/practices/demo-job-to-paid.webp`, `demo-register.webp`, 1920×1200): the studio's own demos at demos.cavies.studio, captured at their live addresses on 25 December 2026 at 2560×1600 and resized whole. All sample data; the demos' own bar says so in the picture.
+- **Demo pictures** (`public/practices/demo-job-to-paid.webp`, `demo-register.webp`, 1920×1200): the studio's own Job to paid demo and register tool, captured in their new look at their live addresses on tools.cavies.studio on the evening of 25 December 2026 at 2560×1600 (1280×800 at twice the pixels) and resized whole. They replace the captures of that morning. All sample data; each page's own bar says so in the picture.
 - The five film posters (from `lib/workflow-demo.ts`) and the Emberline calculator capture (`public/work/emberline-parallel-calculator.webp`, example values) are the files the site already has.
 
 ## Game covers on /games — 25 December 2026

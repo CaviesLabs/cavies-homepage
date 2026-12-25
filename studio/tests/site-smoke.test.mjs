@@ -1251,7 +1251,7 @@ await test("the practices page: one h1, its title, five films with their lengths
   assert.ok(textOf(html).includes("Watch one job, 2 min 50 s"), "the first screen's film link");
   const demos = html.match(/<ul[^>]*data-demos[\s\S]*?<\/ul>/)?.[0] ?? "";
   const demoItems = demos.match(/<li>[\s\S]*?<\/li>/g) ?? [];
-  const wanted = [["Job to paid", "https://demos.cavies.studio/job-to-paid/"], ["Register and transmittal", "https://demos.cavies.studio/register/"]];
+  const wanted = [["Job to paid", "https://tools.cavies.studio/job-to-paid/"], ["Register and transmittal", "https://tools.cavies.studio/register/"]];
   assert.equal(demoItems.length, wanted.length, "two demos");
   wanted.forEach(([name, href], index) => {
     const item = demoItems[index];

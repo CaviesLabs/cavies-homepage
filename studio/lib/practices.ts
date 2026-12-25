@@ -52,7 +52,7 @@ export const films = {
   slugs: ["fire", "fire-services", "architectural", "access", "office"],
 };
 
-/** The two demos at demos.cavies.studio (Meow, 25 Dec 2026: "put them on cavies studio website somehow").
+/** The two demos at tools.cavies.studio (Meow, 25 Dec 2026: "put them on cavies studio website somehow").
  * Each runs on sample data, and its pages link back here. */
 export const demos = {
   title: "See it working",
@@ -62,7 +62,7 @@ export const demos = {
     {
       name: "Job to paid",
       line: "See what is left to claim on each stage, from fee proposal to money in.",
-      href: "https://demos.cavies.studio/job-to-paid/",
+      href: "https://tools.cavies.studio/job-to-paid/",
       picture: {
         src: "/practices/demo-job-to-paid.webp",
         width: 1920,
@@ -73,7 +73,7 @@ export const demos = {
     {
       name: "Register and transmittal",
       line: "Turn a folder of drawings into a register and a transmittal, or add the next issue to the Excel register you already keep.",
-      href: "https://demos.cavies.studio/register/",
+      href: "https://tools.cavies.studio/register/",
       picture: {
         src: "/practices/demo-register.webp",
         width: 1920,
