@@ -2,6 +2,27 @@
 
 Updated 11 November 2026 from the repositories and websites the owner authorized. Images are locally hosted. Private code, credentials, and private user/account data are not published.
 
+## The free tools' pages (`/practices/tools`): 26 December 2026
+
+All from the studio's own register tool, live at https://tools.cavies.studio/register/, on its built-in sample (project QX14), captured with Playwright (Chromium) just after midnight on 26 December 2026. All sample data; the project, the drawings, the people and the firms are made up.
+
+- **Register screen** (`public/practices/tools/drawing-register.webp`, 1920×1697): the Register tab in a 1280×1131 window at twice the pixels, resized whole. The window is tall enough for the whole register, so no row is cut.
+- **Transmittal** (`public/practices/tools/drawing-register-transmittal.webp`, 1364×1518): the sheet of the sample's transmittal QX14-T-002 on the Issued tab, whole.
+- **Sample file** (`public/practices/tools/sample-drawing-register.xlsx`, 31,154 bytes, sha256 `053ec6120d734fcf1e313d4ca1c3b46577c75ded85a26603397819a1c3b8bea5`): what the Register tab's Excel button saved ("Sample QX14-register.xlsx"), byte for byte, under a new name. Its first sheet says "Sample data. The project, the drawings and the people are made up."
+- The hub shows the same register screen.
+
+**Drawing review comments, fee proposal and variations** (26 December 2026, about 00:57): the studio's own tools at https://tools.cavies.studio/review-comments/, /fee-proposal/ and /variations/, each on its built-in sample, captured with Playwright (Chromium). All sample data; the practice, the jobs, the people, the firms and the amounts of money are made up. The sample files are the tools' own downloads, byte for byte under a new name; each starts "Sample data. The practice, the jobs and the people are made up." `.gitattributes` keeps their line ends.
+
+- **Comments screen** (`public/practices/tools/drawing-review-comments.webp`, 1920×1924): the Comments tab with drawing H-101 chosen, in a 1280×1283 window at twice the pixels, resized whole.
+- **Response sheet** (`drawing-review-comments-sheet.webp`, 1364×2489): the whole sheet on the Response sheet tab, in a 900 px wide window.
+- **Sample file** (`sample-drawing-review-comments.csv`, 2,180 bytes, sha256 `6c557041a4055e8fde103ab0208064aafd4da5c2dcb8aa3e92b9561eaf708a18`): the sheet's CSV button ("Sample QX14-comments.csv").
+- **Fee proposal screen** (`fee-proposal.webp`, 1920×1512): the first sample job, in a 1280×1008 window at twice the pixels, resized whole: the head, roles and rates, and hours by stage.
+- **Fee letter** (`fee-proposal-letter.webp`, 1364×1931): the letter of the same job as it prints, taken on 26 December 2026 at about 01:39: the live tool's A4 PDF (Playwright's `page.pdf` with the page's own print size and margins), one page, rendered with pypdfium2. Added for the website: the thin dark edge round the sheet.
+- **Sample file** (`sample-fee-stage-table.csv`, 419 bytes, sha256 `3743b3f6ecd428caf91f8143f0052dbaa958a1ab250c20d002eab74485b9214f`): "Download the stage table (CSV)" ("Sample fee-proposal-fp-0047.csv").
+- **Variation notice** (`variation-notice.webp`, 1920×1659): the Notice tab as it opens, in a 1280×1106 window at twice the pixels, resized whole.
+- **Variations register** (`variation-register.webp`, 1364×1395): the register of job QC-131 as the tool prints it (print styles, 760 px wide), whole. The print view has no margin of its own, so a white paper margin and a thin dark edge were added around it.
+- **Sample file** (`sample-variation-register.csv`, 3,827 bytes, sha256 `7c70b334db4a4ccf9f0476d23505c209aa34bd062ac102e9a216e476f21e66ae`): "Download CSV" on the Register tab with all jobs ("Sample variations-all-jobs-2027-03-01.csv").
+
 ## The practices page (`/practices`): 25 December 2026
 
 - **Film still** (`public/practices/film-fire-row.webp`, 1400×788): a frame of the site's own film `public/showcase/workflow-demo-fire.mp4`, the job register with its caption "A job is entered once.". All sample data, made-up names and addresses. Shown whole.

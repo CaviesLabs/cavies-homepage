@@ -1,6 +1,7 @@
 # Tools pages on cavies.studio: plan
 
-**Draft for Meow, 25 Dec 2026. Nothing here is built.** Written by Opus 5.6; the search check was read by Sonnet 5.6.
+**Plan of 25 Dec 2026.** Live: the tools at `tools.cavies.studio`. Built but not live (26 Dec 2026, pull request 101): slice 4, the hub and
+the register page. Not built: the other three tool pages and the weekly reading. Written by Opus 5.6; the search check was read by Sonnet 5.6.
 `docs/PLAN.md` is the site revamp's plan. This file is separate and changes nothing in it.
 
 > **One line:** a tools page for practices on cavies.studio, with a page of its own for the four tools that searchers may

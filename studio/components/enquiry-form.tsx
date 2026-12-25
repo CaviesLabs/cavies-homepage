@@ -28,6 +28,7 @@ import {
   scopeSentence,
   scopeService,
 } from "@/lib/project-scope";
+import { toolEnquiryLine } from "@/lib/tool-enquiry";
 import styles from "./enquiry-form.module.css";
 import { EnquiryTicket } from "./enquiry-ticket";
 import {
@@ -113,8 +114,14 @@ export function EnquiryForm({
 
   // Choices made on the homepage arrive in the URL. They seed the service and
   // the first line of the brief until the visitor edits or clears the form.
+  // A link from a tool's page names the tool by a key: the line comes from a
+  // fixed list (lib/tool-enquiry.ts), never from the address itself.
   const selection = scopeDismissed ? null : parseScope(search);
   const scope = isCompleteScope(selection) ? selection : null;
+  const opening = [
+    scopeDismissed ? "" : toolEnquiryLine(search),
+    scope ? scopeSentence(scope) : "",
+  ].filter(Boolean);
   const current: EnquiryFields = {
     ...fields,
     service:
@@ -123,9 +130,7 @@ export function EnquiryForm({
       (selection?.help ? scopeService(selection.help) : ""),
     brief: briefEdited
       ? fields.brief
-      : scope
-        ? `${scopeSentence(scope)}\n\n`
-        : "",
+      : opening.map((line) => `${line}\n\n`).join(""),
   };
 
   useEffect(

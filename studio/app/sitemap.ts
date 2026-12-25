@@ -9,7 +9,8 @@ import {
   trailer,
 } from "@/lib/oddly-orderly";
 import { departmentPaths } from "@/lib/menu";
-import { practicesPath } from "@/lib/practices";
+import { hub, toolPagePath, toolsWithPages } from "@/lib/practice-tools";
+import { practicesPath, toolsPath } from "@/lib/practices";
 import { absoluteUrl } from "@/lib/seo";
 import { workflowFilmPath, workflowFilms, workflowIndexPath } from "@/lib/workflow-demo";
 export const dynamic = "force-static";
@@ -29,6 +30,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     { url: absoluteUrl("/services/business-websites") },
     { url: absoluteUrl(practicesPath) },
+    // the free tools: the hub, then each tool's page, with the pictures each one shows
+    { url: absoluteUrl(toolsPath), images: [absoluteUrl(hub.picture.src)] },
+    ...toolsWithPages.map(({ page }) => ({
+      url: absoluteUrl(toolPagePath(page)),
+      images: [page.screen.src, page.output.picture.src].map(absoluteUrl),
+    })),
     { url: absoluteUrl("/playable-ads") },
     { url: absoluteUrl("/contact") },
     { url: absoluteUrl("/privacy") },

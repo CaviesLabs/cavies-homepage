@@ -209,7 +209,10 @@
   margin-top: 6px;
   color: var(--text-soft);
 }
-.demos .link {
+.demoLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
   margin-top: 6px;
 }
 .calculator {

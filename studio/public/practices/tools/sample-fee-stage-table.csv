@@ -1,0 +1,9 @@
+﻿"Sample data. The practice, the jobs and the people are made up."
+Stage,Director hours,Senior engineer hours,Engineer hours,Drafter hours,Total hours,Fee ex GST
+Survey and condition report,1,6,12,8,27,4500.00
+Options and advice,0,3,8,6,17,2700.00
+Detailed design,4,11,15,11,41,7200.00
+Construction phase,2,5,7,7,21,3600.00
+Total before GST,,,,,106,18000.00
+GST 10%,,,,,,1800.00
+Total with GST,,,,,,19800.00
