@@ -23,6 +23,12 @@ All from the studio's own register tool, live at https://tools.cavies.studio/reg
 - **Variations register** (`variation-register.webp`, 1364×1395): the register of job QC-131 as the tool prints it (print styles, 760 px wide), whole. The print view has no margin of its own, so a white paper margin and a thin dark edge were added around it.
 - **Sample file** (`sample-variation-register.csv`, 3,827 bytes, sha256 `7c70b334db4a4ccf9f0476d23505c209aa34bd062ac102e9a216e476f21e66ae`): "Download CSV" on the Register tab with all jobs ("Sample variations-all-jobs-2027-03-01.csv").
 
+**Mark-up to schedule** (26 December 2026, about 04:27): the studio's own tool at https://tools.cavies.studio/markup-schedule/ (built from `meowttt7/markup-schedule` `4692f9a`), on its made-up example "Hydraulic fixtures, Two-storey clinic", captured with Playwright (Chromium). All sample data; the job, the drawing and the fixtures are made up.
+
+- **Schedule screen** (`public/practices/tools/markup-schedule.webp`, 1920×1778): the schedule with the ground floor basin row chosen, in a 1280×1185 window at twice the pixels, resized whole. The window ends under the schedule, so no row is cut; the counts by type and the stopped marks are further down the page.
+- **Excel sheet** (`markup-schedule-excel.webp`, 1364×1073): the Schedule sheet of the sample file, opened in Excel and exported to one PDF page, rendered with pypdfium2. Added for the website: the white margin and the thin dark edge round it.
+- **Sample file** (`sample-mark-up-schedule.xlsx`, 5,374 bytes, sha256 `1cb55f61cf97731046c1698dc1f62f95557c72af039c79f2a60267209e23bf35`): the tool's "Download Excel" button with nothing typed ("Two-storey clinic (sample) schedule.xlsx"), byte for byte, under a new name. Its first sheet says "Sample data. All names and values are made up."
+
 ## The practices page (`/practices`): 25 December 2026
 
 - **Film still** (`public/practices/film-fire-row.webp`, 1400×788): a frame of the site's own film `public/showcase/workflow-demo-fire.mp4`, the job register with its caption "A job is entered once.". All sample data, made-up names and addresses. Shown whole.
