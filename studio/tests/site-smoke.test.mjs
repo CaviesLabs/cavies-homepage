@@ -65,6 +65,10 @@ const toolPages = [
     folder: "review-comments", path: "/practices/tools/drawing-review-comments", title: "Drawing review comments, tracked to the next revision",
     pictures: ["drawing-review-comments.webp", "drawing-review-comments-sheet.webp"], sample: "sample-drawing-review-comments.csv", starts: "\uFEFF\"Sample data.",
   },
+  {
+    folder: "fee-proposal", path: "/practices/tools/fee-proposal", title: "Engineering fee proposal: hours by stage to a one-page letter",
+    pictures: ["fee-proposal.webp", "fee-proposal-letter.webp"], sample: "sample-fee-stage-table.csv", starts: "\uFEFF\"Sample data.",
+  },
 ];
 const toolPaths = toolPages.map((page) => page.path);
 // Pages with the site's menu (In action has its own stage, and the footer only)
