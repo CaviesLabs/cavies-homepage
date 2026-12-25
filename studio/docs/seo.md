@@ -29,7 +29,7 @@ When adding a project, update `lib/project-seo.ts` alongside its content. The si
 
 ## The practices page
 
-- `/practices` is where an outreach email or a referral lands: fire, access, architectural and building services practices in Australia. It is public, in the sitemap, with its own title, description and canonical through `pageMetadata`, the site's social card, and BreadcrumbList, WebPage and Service data (area served Australia; no price, rating or FAQPage). Its words are in `lib/practices.ts`. It links the two demos at demos.cavies.studio, which are not indexed. It is linked from a band on `/business-systems`, and is not in the menu or the footer.
+- `/practices` is where an outreach email or a referral lands: fire, access, architectural and building services practices in Australia. It is public, in the sitemap, with its own title, description and canonical through `pageMetadata`, the site's social card, and BreadcrumbList, WebPage and Service data (area served Australia; no price, rating or FAQPage). Its words are in `lib/practices.ts`. It links the two demos at tools.cavies.studio, which are not indexed. It is linked from a band on `/business-systems`, and is not in the menu or the footer.
 
 ## Oddly Orderly's pages
 

@@ -97,10 +97,10 @@ the register, and it keeps a record of issues. The other tools with storage are 
 
 1. Add a DNS record for `tools` and a route for it on the same Worker. A new hostname is an agent's step.
 2. Check all ten pages at the new address.
-3. Turn on a Cloudflare redirect rule from `demos.cavies.studio/*` to the same path on `tools.`. Temporary (302) for 14
-   days, then permanent (308). Every link already sent keeps working.
-4. The `demos` DNS record and route stay as they are. Changing or removing them is yours, and nothing here needs it.
-   To undo the move, turn the rule off.
+3. Point the two links on `/practices` to the new address and check them live.
+4. Remove the old address, with no redirect: its route on the Worker and its DNS record. Meow, 25 Dec 2026: "i haven't sent
+   the link out to anyone anyway so just clean up the old demos link no need for redirect." This replaces the redirect rule
+   this plan first proposed.
 
 ### Why the tools stay on their own address
 A page's stored entries can be read by any script running on the same address. If an ad tag is ever added to cavies.studio,
@@ -155,7 +155,7 @@ because the tools send no referrer, so today we cannot tell that someone came fr
 | `/practices` | Yes, as today | Yes |
 | `/practices/tools` and its four tool pages | Yes | Yes, each with its picture |
 | Everything at `tools.cavies.studio` | No | No |
-| Everything at `demos.cavies.studio` | No, it redirects | No |
+| `demos.cavies.studio` | Gone: removed with no redirect (Meow, 25 Dec 2026) | No |
 
 The tools stay out of search because their pages have almost no words without JavaScript, and they would compete with our
 own pages.
