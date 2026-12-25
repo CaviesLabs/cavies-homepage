@@ -17,13 +17,11 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ## Built, switched off: NCC 2025 dates by state (PR #103): 26 December 2026
 
-**Shipped:** nothing is live. `/practices/tools/ncc-2025-adoption-dates` is built and tested but left out of the build: no route, no sitemap entry, no link. The switch is `nccDatesOn` in `studio/lib/held-pages.ts`. Every date, rule, source and date read is in `studio/lib/ncc-dates.ts`.
+**Shipped:** nothing is live. `/practices/tools/ncc-2025-adoption-dates` is built, reviewed and tested but left out of the build: no route, no sitemap entry, no link. Its switch is `nccDatesOn` in `studio/lib/held-pages.ts`; its dates, rules and sources are in `studio/lib/ncc-dates.ts`.
 **Verify:** `python ~/.cavies/gate.py run` (its build ends with `studio/tests/held-pages.build.test.mjs`), then the smoke suite against a local build, as `studio/README.md` describes.
-**Not verified:** a real phone, Safari, a screen reader, the test Worker. The pages of Victoria, South Australia, Tasmania, the ACT and the NT, and the code board's, did not open on 26 December: those rows rest on archive copies or on the board's table, and say "not confirmed".
-- To make it public, after 4 January 2027: open every source again; correct the words, `status`, `why`, `read` and `copy` in `studio/lib/ncc-dates.ts` (they share one `read` constant: change it only when all were read); Meow looks at the page; set `nccDatesOn` to true; build, smoke suite, release. The build fails while any source was last read before 4 January 2027.
-- Still to find: the NSW rule for applications around 1 May 2027 and for multi-storey buildings with several construction certificates, South Australia's rule for jobs under way, the edition in use in the NT, and Tasmania's edition from 5 June 2026.
-- For Meow: pictures and every sentence are in `output/apps-2026-12-25/ncc/` in the studio's output folder.
-- On the disk: the worktree `cavies-homepage-wt-ncc`, kept until the pull request lands.
+**Not verified:** the fixes to the review's nine findings had no second read; a real phone, Safari, a screen reader, the test Worker; the pages of the code board, Victoria, South Australia, Tasmania, the ACT and the NT, which did not open on 26 December, so those rows say "not confirmed".
+- Open, from 4 January 2027: read every source again and open the pull request that switches the page on, step by step in `docs/NCC-REREAD.md`. It lists what is still to find.
+- Open, for Meow: his look at the page before that pull request merges. Pictures and every sentence are in `output/apps-2026-12-25/ncc/` in the studio's output folder.
 
 ---
 

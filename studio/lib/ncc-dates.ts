@@ -217,7 +217,7 @@ const nswLodged = (certificate: string, which: string, answer: string): Question
         answer: depends,
         rule: "The NSW page covers applications lodged on or after 29 July 2025.",
         status: "not confirmed",
-        gap: "It does not say which edition applies to an earlier one.",
+        gap: "The NSW page does not say which edition applies to an application lodged before 29 July 2025.",
         sources: ["nswPage"],
       },
     },
@@ -229,7 +229,7 @@ const nswLodged = (certificate: string, which: string, answer: string): Question
         answer,
         rule: `NSW assesses ${which} lodged on or after 29 July 2025 against NCC 2022 Amendment 2. It adopts NCC 2025 on 1 May 2027.`,
         status: "not confirmed",
-        gap: "The page does not say what happens to an application lodged before 1 May 2027 and still undecided on that day.",
+        gap: "The NSW page does not say what happens to an application lodged before 1 May 2027 and still undecided on that day.",
         sources: ["nswPage"],
       },
     },
@@ -271,7 +271,7 @@ const nsw: StateRow = {
           answer: depends,
           rule: "Since 3 February 2023, NSW has worked out the edition in its own way for a multi-storey building with several construction certificate applications.",
           status: "not confirmed",
-          gap: "The page says the rule is different. We have not read the rule itself.",
+          gap: "The NSW page says these buildings have a different rule. We have not read the rule itself.",
           sources: ["nswPage"],
         },
       },
@@ -283,7 +283,7 @@ const nsw: StateRow = {
           rule: "In March 2026 NSW said its variations would let owners doing remedial work on an apartment building choose the waterproofing requirements of either edition.",
           notes: ["This is about waterproofing only."],
           status: "not confirmed",
-          gap: "This is from the announcement. We have not read the variation itself.",
+          gap: "We read this in an NSW announcement, not in the variation itself.",
           sources: ["nswRelease"],
         },
       },
@@ -334,10 +334,10 @@ const vic: StateRow = {
         next: {
           kind: "depends",
           answer: depends,
-          rule: "The page turns on whether design work had started. The building surveyor appointed for the project issues the building permit.",
+          rule: "Victoria's rule turns on whether design work had started. The building surveyor appointed for the project issues the building permit.",
           notes: [vicPlumbing],
           status: "not confirmed",
-          gap: "The page does not say how much work counts as a start.",
+          gap: "Victoria's page does not say how much design work counts as a start.",
           sources: ["vicPage"],
         },
       },
@@ -346,7 +346,7 @@ const vic: StateRow = {
 };
 
 // ---------- Queensland ----------
-const qldRegulation = "A regulation can switch this off for a particular change.";
+const qldRegulation = "A regulation can switch off section 37 of the Building Act for a particular change.";
 const qld: StateRow = {
   code: "QLD",
   name: "Queensland",
@@ -368,7 +368,7 @@ const qld: StateRow = {
           kind: "edition",
           answer: "The edition it was approved under can still be used",
           rule: "When building rules change, the Act lets the rules in force before the change be used for work whose approval was already given, even if the work has not started.",
-          notes: ["The Act does not say which edition an older approval used.", qldRegulation],
+          notes: ["The Act does not name the edition an older approval used.", qldRegulation],
           status: "not confirmed",
           gap: qldGap,
           sources: ["qldAct", "qldPage"],
@@ -551,7 +551,7 @@ const wa: StateRow = {
                 answer: depends,
                 rule: "NCC 2025 has been mandatory for new private swimming pools and their safety barriers since 1 May 2026.",
                 status: "not confirmed",
-                gap: "The bulletin does not say how a job already under way on that day is treated.",
+                gap: "WA's bulletin does not say how a job already under way on that day is treated.",
                 sources: ["waPools"],
               },
             },
@@ -630,7 +630,7 @@ const tas: StateRow = {
           answer: depends,
           rule: "The code board's table calls 5 June 2026 to 1 May 2027 a transition period in Tasmania.",
           status: "not confirmed",
-          gap: "The table does not say which editions can be used in that time.",
+          gap: "The code board's table does not say which editions can be used in that transition period.",
           sources: ["abcb"],
           unread: ["tasPage"],
         },
@@ -847,8 +847,9 @@ export const readWords = ({ read: day, copy }: Source) =>
 const firstStart = "2026-05-01"; // the first day NCC 2025 was in force anywhere
 
 /** Why something is not confirmed: what the pages do not say, then how each page was read, from its own dates. */
-export function reasonOf({ status, gap, sources: ids, unread: missing = [] }: Claim) {
-  if (status === "confirmed") return "";
+export const reasonOf = (claim: Claim) => reasonsOf(claim).join(" ");
+export function reasonsOf({ status, gap, sources: ids, unread: missing = [] }: Claim): string[] {
+  if (status === "confirmed") return [];
   const says = [gap];
   for (const { page, read, updated, copy } of ids.map(sourceOf)) {
     if (!copy) continue;
@@ -857,7 +858,7 @@ export function reasonOf({ status, gap, sources: ids, unread: missing = [] }: Cl
     if (updated && early(updated)) says.push(`That page was last updated on ${dayWords(updated)}${early(updated)}.`);
   }
   for (const { page, tried } of missing.map(unreadOf)) says.push(`We could not open ${page} on ${dayWords(tried)}, and found no copy.`);
-  return says.filter(Boolean).join(" ");
+  return says.filter((reason) => reason !== undefined);
 }
 
 /** How sure, in words: "Not confirmed", or "The date: confirmed" when only that much is. */

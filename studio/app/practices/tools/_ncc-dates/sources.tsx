@@ -1,11 +1,15 @@
 // How sure an answer is and where it comes from: the same in the picker's answer and in the list of states.
-import { dayWords, readWords, reasonOf, sourceOf, statusOf, unreadOf, type Claim, type SourceId, type UnreadId } from "@/lib/ncc-dates";
+import { dayWords, readWords, reasonsOf, sourceOf, statusOf, unreadOf, type Claim, type SourceId, type UnreadId } from "@/lib/ncc-dates";
 import styles from "./ncc.module.css";
 
-export function StatusLine({ claim }: { claim: Claim }) {
+/** `after` is a claim whose own line stands just above: its reasons are not said twice. */
+export function StatusLine({ claim, after }: { claim: Claim; after?: Claim }) {
+  const said = after ? reasonsOf(after) : [];
+  const reasons = reasonsOf(claim).filter((reason) => !said.includes(reason));
+  if (after?.status === claim.status && !reasons.length) return null;
   return (
     <p className={styles.status} data-status={claim.status}>
-      <b>{statusOf(claim)}.</b> {reasonOf(claim)}
+      <b>{statusOf(claim)}.</b> {reasons.join(" ")}
     </p>
   );
 }

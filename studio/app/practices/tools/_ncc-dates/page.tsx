@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Footer } from "@/components/footer";
 import { Navigation } from "@/components/navigation";
 import { StructuredData } from "@/components/structured-data";
-import { nccDates, nccDatesPath, reasonOf, states, statusWords } from "@/lib/ncc-dates";
+import { nccDates, nccDatesPath, states, statusWords } from "@/lib/ncc-dates";
 import { enquiry, toolPageWords } from "@/lib/practice-tools";
 import { practicesPath, toolsPath } from "@/lib/practices";
 import { pageMetadata } from "@/lib/seo";
@@ -82,7 +82,7 @@ export default function NccDatesPage() {
                   <p className={styles.date}>{start.words}</p>
                   <StatusLine claim={start} />
                   <p>{rule.words}</p>
-                  {rule.status === start.status && reasonOf(rule) === reasonOf(start) ? null : <StatusLine claim={{ ...rule, about: "The rule" }} />}
+                  <StatusLine claim={{ ...rule, about: "The rule" }} after={start} />
                   <SourceList ids={[...new Set([...start.sources, ...rule.sources])]} unread={[...new Set([...(start.unread ?? []), ...(rule.unread ?? [])])]} />
                 </div>
               </li>
