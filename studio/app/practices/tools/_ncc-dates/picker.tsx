@@ -59,9 +59,9 @@ export function EditionPicker() {
             <h3>{outcome.answer}</h3>
             <p>{outcome.rule}</p>
             {outcome.notes?.map((note) => <p key={note}>{note}</p>)}
-            <StatusLine {...outcome} />
+            <StatusLine claim={outcome} />
             <h4>{nccDates.sources}</h4>
-            <SourceList ids={outcome.sources} />
+            <SourceList ids={outcome.sources} unread={outcome.unread} />
             <h4>{nccDates.copyTitle}</h4>
             <p ref={line} className={styles.line}>
               {report}

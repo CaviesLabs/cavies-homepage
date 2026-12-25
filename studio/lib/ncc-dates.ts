@@ -3,12 +3,16 @@
 // copy draw on nothing else.
 //
 // How it is kept:
-// - Every source is a government page that was opened on its `read` date. A page that could not be opened but
-//   was read in an archive copy has `copy`; what rests on a copy is never "confirmed".
+// - Every source is a government page that was opened on its own `read` date. One that did not open, but was read
+//   in an archive copy, has `copy`. One that did not open and has no copy is in `unread`. What rests on either is
+//   never "confirmed", and the words that say so are made from those dates (`reasonOf`), never typed.
+// - The sentence each source was read for is in lib/ncc-dates-quotes.ts, with the day it was read.
+// - `gap` is what the pages we read do not say. It is typed, so it is checked again whenever a source is read.
 // - No text of the National Construction Code or of an Australian Standard is opened for this page or put on
 //   it. The rules are in our own words and say no more than the source does.
 // - The page says which edition applies under the rule as the source states it. It never judges a building.
 // - lib/ncc-dates-check.ts holds these rules to the data, and the build fails when one is broken.
+// - Reading the sources again, step by step: docs/NCC-REREAD.md.
 import { toolsPath } from "@/lib/practices";
 
 export type Status = "confirmed" | "not confirmed" | "could not be read";
@@ -16,26 +20,39 @@ export type Status = "confirmed" | "not confirmed" | "could not be read";
 export type Source = {
   publisher: string;
   title: string;
+  /** How a sentence names it: "Victoria's page". */
+  page: string;
   /** The page's own address. */
   href: string;
   /** The day we read it. */
   read: string;
-  /** Set when the page itself could not be opened that day: the archive copy we read in its place. */
+  /** The day the page says it was last updated, where that matters. */
+  updated?: string;
+  /** Set when the page itself did not open that day: the archive copy we read in its place. */
   copy?: { saved: string; href: string };
 };
 
-/** What we know, how sure we are of it, and which pages say so. `why` says what is missing. */
-type Finding = { words: string; status: Status; why?: string; sources: SourceId[] };
+/** A page that should settle something, did not open on the day we tried, and has no archive copy. */
+export type Unread = Pick<Source, "publisher" | "title" | "page" | "href"> & { tried: string };
 
-export type Outcome = {
+/** How sure we are of something, and which pages it rests on. */
+export type Claim = {
+  status: Status;
+  /** What was confirmed, when it is not the whole answer. */
+  about?: string;
+  /** What the pages we read do not say. */
+  gap?: string;
+  sources: SourceId[];
+  unread?: UnreadId[];
+};
+type Finding = Claim & { words: string };
+
+export type Outcome = Claim & {
   kind: "edition" | "either" | "depends";
   /** The edition, in a few words. */
   answer: string;
   rule: string;
   notes?: string[];
-  status: Status;
-  why?: string;
-  sources: SourceId[];
 };
 
 /** A choice in words, or a span of days: `from` is its first day, `before` the day after its last. */
@@ -56,7 +73,6 @@ export type StateRow = {
 
 export const nccDatesPath = `${toolsPath}/ncc-2025-adoption-dates`;
 
-const read = "2026-12-26";
 const archived = (stamp: string, href: string) => ({
   saved: `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`,
   href: `https://web.archive.org/web/${stamp}/${href}`,
@@ -71,96 +87,127 @@ export const sources = {
   abcb: {
     publisher: "Australian Building Codes Board",
     title: "NCC 2025 state and territory adoption information",
+    page: "the code board's table",
     href: abcbTable,
-    read,
+    read: "2026-12-26",
     copy: archived("20261017013051", abcbTable),
   },
   nswPage: {
     publisher: "NSW Government",
     title: "How to comply with the National Construction Code (NCC)",
+    page: "the NSW page",
     href: "https://www.nsw.gov.au/housing-and-construction/compliance-and-regulation/how-to-comply-national-construction-code",
-    read,
+    read: "2026-12-26",
   },
   nswRelease: {
     publisher: "NSW Government",
     title: "NSW to adopt new National Construction Code in May 2027",
+    page: "the NSW announcement",
     href: "https://www.nsw.gov.au/ministerial-releases/nsw-to-adopt-new-national-construction-code-may-2027",
-    read,
+    read: "2026-12-26",
   },
   vicPage: {
     publisher: "Victorian Government",
     title: "Understanding standards and regulations",
+    page: "Victoria's page",
     href: vicPage,
-    read,
+    read: "2026-12-26",
+    updated: "2026-04-07",
     copy: archived("20260820100945", vicPage),
   },
   qldPage: {
     publisher: "Business Queensland",
     title: "Delayed adoption of the National Construction Code 2025 in Queensland",
+    page: "Queensland's page",
     href: "https://www.business.qld.gov.au/industries/building-property-development/building-construction/laws-codes-standards/delayed-adoption-ncc",
-    read,
+    read: "2026-12-26",
   },
   qldAct: {
     publisher: "Queensland Legislation",
     title: "Building Act 1975, section 37",
+    page: "Queensland's Building Act",
     href: "https://www.legislation.qld.gov.au/view/whole/html/inforce/current/act-1975-011#sec.37",
-    read,
+    read: "2026-12-26",
   },
   saPage: {
     publisher: "PlanSA",
     title: "Building Code",
+    page: "South Australia's page",
     href: saPage,
-    read,
+    read: "2026-12-26",
     copy: archived("20260302164420", saPage),
   },
   waAlert: {
     publisher: "WA Building and Energy",
     title: "Implementation of BCA 2025 in Western Australia",
+    page: "WA's page",
     href: "https://newsletters.lgirs.wa.gov.au/t/r-e-tuxilid-l-b/",
-    read,
+    read: "2026-12-26",
   },
   waPools: {
     publisher: "WA Building and Energy",
     title: "Industry Bulletin 175: private swimming pools",
+    page: "WA's bulletin on pools",
     href: "https://www.wa.gov.au/system/files/2026-05/ib175_bca_2025_state_additions_and_variations_private_swimming_pools.pdf",
-    read,
+    read: "2026-12-26",
   },
   waChanges: {
     publisher: "WA Building and Energy",
     title: "Industry Bulletin 176: modifications to BCA 2025",
+    page: "WA's bulletin on changes",
     href: "https://www.wa.gov.au/system/files/2026-05/ib176_modifications_to_bca_2025_bar_no2_2026.pdf",
-    read,
+    read: "2026-12-26",
   },
   tasAct: {
     publisher: "Tasmanian Legislation",
     title: "Building Act 2016, section 11",
+    page: "Tasmania's Building Act",
     href: "https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2016-025#GS11@EN",
-    read,
+    read: "2026-12-26",
   },
   actPage: {
     publisher: "ACT Government",
     title: "National Construction Code (NCC)",
+    page: "the ACT's page",
     href: actPage,
-    read,
+    read: "2026-12-26",
     copy: archived("20261218162932", actPage),
   },
 } satisfies Record<string, Source>;
 
 export type SourceId = keyof typeof sources;
 
+export const unread = {
+  tasPage: {
+    publisher: "Building Standards Tasmania",
+    title: "National Construction Code (NCC) 2025",
+    page: "Tasmania's own page",
+    href: "https://buildingstandards.tas.gov.au/topics/technical-regulation/building-standards/national-construction-code-ncc-2025/national-construction-code-ncc-2026",
+    tried: "2026-12-26",
+  },
+  ntPage: {
+    publisher: "Northern Territory Government",
+    title: "National construction code",
+    page: "the Northern Territory's own page",
+    href: "https://nt.gov.au/property/building/code/national-construction-code",
+    tried: "2026-12-26",
+  },
+} satisfies Record<string, Unread>;
+
+export type UnreadId = keyof typeof unread;
+
 const depends = "Depends: ask your building surveyor or certifier";
 const before2025 = "An edition before NCC 2025";
 const either = "Either NCC 2022 or NCC 2025";
 
-// ---------- why something is not confirmed ----------
-const boardCopy = "The code board's site is in maintenance, so the date comes from a copy of its table saved on 17 October 2026.";
-const vicCopy = "We could not open Victoria's page. We read a copy saved on 20 August 2026, and that page was last updated before NCC 2025 started.";
-const saUnread = "We could not open South Australia's page, and have not found a rule for a job that runs across the change.";
-const actCopy = "We could not open the ACT's page. We read a copy saved on 18 December 2026.";
-const nswStep = "NSW gives the date. The pages we read do not say which step fixes the edition for this change. For the July 2025 amendment it was the day the application was lodged.";
+// ---------- what the pages we read do not say ----------
+const saGap = "We have not found a rule for a job that runs across the change.";
+const nswStep = "The pages we read give the date. They do not say which step fixes the edition for this change. For the July 2025 amendment it was the day the application was lodged.";
+const qldGap = "Section 37 of the Building Act is a general rule for when building rules change. Neither it nor Queensland's page says how it applies to the move to NCC 2025.";
+const tasTwoDates = "Tasmania has two adoption dates for NCC 2025: 1 May 2026, for five weeks, and 1 May 2027. The Act does not say which one counts.";
 
 // ---------- New South Wales ----------
-const nswLodged = (certificate: string, which: string): Question => ({
+const nswLodged = (certificate: string, which: string, answer: string): Question => ({
   ask: `When was, or will, the ${certificate} application be lodged?`,
   options: [
     {
@@ -168,9 +215,9 @@ const nswLodged = (certificate: string, which: string): Question => ({
       next: {
         kind: "depends",
         answer: depends,
-        rule: "The NSW page covers applications lodged on or after 29 July 2025. It does not say which edition applies to an earlier one.",
+        rule: "The NSW page covers applications lodged on or after 29 July 2025.",
         status: "not confirmed",
-        why: "The page we read does not cover this case.",
+        gap: "It does not say which edition applies to an earlier one.",
         sources: ["nswPage"],
       },
     },
@@ -179,10 +226,10 @@ const nswLodged = (certificate: string, which: string): Question => ({
       before: "2027-05-01",
       next: {
         kind: "edition",
-        answer: "NCC 2022 Amendment 2",
+        answer,
         rule: `NSW assesses ${which} lodged on or after 29 July 2025 against NCC 2022 Amendment 2. It adopts NCC 2025 on 1 May 2027.`,
-        notes: ["The page does not say what happens to an application lodged before 1 May 2027 and still undecided on that day."],
-        status: "confirmed",
+        status: "not confirmed",
+        gap: "The page does not say what happens to an application lodged before 1 May 2027 and still undecided on that day.",
         sources: ["nswPage"],
       },
     },
@@ -193,7 +240,7 @@ const nswLodged = (certificate: string, which: string): Question => ({
         answer: "NCC 2025",
         rule: "NSW adopts NCC 2025 on 1 May 2027.",
         status: "not confirmed",
-        why: nswStep,
+        gap: nswStep,
         sources: ["nswPage", "nswRelease"],
       },
     },
@@ -209,14 +256,14 @@ const nsw: StateRow = {
   rule: {
     words: "NCC 2022 Amendment 2 applies to complying development certificate applications, and most construction certificate applications, lodged on or after 29 July 2025. Multi-storey buildings with several construction certificates have a rule of their own.",
     status: "not confirmed",
-    why: nswStep,
+    gap: nswStep,
     sources: ["nswPage"],
   },
   first: {
     ask: "What is the application for?",
     options: [
-      { label: "A complying development certificate", next: nswLodged("complying development certificate", "complying development certificate applications") },
-      { label: "A construction certificate", next: nswLodged("construction certificate", "most construction certificate applications") },
+      { label: "A complying development certificate", next: nswLodged("complying development certificate", "complying development certificate applications", "NCC 2022 Amendment 2") },
+      { label: "A construction certificate", next: nswLodged("construction certificate", "most construction certificate applications", "NCC 2022 Amendment 2, for most applications") },
       {
         label: "One of several construction certificates for a multi-storey building",
         next: {
@@ -224,7 +271,7 @@ const nsw: StateRow = {
           answer: depends,
           rule: "Since 3 February 2023, NSW has worked out the edition in its own way for a multi-storey building with several construction certificate applications.",
           status: "not confirmed",
-          why: "The page says the rule is different. We have not read the rule itself.",
+          gap: "The page says the rule is different. We have not read the rule itself.",
           sources: ["nswPage"],
         },
       },
@@ -236,7 +283,7 @@ const nsw: StateRow = {
           rule: "In March 2026 NSW said its variations would let owners doing remedial work on an apartment building choose the waterproofing requirements of either edition.",
           notes: ["This is about waterproofing only."],
           status: "not confirmed",
-          why: "This is from the announcement. We have not read the variation itself.",
+          gap: "This is from the announcement. We have not read the variation itself.",
           sources: ["nswRelease"],
         },
       },
@@ -245,17 +292,16 @@ const nsw: StateRow = {
 };
 
 // ---------- Victoria ----------
-const vicPlumbing = "Plumbing: lead-free products are required where the installation starts on or after 1 May 2026, whatever the date of the permit or contract.";
+const vicPlumbing = "Lead-free plumbing products are required on every project where the plumbing installation starts on or after 1 May 2026, whatever the date of the permit or contract.";
 const vic: StateRow = {
   code: "VIC",
   name: "Victoria",
   edition: "NCC 2025",
   startDate: "2026-05-01",
-  start: { words: "1 May 2026", status: "not confirmed", why: vicCopy, sources: ["vicPage", "abcb"] },
+  start: { words: "1 May 2026", status: "not confirmed", sources: ["vicPage", "abcb"] },
   rule: {
     words: "NCC 2025 applies to projects where design work had not started before the change. A project already in design or construction can keep using the standards in place when work on it started.",
     status: "not confirmed",
-    why: vicCopy,
     sources: ["vicPage"],
   },
   first: {
@@ -267,8 +313,8 @@ const vic: StateRow = {
           kind: "edition",
           answer: "NCC 2025",
           rule: "Victoria adopted NCC 2025 on 1 May 2026, for projects where design work had not started by then.",
+          notes: [vicPlumbing],
           status: "not confirmed",
-          why: vicCopy,
           sources: ["vicPage", "abcb"],
         },
       },
@@ -280,7 +326,6 @@ const vic: StateRow = {
           rule: "A project already in design or construction when NCC 2025 was adopted can keep using the standards in place when work on it started.",
           notes: [vicPlumbing],
           status: "not confirmed",
-          why: vicCopy,
           sources: ["vicPage"],
         },
       },
@@ -289,10 +334,10 @@ const vic: StateRow = {
         next: {
           kind: "depends",
           answer: depends,
-          rule: "The page turns on whether design work had started. It does not say how much work counts as a start. The building surveyor appointed for the project issues the building permit.",
+          rule: "The page turns on whether design work had started. The building surveyor appointed for the project issues the building permit.",
           notes: [vicPlumbing],
           status: "not confirmed",
-          why: vicCopy,
+          gap: "The page does not say how much work counts as a start.",
           sources: ["vicPage"],
         },
       },
@@ -309,9 +354,10 @@ const qld: StateRow = {
   startDate: "2027-05-01",
   start: { words: "1 May 2027", status: "confirmed", sources: ["qldPage"] },
   rule: {
-    words: "NCC 2022 applies until then. After the change, the earlier rules can still be used where work had lawfully started, the approval had been given or the application had been made before it, and in some cases where the design was well advanced.",
-    status: "confirmed",
-    sources: ["qldPage", "qldAct"],
+    words: "When building rules change, the Building Act lets the earlier rules be used where work had lawfully started, the approval had been given or the application had been made before the change, and in some cases where the design was well advanced.",
+    status: "not confirmed",
+    gap: qldGap,
+    sources: ["qldAct", "qldPage"],
   },
   first: {
     ask: "Where will the building approval be on 1 May 2027?",
@@ -320,11 +366,12 @@ const qld: StateRow = {
         label: "Already given",
         next: {
           kind: "edition",
-          answer: "NCC 2022",
-          rule: "NCC 2022 applies in Queensland until 1 May 2027. Under the Act, the earlier rules can still be used for work whose approval was given before the change, even if the work has not started.",
-          notes: [qldRegulation],
-          status: "confirmed",
-          sources: ["qldPage", "qldAct"],
+          answer: "The edition it was approved under can still be used",
+          rule: "When building rules change, the Act lets the rules in force before the change be used for work whose approval was already given, even if the work has not started.",
+          notes: ["The Act does not say which edition an older approval used.", qldRegulation],
+          status: "not confirmed",
+          gap: qldGap,
+          sources: ["qldAct", "qldPage"],
         },
       },
       {
@@ -332,9 +379,10 @@ const qld: StateRow = {
         next: {
           kind: "edition",
           answer: "NCC 2022 can still be used",
-          rule: "Where the application was made before the building rules changed, the approval may be given under the rules in force just before the change.",
+          rule: "NCC 2022 applies in Queensland until 1 May 2027. When building rules change, the Act lets an application made before the change be approved under the rules in force just before it.",
           notes: [qldRegulation],
-          status: "confirmed",
+          status: "not confirmed",
+          gap: qldGap,
           sources: ["qldPage", "qldAct"],
         },
       },
@@ -348,9 +396,10 @@ const qld: StateRow = {
               next: {
                 kind: "edition",
                 answer: "NCC 2025",
-                rule: "Queensland adopts NCC 2025 on 1 May 2027. The exceptions are for jobs that were under way before the change.",
+                rule: "Queensland starts NCC 2025 on 1 May 2027.",
                 status: "confirmed",
-                sources: ["qldPage", "qldAct"],
+                about: "The date",
+                sources: ["qldPage"],
               },
             },
             {
@@ -358,10 +407,11 @@ const qld: StateRow = {
               next: {
                 kind: "depends",
                 answer: depends,
-                rule: "The earlier rules can be used only if planning for the work started before the change and the building certifier states three things in writing: the design was finished or substantially progressed before the change, it would have to change to meet the new rules, and the changes needed are not minor.",
+                rule: "When building rules change, the earlier rules can be used only if planning for the work started before the change and the building certifier states three things in writing: the design was finished or substantially progressed before the change, it would have to change to meet the new rules, and the changes needed are not minor.",
                 notes: [qldRegulation],
-                status: "confirmed",
-                sources: ["qldPage", "qldAct"],
+                status: "not confirmed",
+                gap: qldGap,
+                sources: ["qldAct", "qldPage"],
               },
             },
           ],
@@ -381,15 +431,15 @@ const saSpan = (work: "building" | "plumbing", day: string, from: string, earlie
       next: {
         kind: "depends",
         answer: depends,
-        rule: `NCC 2025 starts for ${work} work on ${day}. We have not found the rule for a job that runs across that date.`,
-        status: "could not be read",
-        why: saUnread,
+        rule: `NCC 2025 starts for ${work} work on ${day}.`,
+        status: "not confirmed",
+        gap: saGap,
         sources: ["saPage", "abcb"],
       },
     },
     {
       label: `All of it on or after ${day}`,
-      next: { kind: "edition", answer: "NCC 2025", rule: from, status: "not confirmed", why: boardCopy, sources: ["abcb"] },
+      next: { kind: "edition", answer: "NCC 2025", rule: from, status: "not confirmed", sources: ["abcb"] },
     },
   ],
 });
@@ -398,11 +448,11 @@ const sa: StateRow = {
   name: "South Australia",
   edition: "NCC 2025",
   startDate: "2027-05-01",
-  start: { words: "1 May 2027 for building work, 1 May 2026 for plumbing work", status: "not confirmed", why: boardCopy, sources: ["abcb"] },
+  start: { words: "1 May 2027 for building work, 1 May 2026 for plumbing work", status: "not confirmed", sources: ["abcb"] },
   rule: {
-    words: "Building and plumbing work have different start dates. We have not found what happens to a job that runs across the change.",
-    status: "could not be read",
-    why: saUnread,
+    words: "Building work and plumbing work have different start dates.",
+    status: "not confirmed",
+    gap: saGap,
     sources: ["saPage", "abcb"],
   },
   first: {
@@ -412,11 +462,10 @@ const sa: StateRow = {
         label: "Building work",
         next: saSpan("building", "1 May 2027", "The building volumes of NCC 2025 start in South Australia on 1 May 2027.", {
           kind: "edition",
-          answer: "NCC 2022",
-          rule: "South Australia uses NCC 2022, and the building volumes of NCC 2025 do not start there until 1 May 2027.",
-          notes: ["Some parts of NCC 2022 have start dates of their own in South Australia, such as those for alterations to existing homes."],
+          answer: before2025,
+          rule: "The building volumes of NCC 2025 do not start in South Australia until 1 May 2027.",
+          notes: ["The main parts of NCC 2022 started there on 1 May 2023. Others started later, such as those for work on existing homes."],
           status: "not confirmed",
-          why: `${boardCopy} We could not open South Australia's page, and read a copy saved on 2 March 2026.`,
           sources: ["saPage", "abcb"],
         }),
       },
@@ -427,7 +476,6 @@ const sa: StateRow = {
           answer: before2025,
           rule: "The plumbing volume of NCC 2025 started in South Australia on 1 May 2026.",
           status: "not confirmed",
-          why: boardCopy,
           sources: ["abcb"],
         }),
       },
@@ -501,9 +549,9 @@ const wa: StateRow = {
               next: {
                 kind: "depends",
                 answer: depends,
-                rule: "NCC 2025 has been mandatory for new private swimming pools and their safety barriers since 1 May 2026. The bulletin does not say how a job already under way on that day is treated.",
+                rule: "NCC 2025 has been mandatory for new private swimming pools and their safety barriers since 1 May 2026.",
                 status: "not confirmed",
-                why: "The bulletin we read does not cover this case.",
+                gap: "The bulletin does not say how a job already under way on that day is treated.",
                 sources: ["waPools"],
               },
             },
@@ -541,11 +589,13 @@ const tas: StateRow = {
   name: "Tasmania",
   edition: "NCC 2025",
   startDate: "2027-05-01",
-  start: { words: "1 May 2027 (it was also in force from 1 May to 4 June 2026)", status: "not confirmed", why: boardCopy, sources: ["abcb"] },
+  start: { words: "1 May 2027 (it was also in force from 1 May to 4 June 2026)", status: "not confirmed", sources: ["abcb"], unread: ["tasPage"] },
   rule: {
-    words: "A new edition does not apply where the certificate of likely compliance was issued before the state adopted it, or where the building surveyor or permit authority certifies in writing that the design had made substantial progress by then.",
-    status: "confirmed",
-    sources: ["tasAct"],
+    words: "Under the Building Act, a new edition does not apply where the certificate of likely compliance was issued before the state adopted it, or where the building surveyor or permit authority certifies in writing that the design had made substantial progress by then.",
+    status: "not confirmed",
+    gap: tasTwoDates,
+    sources: ["tasAct", "abcb"],
+    unread: ["tasPage"],
   },
   first: {
     ask: "When was, or will, the certificate of likely compliance be issued?",
@@ -557,7 +607,6 @@ const tas: StateRow = {
           answer: before2025,
           rule: "A new edition does not apply where the certificate of likely compliance was issued before the state adopted it. Tasmania first adopted NCC 2025 on 1 May 2026.",
           status: "not confirmed",
-          why: boardCopy,
           sources: ["tasAct", "abcb"],
         },
       },
@@ -569,20 +618,21 @@ const tas: StateRow = {
           answer: depends,
           rule: "Tasmania adopted NCC 2025 for these five weeks, then put it off to 1 May 2027.",
           status: "not confirmed",
-          why: `${boardCopy} We could not open Tasmania's page about this period.`,
-          sources: ["abcb", "tasAct"],
+          sources: ["abcb"],
+          unread: ["tasPage"],
         },
       },
       {
         from: "2026-06-05",
         before: "2027-05-01",
         next: {
-          kind: "edition",
-          answer: before2025,
-          rule: "Tasmania stopped using NCC 2025 after 4 June 2026 and adopts it again on 1 May 2027. A new edition does not apply where the certificate was issued before the state adopted it.",
+          kind: "depends",
+          answer: depends,
+          rule: "The code board's table calls 5 June 2026 to 1 May 2027 a transition period in Tasmania.",
           status: "not confirmed",
-          why: `${boardCopy} We could not open Tasmania's page, which should name the edition.`,
-          sources: ["abcb", "tasAct"],
+          gap: "The table does not say which editions can be used in that time.",
+          sources: ["abcb"],
+          unread: ["tasPage"],
         },
       },
       {
@@ -595,10 +645,11 @@ const tas: StateRow = {
               next: {
                 kind: "edition",
                 answer: "NCC 2025",
-                rule: "Tasmania adopts NCC 2025 on 1 May 2027. The exceptions are for work that was certified or well into design before then.",
+                rule: "Tasmania adopts NCC 2025 on 1 May 2027. The Act's exceptions are for work that was certified, or well into design, before the state adopted the edition.",
+                notes: ["NCC 2025 was also adopted from 1 May to 4 June 2026. The design had not started by either date."],
                 status: "not confirmed",
-                why: boardCopy,
                 sources: ["abcb", "tasAct"],
+                unread: ["tasPage"],
               },
             },
             {
@@ -608,8 +659,9 @@ const tas: StateRow = {
                 answer: depends,
                 rule: "The new edition does not apply if the building surveyor or permit authority certifies in writing that the design had made substantial progress before the state adopted it. The new edition can be used anyway.",
                 status: "not confirmed",
-                why: boardCopy,
+                gap: tasTwoDates,
                 sources: ["tasAct", "abcb"],
+                unread: ["tasPage"],
               },
             },
           ],
@@ -626,65 +678,60 @@ const act: StateRow = {
   name: "Australian Capital Territory",
   edition: "NCC 2025",
   startDate: "2026-05-01",
-  start: { words: "1 May 2026, mandatory from 1 May 2027", status: "not confirmed", why: actCopy, sources: ["actPage", "abcb"] },
+  start: { words: "1 May 2026, mandatory from 1 May 2027", status: "not confirmed", sources: ["actPage", "abcb"] },
   rule: {
     words: "A project with building approval between those dates can use either edition. So can one whose development or works approval application was lodged before 1 November 2026, until the development application expires.",
     status: "not confirmed",
-    why: actCopy,
     sources: ["actPage"],
   },
   first: {
-    ask: "Was a development application or works approval application lodged before 1 November 2026?",
+    ask: "When was, or will, building approval be given?",
     options: [
       {
-        label: "Yes",
+        before: "2026-05-01",
         next: {
-          kind: "either",
-          answer: either,
-          rule: "A project whose development or works approval application was formally lodged before 1 November 2026 can seek building approval under either edition until the development application expires.",
-          notes: [actName],
+          kind: "edition",
+          answer: before2025,
+          rule: "NCC 2025 started in the ACT on 1 May 2026.",
           status: "not confirmed",
-          why: actCopy,
           sources: ["actPage"],
         },
       },
       {
-        label: "No, or none is needed",
+        from: "2026-05-01",
+        before: "2027-05-01",
         next: {
-          ask: "When was, or will, building approval be given?",
+          kind: "either",
+          answer: either,
+          rule: "A project with building approval between 1 May 2026 and 1 May 2027 can use either edition, with the ACT appendix for that edition.",
+          notes: [actName],
+          status: "not confirmed",
+          sources: ["actPage"],
+        },
+      },
+      {
+        from: "2027-05-01",
+        next: {
+          ask: "Was a development application or works approval application lodged before 1 November 2026?",
           options: [
             {
-              before: "2026-05-01",
-              next: {
-                kind: "edition",
-                answer: before2025,
-                rule: "NCC 2025 started in the ACT on 1 May 2026.",
-                status: "not confirmed",
-                why: actCopy,
-                sources: ["actPage"],
-              },
-            },
-            {
-              from: "2026-05-01",
-              before: "2027-05-01",
+              label: "Yes",
               next: {
                 kind: "either",
                 answer: either,
-                rule: "A project with building approval between 1 May 2026 and 1 May 2027 can use either edition, with the ACT appendix for that edition.",
+                rule: "A project whose development or works approval application was formally lodged before 1 November 2026 can seek building approval under either edition until the development application expires.",
                 notes: [actName],
                 status: "not confirmed",
-                why: actCopy,
                 sources: ["actPage"],
               },
             },
             {
-              from: "2027-05-01",
+              label: "No, or none is needed",
               next: {
                 kind: "edition",
                 answer: "NCC 2025",
                 rule: "NCC 2025, with the ACT's 2025 appendix, is mandatory from 1 May 2027.",
                 status: "not confirmed",
-                why: actCopy,
                 sources: ["actPage"],
               },
             },
@@ -696,18 +743,17 @@ const act: StateRow = {
 };
 
 // ---------- Northern Territory ----------
-const ntUnread = `${boardCopy} We could not open the Northern Territory's page, which should name the edition in use.`;
 const nt: StateRow = {
   code: "NT",
   name: "Northern Territory",
   edition: "NCC 2025",
   startDate: null,
-  start: { words: "Not adopted", status: "not confirmed", why: ntUnread, sources: ["abcb"] },
+  start: { words: "Not adopted", status: "not confirmed", sources: ["abcb"], unread: ["ntPage"] },
   rule: {
     words: "The code board lists NCC 2025 as not adopted in the Northern Territory, with no start date.",
     status: "not confirmed",
-    why: ntUnread,
     sources: ["abcb"],
+    unread: ["ntPage"],
   },
   first: {
     kind: "edition",
@@ -715,8 +761,8 @@ const nt: StateRow = {
     rule: "The code board lists NCC 2025 as not adopted in the Northern Territory, with no start date.",
     notes: ["Ask your building certifier which edition is in use."],
     status: "not confirmed",
-    why: ntUnread,
     sources: ["abcb"],
+    unread: ["ntPage"],
   },
 };
 
@@ -792,12 +838,32 @@ export function walk(row: StateRow, picks: number[]) {
 }
 
 export const sourceOf = (id: SourceId): Source => sources[id];
+export const unreadOf = (id: UnreadId): Unread => unread[id];
 
 /** "read 26 December 2026", and from which copy when the page itself did not open. */
 export const readWords = ({ read: day, copy }: Source) =>
   `read ${dayWords(day)}${copy ? `, from an archive copy saved ${dayWords(copy.saved)}` : ""}`;
 
-/** The one line to copy into a report: the answer, what was picked, how sure it is and where it is written. */
+const firstStart = "2026-05-01"; // the first day NCC 2025 was in force anywhere
+
+/** Why something is not confirmed: what the pages do not say, then how each page was read, from its own dates. */
+export function reasonOf({ status, gap, sources: ids, unread: missing = [] }: Claim) {
+  if (status === "confirmed") return "";
+  const says = [gap];
+  for (const { page, read, updated, copy } of ids.map(sourceOf)) {
+    if (!copy) continue;
+    const early = (day: string) => (day < firstStart ? ", before NCC 2025 started" : "");
+    says.push(`We could not open ${page} on ${dayWords(read)}, and read a copy saved on ${dayWords(copy.saved)}${early(copy.saved)}.`);
+    if (updated && early(updated)) says.push(`That page was last updated on ${dayWords(updated)}${early(updated)}.`);
+  }
+  for (const { page, tried } of missing.map(unreadOf)) says.push(`We could not open ${page} on ${dayWords(tried)}, and found no copy.`);
+  return says.filter(Boolean).join(" ");
+}
+
+/** How sure, in words: "Not confirmed", or "The date: confirmed" when only that much is. */
+export const statusOf = ({ status, about }: Claim) => (about ? `${about}: ${statusWords[status].toLowerCase()}` : statusWords[status]);
+
+/** The one line to copy into a report: the answer, what was picked, its notes, how sure it is and where it is written. */
 export function reportLine(row: StateRow, picks: number[]) {
   const { asked, outcome } = walk(row, picks);
   if (!outcome) return "";
@@ -805,7 +871,8 @@ export function reportLine(row: StateRow, picks: number[]) {
   return [
     `NCC edition, ${row.name}: ${outcome.answer}.`,
     ...given,
-    ...(outcome.status === "confirmed" ? [] : [`${statusWords[outcome.status]}.`]),
+    ...(outcome.notes ?? []),
+    ...(outcome.status === "confirmed" && !outcome.about ? [] : [`${statusOf(outcome)}.`, reasonOf(outcome)].filter(Boolean)),
     `Source: ${outcome.sources.map(sourceOf).map((s) => `${s.publisher}, ${s.title}, ${s.href} (${readWords(s)})`).join("; ")}.`,
     "General information, not advice.",
   ].join(" ");

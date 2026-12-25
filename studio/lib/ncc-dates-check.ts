@@ -1,6 +1,7 @@
 // Holds lib/ncc-dates.ts to its own rules. tests/held-pages.build.test.mjs runs it at the end of every build,
-// so a row with no source or no date read stops the build.
-import { isQuestion, type Source, type StateRow, type Status, type Step } from "./ncc-dates";
+// so a row with no source, or a source with no date read, stops the build.
+import { isQuestion, reasonOf, type Claim, type Source, type StateRow, type Step, type Unread } from "./ncc-dates";
+import type { Quote } from "./ncc-dates-quotes";
 
 const isDay = (text: unknown) => typeof text === "string" && /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(Date.parse(text));
 const government = (href: string) => {
@@ -12,29 +13,57 @@ const government = (href: string) => {
   }
 };
 
-type Claim = { status: Status; why?: string; sources: string[] };
+export type Data = { states: StateRow[]; sources: Record<string, Source>; unread: Record<string, Unread>; quotes: Record<string, Quote> };
+/** What a public page also has to meet: lib/held-pages.ts. */
+export type Public = { readFrom: string; mayStayUnopened: Record<string, string> };
 
-/** Every fault in the rows, in words. `readFrom` is the first day a source may have been read (when it is public). */
-export function rowFaults(rows: StateRow[], sources: Record<string, Source>, readFrom?: string): string[] {
+/** Every fault in how the sources were read, in words. `once` is given when the page is public. */
+export function sourceFaults({ sources, unread, quotes }: Omit<Data, "states">, once?: Public): string[] {
+  const faults: string[] = [];
+  const allowed = once?.mayStayUnopened ?? {};
+  const tooEarly = (id: string, day: string) => {
+    if (once && isDay(day) && day < once.readFrom) faults.push(`${id} was last read on ${day}, before ${once.readFrom}`);
+  };
+
+  for (const [id, { href, read, copy }] of Object.entries(sources)) {
+    if (!government(href)) faults.push(`${id} is not a government address`);
+    if (!isDay(read)) faults.push(`${id} has no date read`);
+    tooEarly(id, read);
+    const quote = quotes[id];
+    if (!quote?.words.trim()) faults.push(`${id} has no words quoted from it`);
+    else if (quote.on !== read) faults.push(`${id} has the date read ${read}, but its words were read on ${quote.on}`);
+    if (!copy) continue;
+    if (!isDay(copy.saved) || !copy.href.startsWith("https://web.archive.org/web/")) faults.push(`${id} has an archive copy with no date or address`);
+    if (once && !allowed[id]) faults.push(`${id} is still an archive copy`);
+  }
+  for (const [id, { href, tried }] of Object.entries(unread)) {
+    if (!government(href)) faults.push(`${id} is not a government address`);
+    if (!isDay(tried)) faults.push(`${id} has no date tried`);
+    tooEarly(id, tried);
+    if (once && !allowed[id]) faults.push(`${id} is still unread`);
+  }
+  for (const id of Object.keys(allowed)) {
+    if (!allowed[id].trim()) faults.push(`${id} may stay unopened, with no reason`);
+    if (!sources[id]?.copy && !unread[id]) faults.push(`${id} may stay unopened, but it was opened or is not a source`);
+  }
+  return faults;
+}
+
+/** Every fault in what the rows say, in words. */
+export function rowFaults({ states, sources, unread }: Omit<Data, "quotes">): string[] {
   const faults: string[] = [];
 
   const checkClaim = (claim: Claim, where: string) => {
+    const missing = claim.unread ?? [];
     if (!claim.sources?.length) faults.push(`${where}: no source`);
-    for (const id of claim.sources ?? []) {
-      const source = sources[id];
-      if (!source) {
-        faults.push(`${where}: no source called ${id}`);
-        continue;
-      }
-      if (!government(source.href)) faults.push(`${where}: ${id} is not a government address`);
-      if (!isDay(source.read)) faults.push(`${where}: ${id} has no date read`);
-      else if (readFrom && source.read < readFrom) faults.push(`${where}: ${id} was last read on ${source.read}, before ${readFrom}`);
-      if (source.copy && !(isDay(source.copy.saved) && source.copy.href.startsWith("https://web.archive.org/web/")))
-        faults.push(`${where}: ${id} has an archive copy with no date or address`);
-      if (source.copy && claim.status === "confirmed") faults.push(`${where}: confirmed, but ${id} was read from an archive copy`);
-    }
-    if (!["confirmed", "not confirmed", "could not be read"].includes(claim.status)) faults.push(`${where}: no status`);
-    if (claim.status !== "confirmed" && !claim.why) faults.push(`${where}: ${claim.status}, with no reason`);
+    const unknown = [...(claim.sources ?? []).filter((id) => !sources[id]), ...missing.filter((id) => !unread[id])];
+    for (const id of unknown) faults.push(`${where}: no source called ${id}`);
+    if (unknown.length) return;
+    if (claim.status === "confirmed") {
+      for (const id of claim.sources) if (sources[id].copy) faults.push(`${where}: confirmed, but ${id} was read from an archive copy`);
+      for (const id of missing) faults.push(`${where}: confirmed, but ${id} was not read`);
+    } else if (!["not confirmed", "could not be read"].includes(claim.status)) faults.push(`${where}: no status`);
+    else if (!reasonOf(claim)) faults.push(`${where}: ${claim.status}, with no reason`);
   };
 
   const checkStep = (step: Step, where: string) => {
@@ -54,7 +83,7 @@ export function rowFaults(rows: StateRow[], sources: Record<string, Source>, rea
     step.options.forEach((option, k) => checkStep(option.next, `${where}, option ${k + 1}`));
   };
 
-  for (const row of rows) {
+  for (const row of states) {
     if (row.startDate !== null && !isDay(row.startDate)) faults.push(`${row.code}: no start date`);
     if (!row.edition) faults.push(`${row.code}: no edition`);
     checkClaim(row.start, `${row.code}, the date`);
