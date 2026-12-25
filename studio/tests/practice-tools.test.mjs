@@ -43,8 +43,9 @@ test("the enquiry checks the Worker shares accept a brief that starts with each 
   }
 });
 
-test("the hub lists ten, each with an enquiry line, and the one demo is last", () => {
-  assert.equal(tools.length, 10);
+test("the hub lists eleven, each with an enquiry line, and the one demo is last", () => {
+  assert.equal(tools.length, 11);
+  assert.equal(toolsWithPages.length, 5);
   assert.deepEqual(new Set([...tools.map((tool) => tool.folder), "tools"]), new Set(Object.keys(toolEnquiryLines)));
   assert.deepEqual(tools.filter((tool) => tool.demo).map((tool) => tool.folder), ["job-to-paid"]);
   assert.equal(tools.at(-1).folder, "job-to-paid");

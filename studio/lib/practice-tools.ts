@@ -1,12 +1,12 @@
 // The words of /practices/tools (the hub) and of each tool's page under it (app/practices/tools), and the
-// list of the ten tools at tools.cavies.studio. The plan: docs/PLAN-tools-pages.md at the repo's root.
+// list of the eleven tools at tools.cavies.studio. The plan: docs/PLAN-tools-pages.md at the repo's root.
 //
 // A tool with a `page` has a page of its own, and the hub, the sitemap and the route follow from that: to add
 // one, write its `page` here and put its pictures and sample file in public/practices/tools/. A tool without
 // one is opened straight from the hub.
 //
 // The words: short and honest, "practices" with no size word, no invented numbers, no product of another
-// company named, and nothing about phones or browsers that has not been tried.
+// company named unless the tool's own page names it, and nothing about phones or browsers that has not been tried.
 import { toolsPath } from "@/lib/practices";
 import type { ToolEnquiryKey } from "@/lib/tool-enquiry";
 
@@ -37,6 +37,8 @@ export type ToolPage = {
   entries: string;
   /** In place of `entries.save`, where saving a file is not what this tool offers. */
   save?: string;
+  /** In place of all the shared words, where the tool keeps nothing in the browser. */
+  keeps?: string;
   /** One other tool with a page, by its folder. */
   related?: ToolFolder;
 };
@@ -56,7 +58,7 @@ export type Tool = {
 export const toolHref = (tool: Tool) => `${toolsOrigin}/${tool.folder}/`;
 export const toolPagePath = (page: ToolPage) => `${toolsPath}/${page.slug}`;
 
-/** The hub's order: the four that get a page first, the demo last. */
+/** The hub's order: the five that get a page first, the demo last. */
 export const tools: Tool[] = [
   {
     folder: "register",
@@ -281,6 +283,61 @@ export const tools: Tool[] = [
     },
   },
   {
+    folder: "markup-schedule",
+    name: "Mark-up to schedule",
+    line: "The marks on a PDF drawing, counted and totalled into a schedule in Excel.",
+    page: {
+      slug: "markup-schedule",
+      title: "Marked-up PDF drawing to a counted schedule in Excel",
+      description:
+        "Count the marks on a marked-up PDF drawing into an Excel schedule. A mark it cannot place is listed with the reason. Free, with no account.",
+      first: "Mark-up",
+      second: "to schedule",
+      lead: "The marks on a drawing, counted and totalled into a schedule you can save to Excel. Free, in your browser, with no account.",
+      screen: {
+        src: "/practices/tools/markup-schedule.webp",
+        width: 1920,
+        height: 1778,
+        alt: "The mark-up to schedule screen on a sample job: a notice that two marks are stopped, a schedule of hydraulic fixtures by level, and the drawing with the five ground floor basins outlined",
+        caption: "The schedule of a sample job, beside its drawing. Sample data.",
+      },
+      steps: [
+        { name: "Open the drawing", line: "Choose a marked-up PDF, the mark-up list as a CSV file, or both. The file is read in your browser and stays on your computer. You can also open a made-up example." },
+        { name: "Pick the schedule", line: "There are six: hydraulic fixtures, electrical devices, mechanical equipment, fire devices, doors and ramps, and rooms and areas. It starts with the one that reads the most of your marks, and you can change it." },
+        { name: "Check it against the drawing", line: "Choose a row to see its marks outlined on the drawing. Where a schedule counts by type, type the count you expect and it says whether the drawing matches." },
+        { name: "Save to Excel", line: "Download the schedule as an Excel file with live formulas." },
+      ],
+      output: {
+        lead: "An Excel file you can keep, send and change without the tool.",
+        rows: [
+          { name: "A schedule", line: "Counted and totalled. The sample is hydraulic fixtures by level, with the tags and page of each, then the totals by type." },
+          { name: "The stopped marks", line: "A mark it cannot place is listed as stopped, with the reason, never guessed, and left out of every total." },
+        ],
+        picture: {
+          src: "/practices/tools/markup-schedule-excel.webp",
+          width: 1364,
+          height: 1073,
+          alt: "The schedule sheet of a sample job in Excel: a note that two marks are stopped, hydraulic fixtures by level with their tags and pages, a total for each level and the totals by type",
+          caption: "The schedule sheet of an Excel file made by the tool. Sample data.",
+        },
+        sample: {
+          href: "/practices/tools/sample-mark-up-schedule.xlsx",
+          label: "Download a sample schedule",
+          note: "Excel file, 5 KB. Made by the tool from its sample data.",
+        },
+      },
+      limits: [
+        "It counts and adds up what is marked. It does not check a design.",
+        "From a PDF, it reads marks saved by Bluebeam Revu. It cannot read marks flattened into the drawing. Export the mark-up list from the original as a CSV file instead.",
+        "The six schedules are fixed, and you cannot set up your own. The hydraulic one takes the fixture type from a mark's subject and the level from its space, and reads a set list of types.",
+        "It has been tried on example drawings made for it, not yet on a practice's own drawings. Check your first schedule against your own mark-up list.",
+      ],
+      keeps: "A file you open stays on your computer, and we cannot see it. There is no account, and the tool keeps nothing: close the page and the job is gone, so download the Excel file when you finish.",
+      entries: "To change a schedule later, open the drawing or the list again. Counts you typed have to be typed again.",
+      related: "register",
+    },
+  },
+  {
     folder: "deliverables-due",
     name: "Deliverables due",
     line: "What each job owes, what is late, and a Monday list for each person.",
@@ -325,7 +382,7 @@ export const hub = {
     "Free tools for engineering and design practices: drawing register, review comments, fee proposal, variations, site inspection and more. No account.",
   first: "Free tools",
   second: "for practices",
-  lead: "Nine tools and one demo for the paperwork around a job. They open in your browser, on sample data, with no account.",
+  lead: "Ten tools and one demo for the paperwork around a job. They open in your browser, with sample data to try and no account.",
   picture: {
     src: "/practices/tools/drawing-register.webp",
     width: 1920,
@@ -356,8 +413,8 @@ export const entries = {
   /** How `line` ends, unless a tool's page says otherwise. */
   save: "save the file when you finish.",
   cleared: "Clearing the browser's data deletes it.",
-  /** The hub only: the one entry in its list that has no file to save, in the demo's own words. */
-  demo: "Job to paid keeps nothing: what you type there is gone when you close it.",
+  /** The hub only: the entries in its list that keep nothing. */
+  nothing: "Job to paid and Mark-up to schedule keep nothing: what you type there is gone when you close them.",
   /** The hub only: a tool's page says it in its own limits. */
   suits: "The tools suit one job or one afternoon. They are not a practice's main record.",
 };

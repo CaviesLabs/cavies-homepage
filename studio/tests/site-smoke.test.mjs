@@ -73,6 +73,10 @@ const toolPages = [
     folder: "variations", path: "/practices/tools/variations", title: "Consultant variation notice and register",
     pictures: ["variation-notice.webp", "variation-register.webp"], sample: "sample-variation-register.csv", starts: "\uFEFF\"Sample data.",
   },
+  {
+    folder: "markup-schedule", path: "/practices/tools/markup-schedule", title: "Marked-up PDF drawing to a counted schedule in Excel",
+    pictures: ["markup-schedule.webp", "markup-schedule-excel.webp"], sample: "sample-mark-up-schedule.xlsx", starts: "PK",
+  },
 ];
 const toolPaths = toolPages.map((page) => page.path);
 // Pages with the site's menu (In action has its own stage, and the footer only)
@@ -1398,17 +1402,17 @@ await test("the home page has no House rules section", () => {
   assert.doesNotMatch(home.replace(/<script[\s\S]*?<\/script>/g, ""), /house-rule/, "no house-rule class");
 });
 
-await test("the tools hub: ten in one list, one link each, to a tool's page where it has one, the demo last and marked", () => {
+await test("the tools hub: eleven in one list, one link each, to a tool's page where it has one, the demo last and marked", () => {
   const html = htmlByPath.get("/practices/tools");
   assert.ok(html, "/practices/tools is in the sitemap and answers 200");
   assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1], "Free tools for engineering and design practices | Cavies Studio");
   const items = (html.match(/<ul[^>]*data-tools[\s\S]*?<\/ul>/)?.[0] ?? "").match(/<li>[\s\S]*?<\/li>/g) ?? [];
   assert.deepEqual(
     items.map((item) => [...item.matchAll(/href="([^"]+)"/g)].map((m) => m[1])),
-    ["register", "review-comments", "fee-proposal", "variations", "deliverables-due", "site-inspection", "hours-to-invoice", "rfi-log", "who-is-on-what", "job-to-paid"]
+    ["register", "review-comments", "fee-proposal", "variations", "markup-schedule", "deliverables-due", "site-inspection", "hours-to-invoice", "rfi-log", "who-is-on-what", "job-to-paid"]
       .map((folder) => [toolPages.find((page) => page.folder === folder)?.path ?? `https://tools.cavies.studio/${folder}/`]),
   );
-  assert.deepEqual(items.map((item) => item.includes("Demo on sample data")), [...Array(9).fill(false), true], "one demo, the last");
+  assert.deepEqual(items.map((item) => item.includes("Demo on sample data")), [...Array(10).fill(false), true], "one demo, the last");
   assert.match(html, /href="\/contact\?help=systems&amp;tool=tools"[^>]*>Send us one job</, "the enquiry names the tools page");
 });
 
