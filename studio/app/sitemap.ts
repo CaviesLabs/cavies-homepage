@@ -9,6 +9,7 @@ import {
   trailer,
 } from "@/lib/oddly-orderly";
 import { departmentPaths } from "@/lib/menu";
+import { practicesPath } from "@/lib/practices";
 import { absoluteUrl } from "@/lib/seo";
 import { workflowFilmPath, workflowFilms, workflowIndexPath } from "@/lib/workflow-demo";
 export const dynamic = "force-static";
@@ -27,6 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       images: [absoluteUrl(film.poster)],
     })),
     { url: absoluteUrl("/services/business-websites") },
+    { url: absoluteUrl(practicesPath) },
     { url: absoluteUrl("/playable-ads") },
     { url: absoluteUrl("/contact") },
     { url: absoluteUrl("/privacy") },
