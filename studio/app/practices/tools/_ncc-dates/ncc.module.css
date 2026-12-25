@@ -1,0 +1,219 @@
+/* What this page adds to /practices's look (../../page.module.css): the questions, the answer and the sources.
+   Phone first. */
+.hero h1 {
+  font-size: min(44px, calc((100vw - 72px) / 9));
+}
+/* the eight dates, on a paper card where the tool pages have their picture */
+.glance {
+  margin: 0 8px 8px;
+  padding: 10px 16px 16px;
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.glance dl {
+  margin: 0;
+}
+.glance dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.glance dt {
+  font-weight: 700;
+}
+.glance dd {
+  margin: 0;
+}
+.glance small {
+  display: block;
+  color: var(--wine);
+  font-size: 14px;
+}
+.glance p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pick {
+  scroll-margin-top: var(--hd);
+}
+
+/* the questions */
+.picker {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  margin-top: 32px;
+}
+.ask {
+  padding: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+.question {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.question legend {
+  margin-bottom: 10px;
+}
+.question label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.question legend + label {
+  border-top: 1px solid var(--edge);
+}
+.question input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* the answer */
+.answer {
+  min-width: 0;
+  padding: 26px 20px;
+  border-radius: 28px;
+  background: var(--band);
+}
+.answer h3 {
+  margin-top: 4px;
+  font-size: clamp(26px, 2.6vw, 36px);
+  line-height: 1.12;
+}
+.answer h4 {
+  margin: 26px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.answer button {
+  border: 0;
+  cursor: pointer;
+}
+.answer p {
+  max-width: 62ch;
+  margin-top: 12px;
+}
+.answer .place {
+  margin-top: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+.answer .waiting {
+  margin-top: 0;
+  color: var(--text-soft);
+}
+.answer .line {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.copied {
+  display: inline-block;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+.answer .advice {
+  margin-top: 20px;
+  color: var(--text-soft);
+  font-size: 15px;
+}
+
+/* how sure, and where from */
+.status {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.status b {
+  color: var(--accent);
+}
+.sources {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sources li {
+  padding: 6px 0;
+  border: 0;
+}
+.sources a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.sources li > a {
+  font-size: 16px;
+  font-weight: 600;
+}
+.sources small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+/* every state */
+.states .date {
+  color: var(--text);
+  font-weight: 700;
+}
+.states .sources li {
+  border: 0;
+}
+
+@media (min-width: 700px) {
+  .hero h1 {
+    font-size: 60px;
+  }
+  .glance {
+    margin: 0 20px 20px;
+    padding: 14px 24px 20px;
+  }
+  .answer {
+    padding: 34px 36px;
+  }
+}
+@media (min-width: 1100px) {
+  .hero h1 {
+    font-size: clamp(44px, 4.2vw, 62px);
+  }
+  .glance {
+    margin: 24px 24px 24px 16px;
+  }
+  .picker {
+    margin-top: 0;
+  }
+  .states > li {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    gap: 24px;
+    padding: 28px 0;
+  }
+  .states > li > div > p:first-child {
+    margin-top: 0;
+  }
+}

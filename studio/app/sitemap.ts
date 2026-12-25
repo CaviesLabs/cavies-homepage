@@ -8,7 +8,9 @@ import {
   screenshots,
   trailer,
 } from "@/lib/oddly-orderly";
+import { nccDatesOn } from "@/lib/held-pages";
 import { departmentPaths } from "@/lib/menu";
+import { nccDatesPath } from "@/lib/ncc-dates";
 import { hub, toolPagePath, toolsWithPages } from "@/lib/practice-tools";
 import { practicesPath, toolsPath } from "@/lib/practices";
 import { absoluteUrl } from "@/lib/seo";
@@ -36,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: absoluteUrl(toolPagePath(page)),
       images: [page.screen.src, page.output.picture.src].map(absoluteUrl),
     })),
+    ...(nccDatesOn ? [{ url: absoluteUrl(nccDatesPath) }] : []),
     { url: absoluteUrl("/playable-ads") },
     { url: absoluteUrl("/contact") },
     { url: absoluteUrl("/privacy") },

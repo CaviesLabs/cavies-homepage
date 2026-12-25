@@ -1,4 +1,5 @@
-// Builds out/ for the Cloudflare Worker: resized images, then the static export.
+// Builds out/ for the Cloudflare Worker: resized images, then the static export, then a check that a page held
+// back (lib/held-pages.ts) is not in it.
 // The direct enquiry form is OFF unless ENQUIRY_FORM_ENABLED=true is set: a static
 // page cannot ask the Worker whether delivery works, so the form is switched on
 // only after one real enquiry has been delivered (see docs/cloudflare-workers.md).
@@ -13,9 +14,12 @@ const env = {
   ...process.env,
 };
 for (const [command, args] of [
+  [process.execPath, ["scripts/held-pages.mjs"]],
   [process.execPath, ["scripts/prepare-images.mjs"]],
   [process.execPath, ["node_modules/next/dist/bin/next", "build"]],
   [process.execPath, ["scripts/flatten-segments.mjs"]],
+  // a held page is not in the build, and its data has a source and a date read on every row
+  [process.execPath, ["--test", "tests/held-pages.build.test.mjs"]],
 ]) {
   const result = spawnSync(command, args, { stdio: "inherit", env });
   if (result.status !== 0) process.exit(result.status ?? 1);

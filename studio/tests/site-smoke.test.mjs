@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { launchBrowser } from "./browser.mjs";
+import { nccDatesOn } from "../lib/held-pages.ts";
 
 const base = process.env.SITE_TEST_URL || "http://127.0.0.1:3100";
 const canonicalOrigin = "https://cavies.studio";
@@ -1450,6 +1451,40 @@ for (const { folder, path, title, pictures, sample, starts } of toolPages) {
     assert.ok(Buffer.from(await file.arrayBuffer()).toString("utf8").startsWith(starts), "the tool's own file");
   });
 }
+
+// The page of NCC 2025 dates is held back until the switch in lib/held-pages.ts is on.
+const nccPath = "/practices/tools/ncc-2025-adoption-dates";
+await test(`the NCC 2025 dates page is ${nccDatesOn ? "public: in the sitemap, linked from the hub, its answer worked out in the browser" : "switched off: a 404, no sitemap entry, no link on any page"}`, async (t) => {
+  const linked = [...htmlByPath].filter(([, html]) => html.includes(nccPath)).map(([path]) => path);
+  if (!nccDatesOn) {
+    assert.equal((await request(nccPath)).status, 404);
+    assert.ok(!(await (await request("/sitemap.xml")).text()).includes(nccPath));
+    assert.deepEqual(linked, []);
+    return;
+  }
+  const html = htmlByPath.get(nccPath);
+  assert.ok(html, "in the sitemap and answers 200");
+  assert.deepEqual(linked.sort(), ["/practices/tools", nccPath]);
+  assert.equal((html.split("data-states")[1].split("</section>")[0].match(/<h3/g) ?? []).length, 8, "all eight are in the page without a script");
+  const browser = await launchBrowser();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ width: 390, height: 844 });
+  await page.goto(new URL(nccPath, base).href);
+  const answer = `document.querySelector("[data-answer]").innerText`;
+  const pick = (name, k) => `document.querySelectorAll('input[name="${name}"]')[${k}].click()`;
+  // on a busy machine the script can still be starting, and a question takes a moment to be drawn
+  await page.waitFor(`Object.keys(document.querySelector('input[name="ncc-state"]') ?? {}).some((key) => key.startsWith("__reactProps"))`);
+  await page.evaluate(pick("ncc-state", 2));
+  await page.waitFor(`!!document.querySelector('input[name="ncc-0"]')`);
+  await page.evaluate(pick("ncc-0", 1));
+  await page.waitFor(`!!document.querySelector("[data-answer] h3")`);
+  assert.match(await page.evaluate(answer), /Queensland\s+NCC 2022 can still be used[\s\S]*Building Act 1975, section 37\s+Read \d+ \w+ 20\d\d/);
+  // another state starts again
+  await page.evaluate(pick("ncc-state", 0));
+  await page.waitFor(`!document.querySelector("[data-answer] h3")`);
+  assert.doesNotMatch(await page.evaluate(answer), /Queensland/);
+  assert.equal(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"), true, "nothing runs off a phone's side");
+});
 
 await test("a tool without a page has none", async () => {
   assert.equal((await request("/practices/tools/no-such-tool")).status, 404);
