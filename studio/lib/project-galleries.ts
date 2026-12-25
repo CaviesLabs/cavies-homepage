@@ -35,7 +35,7 @@ export const projectGalleries: Record<string, GalleryImage[]> = {
     },
     {
       src: "/work/tender-forwards.webp",
-      caption: "Compute forwards · In development",
+      caption: "Compute forwards",
       width: 1920,
       height: 1105,
     },
@@ -43,19 +43,19 @@ export const projectGalleries: Record<string, GalleryImage[]> = {
   amoeba: [
     {
       src: "/work/amoeba-fee-arm.webp",
-      caption: "Fee routing on the organism map · Pre-launch",
+      caption: "Fee routing on the organism map",
       width: 1920,
       height: 1200,
     },
     {
       src: "/work/amoeba-hooks.webp",
-      caption: "The hook’s six programs · Pre-launch",
+      caption: "The hook’s six programs",
       width: 1920,
       height: 1840,
     },
     {
       src: "/work/amoeba-rules.webp",
-      caption: "Published rules for the organism’s state · Pre-launch",
+      caption: "Published rules for the organism’s state",
       width: 1920,
       height: 1813,
     },
@@ -63,7 +63,7 @@ export const projectGalleries: Record<string, GalleryImage[]> = {
   tyche: [
     {
       src: "/work/tyche-first-draw.webp",
-      caption: "How the daily draw is designed to work · Pre-launch, no draw has run",
+      caption: "How the daily draw was designed to work · No draw ran",
       width: 1920,
       height: 1320,
     },
@@ -117,13 +117,13 @@ export const projectGalleries: Record<string, GalleryImage[]> = {
   vpawhook: [
     {
       src: "/work/vpawhook-formats-progression.webp",
-      caption: "Race formats and pet progression · Pre-launch",
+      caption: "Race formats and pet progression",
       width: 1920,
       height: 1463,
     },
     {
       src: "/work/vpawhook-hook-architecture.webp",
-      caption: "One pool, upgradeable hook · Pre-launch",
+      caption: "One pool, upgradeable hook",
       width: 1920,
       height: 1064,
     },

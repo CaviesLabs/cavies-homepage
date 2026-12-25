@@ -17,22 +17,22 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
   tender: {
     title: "Tender: AI Inference Marketplace for HyperFlow",
     description:
-      "See Tender, an AI inference marketplace Cavies designed and built for HyperFlow: a public order book, a price index and the API behind them, at an early stage.",
+      "See Tender, an AI inference marketplace Cavies designed and built for HyperFlow: a public order book, a price index and the API behind them. Tender has shut down.",
   },
   amoeba: {
     title: "Amoeba: A Uniswap v4 Hook Drawn as an Organism",
     description:
-      "See Amoeba, a pre-launch token on Elysium by Cavies: a Uniswap v4 hook's fee routing drawn as a live WebGL organism, with its rules published in plain words.",
+      "See Amoeba, a token on Elysium by Cavies, now shut down: a Uniswap v4 hook's fee routing drawn as a live WebGL organism, with its rules published in plain words.",
   },
   tyche: {
     title: "Tyche: Trading Terminal with a Daily Pot",
     description:
-      "See Tyche, a pre-launch trading terminal for Elysium tokens by Cavies: a pachinko-style pot and draw, token pages with charts, and a clear fee breakdown.",
+      "See Tyche, a trading terminal for Elysium tokens by Cavies, now shut down: a pachinko-style pot and draw, token pages with charts, and a clear fee breakdown.",
   },
   vpawhook: {
     title: "vPawHook: Onchain Pixel-Pet Racing Game",
     description:
-      "Explore vPawHook, a pixel-art clan racing game built around an upgradeable Uniswap v4 hook, shown with pre-launch pages and Sepolia testnet data.",
+      "Explore vPawHook, a pixel-art clan racing game built around an upgradeable Uniswap v4 hook, now shut down, shown with Sepolia testnet data.",
   },
   skew: {
     title: "Skew: Mobile Options Trading Interface",
@@ -52,17 +52,17 @@ export const projectSeo: Record<string, ProjectSeoMetadata> = {
   butterpaw: {
     title: "Butterpaw: Cozy Game Prototype & World Design",
     description:
-      "Explore Butterpaw, Cavies' unpacking game in development, with a Unity gameplay prototype, red-panda character identity, and story artwork.",
+      "Explore Butterpaw, Cavies' retired unpacking game prototype, with a Unity gameplay prototype, red-panda character identity, and story artwork.",
   },
   "all-brain-no-luck": {
     title: "All Brain No Luck: Family Puzzle Game Design",
     description:
-      "Explore All Brain No Luck, a Cavies family puzzle game in development: twelve solver-checked challenges, a daily stage, and an island expedition.",
+      "Explore All Brain No Luck, a Cavies family puzzle game: twelve solver-checked challenges, a daily stage, and an island expedition.",
   },
   "browser-games": {
     title: "Browser Games: Playables Design & Development",
     description:
-      "Explore Cavies' collection of 53 browser games built for the YouTube Playables format, with original game interfaces and responsive controls.",
+      "Explore Cavies' collection of browser games built for the YouTube Playables format, with original game interfaces and responsive controls.",
   },
   chat: {
     title: "Chat: Creator Platform Interface Design",

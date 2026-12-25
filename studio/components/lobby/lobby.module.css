@@ -1410,6 +1410,21 @@
   }
 }
 
+/* the lobby on the same short phones: a film in its cut keeps its note on made-up data too */
+@media (max-width: 700px) and (max-height: 639px) {
+  .reel:not([data-filters]) {
+    --facts-h: 17px;
+  }
+  .reel:not([data-filters]) .facts[data-kind="Film"] {
+    display: flex;
+    top: calc(var(--pic-top) + 16px + var(--list-h) + 3px);
+  }
+  .reel:not([data-filters]) .facts[data-kind="Film"] div:not(:last-child),
+  .reel:not([data-filters]) .facts[data-kind="Film"] dt {
+    display: none;
+  }
+}
+
 /* a short window (a laptop's small screen, a phone turned sideways): a sticky card would be cut at the
    window's foot, where "Enter the department" sits, so the cards scroll by at their own height */
 @media (max-height: 640px) {

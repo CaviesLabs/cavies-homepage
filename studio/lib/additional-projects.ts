@@ -62,7 +62,7 @@ export const additionalProjects: Project[] = [
     category: "AI inference marketplace",
     headline: "AI compute, priced in the open.",
     description:
-      "A marketplace where buyers name their price for AI inference, with a public order book and a price index.",
+      "A marketplace where buyers name their price for AI inference, with a public order book and a price index. Tender has shut down.",
     image: "/work/tender-home-headline.webp",
     imageWidth: 1920,
     imageHeight: 920,
@@ -70,9 +70,9 @@ export const additionalProjects: Project[] = [
     tags: ["Trading interfaces", "API development"],
     role: "Product and website design, frontend & API development for HyperFlow",
     context:
-      "Tender is HyperFlow’s market for AI inference. A buyer picks a model, an amount, and the price they will pay per million output tokens, and the order rests in a public book until one of HyperFlow’s sellers fills it. Buyers need a reference price to check before they bid.",
+      "Tender was HyperFlow’s market for AI inference. A buyer picked a model, an amount, and the price they would pay per million output tokens, and the order rested in a public book until one of HyperFlow’s sellers filled it. Buyers needed a reference price to check before they bid.",
     approach:
-      "Cavies designed and built the four-page site and the service behind it. The Trade page puts a model’s reference price and its history beside an order panel and the open book, and Compute ETF tracks ten models as one basket against their list prices, as a reference level and not a fund. The API computes the index from public market prices, keeps the book, and records each step of an order. Tender is at an early stage: buyers pay in USDC on the Elysium network, and compute forwards are in development.",
+      "Cavies designed and built the four-page site and the service behind it. The Trade page put a model’s reference price and its history beside an order panel and the open book, and Compute ETF tracked ten models as one basket against their list prices, as a reference level and not a fund. The API computed the index from public market prices, kept the book, and recorded each step of an order.",
     details: [
       "Order book with buyer-set prices",
       "Reference price index for each model",
@@ -88,7 +88,7 @@ export const additionalProjects: Project[] = [
     category: "Token and Uniswap v4 hook",
     headline: "One pool, drawn as a living cell.",
     description:
-      "A pre-launch token on Elysium whose Uniswap v4 hook is shown as an organism under a microscope, one arm for each thing the hook does.",
+      "A token on Elysium whose Uniswap v4 hook is shown as an organism under a microscope. Amoeba has shut down.",
     image: "/work/amoeba-home.webp",
     imageWidth: 1920,
     imageHeight: 1200,
@@ -96,16 +96,16 @@ export const additionalProjects: Project[] = [
     tags: ["Web3 integration", "Design engineering"],
     role: "From our product portfolio",
     context:
-      "AMOEBA is one token and one Uniswap v4 pool on Elysium. Its hook is designed to take a share of each trade and route it to a treasury vault and a buyback-and-burn reserve, with a liquidity share built in and switched off, and the launch liquidity is designed to sit in a locker that can only add to it. Rules like these usually live in contract code and long documents. Amoeba is pre-launch: the token and pool are not deployed yet.",
+      "AMOEBA was designed as one token and one Uniswap v4 pool on Elysium. Its hook was designed to take a share of each trade and route it to a treasury vault and a buyback-and-burn reserve, with a liquidity share built in and switched off, and the launch liquidity was designed to sit in a locker that could only add to it. Rules like these usually live in contract code and long documents.",
     approach:
-      "The home page is the organism itself, drawn live in WebGL. Each arm is one program of the hook, solid when it runs from launch and dashed when it is built in but off, and opening an arm moves the camera to it and shows that program’s card. Behind the map sit the same programs as a plain list, the published rules that set the organism’s state, and a list of what can and cannot change. Amoeba is pre-launch: the token and pool are not deployed yet, so the site’s counters are empty and contract addresses read “at launch”.",
+      "The home page was the organism itself, drawn live in WebGL. Each arm was one program of the hook, solid when set to run and dashed when built in but off, and opening an arm moved the camera to it and showed that program’s card. Behind the map sat the same programs as a plain list, the published rules that set the organism’s state, and a list of what could and could not change.",
     details: [
       "Live WebGL map of the hook’s programs",
       "Fee-routing cards with status badges",
       "Published rules for the organism’s state",
       "What can and cannot change, in plain words",
     ],
-    imageNote: "Home page · Pre-launch",
+    imageNote: "Home page",
   },
   {
     slug: "tyche",
@@ -114,7 +114,7 @@ export const additionalProjects: Project[] = [
     category: "Trading terminal",
     headline: "One terminal. One daily pot.",
     description:
-      "A pre-launch trading terminal for tokens launched on Elysium, where a share of each trade’s fee is designed to feed one daily pot.",
+      "A trading terminal for tokens launched on Elysium, where a share of each trade’s fee was designed to feed one daily pot. Tyche has shut down.",
     image: "/work/tyche-home-pot.webp",
     imageWidth: 1920,
     imageHeight: 1200,
@@ -122,16 +122,16 @@ export const additionalProjects: Project[] = [
     tags: ["Trading interfaces", "Design engineering"],
     role: "From our product portfolio",
     context:
-      "Tokens on Elysium launch on launchpads, each into its own Uniswap v4 pool. Tyche is designed to route buys and sells into those pools and to send a small fee on each routed trade into one pot of HYPE, which a daily draw pays to a single wallet. That puts a market, a fee, and a draw on the same screen, and each has to say plainly what belongs to Tyche and what belongs to the venue. Tyche is pre-launch: its contracts are not deployed, trading is closed, and no draw has run.",
+      "Tokens on Elysium launch on launchpads, each into its own Uniswap v4 pool. Tyche was designed to route buys and sells into those pools and to send a small fee on each routed trade into one pot of HYPE, for a daily draw to pay to a single wallet. That put a market, a fee, and a draw on the same screen, and each had to say plainly what belonged to Tyche and what belonged to the venue.",
     approach:
-      "The identity is a pachinko parlour. The home screen is a cabinet with an LED readout of the day’s pot and a countdown to the draw, and the screens where money moves stay calm. A token page pairs a candle chart with a trade panel that lists the venue’s fee and Tyche’s fee on separate lines, and the draw page sets out, step by step, how a public randomness round is designed to pick one ticket. Night and daylight themes are two designed palettes on one set of design tokens. The images come from a pre-launch preview build, so the pot is empty and no draw has run.",
+      "The identity was a pachinko parlour. The home screen was a cabinet with an LED readout of the day’s pot and a countdown to the draw, and the screens where money moves stayed calm. A token page paired a candle chart with a trade panel that listed the venue’s fee and Tyche’s fee on separate lines, and the draw page set out, step by step, how a public randomness round was designed to pick one ticket. Night and daylight themes are two designed palettes on one set of design tokens. The images come from a preview build, so the pot is empty and no draw ran.",
     details: [
       "Pachinko cabinet for the pot and countdown",
       "Token pages with charts and a trade panel",
       "Venue and Tyche fees on separate lines",
       "Draw steps set out in plain words",
     ],
-    imageNote: "Daily pot · Pre-launch preview",
+    imageNote: "Daily pot · Preview",
   },
   {
     slug: "vpawhook",
@@ -140,7 +140,7 @@ export const additionalProjects: Project[] = [
     category: "Onchain clan game",
     headline: "Pixel pets. Onchain races.",
     description:
-      "A pixel-art clan racing game on Ethereum, built around an upgradeable Uniswap v4 hook.",
+      "A pixel-art clan racing game on Ethereum, built around an upgradeable Uniswap v4 hook. vPawHook has shut down.",
     image: "/work/vpawhook-fee-routing.webp",
     imageWidth: 1920,
     imageHeight: 1571,
@@ -148,16 +148,16 @@ export const additionalProjects: Project[] = [
     tags: ["Game interface", "Design engineering"],
     role: "From our product portfolio",
     context:
-      "vPawHook ties a pet-racing game to one Uniswap v4 pool. Clans share a pet and burn or lock tokens during timed races, while pool fees are designed to fund prizes, so game rules, token actions, and claims all need to stay easy to follow.",
+      "vPawHook was designed to tie a pet-racing game to one Uniswap v4 pool. Clans were to share a pet and burn or lock tokens during timed races, with pool fees designed to fund prizes, so game rules, token actions, and claims all needed to stay easy to follow.",
     approach:
-      "A pixel-art world, wardrobe, and clan pages carry the identity. A hook explainer shows where each swap fee goes, race formats are set out before each event, and an input-by-input replay shows how a pet earned its result. The game has not launched: the pool has not opened and nothing can be traded yet. The race replay shown here comes from an earlier Sepolia test site.",
+      "A pixel-art world, wardrobe, and clan pages carried the identity. A hook explainer showed where each swap fee would go, race formats were set out before each event, and an input-by-input replay showed how a pet earned its result. The race replay shown here comes from an earlier Sepolia test site.",
     details: [
       "Fee-routing hook explainer",
       "Race formats and pet progression",
       "Input-by-input race replay",
       "Pet wardrobe and pixel-art identity",
     ],
-    imageNote: "Hook and fee routing · Pre-launch",
+    imageNote: "Hook and fee routing",
   },
   {
     slug: "skew",
@@ -326,7 +326,7 @@ export const additionalProjects: Project[] = [
     imageHeight: 870,
     color: "#15283b",
     tags: ["Product branding", "Frontend"],
-    role: "Cavies Labs product development",
+    role: "Cavies Studio product development",
     context:
       "A reward claim is a short journey with important steps: connecting a wallet, checking eligibility, and understanding what can be collected. ClaimHQ brings that journey together with the distribution tools a project team needs.",
     approach:
@@ -398,7 +398,7 @@ export const additionalProjects: Project[] = [
     imageHeight: 1000,
     color: "#eedb8c",
     tags: ["Data visualisation", "Dashboard design"],
-    role: "Cavies Labs product development",
+    role: "Cavies Studio product development",
     context:
       "HeavenDash brings the Heaven ecosystem’s pool data into one place. Token prices, fees, volume, liquidity, and creator economics need a common structure before they become easy to compare.",
     approach:
@@ -430,7 +430,7 @@ export const additionalProjects: Project[] = [
     imageHeight: 860,
     color: "#d9e2f2",
     tags: ["Financial interfaces", "Frontend integration"],
-    role: "Cavies Labs product development",
+    role: "Cavies Studio product development",
     context:
       "Moving between trading, swapping, bridging, and token tools can fragment a workflow. brrr gives these related activities a shared workspace for the Sei ecosystem.",
     approach:

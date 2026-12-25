@@ -20,7 +20,7 @@ export const viewport = darkReady;
 
 const title = "Work: systems, websites, apps and games";
 const description =
-  "Every Cavies Studio case study: business systems, websites and apps, and original games in development, with past advisory relationships listed separately.";
+  "Every Cavies Studio case study: business systems, websites and apps, and original games, with past advisory relationships listed separately.";
 
 export const metadata = pageMetadata({ title, description, path: "/work" });
 
@@ -36,7 +36,7 @@ export default function WorkPage() {
         <section className={styles.header} aria-labelledby="work-page-title">
           <span className="eyebrow">ALL WORK</span>
           <h1 id="work-page-title">
-            Websites, interfaces, <em>and games.</em>
+            Systems, websites, <em>and games.</em>
           </h1>
           <p>
             Every case study and film in one place. Product work and games are our own; past advisory relationships are

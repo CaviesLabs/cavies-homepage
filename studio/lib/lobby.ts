@@ -2,6 +2,7 @@
 // shows. The look was accepted on 10 Dec 2026 (docs/PLAN.md, "Meow's answer on round 1 of the target").
 import { departmentNames, departmentPaths, type DepartmentId } from "./menu";
 import { allProjects, type Project } from "./projects";
+import { workflowFilmPath, workflowFilms } from "./workflow-demo";
 
 export type Department = {
   id: DepartmentId;
@@ -59,7 +60,7 @@ export const departments: Department[] = [
     number: "02",
     name: departmentNames.games,
     line: "Our own games, and playable ads for other studios' games.",
-    things: ["Oddly Orderly, a cozy puzzle game", "Three playable ads to try", "Four games in development"],
+    things: ["Oddly Orderly, a cozy puzzle game", "Three playable ads to try", "Our own games"],
     enter: departmentPaths.games,
     second: { href: "/playable-ads", label: "Playable ads" },
     pictures: [
@@ -117,22 +118,42 @@ export const toReel = (p: Project): ReelProject => ({
   height: p.imageHeight ?? 960,
 });
 
-/** The lobby's short cut, in Meow's order (10 Dec 2026): Beigman Engineering, Reai, Emberline, the studio's
- * games (Oddly Orderly first), then Amoeba, vPawHook and Tyche, until there are eight. The whole list is
- * on /work. */
+/** A workflow film as a reel entry: its poster, its title, its field, and the words its page uses for its
+ * data. The lobby's cut and /work (lib/work.ts) show the films through this. */
+export const filmEntries: ReelProject[] = workflowFilms.map((film) => ({
+  slug: `film/${film.slug}`,
+  href: workflowFilmPath(film),
+  name: film.title,
+  category: film.field,
+  description: film.summary,
+  role: null,
+  status: null,
+  note: "Sample data, with made-up names and values",
+  kind: "Film",
+  image: film.poster,
+  width: film.width,
+  height: film.height,
+}));
+
+/** The lobby's short cut: Beigman Engineering, Reai, Emberline, Oddly Orderly, a film, All Brain No Luck,
+ * the browser games and a second film. The order is Meow's (10 Dec 2026); on 25 Dec 2026 he approved two
+ * films in the places of Butterpaw (retired) and Amoeba (shut down), and may reorder. The whole list is on
+ * /work. */
 export const lobbyCut = [
   "beigman-engineering",
   "reai",
   "emberline",
   "oddly-orderly",
-  "butterpaw",
+  "film/office",
   "all-brain-no-luck",
   "browser-games",
-  "amoeba",
+  "film/fire",
 ] as const;
 
 export const lobbyReel: ReelProject[] = lobbyCut.map((slug) => {
+  const film = filmEntries.find((x) => x.slug === slug);
+  if (film) return film;
   const p = allProjects.find((x) => x.slug === slug);
-  if (!p) throw new Error(`The lobby's cut names ${slug}, which is not a project`);
+  if (!p) throw new Error(`The lobby's cut names ${slug}, which is not a project or a film`);
   return toReel(p);
 });

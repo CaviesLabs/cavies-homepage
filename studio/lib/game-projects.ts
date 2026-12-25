@@ -56,7 +56,7 @@ export const gameProjects: Project[] = [
   },
   {
     kind: "game",
-    status: "In development",
+    status: "Retired prototype",
     slug: "butterpaw",
     name: "Butterpaw",
     proves: "We can turn a game idea into a playable Unity prototype with its own character and world.",
@@ -103,7 +103,7 @@ export const gameProjects: Project[] = [
   },
   {
     kind: "game",
-    status: "In development",
+    status: "On Google Play in Australia and New Zealand",
     slug: "all-brain-no-luck",
     name: "All Brain No Luck",
     proves: "We can build puzzles that are generated from a seed and checked by a solver, so skill decides, not luck.",
@@ -118,7 +118,7 @@ export const gameProjects: Project[] = [
     tags: ["Mobile game UI", "Puzzle systems", "Character feedback"],
     role: "Original game design & development",
     context:
-      "An unreleased game for phones and tablets, with parent-managed player profiles, offline play, and an interface in ten languages.",
+      "A game for phones and tablets, with parent-managed player profiles, offline play, and an interface in ten languages.",
     approach:
       "Every puzzle is generated from a seed and checked by a solver, so results come from skill rather than chance. Short rule demos, hints, and Pip’s reactions make each challenge easy to start, while Today’s Stage and the Brain Expedition give twelve different puzzle types one shared structure.",
     details: [
@@ -126,6 +126,10 @@ export const gameProjects: Project[] = [
       "Seeded, solver-checked puzzles",
       "Ten languages, offline play, parent controls",
     ],
+    liveLink: {
+      href: "https://play.google.com/store/apps/details?id=xyz.cavies.allbrainnoluck",
+      label: "Get it on Google Play",
+    },
     imageNote: "Visual identity · Development artwork",
     gallery: [
       {
@@ -151,14 +155,13 @@ export const gameProjects: Project[] = [
   },
   {
     kind: "game",
-    status: "In development",
     slug: "browser-games",
     name: "Browser game collection",
     proves: "We can build a whole collection of light browser games on one base for touch, saves and languages.",
     category: "Quick-play browser games",
     headline: "Many ways to play.",
     description:
-      "A collection of 53 lightweight games spanning puzzles, card and board classics, arcade challenges, and sports.",
+      "A collection of lightweight games spanning puzzles, card and board classics, arcade challenges, and sports.",
     image: "/work/playables-lantern-burst-title.webp",
     imageWidth: 1440,
     imageHeight: 960,
@@ -166,14 +169,18 @@ export const gameProjects: Project[] = [
     tags: ["Game development", "Canvas interfaces", "Responsive controls"],
     role: "Original browser game design & development",
     context:
-      "A collection in development, built for the YouTube Playables format.",
+      "A collection built for the YouTube Playables format.",
     approach:
-      "Each game has its own visual identity and interaction loop, with shared support for touch, keyboard controls, saved progress, audio, and localisation. The newest, Lantern Burst, adds a festival-night run with route choices, three bosses, and a daily challenge, balanced with simulated players. The collection is built for the YouTube Playables format and is still in development.",
+      "Each game has its own visual identity and interaction loop, with shared support for touch, keyboard controls, saved progress, audio, and localisation. The newest, Lantern Burst, adds a festival-night run with route choices, three bosses, and a daily challenge, balanced with simulated players. The collection is built for the YouTube Playables format. Some are on YouTube Playables.",
     details: [
-      "53 games across multiple genres",
+      "Games across multiple genres",
       "Touch and keyboard interaction",
       "Shared platform integration and localisation",
     ],
+    liveLink: {
+      href: "https://www.youtube.com/playables/Ugkxls8f1Rav4mRAg57dBeXshBbd6zPTxccu",
+      label: "Play Rosewater Bakery on YouTube",
+    },
     imageNote: "Lantern Burst title screen · Development build",
     gallery: [
       {
