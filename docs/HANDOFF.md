@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Released: the Oddly Orderly privacy page's new words (PR #104): 26 December 2026
+
+**Shipped:** `d92d00c` is in production as version `49f9f960-5585-4113-9733-afeb843a99b5`, form on: the page shows the game's policy word for word, effective 25 December 2026. It carries #103, still switched off. To roll back: `200245a3-bedd-40b6-bfd0-770bce89a73b`.
+**Verify:** `https://cavies.studio/games/oddly-orderly/privacy` shows "Effective date: December 25, 2026"; its 21 text blocks matched the game's file after the deploy.
+**Not verified:** a real phone, Safari, a screen reader. The test Worker crawl did not pass in one run: its failures were connection timeouts from this PC, and each failed check passed when run again (`node --network-family-autoselection-attempt-timeout=3000 --test tests/site-smoke.test.mjs` for a slow link). The test Worker is deleted.
+- Open: the review's three rows in `docs/FEEDBACK.md`; two of them wait on the game's repository.
+
+---
+
 ## Oddly Orderly privacy page: the game's new words: 26 December 2026
 
 **Shipped:** `/games/oddly-orderly/privacy` takes the game's policy word for word: effective date 25 December 2026 and the longer playtest notes paragraph. Only `studio/lib/oddly-orderly-privacy.ts` changed. Meow said yes on 26 December.
@@ -513,13 +522,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - **Open:** Meow's verdict on round 1. Known and told to him: the clip is 0.57 s over the target's 20 seconds; the two plain captions pop in where the film fades them (a one-line fix, held for the next pass); the square cuts the Check column in `list-sheet`; in the upright the orange helper's face at the end of `go` and the owner's right eye in the opening beat are under the feed apps' right-hand buttons. Clips 1 and 3 follow once the pattern is accepted.
 - **On disk:** nothing new is kept in `showcase/film/out/` but the worker's report, `clips-r1-report.md`.
 - **Models:** Opus 5.5 (two workers on meowttt7@, no sub-agents) built it. Fable 5.2 (the seat) briefed, read the sheets and wrote this entry.
-
-## "One press": the film accepted; PR #53 leaves draft and lands: 8 December 2026
-
-- **What shipped:** Meow accepted `one-press-story-fur-r8.mp4` on 8 Dec 2026 ("accepted."). On his word of the same day ("3. yes") PR #53 leaves draft and lands with this entry: the film's code in `showcase/film/`, its provenance rows and the film's handoff entries below. Nothing of the website changed. `main` was merged into the branch first. The only conflicts were this file and `docs/handoff/2026-11.md`: both sides are kept, main's three entries of 7 December stand below the film's of that day, and the entry of 17 November stays in the archive, where `handoff_rotate.py` had put it.
-- **How to verify:** in `showcase/film`, `python assemble.py --cut story --check` reads 0 faults. It needs the renders in `out/`, which are git-ignored and only in the checkout `cavies-homepage-wt-film` on the studio PC.
-- **Not verified:** no agent has watched the film at speed or heard it. The film's checks were not run again after the merge: `main` has no file under `showcase/`, so the merge changed none of the film's.
-- **Open:** the clips and the page are the next goals (studio-os `growth/showcase/clips/TARGET.md` and `page/TARGET.md`, Meow's yes to both on 8 Dec). The clips are cut on the branch `showcase/clips`. The credit line for the music (Stylin' by JMHBM, CC BY 4.0) goes wherever the film or a clip is posted.
-- **On disk** (`showcase/film/out/`, git-ignored, 23 GB): kept. The clips and the page are cut from it.
-- **Models:** Fable 5.2 (the seat) merged `main` and wrote this entry. Opus 5.5 workers built the film.
 
