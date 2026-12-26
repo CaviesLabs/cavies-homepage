@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Oddly Orderly privacy page: the game's new words: 26 December 2026
+
+**Shipped:** `/games/oddly-orderly/privacy` takes the game's policy word for word: effective date 25 December 2026 and the longer playtest notes paragraph. Only `studio/lib/oddly-orderly-privacy.ts` changed. Meow said yes on 26 December.
+**Verify:** compare `privacyPolicyText` with `assets/legal/privacy_policy.txt` on the game's main; then the live page shows "Effective date: December 25, 2026".
+**Not verified:** when this entry was written the change was in its pull request, not in production.
+- Open: none.
+
+---
+
 ## Built, switched off: NCC 2025 dates by state (PR #103): 26 December 2026
 
 **Shipped:** nothing is live. `/practices/tools/ncc-2025-adoption-dates` is built, reviewed and tested but left out of the build: no route, no sitemap entry, no link. Its switch is `nccDatesOn` in `studio/lib/held-pages.ts`; its dates, rules and sources are in `studio/lib/ncc-dates.ts`.
