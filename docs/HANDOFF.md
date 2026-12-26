@@ -15,6 +15,15 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 
 ---
 
+## Oddly Orderly privacy page: the game's new words: 26 December 2026
+
+**Shipped:** `/games/oddly-orderly/privacy` takes the game's policy word for word: effective date 25 December 2026 and the longer playtest notes paragraph. Only `studio/lib/oddly-orderly-privacy.ts` changed. Meow said yes on 26 December.
+**Verify:** compare `privacyPolicyText` with `assets/legal/privacy_policy.txt` on the game's main; then the live page shows "Effective date: December 25, 2026".
+**Not verified:** when this entry was written the change was in its pull request, not in production.
+- Open: none.
+
+---
+
 ## Built, switched off: NCC 2025 dates by state (PR #103): 26 December 2026
 
 **Shipped:** nothing is live. `/practices/tools/ncc-2025-adoption-dates` is built, reviewed and tested but left out of the build: no route, no sitemap entry, no link. Its switch is `nccDatesOn` in `studio/lib/held-pages.ts`; its dates, rules and sources are in `studio/lib/ncc-dates.ts`.
@@ -513,13 +522,4 @@ No earlier handoff file exists in this repo. Before this file, history is in `gi
 - **Open:** the clips and the page are the next goals (studio-os `growth/showcase/clips/TARGET.md` and `page/TARGET.md`, Meow's yes to both on 8 Dec). The clips are cut on the branch `showcase/clips`. The credit line for the music (Stylin' by JMHBM, CC BY 4.0) goes wherever the film or a clip is posted.
 - **On disk** (`showcase/film/out/`, git-ignored, 23 GB): kept. The clips and the page are cut from it.
 - **Models:** Fable 5.2 (the seat) merged `main` and wrote this entry. Opus 5.5 workers built the film.
-
-## "One press": Meow's note on r6 (the rep's arm through the desk) and six more overlaps fixed as r7, two small faults of r7 as r8: 8 December 2026 (morning)
-
-- **What shipped:** `one-press-story-fur-r8.mp4` (1,787 frames, 59.57 s, -16.0 LUFS, true peak -2.8 dBTP). r7 (f219af5 to 9f1e72c): in `handover` the case stands on the desk when the shot opens and the rep's paws rest at its sides (the rep cannot reach over the desk top from the desk's end); the helpers run apart in `go` and ginger stops short of the pile; the pair in `send-one` sit side by side; the enquiry goes round the draft sheet in `list-draft`; the owner stops short of the shut door and the chair stays off the wall in `done`; `done` is rendered without the fur's floor clamp, which cut the teal's underside flat. `check-pierce.mjs` counts furred pairs by the fur's reach and has a `REVIEWED` list in `src/pierce.js`. r8 (94fe287, b27644f): the pair in `send-one` 0.04 right, the caption 34.5 px clear of fur (was 23); the `wood` cue at 20.68 s is out of `sound.mjs`, since no case lands any more.
-- **How to verify:** in `showcase/film`, `node check-pierce.mjs --cut story` ends `visible pairs left: 0 (reviewed and left: 36)` and `python assemble.py --cut story --check` reads 0 faults. Pictures: `one-press-story-fur-r7-fixes.jpg` and `one-press-story-fur-r8-fixes.jpg` in `output\showcase-2026-12\`.
-- **Not verified:** no agent has watched the film at speed or heard it. The seat read the two fixes sheets and about 30 frames, 7 at full size, not the 36 reviewed pairs one by one. The join flags the owner in `done` (1377 to 1443) and the paw in `send-one` (1231 to 1305), as before.
-- **Open:** Meow has not accepted a film; PR #53 stays a draft. Told to him and left: the rep no longer puts the case down (a step for the rep is his choice); the owner turns round in about 5 frames at the door; a small step by the teal's right foot in `done`; the sound's rise at 55 s; the figures on the invoice and the sheet.
-- **On disk** (`showcase/film/out/`, git-ignored, 23 GB): `final-r8` 1.8 GB, `final-r7` 4.1 GB, `final-r6` 5.8 GB, `final-r5` 5.1 GB, `final-r4` (go, handover, night-desk, press-one), `final-story` (the eight shots the cut still reads). The disk line of the entry below is stale: on Meow's word of 8 Dec the seat deleted `final` (the old cut) and every superseded shot folder, about 12 GB.
-- **Models:** Opus 5.5 (dev4) built r7 and r8, no sub-agents. Fable 5.2 (the seat) briefed and read the results.
 

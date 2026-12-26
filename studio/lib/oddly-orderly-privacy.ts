@@ -5,7 +5,7 @@
  */
 export const privacyPolicyText = `ODDLY ORDERLY PRIVACY POLICY
 
-Effective date: October 24, 2026
+Effective date: December 25, 2026
 
 Oddly Orderly is designed to be a quiet, offline puzzle game.
 
@@ -15,7 +15,7 @@ The game stores the rosettes found on each page, the last page played, how each 
 
 OPTIONAL PLAYTEST NOTES
 
-Playtest notes are off unless the player turns them on in Settings (or opens a playtest link that turns them on). While they are on, the game keeps, on this device only, a note of each page visited: how long it was open; how many moves, undos, start-overs and hints there were, how far into a hint the player went (a third of it, two thirds or all of it), and how often the otters came and were petted; which rosettes were found and when, and, if the player gives one, a rating of how the page felt; how the page was left, and whether it came back as it was left; and which kinds of input (mouse, touch, keyboard, gamepad) were used, together with the game's build number, the platform's name and the time each session started. The notes contain no name, account, device identifier or location. They are never transmitted. The player may save a copy to share with the person running the playtest, and may delete the notes at any time in Settings.
+Playtest notes are off unless the player turns them on in Settings (or opens a playtest link that turns them on). While they are on, the game keeps, on this device only, a note of each page visited: which page it was; how long it was open; how many moves were made, and how many with each kind of input (mouse, touch, keyboard, gamepad); how many undos, start-overs and hints there were, and how far into a hint the player went (a third of it, two thirds or all of it); how often something was opened or shut, carried or swept; how often the otters came and were petted; which rosettes had been found before, and which were found on this visit and when; if the player gives one, a rating of how the page felt; how the page was left, and whether it came back as it was left; and the arrangement standing on the page when it was left (which piece was in which place or in none, how pieces were turned, what was open or not yet swept, whether anything was left to do, and which rosettes that arrangement earns). Each session's notes also hold the game's build number, the platform's name and the time the session started. The notes contain no name, account, device identifier or location. They are never transmitted. The player may save a copy to share with the person running the playtest, and may delete the notes at any time in Settings.
 
 WHAT THE APP DOES NOT COLLECT
 
